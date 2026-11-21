@@ -16,7 +16,7 @@
   --paper:#fff8ec; --paper-deep:#e6d9c3; --ink:#22245e; --ink-soft:#6a6da6;
   --sun:#ffc93c; --sun-deep:#d99a0b; --mint:#38d88f; --mint-deep:#1f9e66;
   --coral:#ff6f61; --coral-deep:#c94236; --cyan:#53d3f5; --pink:#ff8fcf; --lilac:#a99bff; --lilac-deep:#7564e0;
-  --wrong-bg:#ffd9d3; --fg:#f6f4ff; --fg-soft:#bfbbf2; --on-mint:#073c26; --on-sun:#4a3300;
+  --wrong-bg:#ffd9d3; --grass:#35b665; --grass-2:#2ea158; --line-w:#f4fff6; --fg:#f6f4ff; --fg-soft:#bfbbf2; --on-mint:#073c26; --on-sun:#4a3300;
   --display:'Fredoka','Varela Round',system-ui,sans-serif;
   --body:'Varela Round','Fredoka',system-ui,sans-serif;
   color-scheme: dark;
@@ -187,6 +187,29 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 @keyframes rise{from{transform:translateY(0)}to{transform:translateY(-560px)}}
 @keyframes sway{0%,100%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
 @keyframes popb{to{transform:scale(1.8);opacity:0}}
+
+/* kick game */
+.pitch{position:relative;height:min(54vh,400px);border-radius:26px;overflow:hidden;border:3px solid var(--line-w);
+  background:repeating-linear-gradient(180deg,var(--grass) 0 44px,var(--grass-2) 44px 88px)}
+.pitch::before{content:"";position:absolute;left:50%;bottom:-70px;width:180px;height:140px;margin-left:-90px;border:3px solid color-mix(in srgb,var(--line-w) 70%,transparent);border-radius:50%}
+.pitch::after{content:"";position:absolute;left:12%;right:12%;top:0;height:46%;border:3px solid color-mix(in srgb,var(--line-w) 70%,transparent);border-top:0}
+.goal{position:absolute;left:5%;right:5%;top:12px;height:40%;border:7px solid var(--line-w);border-bottom:0;border-radius:10px 10px 0 0;z-index:1;
+  background:repeating-linear-gradient(45deg,transparent 0 9px,color-mix(in srgb,var(--line-w) 35%,transparent) 9px 10px),repeating-linear-gradient(-45deg,transparent 0 9px,color-mix(in srgb,var(--line-w) 35%,transparent) 9px 10px),color-mix(in srgb,var(--grass-2) 60%,var(--sky-deep))}
+.goal.shake{animation:netshake .5s ease}
+@keyframes netshake{20%{transform:scale(1.03,1.06)}50%{transform:scale(.99,.97)}80%{transform:scale(1.01,1.02)}}
+.targets{position:absolute;inset:8px 6px 44px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-items:center;direction:ltr}
+.target{border:none;border-radius:18px;background:var(--paper);color:var(--ink);font-size:44px;height:100%;max-height:96px;box-shadow:0 5px 0 var(--paper-deep);display:grid;place-items:center;position:relative;z-index:2}
+.target.wrong{opacity:.45;background:var(--wrong-bg)}
+.target.right{background:var(--mint);box-shadow:0 5px 0 var(--mint-deep)}
+.target.hint{animation:hintglow 1s ease-in-out infinite}
+.keeper{position:absolute;left:50%;top:calc(12px + 40% - 46px);width:60px;margin-left:-30px;font-size:46px;text-align:center;z-index:3;pointer-events:none;animation:keep 1.8s ease-in-out infinite}
+.keeper.stop{animation:none}
+@keyframes keep{0%,100%{transform:translateX(-46px)}50%{transform:translateX(46px)}}
+.ball{position:absolute;left:50%;bottom:26px;width:62px;height:62px;margin-left:-31px;font-size:56px;line-height:62px;text-align:center;z-index:4;pointer-events:none}
+.goaltxt{position:absolute;left:0;right:0;top:46%;text-align:center;font-family:var(--display);font-weight:700;font-size:64px;color:var(--sun);
+  -webkit-text-stroke:3px var(--ink);paint-order:stroke fill;z-index:5;animation:goalpop .7s cubic-bezier(.3,1.6,.5,1) both;pointer-events:none}
+.goaltxt.saved{color:var(--fg);font-size:44px}
+@keyframes goalpop{from{transform:scale(0) rotate(-12deg)}to{transform:none}}
 
 /* yes / no + robot says */
 .bigpic{align-self:center;font-size:130px;line-height:1.1;background:var(--paper);border-radius:32px;width:200px;height:200px;display:grid;place-items:center;box-shadow:0 8px 0 var(--paper-deep);border:none}
@@ -466,7 +489,17 @@ const SFX = {
   pop(){ tone(900,0,.06,'square',.06); tone(1400,.03,.08,'sine',.08); },
   flip(){ tone(560,0,.07,'triangle',.07); },
   tap(){ tone(720,0,.05,'sine',.06); },
-  win(){ [523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.11,.32,'triangle',.14)); }
+  win(){ [523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.11,.32,'triangle',.14)); },
+  kick(){ tone(130,0,.12,'sine',.35); tone(80,.02,.15,'sine',.25); },
+  whistle(){ tone(2900,0,.12,'sine',.08); tone(2900,.16,.22,'sine',.08); },
+  cheer(){
+    const a=ac(); if(!a) return; const len=a.sampleRate*1.6, buf=a.createBuffer(1,len,a.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1);
+    const src=a.createBufferSource(); src.buffer=buf; const bp=a.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1100; bp.Q.value=.6;
+    const g=a.createGain(), t=a.currentTime; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(.22,t+.25); g.gain.exponentialRampToValueAtTime(0.0001,t+1.6);
+    src.connect(bp); bp.connect(g); g.connect(a.destination); src.start(t); src.stop(t+1.65);
+    [523,659,784].forEach((f,i)=>tone(f,.05+i*.08,.4,'triangle',.08));
+  }
 };
 
 /* ---------- Robi ---------- */
@@ -656,7 +689,7 @@ function buildItems(node){
   if(node.kind==='review'){
     const W = dueWords().slice(0,6); const items=[];
     if(W.length>=3) items.push({t:'memory', words:shuffle(W).slice(0,Math.min(4,W.length))});
-    W.forEach(w=>items.push({t:pick(['listen4','picword','bubbles']), w}));
+    W.forEach((w,i)=>items.push({t: i===0 ? 'kick' : pick(['listen4','picword','bubbles','kick']), w}));
     shuffle(W).slice(0,3).forEach(w=>items.push({t:pick(['listen4','picword']), w}));
     return items;
   }
@@ -665,7 +698,8 @@ function buildItems(node){
     const W = node.idx.map(i=>u.words[i]); const items=[{t:'intro', words:W}];
     W.forEach(w=>items.push({t:'listen', w, n:3, prefer:W}));
     if(W.length>=3) items.push({t:'memory', words:W});
-    items.push(...shuffle(W.map(w=>({t:pick(u.q?['listen4','bubbles','yesno']:['listen4','bubbles']), w, prefer:W}))));
+    const midTypes = ['listen4','bubbles','kick'].concat(u.q?['yesno']:[]).concat(u.id==='football'?['kick']:[]);
+    items.push(...shuffle(shuffle(W).map((w,i)=>({t: i===0 ? 'kick' : pick(midTypes), w, prefer:W}))));
     if(u.tpr) shuffle(W).slice(0,2).forEach(w=>items.push({t:'robot', w}));
     shuffle(W).slice(0,u.tpr?1:2).forEach(w=>items.push({t:'picword', w, prefer:W}));
     items.push(...reviewItems(u.tpr?1:2, W));
@@ -674,7 +708,7 @@ function buildItems(node){
   // challenge: whole unit
   const W = u.words; const items=[];
   items.push({t:'memory', words:shuffle(W).slice(0,4)});
-  const types = u.q ? ['listen4','bubbles','yesno','picword'] : ['listen4','bubbles','picword'];
+  const types = ['kick','listen4','bubbles','picword'].concat(u.q?['yesno']:[]);
   items.push(...shuffle(W).map((w,i)=>({t:types[i%types.length], w})));
   if(u.tpr) shuffle(W).slice(0,2).forEach(w=>items.push({t:'robot', w}));
   if(micOK()) shuffle(W).slice(0,2).forEach(w=>items.push({t:'speak', w}));
@@ -745,10 +779,10 @@ function toast(kind, html, ms){
   t.className='toast pad show '+kind; t.innerHTML=html;
   clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'), ms||1400);
 }
-async function success(target, word, sayText, gloss){
+async function success(target, word, sayText, gloss, noFly){
   SFX.good();
   const fly = L.node.kind==='abc' || L.node.kind==='review' ? '⭐' : UNITS[L.node.unit].fly;
-  flyTo(target, fly);
+  if(!noFly) flyTo(target, fly);
   const p = pick(PRAISE);
   if(gloss) toast('good', `<span class="big">🎉</span><span><span class="en">${gloss[0]}</span>${gloss[1]}</span>`, 2600);
   else toast('good', `<span class="big">🎉</span><span><span class="en">${p[0]}</span>${p[1]}</span>`, 1500);
@@ -885,6 +919,59 @@ EX.picword = (st, it, done) => {
   choices(grid, opts, w, o=>`<span class="en">${o.en}</span>`, o=>{ if(o!==w) say(o.en); },
     b=>{ b.classList.add('word'); return success(b,w,w.en); }, ()=>tryAgain(), done);
   grid.querySelectorAll('.choice').forEach(b=>b.classList.add('word'));
+};
+
+EX.kick = (st, it, done) => {
+  const w = it.w; const opts = shuffle([w, ...distractors(w, 2, it.prefer)]);
+  st.appendChild(prompt('בעיטה לשער! ⚽ תקשיב ובעט לתמונה הנכונה', ''));
+  const sb = sayButton(w.en); sb.style.width='80px'; sb.style.height='80px'; sb.style.fontSize='36px'; st.appendChild(sb);
+  const pitch = h('div','pitch');
+  pitch.innerHTML = `<div class="goal"><div class="targets"></div></div><div class="keeper">🐙</div><div class="ball">⚽</div>`;
+  st.appendChild(pitch);
+  const goal = pitch.querySelector('.goal'), tg = pitch.querySelector('.targets'), keeper = pitch.querySelector('.keeper'), ball = pitch.querySelector('.ball');
+  const dur = ms => reduced ? 1 : ms;
+  let wrong = 0, busy = false, locked = false;
+  const centerOf = el => { const p = pitch.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left + r.width/2 - p.left, y: r.top + r.height/2 - p.top }; };
+  const shoot = async (target) => {
+    const p = pitch.getBoundingClientRect(), b0 = centerOf(ball), c = centerOf(target);
+    const dx = c.x - b0.x, dy = c.y - b0.y;
+    SFX.kick();
+    const a = ball.animate([{transform:'translate(0,0) scale(1) rotate(0)'},{transform:`translate(${dx*0.5}px,${dy*0.6}px) scale(.8) rotate(360deg)`,offset:.5},{transform:`translate(${dx}px,${dy}px) scale(.6) rotate(720deg)`}],
+      {duration:dur(560), easing:'cubic-bezier(.2,.7,.4,1)', fill:'forwards'});
+    await a.finished.catch(()=>{});
+    return {dx, dy, a};
+  };
+  const keeperTo = (x) => { const kc = centerOf(keeper); keeper.classList.add('stop'); keeper.style.transform = `translateX(${x - (pitch.clientWidth/2)}px)`;
+    keeper.animate([{transform:`translateX(${kc.x - pitch.clientWidth/2}px)`},{transform:`translateX(${x - pitch.clientWidth/2}px) rotate(${x < pitch.clientWidth/2 ? -25 : 25}deg)`}],{duration:dur(300),fill:'forwards',easing:'ease-out'}); };
+  const banner = (txt, saved) => { const g = h('div','goaltxt'+(saved?' saved':''), `<span class="en">${txt}</span>`); pitch.appendChild(g); setTimeout(()=>g.remove(), 1500); };
+  opts.forEach(o => {
+    const b = h('button','target', o.e); b._o = o; b.setAttribute('aria-label','בעט לכאן');
+    b.onclick = async () => {
+      if(busy || locked || b.disabled) return; busy = true;
+      if(o === w){
+        locked = true;
+        // keeper dives the wrong way, ball hits the net
+        const c = centerOf(b); keeperTo(c.x < pitch.clientWidth/2 ? pitch.clientWidth*0.78 : pitch.clientWidth*0.22);
+        await shoot(b);
+        b.classList.add('right'); goal.classList.add('shake'); SFX.cheer(); banner('GOAL!'); confetti(30);
+        await success(b, w, `Goal! ${w.en}!`, null, true);
+        done(wrong === 0);
+      } else {
+        wrong++;
+        const c = centerOf(b); keeperTo(c.x);
+        const {a} = await shoot(b);
+        SFX.whistle(); banner('Saved!', true);
+        b.classList.add('wrong'); b.disabled = true;
+        if(wrong >= 2) tg.querySelectorAll('.target').forEach(x => { if(x._o === w) x.classList.add('hint'); });
+        await wait(500);
+        a.cancel(); keeper.getAnimations().forEach(k=>k.cancel()); keeper.style.transform=''; keeper.classList.remove('stop');
+        busy = false;
+        tryAgain(() => say(w.en));
+      }
+    };
+    tg.appendChild(b);
+  });
+  setTimeout(() => say(w.en), 400);
 };
 
 EX.bubbles = (st, it, done) => {
