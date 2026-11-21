@@ -914,7 +914,7 @@ EX.yesno = (st, it, done) => {
   const w = it.w; const isYes = Math.random()<0.5;
   const shown = isYes ? w : distractors(w,1,UNITS[w.unit].words)[0];
   const q = qText(w);
-  st.appendChild(prompt(`רובי שואל: "${qHe(w)}" כן או לא?`, q));
+  st.appendChild(prompt('רובי שואל שאלה. כן או לא?', q));
   st.appendChild(h('div','bigpic', shown.e));
   const yn = h('div','yn');
   yn.innerHTML = `<button class="btn yes"><span class="e">👍</span><span class="en">Yes</span></button><button class="btn no"><span class="e">👎</span><span class="en">No</span></button>`;
@@ -930,7 +930,7 @@ EX.yesno = (st, it, done) => {
   };
   yn.querySelector('.yes').onclick = e=>answer(true, e.currentTarget);
   yn.querySelector('.no').onclick = e=>answer(false, e.currentTarget);
-  setTimeout(()=>talk(q, qHe(w), 'yesno-q'), 400);
+  setTimeout(()=>say(q), 400);
 };
 
 EX.memory = (st, it, done) => {
