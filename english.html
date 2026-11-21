@@ -370,7 +370,11 @@ const LETTERS = {
 const ABC_GROUPS = [['A','B','M','S'],['C','T','O','R'],['E','F','H','L'],['D','N','I','W'],['G','K','U','P'],['J','V','X','Z'],['Y','Q']];
 const MIRROR = [['B','D'],['P','Q'],['B','P'],['D','Q']];
 
-const PRAISE = [['Great job!','כל הכבוד!'],['Awesome!','מדהים!'],['Super!','סוּפֶּר!'],['Well done!','יפה מאוד!'],['You got it!','הצלחת!'],['Amazing!','מעולה!'],['Good listening!','הקשבת טוב!']];
+const PRAISE = [['Great job!','כל הכבוד!'],['Good listening!','הקשבת טוב!'],['You got it!','הצלחת!'],['Super!','סוּפֶּר!']];
+const CMD_HE = { eyes:'עצום את העיניים!', nose:'גע באף!', mouth:'פתח את הפה!', ear:'גע באוזן!', hand:'נופף ביד!', foot:'רקע ברגל!', leg:'נער את הרגל!', hair:'גע בשיער!',
+  clap:'מחא כפיים!', jump:'קפוץ! קפוץ!', sit:'שב!', sleep:'תעשה כאילו אתה ישן!', eat:'תעשה כאילו אתה אוכל!', swim:'תעשה כאילו אתה שוחה!', dance:'רקוד!', run:'רוץ במקום!',
+  happy:'תעשה פרצוף שמח!', sad:'תעשה פרצוף עצוב!', angry:'תעשה פרצוף כועס!', scared:'תעשה פרצוף מפוחד!', hot:'חם לך! תנפנף על הפנים!', cold:'קר לך! תרעד!', funny:'תעשה פרצוף מצחיק!', cool:'תהיה מגניב!' };
+const HE_FADE = 6; // Robi translates a phrase aloud the first few times, then English only
 const EFFORT = ['התאמנת ממש יפה היום! 💪','ראיתי כמה התאמצת. ככה לומדים!','כל פעם שמתאמנים, המוח מתחזק 🧠','הקשבת טוב וניסית שוב ושוב. אלוף!','גם כשהיה קשה, המשכת. כל הכבוד!'];
 
 const COLORS = { blue:['#53a8ff',0,'כחול'], red:['#ff6f61',10,'אדום'], green:['#38d88f',10,'ירוק'], yellow:['#ffc93c',15,'צהוב'],
@@ -383,11 +387,11 @@ const HATS = { none:['',0,'בלי'], flower:['🌸',10,'פרח'], cap:['🧢',15
    ========================================================= */
 const KEY = 'robi-english-v1';
 const DEFAULT = { stars:0, total:0, done:{}, words:{}, stickers:{}, owned:{color:['blue'],hat:['none']}, color:'blue', hat:'none',
-  settings:{ he:true, tr:true, rate:0.8, mic:false, breakMin:15 }, days:{}, intro:false };
+  settings:{ he:true, tr:true, heAudio:true, rate:0.8, mic:false, breakMin:15 }, days:{}, heard:{}, intro:false };
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function load(){
   try{ const raw = localStorage.getItem(KEY); if(raw){ const o = JSON.parse(raw); const d = clone(DEFAULT);
-    Object.assign(d, o); d.settings = Object.assign(clone(DEFAULT.settings), o.settings||{}); d.owned = Object.assign(clone(DEFAULT.owned), o.owned||{}); return d; } }catch(e){}
+    Object.assign(d, o); d.heard = o.heard||{}; d.settings = Object.assign(clone(DEFAULT.settings), o.settings||{}); d.owned = Object.assign(clone(DEFAULT.owned), o.owned||{}); return d; } }catch(e){}
   return clone(DEFAULT);
 }
 let S = load();
@@ -438,7 +442,14 @@ function speak(text, lang, rate){
   });
 }
 const say = (t,r) => speak(t,'en',r);
-const sayHe = t => heVoice ? speak(t.replace(/<[^>]+>/g,''),'he') : Promise.resolve();
+const sayHe = t => heVoice ? speak(t.replace(/<[^>]+>/g,'').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,''),'he') : Promise.resolve();
+function stillNew(key){ return (S.heard[key]||0) < HE_FADE; }
+async function talk(en, he, key){
+  key = key || en; const fresh = stillNew(key);
+  await say(en);
+  if(he && fresh && S.settings.heAudio && heVoice){ await wait(150); await sayHe(he); }
+  S.heard[key] = (S.heard[key]||0) + 1; save();
+}
 
 /* ---------- sound effects ---------- */
 let AC=null;
@@ -550,7 +561,7 @@ function splash(){
     ac(); SFX.tap();
     const go = document.getElementById('go'); go.disabled = true;
     app.querySelector('.robi').classList.add('happy');
-    await Promise.race([say(first ? 'Hello! I am Robi!' : 'Hello again!'), wait(2200)]);
+    await Promise.race([first ? talk('Hello! I am Robi!','שלום! אני רובי!') : say('Hello again!'), wait(4000)]);
     if(first){ S.intro=true; save(); }
     home();
   };
@@ -734,22 +745,26 @@ function toast(kind, html, ms){
   t.className='toast pad show '+kind; t.innerHTML=html;
   clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'), ms||1400);
 }
-async function success(target, word, sayText){
+async function success(target, word, sayText, gloss){
   SFX.good();
   const fly = L.node.kind==='abc' || L.node.kind==='review' ? '⭐' : UNITS[L.node.unit].fly;
   flyTo(target, fly);
   const p = pick(PRAISE);
-  toast('good', `<span class="big">🎉</span><span><span class="en">${p[0]}</span>${p[1]}</span>`, 1500);
+  if(gloss) toast('good', `<span class="big">🎉</span><span><span class="en">${gloss[0]}</span>${gloss[1]}</span>`, 2600);
+  else toast('good', `<span class="big">🎉</span><span><span class="en">${p[0]}</span>${p[1]}</span>`, 1500);
   const r = document.querySelector('.prompt .robi'); if(r){ r.classList.remove('happy'); void r.offsetWidth; r.classList.add('happy'); }
   await wait(250);
-  if(sayText) await say(sayText);
-  if(Math.random()<0.35) await say(p[0]);
+  if(gloss) await talk(gloss[0], gloss[1], 'gloss:'+gloss[0]);
+  else if(sayText) await say(sayText);
+  if(!gloss && (stillNew(p[0]) || Math.random()<0.35)) await talk(p[0], p[1]);
   await wait(450);
 }
-function tryAgain(replay){
+async function tryAgain(replay){
   SFX.soft();
-  toast('try', `<span class="big">💪</span><span><span class="en">Try again!</span>כמעט! נסה שוב</span>`, 1400);
-  if(replay) setTimeout(replay, 700);
+  toast('try', `<span class="big">💪</span><span><span class="en">Try again!</span>כמעט! נסה שוב</span>`, 1800);
+  await wait(350);
+  await talk('Try again!', 'נסה שוב!');
+  if(replay){ await wait(250); replay(); }
 }
 function prompt(heText, enText){
   const p = h('div','prompt', robiSVG('') + `<button class="bubble">${heText}${enText?`<span class="en">${enText}</span>`:''}</button>`);
@@ -792,6 +807,9 @@ function itText(w){
   if(w.the) return `It is the ${w.en}.`;
   return `It is ${/^[aeiou]/.test(w.en)?'an':'a'} ${w.en}.`;
 }
+const FEEL_HE = { hot:'חם לו', cold:'קר לו' };
+function itHe(w){ const u=UNITS[w.unit]; return FEEL_HE[w.en] || (u.q==='feel'?'הוא ':w.pl?'אלה ':'זה ')+w.he; }
+function qHe(w){ return itHe(w)+'?'; }
 function wordHTML(en, hiFirst){ return hiFirst ? `<span class="first">${en[0]}</span>${en.slice(1)}` : en; }
 
 /* =========================================================
@@ -828,13 +846,13 @@ EX.abcintro = (st, it, done) => {
     const Lt = it.letters[k], [word, e, heName, sayName] = LETTERS[Lt]; st.innerHTML='';
     st.appendChild(prompt(k===0 ? 'אותיות באנגלית! באנגלית קוראים משמאל לימין 👉' : 'עוד אות!', ''));
     const c = h('div','card');
-    const line = Lt==='X' ? `<span class="en">fox</span> נגמר ב-X` : '';
+    const line = Lt==='X' ? `במילה <span class="en">fox</span> יש <span class="en">X</span> בסוף` : `<span class="en">${Lt}</span> כמו <span class="en">${word}</span>`;
     c.innerHTML = `<div class="word en" style="font-size:84px">${Lt}${Lt.toLowerCase()}</div>
       <div class="tr">קוראים לה: ${heName}</div>
       <button class="pic" aria-label="שמע">${e}</button>
       <div class="word en" style="font-size:40px">${Lt==='X' ? word : wordHTML(word,true)}</div>
-      ${S.settings.he && line ? `<div class="hint">${line}</div>` : ''}`;
-    const sentence = Lt==='X' ? `${sayName}. Fox ends with ${sayName}.` : `${sayName}. ${sayName} is for ${word}.`;
+      <div class="he">${line}</div>`;
+    const sentence = `${sayName}... ${word}!`;
     c.appendChild(sayButton(sentence));
     c.querySelector('.pic').onclick = ()=>say(word);
     st.appendChild(c);
@@ -896,7 +914,7 @@ EX.yesno = (st, it, done) => {
   const w = it.w; const isYes = Math.random()<0.5;
   const shown = isYes ? w : distractors(w,1,UNITS[w.unit].words)[0];
   const q = qText(w);
-  st.appendChild(prompt('רובי שואל שאלה. כן או לא?', q));
+  st.appendChild(prompt(`רובי שואל: "${qHe(w)}" כן או לא?`, q));
   st.appendChild(h('div','bigpic', shown.e));
   const yn = h('div','yn');
   yn.innerHTML = `<button class="btn yes"><span class="e">👍</span><span class="en">Yes</span></button><button class="btn no"><span class="e">👎</span><span class="en">No</span></button>`;
@@ -906,13 +924,13 @@ EX.yesno = (st, it, done) => {
     if(locked) return;
     say(saidYes?'Yes!':'No!');
     if(saidYes===isYes){ locked=true; await wait(500);
-      await success(btn, w, isYes ? `Yes! ${itText(w)}` : `No! ${itText(shown)}`);
+      await success(btn, w, null, isYes ? [`Yes! ${itText(w)}`, `כן! ${itHe(w)}`] : [`No! ${itText(shown)}`, `לא! ${itHe(shown)}`]);
       done(wrong===0);
     } else { wrong++; btn.classList.add('dim'); await wait(500); tryAgain(()=>say(q)); }
   };
   yn.querySelector('.yes').onclick = e=>answer(true, e.currentTarget);
   yn.querySelector('.no').onclick = e=>answer(false, e.currentTarget);
-  setTimeout(()=>say(q), 400);
+  setTimeout(()=>talk(q, qHe(w), 'yesno-q'), 400);
 };
 
 EX.memory = (st, it, done) => {
@@ -945,13 +963,14 @@ EX.memory = (st, it, done) => {
 EX.robot = (st, it, done) => {
   const w = it.w; const cmd = w.cmd || `${w.en}!`;
   st.appendChild(prompt('רובי אומר... עכשיו תעשה את זה בגוף! 🤖', ''));
-  const s = h('div','simon', `${robiSVG('dance')}<div class="cmd en">${cmd}</div><div class="pic">${w.e}</div>${S.settings.he?`<div>${w.he}</div>`:''}`);
+  const cmdHe = CMD_HE[w.en] || w.he;
+  const s = h('div','simon', `${robiSVG('dance')}<div class="cmd en">${cmd}</div><div class="pic">${w.e}</div><div>${cmdHe}</div>`);
   st.appendChild(s);
-  const sb = sayButton(`Robi says: ${cmd}`); st.appendChild(sb);
+  const sb = sayButton(cmd); st.appendChild(sb);
   const ok = h('button','btn btn-go btn-wide','עשיתי! ✅');
-  ok.onclick = async ()=>{ ok.disabled=true; SFX.good(); confetti(20); toast('good', `<span class="big">🤩</span><span><span class="en">Yes! ${w.en}!</span>איזה יופי!</span>`); await say(`Great! ${w.en}!`); await wait(400); done(true); };
+  ok.onclick = async ()=>{ ok.disabled=true; SFX.good(); confetti(20); toast('good', `<span class="big">🤩</span><span><span class="en">Great job!</span>כל הכבוד!</span>`); await talk('Great job!','כל הכבוד!'); await wait(400); done(true); };
   st.appendChild(ok);
-  setTimeout(()=>say(`Robi says: ${cmd}`), 400);
+  setTimeout(()=>talk(cmd, cmdHe, 'cmd:'+w.en), 400);
 };
 
 EX.speak = (st, it, done) => {
@@ -962,7 +981,7 @@ EX.speak = (st, it, done) => {
   const heard = h('div','heard',''); st.appendChild(heard);
   const skip = h('button','skip','דלג על התרגיל'); st.appendChild(skip);
   let tries=0, finished=false;
-  const finish = async (good)=>{ if(finished) return; finished=true; await success(mic, w, good?`${w.en}! Great!`:'Good try!'); done(true); };
+  const finish = async (good)=>{ if(finished) return; finished=true; await success(mic, w, w.en); done(true); };
   skip.onclick = ()=>{ finished=true; done(true); };
   const norm = s=>s.toLowerCase().replace(/[^a-z ]/g,'').trim();
   mic.onclick = ()=>{
@@ -999,7 +1018,7 @@ EX.letterListen = (st, it, done) => {
   const opts = letterOpts(Lt, it.pool, 3);
   const grid = h('div','choices c3'); st.appendChild(grid);
   choices(grid, opts, Lt, o=>`<span class="en">${o}${o.toLowerCase()}</span>`, null,
-    b=>success(b,null, Lt==='X' ? `${sn}. Fox!` : `${sn}. ${sn} is for ${word}.`), ()=>tryAgain(()=>say(sn)), done);
+    b=>success(b,null, `${sn}... ${word}!`), ()=>tryAgain(()=>say(sn)), done);
   grid.querySelectorAll('.choice').forEach(b=>b.classList.add('letter'));
   setTimeout(()=>say(sn), 400);
 };
@@ -1010,7 +1029,7 @@ EX.letterPic = (st, it, done) => {
   const opts = letterOpts(Lt, it.pool, 3);
   const grid = h('div','choices c3'); st.appendChild(grid);
   choices(grid, opts, Lt, o=>LETTERS[o][1], o=>{ if(o!==Lt) say(LETTERS[o][0]); },
-    b=>success(b,null, Lt==='X' ? 'Fox! Fox ends with ex.' : `${word}! ${sn} is for ${word}.`), ()=>tryAgain(()=>say(sn)), done);
+    b=>success(b,null, `${sn}... ${word}!`), ()=>tryAgain(()=>say(sn)), done);
   setTimeout(()=>say(sn), 400);
 };
 
@@ -1034,7 +1053,7 @@ function finishLesson(){
   const coplay = (n.kind==='challenge' || (n.kind==='learn' && firstTime && n.idx[0]===0)) ? UNITS[n.unit].home : null;
   const o = h('div','overlay celebrate pad');
   o.innerHTML = `${robiSVG('dance')}
-    <h2 class="en">${pick(['You did it!','Hooray!','Great work!','Fantastic!'])}</h2>
+    <h2><span class="en">You did it!</span><br><span style="font-size:22px;color:var(--fg-soft)">הצלחת!</span></h2>
     <div class="stars">⭐ +${got}</div>
     ${sticker ? `<div class="sticker ${sticker.length>2?'en':''}" style="${sticker.length>2?'font-size:'+(sticker.length>3?26:32)+'px;font-weight:700;color:var(--ink)':''}">${sticker}</div><p>מדבקה חדשה לאלבום! 📒</p>` : ''}
     <p>${pick(EFFORT)}</p>
@@ -1044,8 +1063,8 @@ function finishLesson(){
     <button class="btn btn-go" id="cont">ממשיכים ⬅</button>`;
   app.appendChild(o);
   o.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>say(b.dataset.w));
-  o.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ const [w,,,sn]=LETTERS[b.dataset.l]; say(`${sn}. ${w}`); });
-  say(n.kind==='challenge' ? 'You did it! Amazing!' : 'Great work!');
+  o.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ const [w,,,sn]=LETTERS[b.dataset.l]; say(`${sn}... ${w}!`); });
+  talk('You did it!', 'הצלחת!');
   o.querySelector('#cont').onclick = ()=>{
     SFX.tap();
     const mins = (Date.now()-sessionStart)/60000;
@@ -1058,7 +1077,7 @@ function breakTime(){
     <p>שיחקנו המון היום! המוח לומד הכי טוב עם הפסקות. נתראה מחר?</p>
     <div class="row"><button class="btn btn-sun" id="bye">ביי רובי! 👋</button><button class="btn btn-ghost" id="more">עוד קצת</button></div>`);
   app.appendChild(o);
-  say('I need to charge my battery. See you tomorrow!');
+  talk('See you tomorrow!', 'נתראה מחר!');
   o.querySelector('#bye').onclick = ()=>{ say('Bye bye!'); splash(); };
   o.querySelector('#more').onclick = home;
 }
@@ -1118,7 +1137,7 @@ function shop(){
       b.setAttribute('aria-label', name);
       b.onclick = ()=>{
         if(own){ S[kind]=id; save(); SFX.tap(); shop(); return; }
-        if(S.stars>=cost){ S.stars-=cost; S.owned[kind].push(id); S[kind]=id; save(); SFX.win(); confetti(30); say('Wow! Thank you!'); shop(); }
+        if(S.stars>=cost){ S.stars-=cost; S.owned[kind].push(id); S[kind]=id; save(); SFX.win(); confetti(30); talk('Thank you!','תודה!'); shop(); }
         else { SFX.soft(); toastLite(`צריך עוד ${cost-S.stars} ⭐. בוא נשחק ונאסוף!`); }
       };
       g.appendChild(b);
@@ -1153,6 +1172,7 @@ function parents(){
     <form class="form" id="sf">
       <div class="setrow"><label for="s-he">תרגום לעברית בכרטיסי מילים<small>עוזר בהתחלה. אפשר לכבות כשהוא כבר מכיר.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
       <div class="setrow"><label for="s-tr">הגייה באותיות עבריות<small>למשל dog ← דוֹג</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
+      <div class="setrow"><label for="s-heaudio">רובי מתרגם לעברית בקול<small>כל משפט באנגלית (Great job, Try again...) מתורגם בקול בפעמים הראשונות, ואז נשאר רק באנגלית. ${heVoice?'':'⚠️ לא נמצא קול עברי בדפדפן הזה, אז התרגום יופיע רק בכתב.'}</small></label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
       <div class="setrow"><label for="s-rate">מהירות הדיבור באנגלית</label><select id="s-rate"><option value="0.65">איטי</option><option value="0.8">רגיל לילדים</option><option value="0.95">מהיר</option></select></div>
       <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>רובי יציע לנוח. לא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
       <div class="setrow"><label for="s-mic">תרגילי דיבור עם מיקרופון<small>בשלבי האתגר. עובד רק בדפדפנים שתומכים בזיהוי דיבור. אין ציון, רק עידוד.</small></label><input type="checkbox" id="s-mic" ${st.mic?'checked':''}></div>
@@ -1160,6 +1180,7 @@ function parents(){
     </form>
     <div class="tips"><h3>💡 מה אומר המחקר (ואיך להשתמש באפליקציה)</h3><ul>
       <li><b>10–15 דקות ביום</b> עדיף על שעה פעם בשבוע. 2–3 שיעורים קצרים זה מעולה (הסוללה של רובי מראה את זה).</li>
+      <li><b>משפטים שהוא עוד לא מבין</b> (Great job, Try again) זה בסדר. ילדים לומדים אותם כ"גוש" אחד כשהם חוזרים הרבה באותו מצב. לכן רובי משתמש תמיד באותם משפטים, ומתרגם אותם לעברית בפעמים הראשונות.</li>
       <li><b>קודם להקשיב, אחר כך לדבר.</b> זה טבעי שבהתחלה הוא לא אומר כלום. אל תלחצו עליו לדבר; ההבנה מגיעה קודם.</li>
       <li><b>שחקו יחד.</b> ילדים לומדים יותר כשהורה לידם. אחרי כל אתגר יש רעיון למשחק בבית עם אותן מילים.</li>
       <li><b>שבחו מאמץ, לא "כמה אתה חכם".</b> "ראיתי שהקשבת ממש טוב" עדיף על "אתה גאון".</li>
@@ -1174,11 +1195,11 @@ function parents(){
   document.getElementById('back').onclick = home;
   document.getElementById('s-rate').value = String(st.rate);
   document.getElementById('s-break').value = String(st.breakMin);
-  const upd = ()=>{ st.he=document.getElementById('s-he').checked; st.tr=document.getElementById('s-tr').checked; st.mic=document.getElementById('s-mic').checked;
+  const upd = ()=>{ st.he=document.getElementById('s-he').checked; st.tr=document.getElementById('s-tr').checked; st.mic=document.getElementById('s-mic').checked; st.heAudio=document.getElementById('s-heaudio').checked;
     st.rate=+document.getElementById('s-rate').value; st.breakMin=+document.getElementById('s-break').value; save(); };
   document.getElementById('sf').addEventListener('change', upd);
   document.getElementById('sf').addEventListener('submit', e=>e.preventDefault());
-  document.getElementById('test').onclick = ()=>say('Hello! I am Robi. Let us learn English!');
+  document.getElementById('test').onclick = ()=>{ S.heard['test']=0; talk('Hello! I am Robi.','שלום! אני רובי.','test'); };
   document.getElementById('reset').onclick = ()=>{
     const rz = document.getElementById('rz');
     rz.innerHTML = `<div class="setrow"><label>בטוחים? כל המילים, הכוכבים והמדבקות יימחקו.</label></div><div class="row" style="margin-top:10px"><button class="btn danger" type="button" id="yes">כן, לאפס</button><button class="btn btn-ghost" type="button" id="no">ביטול</button></div>`;
