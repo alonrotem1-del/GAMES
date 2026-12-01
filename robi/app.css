@@ -540,3 +540,13 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .tcard{overflow:hidden}
 .tcard.small .tc-e{font-size:clamp(15px,4.6vw,26px)}
 .choices.cmp3{direction:ltr}
+.hearts{margin-inline-start:auto;display:flex;gap:2px;font-size:20px;align-items:center}
+.hearts i{font-style:normal}
+.hearts i.off{opacity:.45}
+.hearts.hit{animation:shake .45s ease}
+.misses{text-align:center;color:var(--fg-soft);font-size:16px;letter-spacing:2px}
+.misses i{font-style:normal;margin:0 2px}
+.misses i.used{color:var(--coral)}
+.overlay .col{display:flex;flex-direction:column;gap:10px;width:min(100%,360px)}
+.pies{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.pies svg{width:90px;height:90px}

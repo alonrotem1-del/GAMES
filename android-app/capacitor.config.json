@@ -1,0 +1,11 @@
+{
+  "appId": "com.robilomed.app",
+  "appName": "רובי לומד",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#16185c"
+  },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "css", "style": "DARK" }
+  }
+}

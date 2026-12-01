@@ -200,7 +200,7 @@ function wordHTML(en, hiFirst){ return hiFirst ? `<span class="first">${en[0]}</
 /* =========================================================
    ENGLISH MAP · ALBUM · END OF LESSON
    ========================================================= */
-function runEnglish(node){ runLesson(node, buildItems(node), { finish: englishFinish, back: englishMap }); }
+function runEnglish(node){ runLesson(node, buildItems(node), { finish: englishFinish, back: englishMap, restart: ()=>runEnglish(node) }); }
 function englishMap(){
   clearFx(); L=null;
   const cur = currentIndex(), due = dueWords();
@@ -370,7 +370,12 @@ EX.kick = (st, it, done) => {
   const sb = sayButton(w.en); sb.classList.add('mid'); st.appendChild(sb);
   kickGame(st, { items:opts, isRight:o=>o===w, render:o=>o.e,
     onGoal: async (b, wrong)=>{ await success(b, 'Goal! Great job!', {noFly:true}); done(wrong===0); },
-    onSaved: ()=>tryAgain(w.en) });
+    onSaved: async wrong=>{
+      if(wrong<2){ tryAgain(w.en); return; }
+      if(strike()) return;
+      SFX.soft(); toast('try', `<span class="big">🐙</span><span>השוער ניצח בסיבוב הזה! מתחילים את הבעיטה מחדש 🔄</span>`, 2000);
+      await wait(1600); st.innerHTML=''; EX.kick(st, it, done);
+    } });
   cue(w.en);
 };
 
@@ -425,6 +430,10 @@ EX.memory = (st, it, done) => {
   if(it.letters) pairs = it.letters.map(Lt=>{ const [word,e,,sn]=LETTERS[Lt]; return {id:Lt, a:{html:`${Lt}${Lt.toLowerCase()}`, txt:true, say:sn}, b:{html:e, say:word}}; });
   else pairs = it.words.map(w=>({id:w.en, a:{html:w.e, say:w.en}, b:{html:w.en, txt:true, say:w.en}}));
   st.appendChild(prompt(G('מצא את הזוגות! 🃏 תמונה ומילה','מצאי את הזוגות! 🃏 תמונה ומילה'), ''));
+  const allow = Math.max(3, pairs.length); let misses = 0;
+  const mrow = h('div','misses', ''); st.appendChild(mrow);
+  const paintMiss = () => { mrow.innerHTML = `פסילות: ${Array.from({length:allow},(_,i)=>`<i class="${i<misses?'used':''}">${i<misses?'✖':'○'}</i>`).join('')}`; };
+  paintMiss();
   const cards = shuffle(pairs.flatMap(p=>[{id:p.id, ...p.a},{id:p.id, ...p.b}]));
   const grid = h('div','mem'); grid.style.setProperty('--cols', cards.length>6 ? 4 : 3); st.appendChild(grid);
   let open=[], matched=0, busy=false;
@@ -440,7 +449,13 @@ EX.memory = (st, it, done) => {
         if(x.c.id===y.c.id){ await wait(450); x.b.classList.add('matched'); y.b.classList.add('matched'); SFX.good(); matched++;
           busy=false;
           if(matched===pairs.length){ await success(y.b, null, {fly:flyE()}); done(true); }
-        } else { await wait(1000); x.b.classList.remove('open'); y.b.classList.remove('open'); busy=false; }
+        } else {
+          await wait(1000); x.b.classList.remove('open'); y.b.classList.remove('open');
+          misses++; paintMiss(); if(misses<allow){ SFX.soft(); busy=false; return; }
+          if(strike()) return;
+          SFX.soft(); toast('try', `<span class="big">🔀</span><span>נגמרו הפסילות! מערבבים את הקלפים ומתחילים מחדש</span>`, 2000);
+          await wait(1400); st.innerHTML=''; EX.memory(st, it, done);
+        }
       }
     };
     grid.appendChild(b);

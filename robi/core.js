@@ -16,6 +16,9 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clone = o => JSON.parse(JSON.stringify(o));
 function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 const GRADES = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳'];
+/* Running inside the Android app (Capacitor)? Then native plugins replace browser APIs. */
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const CP = NATIVE ? (window.Capacitor.Plugins || {}) : {};
 const G = (m,f) => (S && S.gender==='f') ? f : m;      // Hebrew gendered wording
 
 /* =========================================================
@@ -30,8 +33,10 @@ const FACES = { none:['',0,'בלי'], shades:['🕶️',40,'משקפי שמש'],
 const POWERS = {
   hint:  { e:'💡', name:'רמז', cost:5,  info:'מעלים תשובה לא נכונה אחת, או מראה רמז בחשבון' },
   half:  { e:'✂️', name:'50/50', cost:8, info:'מעלים חצי מהתשובות הלא נכונות' },
-  double:{ e:'✨', name:'כוכבים כפולים', cost:25, info:'כל הכוכבים בשיעור אחד שווים כפול' }
+  double:{ e:'✨', name:'כוכבים כפולים', cost:25, info:'כל הכוכבים בשיעור אחד שווים כפול' },
+  heart: { e:'❤️', name:'לב נוסף', cost:12, info:'מחזיר לב אחד כשטועים בשיעור' }
 };
+const CONTINUE_COST = 10;
 const RARITY = [ {name:'רגיל', w:70}, {name:'נדיר', w:20}, {name:'אפי', w:8}, {name:'אגדי', w:2} ];
 const SERIES = [ {id:'ball', name:'ליגת הרובו-כדור', e:'⚽'}, {id:'alien', name:'חייזרים מהגלקסיה', e:'👽'},
                  {id:'myth', name:'יצורי אגדה', e:'🐉'}, {id:'space', name:'צי החלל', e:'🚀'} ];
@@ -44,7 +49,7 @@ const CARDS = [
   ['myth','נשר האש','🦅🔥',1],['myth','קרקן','🦑',1],['myth','דרקון-על','🐉',2],['myth','מלך הדרקונים','🐲👑',3],
   ['space','רקטונת','🚀',0],['space','לווינון','🛰️',0],['space','שביט','☄️',0],['space','טבעתון','🪐',0],['space','כוכב נופל','🌠',0],['space','טלסקופ-על','🔭',0],
   ['space','אסטרו-רובי','🧑‍🚀',1],['space','ירח מלא','🌕',1],['space','חור שחור','🌀',2],['space','הגלקסיה','🌌',3]
-].map(([s,n,e,r],i)=>({ id:'c'+i, s, n, e, r, pw: 3+((i*7)%7)+r*2, sp: 2+((i*5)%8)+r }));
+].map(([s,n,e,r],i)=>({ id:'c'+i, s, n, e, r, pw: 2+((i*3)%6)+r*2, sp: 2+((i*5)%7)+r }));
 const PACK_COST = 30, DUP_REFUND = 5;
 const SHIP = [
   {id:'plant',e:'🪴',name:'עציץ',cost:15,x:4,y:58,s:52},  {id:'teddy',e:'🧸',name:'דובי',cost:20,x:84,y:66,s:46},
@@ -71,9 +76,9 @@ function newProfile(o){
     id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:'', grade:2, gender:'m',
     stars:0, total:0, done:{}, words:{}, stickers:{},
     owned:{ color:['blue'], hat:['none'], face:['none'], ship:[], view:['earth'] }, color:'blue', hat:'none', face:'none', view:'earth',
-    cards:{}, pet:null, power:{hint:2, half:1, double:0}, treats:{},
+    cards:{}, pet:null, power:{hint:2, half:1, double:0, heart:1}, treats:{},
     math:{ done:{}, skills:{}, stickers:{} },
-    settings:{ he:true, tr:true, heAudio:false, rate:0.8, mic:false, breakMin:15 }, days:{}, created:Date.now()
+    settings:{ he:true, tr:true, heAudio:false, rate:0.8, mic:false, breakMin:15, hearts:true, heartsN:3 }, days:{}, created:Date.now()
   }, o||{});
 }
 function fixProfile(o){
@@ -99,7 +104,11 @@ function loadStore(){
 }
 let STORE = loadStore();
 let S = STORE.profiles.find(p=>p.id===STORE.cur) || null;
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(STORE)); }catch(e){} }
+function save(){
+  const data = JSON.stringify(STORE);
+  try{ localStorage.setItem(KEY, data); }catch(e){}
+  if(NATIVE && CP.Preferences) CP.Preferences.set({key:KEY, value:data}).catch(()=>{});   // survives Android storage clean-up
+}
 function dayRec(){ const k=today(); return S.days[k] || (S.days[k]={lessons:0,ms:0}); }
 const sessionStart = Date.now();
 let breakShown = false;
@@ -120,6 +129,11 @@ function pickVoices(){
 }
 if('speechSynthesis' in window){ pickVoices(); speechSynthesis.onvoiceschanged = pickVoices; }
 function speak(text, lang, rate){
+  if(NATIVE && CP.TextToSpeech){
+    const tts = CP.TextToSpeech;
+    const opts = { text, lang: lang==='he'?'he-IL':'en-US', rate: lang==='he' ? 1.0 : (rate || (S?S.settings.rate:0.8)), pitch: lang==='he'?1.0:1.08, volume:1.0, category:'ambient', queueStrategy:0 };
+    return Promise.race([ tts.stop().catch(()=>{}).then(()=>tts.speak(opts)).catch(()=>{}), wait(2500 + text.length*110) ]);
+  }
   if(!('speechSynthesis' in window)) return Promise.resolve();
   if(!voice) pickVoices();
   return new Promise(res=>{
@@ -135,6 +149,7 @@ function speak(text, lang, rate){
   });
 }
 const say = (t,r) => speak(t,'en',r);
+function hush(){ if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
 const cleanHe = t => String(t).replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/\s+/g,' ').trim();
 const sayHe = t => heVoice ? speak(cleanHe(t),'he') : Promise.resolve();
 /* Speak the exercise target. If the parent turned on Hebrew instructions, Robi first
@@ -241,7 +256,8 @@ const EX = {};
 function runLesson(node, items, hooks){
   clearFx();
   if(!items.length){ hooks.back(); return; }
-  L = { node, items, i:0, stars:0, res:{}, missed:[], retried:false, start:Date.now(), hooks, seen:new Set(), double:false, pw:{} };
+  const maxH = S.settings.hearts ? (S.settings.heartsN||3) : 0;
+  L = { node, items, i:0, stars:0, res:{}, missed:[], retried:false, start:Date.now(), hooks, seen:new Set(), double:false, pw:{}, maxH, hearts:maxH };
   app.innerHTML = `<div class="ltop pad"><button class="iconbtn" id="x" aria-label="יציאה">✕</button>
       <div class="bar"><div class="fill" id="fill"></div><span class="rk" id="rk">🚀</span></div></div>
     <div class="pwbar pad" id="pwbar"></div>
@@ -263,7 +279,7 @@ function nextItem(){
   }
   const it = L.items[L.i]; const st = document.getElementById('stage'); st.innerHTML=''; st.scrollTop=0;
   L.heCue = S.settings.heAudio && !L.seen.has(it.t); L.seen.add(it.t);
-  L.pw = {}; renderPowers();
+  L.pw = {}; L.struck = false; renderPowers();
   let finished = false;
   const done = ok => {
     if(finished) return; finished = true;
@@ -281,7 +297,7 @@ function confirmExit(){
     <div class="row"><button class="btn btn-go" id="stay">להמשיך לשחק</button><button class="btn btn-ghost" id="leave">לצאת</button></div>`);
   app.appendChild(o);
   o.querySelector('#stay').onclick = ()=>o.remove();
-  o.querySelector('#leave').onclick = ()=>{ if(window.speechSynthesis) speechSynthesis.cancel(); const b=L.hooks.back; L=null; b(); };
+  o.querySelector('#leave').onclick = ()=>{ hush(); const b=L.hooks.back; L=null; b(); };
 }
 
 /* ---------- power-ups during a lesson ---------- */
@@ -289,18 +305,50 @@ function setPowers(p){ if(!L) return; L.pw = p||{}; renderPowers(); }
 function renderPowers(){
   const bar = document.getElementById('pwbar'); if(!bar) return;
   const P = S.power;
-  bar.innerHTML = ['hint','half','double'].map(k=>{
-    const on = k==='double' ? (P.double>0 && !L.double) : (P[k]>0 && !!L.pw[k]);
-    const lbl = k==='double' && L.double ? '✨ פעיל' : `${POWERS[k].e}<b>${P[k]}</b>`;
+  const keys = L.maxH ? ['hint','half','heart','double'] : ['hint','half','double'];
+  bar.innerHTML = keys.map(k=>{
+    const on = k==='double' ? (P.double>0 && !L.double) : k==='heart' ? (P.heart>0 && L.hearts<L.maxH) : (P[k]>0 && !!L.pw[k]);
+    const lbl = k==='double' && L.double ? '✨ פעיל' : `${POWERS[k].e}<b>${P[k]||0}</b>`;
     return `<button class="pw ${k==='double'&&L.double?'active':''}" data-k="${k}" ${on?'':'disabled'} aria-label="${POWERS[k].name}">${lbl}</button>`;
-  }).join('');
+  }).join('') + (L.maxH ? `<span class="hearts" aria-label="לבבות">${Array.from({length:L.maxH},(_,i)=>`<i class="${i<L.hearts?'':'off'}">${i<L.hearts?'❤️':'🤍'}</i>`).join('')}</span>` : '');
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>usePower(b.dataset.k));
 }
 function usePower(k){
+  if(k==='heart'){ if(S.power.heart<1 || L.hearts>=L.maxH) return; S.power.heart--; L.hearts++; save(); SFX.rare(0); renderPowers(); return; }
   if(k==='double'){ if(S.power.double<1||L.double) return; S.power.double--; L.double=true; save(); SFX.rare(1); toast('good','<span class="big">✨</span><span>כל הכוכבים בשיעור הזה כפולים!</span>',1800); renderPowers(); return; }
   const fn = L.pw[k]; if(!fn || S.power[k]<1) return;
   if(fn()!==false){ S.power[k]--; save(); SFX.pop(); if(k==='hint') L.pw.hint=null; if(k==='half') L.pw.half=null; renderPowers(); }
 }
+/* A wrong answer costs one heart — at most one per question. Returns true when the hearts ran out. */
+function strike(){
+  if(!L || !L.maxH || L.struck || L.out) return false;
+  L.struck = true; L.hearts--; renderPowers();
+  const hs = document.querySelector('.hearts'); if(hs){ hs.classList.remove('hit'); void hs.offsetWidth; hs.classList.add('hit'); }
+  if(L.hearts<=0){ L.out = true; setTimeout(outOfHearts, 900); return true; }
+  return false;
+}
+function effortStars(){ if(L && L.stars){ S.stars += L.stars; S.total += L.stars; L.stars = 0; save(); } }
+function outOfHearts(){
+  if(!L) return;
+  hush();
+  const earned = L.stars;
+  const o = h('div','overlay pad', `${robiSVG('')}<h2>💔 נגמרו הלבבות</h2>
+    <p>לא נורא! טעויות הן חלק מהאימון. ${earned?`קיבלת ${earned}⭐ על המאמץ.`:''}</p>
+    <div class="col">
+      ${S.power.heart>0 ? `<button class="btn btn-sun" id="oh-pw">❤️ להשתמש בלב מהעזרים (יש ${S.power.heart})</button>` : ''}
+      ${S.stars+earned>=CONTINUE_COST ? `<button class="btn btn-sun" id="oh-buy">❤️ להמשיך עם לב · ${CONTINUE_COST}⭐</button>` : ''}
+      <button class="btn btn-go" id="oh-again">🔄 לנסות שוב מההתחלה</button>
+      <button class="btn btn-ghost" id="oh-back">חזרה למפה</button>
+    </div>`);
+  app.appendChild(o);
+  const resume = ()=>{ L.hearts=1; L.out=false; renderPowers(); o.remove(); };
+  const pw = o.querySelector('#oh-pw'); if(pw) pw.onclick = ()=>{ S.power.heart--; save(); SFX.rare(0); resume(); };
+  const bb = o.querySelector('#oh-buy'); if(bb) bb.onclick = ()=>{ effortStars(); S.stars -= CONTINUE_COST; save(); SFX.rare(0); resume(); };
+  o.querySelector('#oh-again').onclick = ()=>{ effortStars(); const r=L.hooks.restart; L=null; r(); };
+  o.querySelector('#oh-back').onclick = ()=>{ effortStars(); const b=L.hooks.back; L=null; b(); };
+  say('Oh no!');
+}
+
 /* hint/half for any set of answer elements: hides wrong ones */
 function powersFor(els, isRight){
   const left = () => els.filter(e=>!isRight(e) && !e.disabled && !e.classList.contains('gone'));
@@ -338,6 +386,7 @@ async function successHe(target, msg){
 }
 async function tryAgain(replay){
   SFX.soft();
+  if(strike()) return;
   toast('try', `<span class="big">💪</span><span><span class="en">Try again!</span>${G('כמעט! נסה שוב','כמעט! נסי שוב')}</span>`, 1800);
   await wait(300);
   await say(replay ? `Try again! ${replay}` : 'Try again!');
@@ -743,6 +792,8 @@ function parents(pid){
       <div class="setrow"><label for="s-he">תרגום לעברית בכרטיסי מילים<small>עוזר בהתחלה. אפשר לכבות כשהמילים כבר מוכרות.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
       <div class="setrow"><label for="s-tr">הגייה באותיות עבריות<small>למשל dog ← דוֹג</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
       <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור. מתאים לילדים שעוד לא קוראים. ${heVoice?'':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small></label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
+      <div class="setrow"><label for="s-hearts">לבבות (פסילות)<small>כל שלב מתחיל עם לבבות. טעות מורידה לב (לכל היותר אחד לשאלה). כשנגמרים, מתחילים את השלב מחדש או ממשיכים עם לב.</small></label><input type="checkbox" id="s-hearts" ${st.hearts?'checked':''}></div>
+      <div class="setrow"><label for="s-heartsn">כמה לבבות בכל שלב</label><select id="s-heartsn"><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
       <div class="setrow"><label for="s-rate">מהירות הדיבור באנגלית</label><select id="s-rate"><option value="0.65">איטי</option><option value="0.8">רגיל לילדים</option><option value="0.95">מהיר</option></select></div>
       <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>רובי יציע לנוח. לא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
       <div class="setrow"><label for="s-mic">תרגילי דיבור עם מיקרופון<small>באתגרי האנגלית. עובד רק בדפדפנים שתומכים בזיהוי דיבור.</small></label><input type="checkbox" id="s-mic" ${st.mic?'checked':''}></div>
@@ -751,7 +802,7 @@ function parents(pid){
     <div class="tips"><h3>💡 מה אומר המחקר</h3><ul>
       <li><b>10–15 דקות ביום</b> עדיף על שעה פעם בשבוע. הסוללה של רובי מראה 3 שיעורים ביום.</li>
       <li><b>שבחו מאמץ, לא "כמה את/ה חכם/ה".</b> "ראיתי שהתאמצת" עדיף על "את/ה גאון".</li>
-      <li><b>טעויות הן חלק מהלמידה.</b> אין פסילות ואין שעון. בטעות ראשונה מופיע רמז, ובשנייה רובי מראה את דרך הפתרון. שאלה דומה חוזרת בסוף השיעור.</li>
+      <li><b>טעויות הן חלק מהלמידה.</b> בכל שלב יש לבבות, וטעות מורידה לב אחד לכל היותר לשאלה. בחשבון, בטעות ראשונה מופיע רמז ובשנייה דרך הפתרון. אם ילד מתייאש, אפשר להוסיף לבבות או לכבות אותם כאן.</li>
       <li><b>חזרה מרווחת ומעורבבת:</b> מילים ונושאים חוזרים אחרי יום, כמה ימים, שבוע ושבועיים. "תרגול מעורב" מערבב נושאים, וזה משפר את הזכירה לטווח ארוך.</li>
       <li><b>אנגלית:</b> קודם מקשיבים, אחר כך מדברים. משפטים כמו Great job נלמדים כ"גוש" אחד מחזרה. אחרי כל אתגר יש רעיון למשחק משותף בבית.</li>
       <li><b>חשבון:</b> התוכן לפי תכנית משרד החינוך. כיתות א׳–ג׳ לפי התכנית החדשה, ד׳–ו׳ לפי תכנית 2006 שעדיין בתוקף בתשפ"ז. אפשר לבחור גם כיתה נמוכה יותר לחזרה.</li>
@@ -763,8 +814,9 @@ function parents(pid){
   app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>parents(b.dataset.p));
   document.getElementById('s-rate').value = String(st.rate);
   document.getElementById('s-break').value = String(st.breakMin);
+  document.getElementById('s-heartsn').value = String(st.heartsN||3);
   const upd = ()=>{ st.he=document.getElementById('s-he').checked; st.tr=document.getElementById('s-tr').checked; st.mic=document.getElementById('s-mic').checked;
-    st.heAudio=document.getElementById('s-heaudio').checked; st.rate=+document.getElementById('s-rate').value; st.breakMin=+document.getElementById('s-break').value; save(); };
+    st.heAudio=document.getElementById('s-heaudio').checked; st.hearts=document.getElementById('s-hearts').checked; st.heartsN=+document.getElementById('s-heartsn').value; st.rate=+document.getElementById('s-rate').value; st.breakMin=+document.getElementById('s-break').value; save(); };
   document.getElementById('sf').addEventListener('change', upd);
   document.getElementById('sf').addEventListener('submit', e=>e.preventDefault());
   document.getElementById('test').onclick = async ()=>{ await say('Hello! I am Robi.'); if(heVoice) sayHe('שלום! אני רובי.'); };
@@ -783,5 +835,22 @@ function parents(pid){
 /* =========================================================
    BOOT
    ========================================================= */
-function boot(){ splash(); }
+async function boot(){
+  if(NATIVE){
+    // progress saved natively wins over a cleared WebView storage
+    try{ if(CP.Preferences){ const r = await CP.Preferences.get({key:KEY}); if(r && r.value && !localStorage.getItem(KEY)){ localStorage.setItem(KEY, r.value); STORE = loadStore(); S = STORE.profiles.find(p=>p.id===STORE.cur) || null; } } }catch(e){}
+    try{ if(CP.TextToSpeech){ const r = await CP.TextToSpeech.isLanguageSupported({lang:'he-IL'}); if(r && r.supported) heVoice = {native:true}; } }catch(e){}
+    // Android back button: close a dialog, leave a lesson, or go one screen back
+    if(CP.App) CP.App.addListener('backButton', ()=>{
+      const ov = app.querySelector('.overlay');
+      if(ov && !ov.classList.contains('celebrate') && !ov.querySelector('#oh-again')){ ov.remove(); return; }
+      if(ov) return;
+      if(L){ confirmExit(); return; }
+      const back = document.getElementById('back'); if(back){ back.click(); return; }
+      if(document.querySelector('.hub')){ splash(); return; }
+      CP.App.exitApp();
+    });
+  }
+  splash();
+}
 window.addEventListener('DOMContentLoaded', boot);

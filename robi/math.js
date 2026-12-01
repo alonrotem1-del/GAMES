@@ -448,14 +448,14 @@ skill('g4.box','נפח תיבה','📦', l=>{
 
 /* ---------------- כיתה ה׳ ---------------- */
 skill('g5.fracNL','שבר על ישר המספרים','📏', l=>{
-  if(l<3){ const d = l===1 ? R(2,5) : R(6,10), n=R(1,d-1);
+  if(l<3){ const d = l===1 ? R(2,4) : R(5,8), n=R(1,d-1);
     return nlP(`איפה נמצא ${FR(n,d)}? ${G('גע','געי')} בישר`, {min:0,max:1,step:1/d,labels:[0,1],snap:1/d,tol:1/(3*d)}, n/d, {hint:`הקטע מ-0 עד 1 מחולק ל-${d} חלקים שווים. סופרים ${n} חלקים מ-0.`, sol:[`${FR(n,d)} זה ${n===1?'חלק אחד':n+' חלקים'} של ${FR(1,d)}, החל מ-0`], ansShow:FR(n,d)}); }
   const d=pick([2,3,4]), n=R(d+1,3*d-1); if(n%d===0) return SK['g5.fracNL'].gen(3);
   return nlP(`איפה נמצא ${FR(n,d)}? ${G('גע','געי')} בישר`, {min:0,max:3,step:1/d,labels:[0,1,2,3],snap:1/d,tol:1/(3*d)}, n/d, {hint:`${FR(n,d)} = ${fracShow(n,d)}. מוצאים קודם את השלמים.`, sol:[`${FR(n,d)} = ${fracShow(n,d)}`], ansShow:fracShow(n,d)});
 });
 skill('g5.mixed','מספר מעורב','🍕', l=>{
-  const d=R(2,9), w=R(1,l===1?3:6), r=R(1,d-1), n=w*d+r;
-  if(l<3) return fracP(`${G('כתוב','כתבי')} כמספר מעורב:`, `${FR(n,d)} = ?`, n, d, {mode:'mixed', noSimplify:true, hint:`כמה פעמים ${d} נכנס ב-${n}? זה מספר השלמים. מה שנשאר — המונה.`, sol:[`${n} : ${d} = ${w} ושארית ${r}`, `${FR(n,d)} = ${MX(w,r,d)}`]});
+  const d = l===1 ? R(2,4) : R(2,9), w = l===1 ? R(1,2) : R(1,6), r=R(1,d-1), n=w*d+r;
+  if(l<3) return fracP(`${G('כתוב','כתבי')} כמספר מעורב:`, `${FR(n,d)} = ?`, n, d, {mode:'mixed', noSimplify:true, vis: l===1 ? `<div class="pies">${Array.from({length:w},()=>pieSVG(d,d)).join('')}${pieSVG(r,d)}</div>` : null, hint:`כמה פעמים ${d} נכנס ב-${n}? זה מספר השלמים. מה שנשאר — המונה.`, sol:[`${n} : ${d} = ${w} ושארית ${r}`, `${FR(n,d)} = ${MX(w,r,d)}`]});
   return fracP(`${G('כתוב','כתבי')} כשבר גדול מ-1 (בלי שלמים):`, `${MX(w,r,d)} = ?`, n, d, {mode:'improper', whole:false, hint:`כל שלם = ${FR(d,d)}. ${w} שלמים = ${FR(w*d,d)}. מוסיפים עוד ${r}.`, sol:[`${w} × ${d} = ${w*d}`, `${w*d} + ${r} = ${n}`, `${MX(w,r,d)} = ${FR(n,d)}`]});
 });
 skill('g5.equiv','הרחבה וצמצום','🔁', l=>{
@@ -465,15 +465,18 @@ skill('g5.equiv','הרחבה וצמצום','🔁', l=>{
   return fracP(`${G('צמצם','צמצמי')} עד הסוף:`, `${FR(a*k,b*k)} = ?`, a, b, {whole:false, mode:'simplest', hint:'מחפשים מספר שמחלק גם את המונה וגם את המכנה. ממשיכים עד שאי אפשר.', sol:[`${a*k} : ${k} = ${a}`, `${b*k} : ${k} = ${b}`, `${FR(a*k,b*k)} = ${FR(a,b)}`]});
 });
 skill('g5.fracCmp','השוואת שברים','⚖️', l=>{
+  if(l===1){ const same = Math.random()<.5, b=R(3,9), d = same ? b : R(3,9), a=R(1,b-1), c = same ? R(1,b-1) : a;
+    return cmpP('איזה סימן מתאים?', FR(a,b), FR(c,d), a/b, c/d, {hint: same ? 'אותו מכנה: גדול יותר מי שיש לו יותר חלקים.' : 'אותו מונה: כשמחלקים ליותר חלקים, כל חלק קטן יותר.', sol:[`${FR(a,b)} ${cmpSign(a/b,c/d)} ${FR(c,d)}`]}); }
   let b,d;
-  if(l===1){ b=R(2,6); d=b*R(2,3); } else { b=R(3,9); d=R(3,9); while(d===b) d=R(3,9); }
+  if(l===2){ b=R(2,6); d=b*R(2,3); } else { b=R(3,9); d=R(3,9); while(d===b) d=R(3,9); }
   let a=R(1,b-1), c=R(1,d-1);
   if(l===3 && Math.random()<.5){ a=b-1; c=d-1; }
   const L2=lcm(b,d);
   return cmpP('איזה סימן מתאים?', FR(a,b), FR(c,d), a/b, c/d, {hint:'מביאים את שני השברים לאותו מכנה, ואז משווים מונים.', sol:[`${FR(a,b)} = ${FR(a*L2/b,L2)}`, `${FR(c,d)} = ${FR(c*L2/d,L2)}`, `${FR(a,b)} ${cmpSign(a/b,c/d)} ${FR(c,d)}`]});
 });
 skill('g5.fracAS','חיבור וחיסור שברים','➕', l=>{
-  if(l<3){ let b,d; if(l===1){ b=R(2,5); d=b*R(2,3); } else { b=R(2,6); d=R(2,7); while(d===b||d%b===0||b%d===0) d=R(2,7); }
+  if(l===1 && Math.random()<.6){ const d=R(3,9), a=R(1,d-2), b=R(1,d-1-a); return fracP('כמה זה?', `${FR(a,d)} + ${FR(b,d)} = ?`, a+b, d, {vis:barSVG(a+b,d), hint:'אותו מכנה: מחברים רק את המונים.', sol:[`${FR(a,d)} + ${FR(b,d)} = ${FR(a+b,d)}`]}); }
+  if(l<3){ let b,d; if(l===1){ b=R(2,4); d=b*2; } else { b=R(2,6); d=R(2,7); while(d===b||d%b===0||b%d===0) d=R(2,7); }
     let a=R(1,b-1), c=R(1,d-1); const L2=lcm(b,d); let A=a*L2/b, C=c*L2/d;
     const isAdd = Math.random()<.6 || A===C;
     if(!isAdd && A<C){ [a,b,c,d]=[c,d,a,b]; [A,C]=[C,A]; }
@@ -508,7 +511,7 @@ skill('g5.f2d','שבר ↔ עשרוני','🔁', l=>{
   return fracP(`${G('כתוב','כתבי')} כשבר:`, `${fmt(x)} = ?`, t, 100, {whole:false, hint:`${fmt(x)} = ${t} מאיות. אפשר לצמצם.`, sol:[`${fmt(x)} = ${FR(t,100)} = ${fracShow(t,100)}`]});
 });
 skill('g5.div2d','חילוק במחלק דו-ספרתי','➗', l=>{
-  const d = l===1 ? R(11,19) : R(12,45), q = l===1 ? R(2,9) : R(11,45), r = l===3 ? R(1,d-1) : 0, n=d*q+r;
+  const d = l===1 ? R(2,9)*10 : R(12,45), q = l===1 ? R(2,9) : R(11,45), r = l===3 ? R(1,d-1) : 0, n=d*q+r;
   const sol=[`אומדן: ${n} : ${d} ≈ ${Math.round(n/d)}`, `${q} × ${d} = ${fmt(q*d)}`].concat(r?[`${n} − ${q*d} = ${r}`]:[]);
   if(l<3) return num('כמה זה?', `${fmt(n)} : ${d} = ?`, q, {hint:'מעגלים את המחלק לעשרות כדי לנחש, ובודקים בכפל.', sol});
   return fieldsP('כמה זה? (מנה ושארית)', `${fmt(n)} : ${d} = ?`, [{label:'מנה',ans:q},{label:'שארית',ans:r}], {hint:'מנחשים, כופלים, ובודקים שהשארית קטנה מהמחלק.', sol});
@@ -629,7 +632,7 @@ const MUNITS = {
       {id:'g4b', name:'מספרים ראשוניים והתחלקות', icon:'🔑', color:'#a99bff', skills:['g4.prime','g4.div39','g4.ops']},
       {id:'g4c', name:'שברים', icon:'🍕', color:'#ff8fcf', skills:['g4.fracPart','g4.fracCmp','g4.fracAdd']},
       {id:'g4d', name:'היקף, שטח ונפח', icon:'📦', color:'#ffc93c', skills:['g4.rect','g4.box']} ],
-  5:[ {id:'g5a', name:'שברים', icon:'🍕', color:'#ff8fcf', skills:['g5.fracNL','g5.mixed','g5.equiv','g5.fracCmp','g5.fracAS']},
+  5:[ {id:'g5a', name:'שברים', icon:'🍕', color:'#ff8fcf', skills:['g5.equiv','g5.fracCmp','g5.mixed','g5.fracNL','g5.fracAS']},
       {id:'g5b', name:'שברים עשרוניים', icon:'🔢', color:'#53d3f5', skills:['g5.decPV','g5.decCmp','g5.decAS','g5.f2d']},
       {id:'g5c', name:'חילוק, ממוצע ואחוזים', icon:'📊', color:'#38d88f', skills:['g5.div2d','g5.mean','g5.pct']},
       {id:'g5d', name:'מרובעים ושטחים', icon:'🔷', color:'#ffc93c', skills:['g5.quad','g5.area']} ],
@@ -638,6 +641,11 @@ const MUNITS = {
       {id:'g6c', name:'אחוזים ויחס', icon:'💯', color:'#38d88f', skills:['g6.pct','g6.ratio']},
       {id:'g6d', name:'מעגל ונפח', icon:'⭕', color:'#ffc93c', skills:['g6.circle','g6.vol']} ]
 };
+const WARMUP = {
+  2:['g1.add20','g1.tens','g1.cmp'], 3:['g2.as100','g2.mul','g2.place'], 4:['g3.table','g3.col','g3.rem'],
+  5:['g4.fracPart','g4.fracCmp','g4.fracAdd'], 6:['g5.equiv','g5.mixed','g5.decCmp']
+};
+Object.entries(WARMUP).forEach(([g,sk])=>MUNITS[g].unshift({id:'g'+g+'w', name:'חימום: חזרה מכיתה '+GRADES[g-2], icon:'🔥', color:'#ff9a3c', skills:sk, warm:true}));
 function mathPath(g){
   const p=[]; MUNITS[g].forEach(u=>{ u.skills.forEach(s=>p.push({id:'m-'+s, kind:'mlearn', skill:s, unit:u, grade:g})); p.push({id:'m-'+u.id+'-x', kind:'mchal', unit:u, grade:g}); });
   return p;
@@ -653,7 +661,7 @@ function mathDue(g){ const now=Date.now(); return MUNITS[g].flatMap(u=>u.skills)
 /* =========================================================
    MAP
    ========================================================= */
-function runMath(node){ runLesson(node, buildMath(node), { finish: mathFinish, back: ()=>mathMap(node.grade) }); }
+function runMath(node){ runLesson(node, buildMath(node), { finish: mathFinish, back: ()=>mathMap(node.grade), restart: ()=>runMath(node) }); }
 function mathMap(g){
   clearFx(); L=null; g = g||S.grade;
   const path = mathPath(g), cur = path.findIndex(n=>!S.math.done[n.id]), due = mathDue(g);
@@ -696,8 +704,9 @@ function buildMath(node){
   const items=[];
   if(node.kind==='mlearn'){
     const r=S.math.skills[node.skill], s=r?r.s:0;
-    if(!r || !r.n) items.push({t:'mexample', skill:node.skill, noStar:true});
-    const ramp = s>=3 ? [2,2,2,3,3,3,3,3] : [1,1,1,2,2,2,3,3];
+    const first = !r || !r.n;
+    if(first) items.push({t:'mexample', skill:node.skill, noStar:true});
+    const ramp = first ? [1,1,1,1,2,2] : s>=3 ? [2,2,2,3,3,3,3,3] : [1,1,2,2,2,3,3];
     ramp.forEach(l=>items.push({t:'math', skill:node.skill, lvl:l, key:node.skill}));
     const others = node.unit.skills.filter(x=>x!==node.skill && S.math.skills[x] && S.math.skills[x].n);
     shuffle(others).slice(0,2).forEach(x=>items.push({t:'math', skill:x, lvl:2, key:x}));
@@ -742,7 +751,7 @@ function ansHTML(p){
 }
 EX.mexample = (st, it, done) => {
   const sk = SK[it.skill], p = sk.gen(1);
-  st.appendChild(prompt(`נושא חדש: <b>${sk.name}</b>. קודם דוגמה פתורה 👀`, ''));
+  st.appendChild(prompt(it.again ? `בוא${S.gender==='f'?'י':''} נסתכל שוב על דוגמה פתורה 👀 זה עוזר!` : `נושא חדש: <b>${sk.name}</b>. קודם דוגמה פתורה 👀`, ''));
   const c = h('div','excard');
   c.innerHTML = `<div class="mq">${p.q}</div>${p.expr?`<div class="mexpr">${XP(p.expr)}</div>`:''}${p.vis?`<div class="mvis">${p.vis}</div>`:''}
     <div class="mhint sol"><b>ככה פותרים:</b>${(p.sol||[]).map(solLine).join('')}<div class="ans">התשובה: ${ansHTML(p)}</div></div>
@@ -764,7 +773,10 @@ EX.math = (st, it, done) => {
   const box = h('div','mhint'); box.hidden = true;
   let wrong = 0, over = false;
   const showHint = () => { box.hidden=false; box.className='mhint'; box.innerHTML = `<b>💡 רמז:</b> ${p.hint||'קוראים שוב את השאלה לאט.'}`; box.scrollIntoView({block:'nearest', behavior: reduced?'auto':'smooth'}); };
-  const finish = ok => { if(over) return; over = true; ms.n++; if(ok) ms.ok++; done(ok); };
+  const finish = ok => { if(over) return; over = true; ms.n++; if(ok) ms.ok++;
+    L.missRow = ok ? 0 : (L.missRow||0)+1;
+    if(L.missRow>=2){ L.missRow=0; L.items.splice(L.i+1, 0, {t:'mexample', skill:it.skill, noStar:true, again:true}); }
+    done(ok); };
   const showSolution = () => {
     box.hidden=false; box.className='mhint sol';
     box.innerHTML = `<b>ככה פותרים:</b>${(p.sol||[]).map(solLine).join('')}<div class="ans">התשובה: ${ansHTML(p)}</div>`;
@@ -775,6 +787,7 @@ EX.math = (st, it, done) => {
   const cb = {
     ok: async el => { input.lock(); setPowers({}); await successHe(el, wrong ? pick(['יפה! הרמז עזר 💡','נכון! ככה לומדים 💪']) : null); finish(wrong===0); },
     bad: () => { wrong++; SFX.soft();
+      if(strike()) return;
       if(wrong===1){ toast('try', `<span class="big">💡</span><span>כמעט! הנה רמז</span>`, 1600); showHint(); if(L.pw.hint) setPowers(Object.assign({}, L.pw, {hint:null})); }
       else showSolution(); },
     almost: msg => { SFX.soft(); toast('try', `<span class="big">🙂</span><span>${msg}</span>`, 2600); }
