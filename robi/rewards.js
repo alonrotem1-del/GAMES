@@ -13,18 +13,19 @@ const PACK_COST = 30, MIX_COST = 25, DUP_REFUND = 5, TEAM_BONUS = 100, MATCH_PRI
 /* Real players' names and looks are fine for the family version. Before publishing to a store,
    set REAL_NAMES = false: the store version then uses the original nicknames in `alt`. */
 const REAL_NAMES = true;
-const LEGENDS = [ // 4-3-3; x/y = place on the team pitch (percent)
-  {id:'fb-buffon',  n:'בופון',   alt:'השוער מטורינו', pos:'שוער',      ab:'ש',  no:1,  nat:'איטליה',   kit:['#2f7a55','#e9fff2'], hair:'long',   hc:'#6b4a2b', gk:1, ovr:94, r:1, x:50, y:86},
-  {id:'fb-trent',   n:'טרנט',    alt:'המגן מליברפול', pos:'מגן ימני',  ab:'מג', no:66, nat:'אנגליה',   kit:['#f4f6fb','#1b2a5c'], hair:'buzz',   hc:'#2b2018', ovr:88, r:0, x:86, y:64},
-  {id:'fb-ramos',   n:'ראמוס',   alt:'הבלם הספרדי',   pos:'בלם',       ab:'ב',  no:4,  nat:'ספרד',     kit:['#c8102e','#f6c700'], hair:'short',  hc:'#3a2a1e', beard:1, ovr:92, r:0, x:63, y:70},
-  {id:'fb-canna',   n:'קנאבארו', alt:'הקיר מנאפולי',  pos:'בלם',       ab:'ב',  no:5,  nat:'איטליה',   kit:['#1f5fbf','#ffffff'], hair:'short',  hc:'#1d1712', ovr:92, r:0, x:37, y:70},
-  {id:'fb-maldini', n:'מאלדיני', alt:'הקפטן ממילאנו', pos:'מגן שמאלי', ab:'מג', no:3,  nat:'איטליה',   kit:['#1f5fbf','#ffffff'], hair:'long',   hc:'#2a1d14', ovr:95, r:0, x:14, y:64},
-  {id:'fb-cruyff',  n:'קרויף',   alt:'המנצח הכתום',   pos:'קשר',       ab:'ק',  no:14, nat:'הולנד',    kit:['#ff7f00','#ffffff'], hair:'shaggy', hc:'#7a5432', ovr:95, r:1, x:78, y:44},
-  {id:'fb-zidane',  n:'זידאן',   alt:'הקוסם ממרסיי',  pos:'קשר',       ab:'ק',  no:10, nat:'צרפת',     kit:['#1e3a8a','#ffffff'], hair:'bald',   ovr:96, r:1, x:50, y:49},
-  {id:'fb-diego',   n:'מראדונה', alt:'יד הזהב',       pos:'קשר',       ab:'ק',  no:10, nat:'ארגנטינה', kit:['stripes','#1b2a5c'], hair:'curly',  hc:'#141010', ovr:97, r:2, x:22, y:44},
-  {id:'fb-messi',   n:'מסי',     alt:'הפרעוש',        pos:'כנף ימין',  ab:'ח',  no:10, nat:'ארגנטינה', kit:['stripes','#1b2a5c'], hair:'short',  hc:'#5a3a22', beard:1, ovr:99, r:3, x:82, y:20},
-  {id:'fb-pele',    n:'פלה',     alt:'המלך',          pos:'חלוץ',      ab:'ח',  no:10, nat:'ברזיל',    kit:['#ffdf00','#0a7a3b'], hair:'short',  hc:'#141010', ovr:98, r:2, x:50, y:14},
-  {id:'fb-ronaldo', n:'רונאלדו', alt:'מספר 7',        pos:'כנף שמאל',  ab:'ח',  no:7,  nat:'פורטוגל',  kit:['#b5121b','#ffd200'], hair:'slick',  hc:'#1d1712', ovr:97, r:2, x:18, y:20}
+const FORMATION = '3-4-3';
+const LEGENDS = [ // 3-4-3; x/y = place on the team pitch (percent)
+  {id:'fb-buffon',  n:'בופון',   alt:'השוער מטורינו', pos:'שוער',      ab:'ש', no:1,  nat:'איטליה',   kit:['#2f7a55','#e9fff2'], hair:'long',   hc:'#6b4a2b', gk:1, ovr:94, r:1, x:50, y:88},
+  {id:'fb-maldini', n:'מאלדיני', alt:'הקפטן ממילאנו', pos:'בלם',       ab:'ב', no:3,  nat:'איטליה',   kit:['#1f5fbf','#ffffff'], hair:'long',   hc:'#2a1d14', ovr:95, r:0, x:22, y:64},
+  {id:'fb-canna',   n:'קנאבארו', alt:'הקיר מנאפולי',  pos:'בלם',       ab:'ב', no:5,  nat:'איטליה',   kit:['#1f5fbf','#ffffff'], hair:'short',  hc:'#1d1712', ovr:92, r:0, x:50, y:66},
+  {id:'fb-ramos',   n:'ראמוס',   alt:'הבלם הספרדי',   pos:'בלם',       ab:'ב', no:4,  nat:'ספרד',     kit:['#c8102e','#f6c700'], hair:'short',  hc:'#3a2a1e', beard:1, ovr:92, r:0, x:78, y:64},
+  {id:'fb-diego',   n:'מראדונה', alt:'יד הזהב',       pos:'קשר שמאלי', ab:'ק', no:10, nat:'ארגנטינה', kit:['stripes','#1b2a5c'], hair:'curly',  hc:'#141010', ovr:97, r:2, x:14, y:45},
+  {id:'fb-zidane',  n:'זידאן',   alt:'הקוסם ממרסיי',  pos:'קשר',       ab:'ק', no:10, nat:'צרפת',     kit:['#1e3a8a','#ffffff'], hair:'bald',   ovr:96, r:1, x:38, y:49},
+  {id:'fb-cruyff',  n:'קרויף',   alt:'המנצח הכתום',   pos:'קשר',       ab:'ק', no:14, nat:'הולנד',    kit:['#ff7f00','#ffffff'], hair:'shaggy', hc:'#7a5432', ovr:95, r:1, x:62, y:49},
+  {id:'fb-yamal',   n:'ימאל',    alt:'הכוכב הצעיר', pos:'קשר ימני',  ab:'ק', no:19, nat:'ספרד',     kit:['#c8102e','#f6c700'], hair:'buzz',   hc:'#1d1410', ovr:93, r:1, x:86, y:45},
+  {id:'fb-ronaldo', n:'רונאלדו', alt:'מספר 7',        pos:'כנף שמאל',  ab:'ח', no:7,  nat:'פורטוגל',  kit:['#b5121b','#ffd200'], hair:'slick',  hc:'#1d1712', ovr:97, r:2, x:18, y:20},
+  {id:'fb-pele',    n:'פלה',     alt:'המלך',          pos:'חלוץ',      ab:'ח', no:10, nat:'ברזיל',    kit:['#ffdf00','#0a7a3b'], hair:'short',  hc:'#141010', ovr:98, r:2, x:50, y:14},
+  {id:'fb-messi',   n:'מסי',     alt:'הפרעוש',        pos:'כנף ימין',  ab:'ח', no:10, nat:'ארגנטינה', kit:['stripes','#1b2a5c'], hair:'short',  hc:'#5a3a22', beard:1, ovr:99, r:3, x:82, y:20}
 ];
 const legendName = p => REAL_NAMES ? `${p.n}-בוט` : p.alt;
 const CARDS = LEGENDS.map(p=>({ id:p.id, s:'ball', n:legendName(p), r:p.r, leg:p })).concat([
@@ -39,6 +40,7 @@ const cardById = id => CARDS.find(c=>c.id===id);
 
 /* the first version had 10 emoji football cards (c0..c9): turn each into a legend of the same rarity */
 function migrateCards(p){
+  if(p.cards['fb-trent']){ p.cards['fb-yamal'] = (p.cards['fb-yamal']||0) + p.cards['fb-trent']; delete p.cards['fb-trent']; }   // v3: Trent left the team for Lamine Yamal
   if(p.cardsV2) return;
   const old = ['c0','c1','c2','c3','c4','c5','c6','c7','c8','c9'].filter(id=>p.cards[id]);
   const oldR = {c6:1,c7:1,c8:2,c9:3};
@@ -134,6 +136,7 @@ function openPack(free, then, series){
     b.classList.add('open'); const c = got[+b.dataset.i]; flipped++;
     if(c.r>0){ SFX.rare(c.r); if(c.r>=2) confetti(30+c.r*15); } else SFX.flip();
     if(c.id==='fb-messi' && !dupFlags[+b.dataset.i]) setTimeout(()=>say('Wow! Messi!'), 500);
+    if(c.id==='fb-yamal' && !dupFlags[+b.dataset.i]) setTimeout(()=>say('Lamine Yamal!'), 500);
     b.insertAdjacentHTML('beforeend', dupFlags[+b.dataset.i] ? `<span class="dup">כפול! +${DUP_REFUND}⭐</span>` : `<span class="dup new">חדש!</span>`);
     if(flipped===3){ o.querySelector('#pok').hidden=false; const s = seriesDone();
       o.querySelector('#pmsg').innerHTML = s ? `🏆 השלמת את הסדרה "${s.name}"! +50⭐` : `יש לך ${ownedCount()} מתוך ${CARDS.length} קלפים`; }
@@ -155,7 +158,7 @@ function seriesDone(){
   return null;
 }
 
-/* ---------------- TEAM (4-3-3) ---------------- */
+/* ---------------- TEAM (3-4-3) ---------------- */
 function teamScreen(){
   clearFx();
   const owned = LEGENDS.filter(p=>S.cards[p.id]);
@@ -163,7 +166,7 @@ function teamScreen(){
   app.innerHTML = ''; app.appendChild(topbar('הקבוצה שלי', ()=>shop('cards')));
   const t = today(), played = S.matchDay===t;
   app.insertAdjacentHTML('beforeend', `<div class="panel pad">
-    <div class="teamhead"><div><b>${owned.length}/11</b><small>שחקנים</small></div><div><b>${power}</b><small>כוח הקבוצה</small></div><div><b>4-3-3</b><small>מערך</small></div></div>
+    <div class="teamhead"><div><b>${owned.length}/11</b><small>שחקנים</small></div><div><b>${power}</b><small>כוח הקבוצה</small></div><div><b>${FORMATION}</b><small>מערך</small></div></div>
     <div class="pitchbig">${LEGENDS.map(p=>`<button class="slot2 ${S.cards[p.id]?'have':''}" data-id="${p.id}" style="left:${p.x}%;top:${p.y}%">
        ${S.cards[p.id] ? botSVG(p,'mini') : '<span class="q">?</span>'}<small>${S.cards[p.id] ? (REAL_NAMES?p.n:p.alt) : p.pos}</small></button>`).join('')}</div>
     <p class="note">${owned.length<11 ? `${G('אסוף','אספי')} את כל 11 האגדות מחבילות "אגדות הכדורגל". קבוצה מלאה = בונוס ${TEAM_BONUS}⭐!` : '🏆 הקבוצה מלאה! אין עליכם!'}</p>
