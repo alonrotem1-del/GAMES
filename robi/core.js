@@ -16,6 +16,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clone = o => JSON.parse(JSON.stringify(o));
 function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 const GRADES = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳'];
+const PRIVACY_URL = 'https://alonrotem1-del.github.io/GAMES/robi/privacy.html';
 /* Running inside the Android app (Capacitor)? Then native plugins replace browser APIs. */
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const CP = {};
@@ -613,7 +614,7 @@ function parents(pid){
       <div class="setrow"><label for="s-heartsn">כמה לבבות בכל שלב</label><select id="s-heartsn"><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
       <div class="setrow"><label for="s-rate">מהירות הדיבור באנגלית</label><select id="s-rate"><option value="0.65">איטי</option><option value="0.8">רגיל לילדים</option><option value="0.95">מהיר</option></select></div>
       <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>רובי יציע לנוח. לא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
-      <div class="setrow"><label for="s-mic">תרגילי דיבור עם מיקרופון<small>באתגרי האנגלית. עובד רק בדפדפנים שתומכים בזיהוי דיבור.</small></label><input type="checkbox" id="s-mic" ${st.mic?'checked':''}></div>
+      ${NATIVE ? '' : `<div class="setrow"><label for="s-mic">תרגילי דיבור עם מיקרופון<small>באתגרי האנגלית. עובד רק בדפדפנים שתומכים בזיהוי דיבור.</small></label><input type="checkbox" id="s-mic" ${st.mic?'checked':''}></div>`}
       <button class="btn btn-ghost" type="button" id="test">🔊 בדיקת קול</button>
     </form>
     <div class="tips"><h3>💡 מה אומר המחקר</h3><ul>
@@ -625,6 +626,10 @@ function parents(pid){
       <li><b>חשבון:</b> התוכן לפי תכנית משרד החינוך. כיתות א׳–ג׳ לפי התכנית החדשה, ד׳–ו׳ לפי תכנית 2006 שעדיין בתוקף בתשפ"ז. אפשר לבחור גם כיתה נמוכה יותר לחזרה.</li>
       <li><b>הכוכבים והקלפים</b> נקנים רק בכוכבים מהלמידה. אין במשחק קניות בכסף אמיתי ואין פרסומות.</li>
     </ul></div>
+    <details class="report"><summary>🔒 פרטיות</summary>
+      <p class="note">רובי לומד לא אוסף שום מידע אישי. אין פרסומות, אין הרשמה, אין כלי מעקב ואין שליחת נתונים לשרת. השמות, הכיתות וההתקדמות נשמרים רק במכשיר הזה, ומחיקת האפליקציה מוחקת אותם.</p>
+      <p class="note"><a class="plink" href="${PRIVACY_URL}">למדיניות הפרטיות המלאה ←</a></p>
+    </details>
     <div id="rz" class="row"><button class="btn danger" type="button" id="reset">איפוס ההתקדמות של ${P.name}</button></div>
     <p class="note">ההתקדמות נשמרת רק בדפדפן הזה, במכשיר הזה.</p>
   </div>`);
@@ -632,7 +637,7 @@ function parents(pid){
   document.getElementById('s-rate').value = String(st.rate);
   document.getElementById('s-break').value = String(st.breakMin);
   document.getElementById('s-heartsn').value = String(st.heartsN||3);
-  const upd = ()=>{ st.he=document.getElementById('s-he').checked; st.tr=document.getElementById('s-tr').checked; st.mic=document.getElementById('s-mic').checked;
+  const upd = ()=>{ st.he=document.getElementById('s-he').checked; st.tr=document.getElementById('s-tr').checked; const mic=document.getElementById('s-mic'); if(mic) st.mic=mic.checked;
     st.heAudio=document.getElementById('s-heaudio').checked; st.hearts=document.getElementById('s-hearts').checked; st.heartsN=+document.getElementById('s-heartsn').value; st.rate=+document.getElementById('s-rate').value; st.breakMin=+document.getElementById('s-break').value; save(); };
   document.getElementById('sf').addEventListener('change', upd);
   document.getElementById('sf').addEventListener('submit', e=>e.preventDefault());

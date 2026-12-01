@@ -7,7 +7,8 @@
     "www": "node scripts/build-www.mjs",
     "sync": "npm run www && npx cap sync android",
     "apk": "npm run sync && cd android && ./gradlew assembleDebug",
-    "bundle": "npm run sync && cd android && ./gradlew bundleRelease"
+    "bundle": "npm run www:store && npx cap sync android && cd android && ./gradlew bundleRelease",
+    "www:store": "node scripts/build-www.mjs --store"
   },
   "dependencies": {
     "@capacitor-community/text-to-speech": "8.0.2",

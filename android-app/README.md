@@ -17,6 +17,16 @@ npm run apk        # בונה www/, מסנכרן ובונה app-debug.apk
 - פונטים ארוזים בתוך האפליקציה — אין שום פנייה לרשת.
 - נעילה לרוחב לאורך (portrait), אייקון ומסך פתיחה של רובי.
 
-## לפני Google Play
-- מפתח העלאה (upload key) — לא נשמר בגיט (`*.jks`, `keystore.properties`).
-- `npm run bundle` יבנה AAB חתום אחרי שמגדירים חתימה ב-`android/app/build.gradle`.
+## שתי גרסאות
+- `npm run apk`: גרסה משפחתית לבדיקה (שמות שחקנים אמיתיים), חתומה במפתח debug.
+- `npm run bundle`: גרסת Google Play (שמות מעוותים, `--store`), AAB חתום במפתח ההעלאה.
+
+## מפתח ההעלאה (לא בגיט)
+- `keystore/robi-upload.jks` ו-`android/keystore.properties`:
+  ```
+  storeFile=../../keystore/robi-upload.jks
+  storePassword=...
+  keyAlias=robi-upload
+  keyPassword=...
+  ```
+- המדריך המלא להעלאה: `docs/google-play.md`.

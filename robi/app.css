@@ -678,3 +678,20 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .shrow .sc{font-family:var(--display);font-weight:700;color:var(--sun)}
 .shrow.own{outline:3px solid var(--mint);outline-offset:-3px}
 .shrow.own .sc{color:var(--mint)}
+.plink{color:var(--sun);font-weight:700}
+/* short phones: keep question, picture and keypad on one screen */
+@media (max-height:740px){
+  .stage{gap:10px}
+  .mexpr{font-size:30px;padding:10px 16px}
+  .mvis{padding:8px}
+  .mvis .vsvg{max-height:130px;width:auto}
+  .pies svg{width:64px;height:64px}
+  .vdots{font-size:24px}
+  .blocks .ten{height:100px}
+  .dock .key{height:44px;font-size:24px}
+  .dock .fbox{height:52px;font-size:30px}
+  .dock .mfields.frac .fbox{height:42px}
+  .dock .btn.check{padding:12px 20px;font-size:21px}
+  .prompt .robi{width:48px}
+  .bubble{font-size:17px;padding:9px 13px}
+}

@@ -10,24 +10,24 @@ const RARITY = [ {name:'רגיל', w:62}, {name:'נדיר', w:25}, {name:'אפי
 const SERIES = [ {id:'ball', name:'אגדות הכדורגל', e:'⚽'}, {id:'alien', name:'חייזרים מהגלקסיה', e:'👽'},
                  {id:'myth', name:'יצורי אגדה', e:'🐉'}, {id:'space', name:'צי החלל', e:'🚀'} ];
 const PACK_COST = 30, MIX_COST = 25, DUP_REFUND = 5, TEAM_BONUS = 100, MATCH_PRIZE = [12, 6, 4];
-/* Real players' names and looks are fine for the family version. Before publishing to a store,
-   set REAL_NAMES = false: the store version then uses the original nicknames in `alt`. */
-const REAL_NAMES = true;
+/* Family version: real players' names. Store build (window.ROBI_STORE, set by
+   android-app/scripts/build-www.mjs --store): playful twisted names in `alt`. */
+const REAL_NAMES = !window.ROBI_STORE;
 const FORMATION = '3-4-3';
 const LEGENDS = [ // 3-4-3; x/y = place on the team pitch (percent)
-  {id:'fb-buffon',  n:'בופון',   alt:'השוער מטורינו', pos:'שוער',      ab:'ש', no:1,  nat:'איטליה',   kit:['#2f7a55','#e9fff2'], sh:'#1f4d36', tr:'#e9fff2', hair:'long',   hc:'#6b4a2b', gk:1, ovr:94, r:1, x:50, y:88},
-  {id:'fb-maldini', n:'מאלדיני', alt:'הקפטן ממילאנו', pos:'בלם',       ab:'ב', no:3,  nat:'איטליה',   kit:['#1f5fbf','#ffffff'], sh:'#ffffff', tr:'#ffffff', hair:'long',   hc:'#2a1d14', ovr:95, r:0, x:22, y:64},
-  {id:'fb-canna',   n:'קנאבארו', alt:'הקיר מנאפולי',  pos:'בלם',       ab:'ב', no:5,  nat:'איטליה',   kit:['#1f5fbf','#ffffff'], sh:'#ffffff', tr:'#ffffff', hair:'short',  hc:'#1d1712', ovr:92, r:0, x:50, y:66},
-  {id:'fb-ramos',   n:'ראמוס',   alt:'הבלם הספרדי',   pos:'בלם',       ab:'ב', no:4,  nat:'ספרד',     kit:['#d4102a','#ffd200'], sh:'#1b2a5c', tr:'#ffd200', hair:'short',  hc:'#3a2a1e', beard:1, ovr:92, r:0, x:78, y:64},
-  {id:'fb-diego',   n:'מראדונה', alt:'יד הזהב',       pos:'קשר שמאלי', ab:'ק', no:10, nat:'ארגנטינה', kit:['stripes','#1b2a5c'], sh:'#1b2a5c', tr:'#1b2a5c', hair:'curly',  hc:'#141010', ovr:97, r:2, x:14, y:45},
-  {id:'fb-zidane',  n:'זידאן',   alt:'הקוסם ממרסיי',  pos:'קשר',       ab:'ק', no:10, nat:'צרפת',     kit:['#1e3a8a','#ffffff'], sh:'#ffffff', tr:'#e63946', hair:'bald',   ovr:96, r:1, x:38, y:49},
-  {id:'fb-cruyff',  n:'קרויף',   alt:'המנצח הכתום',   pos:'קשר',       ab:'ק', no:14, nat:'הולנד',    kit:['#ff7f00','#ffffff'], sh:'#ffffff', tr:'#1b1b1b', hair:'shaggy', hc:'#7a5432', ovr:95, r:1, x:62, y:49},
-  {id:'fb-yamal',   n:'ימאל',    alt:'הכוכב הצעיר', pos:'קשר ימני',  ab:'ק', no:19, nat:'ספרד',     kit:['#d4102a','#ffd200'], sh:'#1b2a5c', tr:'#ffd200', hair:'buzz',   hc:'#1d1410', ovr:93, r:1, x:86, y:45},
-  {id:'fb-ronaldo', n:'רונאלדו', alt:'מספר 7',        pos:'כנף שמאל',  ab:'ח', no:7,  nat:'פורטוגל',  kit:['#8a1730','#ffd200'], sh:'#0a6b3d', tr:'#0a6b3d', hair:'slick',  hc:'#1d1712', ovr:97, r:2, x:18, y:20},
-  {id:'fb-pele',    n:'פלה',     alt:'המלך',          pos:'חלוץ',      ab:'ח', no:10, nat:'ברזיל',    kit:['#ffdf00','#0a7a3b'], sh:'#1d4fa3', tr:'#0a7a3b', hair:'short',  hc:'#141010', ovr:98, r:2, x:50, y:14},
-  {id:'fb-messi',   n:'מסי',     alt:'הפרעוש',        pos:'כנף ימין',  ab:'ח', no:10, nat:'ארגנטינה', kit:['stripes','#1b2a5c'], sh:'#1b2a5c', tr:'#1b2a5c', hair:'short',  hc:'#5a3a22', beard:1, ovr:99, r:3, x:82, y:20}
+  {id:'fb-buffon',  n:'בופון',   alt:'טופון', pos:'שוער',      ab:'ש', no:1,  nat:'איטליה',   kit:['#2f7a55','#e9fff2'], sh:'#1f4d36', tr:'#e9fff2', hair:'long',   hc:'#6b4a2b', gk:1, ovr:94, r:1, x:50, y:88},
+  {id:'fb-maldini', n:'מאלדיני', alt:'פלדיני', pos:'בלם',       ab:'ב', no:3,  nat:'איטליה',   kit:['#1f5fbf','#ffffff'], sh:'#ffffff', tr:'#ffffff', hair:'long',   hc:'#2a1d14', ovr:95, r:0, x:22, y:64},
+  {id:'fb-canna',   n:'קנאבארו', alt:'קנאבלו',  pos:'בלם',       ab:'ב', no:5,  nat:'איטליה',   kit:['#1f5fbf','#ffffff'], sh:'#ffffff', tr:'#ffffff', hair:'short',  hc:'#1d1712', ovr:92, r:0, x:50, y:66},
+  {id:'fb-ramos',   n:'ראמוס',   alt:'חמוס',   pos:'בלם',       ab:'ב', no:4,  nat:'ספרד',     kit:['#d4102a','#ffd200'], sh:'#1b2a5c', tr:'#ffd200', hair:'short',  hc:'#3a2a1e', beard:1, ovr:92, r:0, x:78, y:64},
+  {id:'fb-diego',   n:'מראדונה', alt:'חלדונה',       pos:'קשר שמאלי', ab:'ק', no:10, nat:'ארגנטינה', kit:['stripes','#1b2a5c'], sh:'#1b2a5c', tr:'#1b2a5c', hair:'curly',  hc:'#141010', ovr:97, r:2, x:14, y:45},
+  {id:'fb-zidane',  n:'זידאן',   alt:'זידון',  pos:'קשר',       ab:'ק', no:10, nat:'צרפת',     kit:['#1e3a8a','#ffffff'], sh:'#ffffff', tr:'#e63946', hair:'bald',   ovr:96, r:1, x:38, y:49},
+  {id:'fb-cruyff',  n:'קרויף',   alt:'שפרויף',   pos:'קשר',       ab:'ק', no:14, nat:'הולנד',    kit:['#ff7f00','#ffffff'], sh:'#ffffff', tr:'#1b1b1b', hair:'shaggy', hc:'#7a5432', ovr:95, r:1, x:62, y:49},
+  {id:'fb-yamal',   n:'ימאל',    alt:'רמין נימר', pos:'קשר ימני',  ab:'ק', no:19, nat:'ספרד',     kit:['#d4102a','#ffd200'], sh:'#1b2a5c', tr:'#ffd200', hair:'buzz',   hc:'#1d1410', ovr:93, r:1, x:86, y:45},
+  {id:'fb-ronaldo', n:'רונאלדו', alt:'גרונאלדו',        pos:'כנף שמאל',  ab:'ח', no:7,  nat:'פורטוגל',  kit:['#8a1730','#ffd200'], sh:'#0a6b3d', tr:'#0a6b3d', hair:'slick',  hc:'#1d1712', ovr:97, r:2, x:18, y:20},
+  {id:'fb-pele',    n:'פלה',     alt:'קלה',          pos:'חלוץ',      ab:'ח', no:10, nat:'ברזיל',    kit:['#ffdf00','#0a7a3b'], sh:'#1d4fa3', tr:'#0a7a3b', hair:'short',  hc:'#141010', ovr:98, r:2, x:50, y:14},
+  {id:'fb-messi',   n:'מסי',     alt:'קרסי',        pos:'כנף ימין',  ab:'ח', no:10, nat:'ארגנטינה', kit:['stripes','#1b2a5c'], sh:'#1b2a5c', tr:'#1b2a5c', hair:'short',  hc:'#5a3a22', beard:1, ovr:99, r:3, x:82, y:20}
 ];
-const legendName = p => REAL_NAMES ? `${p.n}-בוט` : p.alt;
+const legendName = p => `${REAL_NAMES ? p.n : p.alt}-בוט`;
 const CARDS = LEGENDS.map(p=>({ id:p.id, s:'ball', n:legendName(p), r:p.r, leg:p })).concat([
   ['alien','גלגלון','👽',0],['alien','פיקסלון','👾',0],['alien','צלחתון','🛸',0],['alien','תמנונה','🐙',0],['alien','רירון','🦠',0],['alien','עין-אחת','👁️',0],
   ['alien','מלך הכוכבים','👑👽',1],['alien','כוכבית','🌟👾',1],['alien','ענקון','👹',2],['alien','החייזר הזהוב','✨👽',3],
@@ -136,8 +136,8 @@ function openPack(free, then, series){
     if(b.classList.contains('open')) return;
     b.classList.add('open'); const c = got[+b.dataset.i]; flipped++;
     if(c.r>0){ SFX.rare(c.r); if(c.r>=2) confetti(30+c.r*15); } else SFX.flip();
-    if(c.id==='fb-messi' && !dupFlags[+b.dataset.i]) setTimeout(()=>say('Wow! Messi!'), 500);
-    if(c.id==='fb-yamal' && !dupFlags[+b.dataset.i]) setTimeout(()=>say('Lamine Yamal!'), 500);
+    if(c.id==='fb-messi' && !dupFlags[+b.dataset.i]) setTimeout(()=>say(REAL_NAMES ? 'Wow! Messi!' : 'Wow! A legendary card!'), 500);
+    if(c.id==='fb-yamal' && REAL_NAMES && !dupFlags[+b.dataset.i]) setTimeout(()=>say('Lamine Yamal!'), 500);
     b.insertAdjacentHTML('beforeend', dupFlags[+b.dataset.i] ? `<span class="dup">כפול! +${DUP_REFUND}⭐</span>` : `<span class="dup new">חדש!</span>`);
     if(flipped===3){ o.querySelector('#pok').hidden=false; const s = seriesDone();
       o.querySelector('#pmsg').innerHTML = s ? `🏆 השלמת את הסדרה "${s.name}"! +50⭐` : `יש לך ${ownedCount()} מתוך ${CARDS.length} קלפים`; }
@@ -186,7 +186,7 @@ async function friendlyMatch(owned){
   let a=0, b=0;
   for(const [side, who] of events){
     await wait(1300);
-    if(side==='us'){ a++; o.querySelector('#su').textContent=a; SFX.cheer(); o.querySelector('#feed').insertAdjacentHTML('beforeend', `<div class="ev us">${botSVG(who,'tiny')} גול של ${REAL_NAMES?who.n+'-בוט':who.alt}!</div>`); }
+    if(side==='us'){ a++; o.querySelector('#su').textContent=a; SFX.cheer(); o.querySelector('#feed').insertAdjacentHTML('beforeend', `<div class="ev us">${botSVG(who,'tiny')} גול של ${legendName(who)}!</div>`); }
     else { b++; o.querySelector('#st').textContent=b; SFX.soft(); o.querySelector('#feed').insertAdjacentHTML('beforeend', `<div class="ev them">👽 גול של ${who}</div>`); }
   }
   await wait(1200); SFX.whistle();
@@ -458,7 +458,7 @@ function shopPet(pn){
       <button class="petbig" id="petme" aria-label="${p.name}">${petHTML(p,'big')}</button></div>
     <h3>${p.name} · ${st.label}</h3>
     <div class="xpbar"><i style="width:${nx?Math.round(100*p.xp/nx):100}%"></i></div>
-    <p class="note">${nx ? (st.n===0 ? `עוד ${nx-p.xp} נקודות והביצה תבקע! כל שיעור = 2 נקודות.` : `עוד ${nx-p.xp} נקודות לשלב הבא. כל שיעור = 2 נקודות.`) : `${p.name} כבר גיבור/ה! ✨`}</p>
+    <p class="note">${nx ? (st.n===0 ? `עוד ${nx-p.xp} נקודות והביצה תבקע! כל שיעור = 2 נקודות.` : `עוד ${nx-p.xp} נקודות לשלב הבא. כל שיעור = 2 נקודות.`) : `${p.name} הגיע לשלב הגיבור! ✨`}</p>
     <div class="row"><button class="btn btn-ghost" id="pet-hug">🤗 ללטף</button><button class="btn btn-ghost" id="pet-play">🎾 לשחק</button>
       <button class="btn btn-sun" id="treat" ${treats>=3?'disabled':''}>🍪 פינוק · ${TREAT_COST}⭐</button></div>`);
   pn.appendChild(box);

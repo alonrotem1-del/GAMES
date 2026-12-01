@@ -772,7 +772,9 @@ EX.math = (st, it, done) => {
   if(p.vis) st.appendChild(h('div','mvis', p.vis));
   const box = h('div','mhint'); box.hidden = true;
   let wrong = 0, over = false;
-  const showHint = () => { box.hidden=false; box.className='mhint'; box.innerHTML = `<b>💡 רמז:</b> ${p.hint||'קוראים שוב את השאלה לאט.'}`; box.scrollIntoView({block:'nearest', behavior: reduced?'auto':'smooth'}); };
+  // keep the hint/solution in view above the docked keypad
+  const reveal = () => { const sc = box.closest('.stage'); if(sc) sc.scrollTo({top: Math.max(0, box.offsetTop - 90), behavior: reduced?'auto':'smooth'}); };
+  const showHint = () => { box.hidden=false; box.className='mhint'; box.innerHTML = `<b>💡 רמז:</b> ${p.hint||'קוראים שוב את השאלה לאט.'}`; reveal(); };
   const finish = ok => { if(over) return; over = true; ms.n++; if(ok) ms.ok++;
     L.missRow = ok ? 0 : (L.missRow||0)+1;
     if(L.missRow>=2){ L.missRow=0; L.items.splice(L.i+1, 0, {t:'mexample', skill:it.skill, noStar:true, again:true}); }
@@ -782,7 +784,7 @@ EX.math = (st, it, done) => {
     box.innerHTML = `<b>ככה פותרים:</b>${(p.sol||[]).map(solLine).join('')}<div class="ans">התשובה: ${ansHTML(p)}</div>`;
     input.reveal(); setPowers({});
     const b = h('button','btn btn-go btn-wide','הבנתי, ממשיכים ⬅'); b.onclick=()=>{ SFX.tap(); finish(false); };
-    st.appendChild(b); b.scrollIntoView({block:'nearest', behavior: reduced?'auto':'smooth'});
+    st.appendChild(b); reveal();
   };
   const cb = {
     ok: async el => { input.lock(); setPowers({}); await successHe(el, wrong ? pick(['יפה! הרמז עזר 💡','נכון! ככה לומדים 💪']) : null); finish(wrong===0); },
