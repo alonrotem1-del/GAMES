@@ -18,7 +18,16 @@ function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMon
 const GRADES = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳'];
 /* Running inside the Android app (Capacitor)? Then native plugins replace browser APIs. */
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const CP = NATIVE ? (window.Capacitor.Plugins || {}) : {};
+const CP = {};
+if(NATIVE){
+  const C = window.Capacitor;
+  // capacitor.js provides registerPlugin(); without it, fall back to raw native calls
+  const raw = n => new Proxy({}, { get:(_, m) => (o) => C.nativePromise(n, String(m), o||{}) });
+  ['TextToSpeech','Preferences','App'].forEach(n=>{
+    try{ CP[n] = (C.Plugins && C.Plugins[n]) || (C.registerPlugin ? C.registerPlugin(n) : (C.nativePromise ? raw(n) : null)); }catch(e){ CP[n] = null; }
+  });
+}
+let ttsError = null;
 const G = (m,f) => (S && S.gender==='f') ? f : m;      // Hebrew gendered wording
 
 /* =========================================================
@@ -132,7 +141,7 @@ function speak(text, lang, rate){
   if(NATIVE && CP.TextToSpeech){
     const tts = CP.TextToSpeech;
     const opts = { text, lang: lang==='he'?'he-IL':'en-US', rate: lang==='he' ? 1.0 : (rate || (S?S.settings.rate:0.8)), pitch: lang==='he'?1.0:1.08, volume:1.0, category:'ambient', queueStrategy:0 };
-    return Promise.race([ tts.stop().catch(()=>{}).then(()=>tts.speak(opts)).catch(()=>{}), wait(2500 + text.length*110) ]);
+    return Promise.race([ tts.stop().catch(()=>{}).then(()=>tts.speak(opts)).then(()=>{ ttsError=null; }).catch(e=>{ ttsError = (e && e.message) || 'tts'; }), wait(2500 + text.length*110) ]);
   }
   if(!('speechSynthesis' in window)) return Promise.resolve();
   if(!voice) pickVoices();
@@ -161,6 +170,7 @@ async function cue(enText){
 }
 
 let AC=null;
+document.addEventListener('pointerdown', ()=>{ try{ ac(); }catch(e){} }, {passive:true});   // wake sound on the first touch
 function ac(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } } if(AC.state==='suspended') AC.resume(); return AC; }
 function tone(f, t0, dur, type, vol){
   const a=ac(); if(!a) return; const t=a.currentTime+t0;
@@ -819,7 +829,13 @@ function parents(pid){
     st.heAudio=document.getElementById('s-heaudio').checked; st.hearts=document.getElementById('s-hearts').checked; st.heartsN=+document.getElementById('s-heartsn').value; st.rate=+document.getElementById('s-rate').value; st.breakMin=+document.getElementById('s-break').value; save(); };
   document.getElementById('sf').addEventListener('change', upd);
   document.getElementById('sf').addEventListener('submit', e=>e.preventDefault());
-  document.getElementById('test').onclick = async ()=>{ await say('Hello! I am Robi.'); if(heVoice) sayHe('שלום! אני רובי.'); };
+  document.getElementById('test').onclick = async ()=>{
+    SFX.good(); await say('Hello! I am Robi.'); if(heVoice) await sayHe('שלום! אני רובי.');
+    if(NATIVE && ttsError && CP.TextToSpeech){
+      const t = document.getElementById('test'); t.insertAdjacentHTML('afterend', `<p class="note">לא הצלחתי לדבר באנגלית בטלפון הזה. כדאי לבדוק בהגדרות: "המרת טקסט לדיבור" ← מנוע של Google ← להתקין אנגלית.</p><button class="btn btn-ghost" type="button" id="ttsinst">פתיחת התקנת קולות</button>`);
+      document.getElementById('ttsinst').onclick = ()=>CP.TextToSpeech.openInstall().catch(()=>{});
+    }
+  };
   document.getElementById('edit').onclick = ()=>profileForm(P);
   document.getElementById('addp').onclick = ()=>profileForm();
   document.getElementById('reset').onclick = ()=>{

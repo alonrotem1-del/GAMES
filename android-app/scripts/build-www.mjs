@@ -14,6 +14,8 @@ const out = join(root, 'www');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'fonts'), { recursive: true });
 for (const f of ['app.css', 'core.js', 'english.js', 'math.js']) cpSync(join(src, f), join(out, f));
+// Capacitor runtime: registers the native plugins (speech, storage, back button) for plain <script> pages
+cpSync(join(root, 'node_modules', '@capacitor', 'core', 'dist', 'capacitor.js'), join(out, 'capacitor.js'));
 
 const faces = [];
 const font = (pkg, family, file, weight, range) => {
@@ -40,7 +42,9 @@ let html = readFileSync(join(src, 'index.html'), 'utf8');
 html = html.replace(/\s*<link rel="preconnect"[^>]*>/g, '')
            .replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]*>/, '<link rel="stylesheet" href="fonts.css">')
            .replace('<link rel="stylesheet" href="app.css">', '<link rel="stylesheet" href="app.css">\n<link rel="stylesheet" href="native.css">')
-           .replace(/<meta name="claude:[^>]*>\n?/, '');
+           .replace(/<meta name="claude:[^>]*>\n?/, '')
+           .replace('<script src="core.js"></script>', '<script src="capacitor.js"></script>\n<script src="core.js"></script>');
+if (!html.includes('capacitor.js')) throw new Error('capacitor.js was not added');
 if (/https?:\/\//.test(html)) throw new Error('index.html still references the network');
 writeFileSync(join(out, 'index.html'), html);
 console.log('www ready:', out);
