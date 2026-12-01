@@ -247,7 +247,7 @@ function englishFinish(L){
   let bonus = 0, sticker = null, pack = false;
   const firstTime = !S.done[n.id];
   if(n.kind!=='review') S.done[n.id] = true;
-  if(n.kind==='challenge'){ bonus = 5; if(!S.stickers[UNITS[n.unit].id]){ S.stickers[UNITS[n.unit].id]=true; sticker = UNITS[n.unit].icon; pack = true; } }
+  if(n.kind==='challenge'){ bonus = 8; if(!S.stickers[UNITS[n.unit].id]){ S.stickers[UNITS[n.unit].id]=true; sticker = UNITS[n.unit].icon; pack = true; } }
   if(n.kind==='abc' && !S.stickers['abc-'+n.group]){ S.stickers['abc-'+n.group]=true; sticker = ABC_GROUPS[n.group].join(''); }
   const got = rewardLesson(bonus);
   const words = n.kind==='learn' ? n.idx.map(i=>UNITS[n.unit].words[i]) : [];

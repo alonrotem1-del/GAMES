@@ -42,39 +42,10 @@ const FACES = { none:['',0,'בלי'], shades:['🕶️',40,'משקפי שמש'],
 const POWERS = {
   hint:  { e:'💡', name:'רמז', cost:5,  info:'מעלים תשובה לא נכונה אחת, או מראה רמז בחשבון' },
   half:  { e:'✂️', name:'50/50', cost:8, info:'מעלים חצי מהתשובות הלא נכונות' },
-  double:{ e:'✨', name:'כוכבים כפולים', cost:25, info:'כל הכוכבים בשיעור אחד שווים כפול' },
+  double:{ e:'✨', name:'כוכבים כפולים', cost:25, info:'שלושה שיעורים ברצף שכל הכוכבים בהם שווים כפול' },
   heart: { e:'❤️', name:'לב נוסף', cost:12, info:'מחזיר לב אחד כשטועים בשיעור' }
 };
 const CONTINUE_COST = 10;
-const RARITY = [ {name:'רגיל', w:70}, {name:'נדיר', w:20}, {name:'אפי', w:8}, {name:'אגדי', w:2} ];
-const SERIES = [ {id:'ball', name:'ליגת הרובו-כדור', e:'⚽'}, {id:'alien', name:'חייזרים מהגלקסיה', e:'👽'},
-                 {id:'myth', name:'יצורי אגדה', e:'🐉'}, {id:'space', name:'צי החלל', e:'🚀'} ];
-const CARDS = [
-  ['ball','בועטון','🤖⚽',0],['ball','שוער-בוט','🤖🧤',0],['ball','מהירון','🤖👟',0],['ball','ראשבוט','🤖🎯',0],['ball','מסרון','🤖📨',0],['ball','מגנון','🤖🛡️',0],
-  ['ball','קפטן ברזל','🦾⚽',1],['ball','שופט-על','🤖🟨',1],['ball','מגה-גול','🤖🔥',2],['ball','אלוף הגלקסיה','🏆🤖',3],
-  ['alien','גלגלון','👽',0],['alien','פיקסלון','👾',0],['alien','צלחתון','🛸',0],['alien','תמנונה','🐙',0],['alien','רירון','🦠',0],['alien','עין-אחת','👁️',0],
-  ['alien','מלך הכוכבים','👑👽',1],['alien','כוכבית','🌟👾',1],['alien','ענקון','👹',2],['alien','החייזר הזהוב','✨👽',3],
-  ['myth','חד-קרנית','🦄',0],['myth','דינו-רקס','🦖',0],['myth','ברונטו','🦕',0],['myth','זאב-ירח','🐺',0],['myth','בת-ים','🧜',0],['myth','פיה','🧚',0],
-  ['myth','נשר האש','🦅🔥',1],['myth','קרקן','🦑',1],['myth','דרקון-על','🐉',2],['myth','מלך הדרקונים','🐲👑',3],
-  ['space','רקטונת','🚀',0],['space','לווינון','🛰️',0],['space','שביט','☄️',0],['space','טבעתון','🪐',0],['space','כוכב נופל','🌠',0],['space','טלסקופ-על','🔭',0],
-  ['space','אסטרו-רובי','🧑‍🚀',1],['space','ירח מלא','🌕',1],['space','חור שחור','🌀',2],['space','הגלקסיה','🌌',3]
-].map(([s,n,e,r],i)=>({ id:'c'+i, s, n, e, r, pw: 2+((i*3)%6)+r*2, sp: 2+((i*5)%7)+r }));
-const PACK_COST = 30, DUP_REFUND = 5;
-const SHIP = [
-  {id:'plant',e:'🪴',name:'עציץ',cost:15,x:4,y:58,s:52},  {id:'teddy',e:'🧸',name:'דובי',cost:20,x:84,y:66,s:46},
-  {id:'pizza',e:'🍕',name:'מכונת פיצה',cost:25,x:22,y:76,s:40}, {id:'poster',e:'🥅',name:'פוסטר כדורגל',cost:25,x:6,y:16,s:44},
-  {id:'rocketm',e:'🚀',name:'דגם טיל',cost:35,x:84,y:14,s:44}, {id:'guitar',e:'🎸',name:'גיטרה',cost:40,x:17,y:46,s:50},
-  {id:'couch',e:'🛋️',name:'ספה',cost:40,x:30,y:60,s:64},   {id:'scope',e:'🔭',name:'טלסקופ',cost:45,x:70,y:44,s:52},
-  {id:'fish',e:'🐠',name:'אקווריום',cost:50,x:56,y:62,s:42,box:1}, {id:'bed',e:'🛏️',name:'מיטה',cost:60,x:68,y:70,s:60},
-  {id:'console',e:'🎮',name:'קונסולה',cost:60,x:44,y:80,s:38}, {id:'trophy',e:'🏆',name:'גביע',cost:70,x:88,y:42,s:44},
-  {id:'disco',e:'🪩',name:'כדור דיסקו',cost:80,x:48,y:2,s:40},  {id:'buddy',e:'🤖',name:'רובוט חבר',cost:90,x:4,y:34,s:46},
-  {id:'rainbow',e:'🌈',name:'קשת על הקיר',cost:100,x:24,y:10,s:52}
-];
-const VIEWS = { earth:['🌍',0,'כדור הארץ'], moon:['🌙',30,'הירח'], saturn:['🪐',50,'שבתאי'], sun:['☀️',60,'השמש'], galaxy:['🌌',100,'גלקסיה'] };
-const PETS = { dragon:['🐉','דרקי'], dino:['🦖','דינו'], penguin:['🐧','פינגי'], fox:['🦊','שועלי'], cat:['🐱','מיצי'], unicorn:['🦄','קשתית'] };
-const PET_COST = 40, TREAT_COST = 3;
-function petStage(p){ if(!p) return null; const x=p.xp; return x<3 ? {n:0, label:'ביצה', scale:.8} : x<10 ? {n:1,label:'תינוק',scale:.62} : x<25 ? {n:2,label:'גדל',scale:.82} : {n:3,label:'גיבור',scale:1}; }
-function petNext(p){ const x=p.xp; return x<3?3:x<10?10:x<25?25:null; }
 
 /* =========================================================
    STATE — several child profiles on one device
@@ -224,11 +195,6 @@ function robiSVG(cls, color, hat, face){
     ${hatE ? `<text x="60" y="30" text-anchor="middle" font-size="40">${hatE}</text>` : ''}
   </svg>`;
 }
-function petHTML(p, cls){
-  if(!p) return ''; const st = petStage(p);
-  const e = st.n===0 ? '🥚' : PETS[p.type][0];
-  return `<span class="pet ${cls||''} st${st.n}" style="--ps:${st.scale}">${e}${st.n===3?'<i class="spark">✨</i>':''}</span>`;
-}
 function confetti(n){
   if(reduced) return;
   const cols = ['var(--sun)','var(--mint)','var(--coral)','var(--cyan)','var(--pink)','var(--lilac)'];
@@ -267,7 +233,7 @@ function runLesson(node, items, hooks){
   clearFx();
   if(!items.length){ hooks.back(); return; }
   const maxH = S.settings.hearts ? (S.settings.heartsN||3) : 0;
-  L = { node, items, i:0, stars:0, res:{}, missed:[], retried:false, start:Date.now(), hooks, seen:new Set(), double:false, pw:{}, maxH, hearts:maxH };
+  L = { node, items, i:0, stars:0, res:{}, missed:[], retried:false, start:Date.now(), hooks, seen:new Set(), double:(S.doubleLeft||0)>0, pw:{}, maxH, hearts:maxH };
   app.innerHTML = `<div class="ltop pad"><button class="iconbtn" id="x" aria-label="יציאה">✕</button>
       <div class="bar"><div class="fill" id="fill"></div><span class="rk" id="rk">🚀</span></div></div>
     <div class="pwbar pad" id="pwbar"></div>
@@ -318,14 +284,14 @@ function renderPowers(){
   const keys = L.maxH ? ['hint','half','heart','double'] : ['hint','half','double'];
   bar.innerHTML = keys.map(k=>{
     const on = k==='double' ? (P.double>0 && !L.double) : k==='heart' ? (P.heart>0 && L.hearts<L.maxH) : (P[k]>0 && !!L.pw[k]);
-    const lbl = k==='double' && L.double ? '✨ פעיל' : `${POWERS[k].e}<b>${P[k]||0}</b>`;
+    const lbl = k==='double' && L.double ? `✨×2 <b>${S.doubleLeft||1}</b>` : `${POWERS[k].e}<b>${P[k]||0}</b>`;
     return `<button class="pw ${k==='double'&&L.double?'active':''}" data-k="${k}" ${on?'':'disabled'} aria-label="${POWERS[k].name}">${lbl}</button>`;
   }).join('') + (L.maxH ? `<span class="hearts" aria-label="לבבות">${Array.from({length:L.maxH},(_,i)=>`<i class="${i<L.hearts?'':'off'}">${i<L.hearts?'❤️':'🤍'}</i>`).join('')}</span>` : '');
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>usePower(b.dataset.k));
 }
 function usePower(k){
   if(k==='heart'){ if(S.power.heart<1 || L.hearts>=L.maxH) return; S.power.heart--; L.hearts++; save(); SFX.rare(0); renderPowers(); return; }
-  if(k==='double'){ if(S.power.double<1||L.double) return; S.power.double--; L.double=true; save(); SFX.rare(1); toast('good','<span class="big">✨</span><span>כל הכוכבים בשיעור הזה כפולים!</span>',1800); renderPowers(); return; }
+  if(k==='double'){ if(S.power.double<1||L.double) return; S.power.double--; S.doubleLeft=3; L.double=true; save(); SFX.rare(1); toast('good','<span class="big">✨</span><span>3 שיעורים עם כוכבים כפולים — מתחיל עכשיו!</span>',2000); renderPowers(); return; }
   const fn = L.pw[k]; if(!fn || S.power[k]<1) return;
   if(fn()!==false){ S.power[k]--; save(); SFX.pop(); if(k==='hint') L.pw.hint=null; if(k==='half') L.pw.half=null; renderPowers(); }
 }
@@ -483,8 +449,11 @@ function kickGame(st, opts){
 const EFFORT_M = ['התאמנת ממש יפה היום! 💪','ראיתי כמה התאמצת. ככה לומדים!','כל פעם שמתאמנים, המוח מתחזק 🧠','ניסית שוב ושוב. אלוף!','גם כשהיה קשה, המשכת. כל הכבוד!'];
 const EFFORT_F = ['התאמנת ממש יפה היום! 💪','ראיתי כמה התאמצת. ככה לומדים!','כל פעם שמתאמנים, המוח מתחזק 🧠','ניסית שוב ושוב. אלופה!','גם כשהיה קשה, המשכת. כל הכבוד!'];
 /* stars, day log, pet growth. returns stars earned */
+const FINISH_BONUS = 3, PERFECT_BONUS = 3;
 function rewardLesson(bonus){
-  let got = L.stars * (L.double ? 2 : 1) + (bonus||0);
+  L.perfect = L.maxH ? L.hearts===L.maxH : !L.missed.length;
+  let got = (L.stars + FINISH_BONUS + (L.perfect?PERFECT_BONUS:0) + (bonus||0)) * (L.double ? 2 : 1);
+  if(L.double) S.doubleLeft = Math.max(0, (S.doubleLeft||1) - 1);
   S.stars += got; S.total += got;
   const d = dayRec(); d.lessons++; d.ms += Date.now()-L.start;
   if(S.pet) S.pet.xp += 2;
@@ -498,6 +467,7 @@ function celebrate(opts){
   o.innerHTML = `<div class="row" style="align-items:flex-end">${robiSVG('dance')}${petHTML(S.pet,'cele')}</div>
     <h2>${opts.title}</h2>
     <div class="stars">⭐ +${opts.stars}${L&&L.double?' <small>(כפול!)</small>':''}</div>
+    ${L&&L.perfect ? `<div class="perfect">💯 בלי לאבד אף לב! +${PERFECT_BONUS}⭐</div>` : ''}
     ${st ? `<div class="sticker ${opts.stickerSmall?'en small':''}">${st}</div><p>מדבקה חדשה לאלבום! 📒</p>` : ''}
     <p>${pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
     ${opts.chips||''}
@@ -525,60 +495,6 @@ function breakTime(more){
   say('See you tomorrow!');
   o.querySelector('#bye').onclick = ()=>{ say('Bye bye!'); splash(); };
   o.querySelector('#more').onclick = more;
-}
-
-/* =========================================================
-   CARDS
-   ========================================================= */
-function cardHTML(c, opts){
-  opts = opts||{};
-  if(opts.hidden) return `<div class="tcard back ${opts.small?'small':''}"><span>?</span></div>`;
-  const count = S.cards[c.id]||0;
-  return `<div class="tcard r${c.r} ${opts.small?'small':''} ${count||opts.show?'':'miss'}">
-    <div class="tc-e">${c.e}</div><div class="tc-n">${count||opts.show?c.n:'???'}</div>
-    ${opts.small ? '' : `<div class="tc-st"><span>⚡${c.pw}</span><span>💨${c.sp}</span></div><div class="tc-r">${RARITY[c.r].name}</div>`}
-    ${count>1 && opts.small ? `<b class="tc-x">×${count}</b>`:''}
-  </div>`;
-}
-function drawCard(){
-  const roll = Math.random()*100; let acc=0, r=0;
-  for(let i=0;i<RARITY.length;i++){ acc+=RARITY[i].w; if(roll<acc){ r=i; break; } }
-  return pick(CARDS.filter(c=>c.r===r));
-}
-/* a pack of 3; at least one card is new while any are missing */
-function rollPack(){
-  const got = [drawCard(), drawCard(), drawCard()];
-  const missing = CARDS.filter(c=>!S.cards[c.id] && !got.includes(c));
-  if(missing.length && got.every(c=>S.cards[c.id])) got[2] = pick(missing);
-  return got;
-}
-function openPack(free, then){
-  if(!free){ if(S.stars < PACK_COST){ SFX.soft(); toastLite(`צריך עוד ${PACK_COST-S.stars} ⭐ בשביל חבילה`); return; } S.stars -= PACK_COST; }
-  const got = rollPack(); const dupFlags = [];
-  let refund = 0;
-  got.forEach(c=>{ const had = S.cards[c.id]||0; dupFlags.push(had>0); if(had>0) refund += DUP_REFUND; S.cards[c.id] = had+1; });
-  S.stars += refund; save();
-  const o = h('div','overlay pad packov', `<h2>${free?'🎁 חבילה במתנה!':'🃏 חבילה חדשה!'}</h2><p>${G('לחץ','לחצי')} על כל קלף כדי להפוך אותו</p>
-    <div class="packrow">${got.map((c,i)=>`<button class="flipc" data-i="${i}"><div class="fin"><div class="ff fb">${cardHTML(c,{hidden:true})}</div><div class="ff ft">${cardHTML(c,{show:true})}</div></div></button>`).join('')}</div>
-    <p id="pmsg" class="note"></p><button class="btn btn-go" id="pok" hidden>מעולה! ⬅</button>`);
-  app.appendChild(o);
-  let flipped = 0;
-  o.querySelectorAll('.flipc').forEach(b=>b.onclick=()=>{
-    if(b.classList.contains('open')) return;
-    b.classList.add('open'); const c = got[+b.dataset.i]; flipped++;
-    const dup = dupFlags[+b.dataset.i];
-    if(c.r>0){ SFX.rare(c.r); if(c.r>=2) confetti(30+c.r*15); } else SFX.flip();
-    if(dup) b.insertAdjacentHTML('beforeend', `<span class="dup">כפול! +${DUP_REFUND}⭐</span>`);
-    else b.insertAdjacentHTML('beforeend', `<span class="dup new">חדש!</span>`);
-    if(flipped===3){ o.querySelector('#pok').hidden=false; const s = seriesDone(); o.querySelector('#pmsg').innerHTML = s ? `🏆 השלמת את הסדרה "${s.name}"! +50⭐` : `יש לך ${ownedCount()} מתוך ${CARDS.length} קלפים`; }
-  });
-  o.querySelector('#pok').onclick = ()=>{ o.remove(); then(); };
-}
-function ownedCount(){ return CARDS.filter(c=>S.cards[c.id]).length; }
-function seriesDone(){
-  S.seriesDone = S.seriesDone || {};
-  for(const s of SERIES){ if(!S.seriesDone[s.id] && CARDS.filter(c=>c.s===s.id).every(c=>S.cards[c.id])){ S.seriesDone[s.id]=true; S.stars+=50; save(); confetti(80); return s; } }
-  return null;
 }
 
 /* =========================================================
@@ -663,115 +579,6 @@ function hub(){
   document.getElementById('go-en').onclick = ()=>{ SFX.tap(); englishMap(); };
   document.getElementById('go-ma').onclick = ()=>{ SFX.tap(); mathMap(S.grade); };
   app.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{ SFX.tap(); shop(b.dataset.t); });
-}
-
-/* =========================================================
-   SHOP: Robi looks · cards · spaceship · pet · power-ups
-   ========================================================= */
-function shop(tab){
-  clearFx();
-  const tabs = [['robi','🤖 רובי'],['cards','🃏 קלפים'],['ship','🚀 חללית'],['pet','🐾 חיה'],['power','⚡ עזרים']];
-  app.innerHTML = ''; app.appendChild(topbar('החנות של רובי', hub));
-  app.insertAdjacentHTML('beforeend', `<div class="tabs scroll pad">${tabs.map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${l}</button>`).join('')}</div><div class="panel pad shop" id="pn"></div>`);
-  app.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ SFX.tap(); shop(b.dataset.t); });
-  const pn = document.getElementById('pn');
-  ({robi:shopRobi, cards:shopCards, ship:shopShip, pet:shopPet, power:shopPower})[tab](pn);
-}
-function buy(cost, onOk){
-  if(S.stars>=cost){ S.stars-=cost; onOk(); save(); SFX.win(); confetti(30); return true; }
-  SFX.soft(); toastLite(`צריך עוד ${cost-S.stars} ⭐. ${G('בוא','בואי')} נשחק ונאסוף!`); return false;
-}
-function shopRobi(pn){
-  pn.appendChild(h('div','shopbox', robiSVG('bob')));
-  pn.appendChild(h('p','note','כל תרגיל שמשלימים נותן ⭐. הדברים היקרים שווים חיסכון!'));
-  const section = (title, items, kind) => {
-    const wrap = h('div'); wrap.appendChild(h('h3','',title)); const g=h('div','sgrid');
-    Object.entries(items).forEach(([id,[val,cost,name]])=>{
-      const own = S.owned[kind].includes(id), on = S[kind]===id;
-      const b = h('button','sitem'+(on?' on':'')+(own?'':' lock'));
-      b.innerHTML = (kind==='color' ? `<span class="sw" style="background:${val}"></span>` : `<span>${val||'🚫'}</span>`) + `<span class="cost">${own ? (on?'✓':name) : '⭐'+cost}</span>`;
-      b.setAttribute('aria-label', name);
-      b.onclick = ()=>{
-        if(own){ S[kind]=id; save(); SFX.tap(); shop('robi'); return; }
-        if(buy(cost, ()=>{ S.owned[kind].push(id); S[kind]=id; })){ say('Thank you!'); shop('robi'); }
-      };
-      g.appendChild(b);
-    });
-    wrap.appendChild(g); pn.appendChild(wrap);
-  };
-  section('🎨 צבע', COLORS, 'color'); section('🎩 על הראש', HATS, 'hat'); section('🕶️ על הפנים', FACES, 'face');
-}
-function shopCards(pn){
-  const top = h('div','cardtop', `<div><b>${ownedCount()} / ${CARDS.length}</b><small>קלפים באוסף</small></div><button class="btn btn-sun" id="buyp">🃏 חבילה · ${PACK_COST}⭐</button>`);
-  pn.appendChild(top);
-  top.querySelector('#buyp').onclick = ()=>openPack(false, ()=>shop('cards'));
-  pn.appendChild(h('p','note',`בכל חבילה 3 קלפים, ולפחות אחד חדש. קלף כפול מחזיר ${DUP_REFUND}⭐. מי שמסיים אתגר מקבל חבילה במתנה. השלמת סדרה שלמה = +50⭐.`));
-  SERIES.forEach(s=>{
-    const cs = CARDS.filter(c=>c.s===s.id), have = cs.filter(c=>S.cards[c.id]).length;
-    const sec = h('div','cseries', `<h3>${s.e} ${s.name} <small>${have}/${cs.length}</small></h3>`);
-    const g = h('div','cgrid');
-    cs.forEach(c=>{ const b = h('button','cbtn', cardHTML(c,{small:true})); b.onclick=()=>{ if(!S.cards[c.id]) return; SFX.flip(); showCard(c); }; g.appendChild(b); });
-    sec.appendChild(g); pn.appendChild(sec);
-  });
-}
-function showCard(c){
-  const o = h('div','overlay pad', `<div class="bigcard">${cardHTML(c)}</div><p>יש לך ${S.cards[c.id]} ${S.cards[c.id]>1?'עותקים':'עותק'}</p><button class="btn btn-go" id="cok">סגירה</button>`);
-  app.appendChild(o); o.querySelector('#cok').onclick=()=>o.remove();
-}
-function shipScene(){
-  return `<div class="ship"><div class="win">${VIEWS[S.view][0]}</div><div class="floor"></div>
-    ${SHIP.filter(it=>S.owned.ship.includes(it.id)).map(it=>`<button class="sh-it ${it.box?'box':''}" data-id="${it.id}" style="left:${it.x}%;top:${it.y}%;font-size:${it.s}px" aria-label="${it.name}">${it.e}</button>`).join('')}
-    <div class="sh-robi">${robiSVG('bob')}</div>${S.pet?`<div class="sh-pet">${petHTML(S.pet)}</div>`:''}</div>`;
-}
-function shopShip(pn){
-  pn.appendChild(h('div','', shipScene()));
-  pn.querySelectorAll('.sh-it').forEach(b=>b.onclick=()=>{ SFX.pop(); b.classList.remove('wig'); void b.offsetWidth; b.classList.add('wig'); });
-  pn.appendChild(h('p','note',`החללית של רובי. ${G('קנה','קני')} דברים והם יופיעו בפנים. ${S.owned.ship.length} מתוך ${SHIP.length}.`));
-  const g1 = h('div','sgrid');
-  Object.entries(VIEWS).forEach(([id,[e,cost,name]])=>{
-    const own=S.owned.view.includes(id), on=S.view===id;
-    const b=h('button','sitem'+(on?' on':'')+(own?'':' lock'), `<span>${e}</span><span class="cost">${own?(on?'✓':name):'⭐'+cost}</span>`);
-    b.onclick=()=>{ if(own){ S.view=id; save(); shop('ship'); return; } if(buy(cost,()=>{ S.owned.view.push(id); S.view=id; })) shop('ship'); };
-    g1.appendChild(b);
-  });
-  pn.appendChild(h('h3','','🪟 הנוף בחלון')); pn.appendChild(g1);
-  const g2 = h('div','sgrid');
-  SHIP.forEach(it=>{
-    const own=S.owned.ship.includes(it.id);
-    const b=h('button','sitem'+(own?' on':' lock'), `<span>${it.e}</span><span class="cost">${own?'✓':'⭐'+it.cost}</span>`);
-    b.setAttribute('aria-label', it.name);
-    b.onclick=()=>{ if(own){ toastLite(`${it.name} כבר בחללית`); return; } if(buy(it.cost,()=>S.owned.ship.push(it.id))) shop('ship'); };
-    g2.appendChild(b);
-  });
-  pn.appendChild(h('h3','','🛋️ ריהוט וצעצועים')); pn.appendChild(g2);
-}
-function shopPet(pn){
-  if(!S.pet){
-    pn.appendChild(h('p','note',`${G('בחר','בחרי')} ביצה (${PET_COST}⭐). היא תבקע אחרי כמה שיעורים, והחיה תגדל ככל ש${G('תתאמן','תתאמני')}!`));
-    const g=h('div','sgrid');
-    Object.entries(PETS).forEach(([id,[e,name]])=>{
-      const b=h('button','sitem lock', `<span>🥚</span><span class="cost">${name} ${e}</span>`);
-      b.onclick=()=>{ if(buy(PET_COST,()=>{ S.pet={type:id, xp:0, name}; })){ say('Wow! An egg!'); shop('pet'); } };
-      g.appendChild(b);
-    });
-    pn.appendChild(g); return;
-  }
-  const p=S.pet, st=petStage(p), nx=petNext(p);
-  const t = today(); const treats = S.treats[t]||0;
-  pn.appendChild(h('div','petbox', `${petHTML(p,'big')}<h3>${p.name} · ${st.label}</h3>
-    <div class="xpbar"><i style="width:${nx?Math.round(100*p.xp/nx):100}%"></i></div>
-    <p class="note">${nx ? (st.n===0 ? `עוד ${nx-p.xp} נקודות והביצה תבקע! כל שיעור = 2 נקודות.` : `עוד ${nx-p.xp} נקודות לשלב הבא. כל שיעור = 2 נקודות.`) : `${p.name} כבר גיבור/ה! ✨`}</p>
-    <button class="btn btn-sun" id="treat" ${treats>=3?'disabled':''}>🍪 פינוק · ${TREAT_COST}⭐ ${treats>=3?'(מספיק להיום)':''}</button>`));
-  const tb = pn.querySelector('#treat');
-  tb.onclick = ()=>{ if(buy(TREAT_COST, ()=>{ p.xp+=1; S.treats={[t]:treats+1}; })){ const pe=pn.querySelector('.pet'); pe.classList.add('yum'); setTimeout(()=>shop('pet'),700); } };
-}
-function shopPower(pn){
-  pn.appendChild(h('p','note','עזרים משתמשים בהם בזמן שיעור, בשורת הכפתורים שמתחת לפס ההתקדמות.'));
-  Object.entries(POWERS).forEach(([k,p])=>{
-    const row = h('div','prow', `<span class="pe">${p.e}</span><span class="pt"><b>${p.name}</b><small>${p.info}</small></span><span class="pc">יש לך ${S.power[k]}</span><button class="btn btn-sun">⭐${p.cost}</button>`);
-    row.querySelector('button').onclick=()=>{ if(buy(p.cost, ()=>S.power[k]++)) shop('power'); };
-    pn.appendChild(row);
-  });
 }
 
 /* =========================================================

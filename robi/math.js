@@ -729,7 +729,7 @@ function mathFinish(L){
   });
   let bonus=0, sticker=null, pack=false;
   if(n.kind!=='mmix') S.math.done[n.id]=true;
-  if(n.kind==='mchal'){ bonus=5; if(!S.math.stickers[n.unit.id]){ S.math.stickers[n.unit.id]=true; sticker=n.unit.icon; pack=true; } }
+  if(n.kind==='mchal'){ bonus=8; if(!S.math.stickers[n.unit.id]){ S.math.stickers[n.unit.id]=true; sticker=n.unit.icon; pack=true; } }
   const got = rewardLesson(bonus);
   const stats = Object.entries(L.mstat||{}).map(([id,st])=>`<span class="chip">${SK[id].icon} ${SK[id].name} · ${st.ok}/${st.n}</span>`).join('');
   celebrate({ stars:got, title: S.gender==='f' ? 'כל הכבוד, אלופה!' : 'כל הכבוד, אלוף!', sticker, pack, chips: stats?`<div class="chips">${stats}</div>`:'', back: ()=>mathMap(n.grade) });
@@ -827,16 +827,17 @@ function numpad(st, p, cb, fields, layout, check){
     if(fields[0].hide){ disp.appendChild(fr); } else { disp.appendChild(boxes[0]); disp.appendChild(fr); }
   } else boxes.forEach(b=>disp.appendChild(b));
   if(p.unit && layout!=='frac') disp.appendChild(h('span','unit', p.unit));
-  st.appendChild(disp);
+  // the answer boxes, keypad and check button stay docked at the bottom of the screen
+  const dock = h('div','dock'); dock.appendChild(disp); st.appendChild(dock);
   const pad = h('div','numpad'); pad.setAttribute('dir','ltr');
-  const keys = ['1','2','3','4','5','6','7','8','9', p.dec?'.':'', '0', '⌫'];
+  const keys = ['1','2','3','⌫','4','5','6','0','7','8','9', p.dec?'.':''];
   keys.forEach(k=>{ const b=h('button','key'+(k?'':' blank'), k); b.type='button'; if(!k){ b.disabled=true; } else b.onclick=()=>{ if(locked) return; SFX.tap();
       if(k==='⌫') vals[active]=vals[active].slice(0,-1);
       else if(k==='.'){ if(!vals[active].includes('.')) vals[active] = (vals[active]||'0')+'.'; }
       else if(vals[active].length<9) vals[active]+=k;
       paint(); }; pad.appendChild(b); });
-  st.appendChild(pad);
-  const go = h('button','btn btn-go btn-wide check','בדיקה ✓'); st.appendChild(go);
+  dock.appendChild(pad);
+  const go = h('button','btn btn-go btn-wide check','בדיקה ✓'); dock.appendChild(go);
   go.onclick = ()=>{
     if(locked) return;
     const r = check(vals);
@@ -846,7 +847,7 @@ function numpad(st, p, cb, fields, layout, check){
     else { boxes.forEach(b=>{ b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); }); cb.bad(); }
   };
   paint();
-  return { lock(){ locked=true; go.disabled=true; }, reveal(){ locked=true; go.hidden=true; pad.hidden=true; disp.hidden=true; }, vals };
+  return { lock(){ locked=true; go.disabled=true; }, reveal(){ locked=true; dock.hidden=true; }, vals };
 }
 MATH_INPUT.num = (st, p, cb) => numpad(st, p, cb, [{}], 'one', v=>{
   if(v[0]==='' || v[0]==='.') return {empty:true};
@@ -898,7 +899,8 @@ MATH_INPUT.nl = (st, p, cb) => {
     if(locked) return; const r=svg.getBoundingClientRect(); const sx = (e.clientX - r.left) * 320 / r.width;
     let v = min + (sx-x0)/(x1-x0)*(max-min); v = Math.round(v/snap)*snap; v = Math.max(min, Math.min(max, v)); val=v; place(mk, v); SFX.tap();
   });
-  const go = h('button','btn btn-go btn-wide check','בדיקה ✓'); st.appendChild(go);
+  const dock = h('div','dock'); st.appendChild(dock);
+  const go = h('button','btn btn-go btn-wide check','בדיקה ✓'); dock.appendChild(go);
   go.onclick=()=>{ if(locked) return; if(val===null){ SFX.soft(); toast('try','<span class="big">👆</span><span>קודם נוגעים בישר כדי לסמן</span>',1500); return; }
     if(Math.abs(val-p.ans) <= p.nl.tol + 1e-9){ mk.querySelector('path').setAttribute('class','vmkr'); cb.ok(wrap); } else cb.bad(); };
   return { lock(){ locked=true; go.disabled=true; }, reveal(){ locked=true; go.hidden=true; place(mkr, p.ans); } };

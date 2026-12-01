@@ -13,7 +13,7 @@ const out = join(root, 'www');
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'fonts'), { recursive: true });
-for (const f of ['app.css', 'core.js', 'english.js', 'math.js']) cpSync(join(src, f), join(out, f));
+for (const f of ['app.css', 'core.js', 'rewards.js', 'english.js', 'math.js']) cpSync(join(src, f), join(out, f));
 // Capacitor runtime: registers the native plugins (speech, storage, back button) for plain <script> pages
 cpSync(join(root, 'node_modules', '@capacitor', 'core', 'dist', 'capacitor.js'), join(out, 'capacitor.js'));
 
