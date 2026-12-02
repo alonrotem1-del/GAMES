@@ -488,6 +488,10 @@ function kickGame(st, opts){
 const EFFORT_M = ['התאמנת ממש יפה היום! 💪','ראיתי כמה התאמצת. ככה לומדים!','כל פעם שמתאמנים, המוח מתחזק 🧠','ניסית שוב ושוב. אלוף!','גם כשהיה קשה, המשכת. כל הכבוד!'];
 const EFFORT_F = ['התאמנת ממש יפה היום! 💪','ראיתי כמה התאמצת. ככה לומדים!','כל פעם שמתאמנים, המוח מתחזק 🧠','ניסית שוב ושוב. אלופה!','גם כשהיה קשה, המשכת. כל הכבוד!'];
 /* stars, day log, pet growth. returns stars earned */
+/* Feature hooks: other files push functions here.
+   AFTER_LESSON: f(L, dayRecord) runs when a lesson is rewarded (record stats, evolve cards...).
+   CELEBRATE_EXTRA: f() returns extra HTML for the end-of-lesson celebration. */
+const AFTER_LESSON = [], CELEBRATE_EXTRA = [];
 const FINISH_BONUS = 4, THREE_STAR_BONUS = 4;
 function lessonRating(){ const r = L.scored ? L.firstOk/L.scored : 1; return r>=0.9 ? 3 : r>=0.7 ? 2 : 1; }
 function rewardLesson(bonus){
@@ -498,6 +502,7 @@ function rewardLesson(bonus){
   S.stars += got; S.total += got;
   const d = dayRec(); d.lessons++; d.ms += Date.now()-L.start;
   if(S.pet) S.pet.xp += 2;
+  AFTER_LESSON.forEach(f=>{ try{ f(L, d); }catch(e){ console.warn(e); } });
   save(); return got;
 }
 /* opts: {stars, title (html), sticker, stickerSmall, chips (html), coplay, pack, onBind(o), back} */
@@ -511,6 +516,7 @@ function celebrate(opts){
     ${L&&L.rating ? `<div class="rating">${[1,2,3].map(i=>`<i class="${i<=L.rating?'on':''}">★</i>`).join('')}</div><div class="perfect">${L.firstOk} מתוך ${L.scored} נכונות כבר בפעם הראשונה${L.rating===3?` · בונוס +${THREE_STAR_BONUS}⭐`:''}</div>` : ''}
     ${st ? `<div class="sticker ${opts.stickerSmall?'en small':''}">${st}</div><p>מדבקה חדשה לאלבום! 📒</p>` : ''}
     <p>${pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
+    ${CELEBRATE_EXTRA.map(f=>{ try{ return f()||''; }catch(e){ console.warn(e); return ''; } }).join('')}
     ${opts.chips||''}
     ${opts.pack ? `<button class="btn btn-sun" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}
     ${opts.coplay ? `<div class="coplay"><strong>🤝 להורה: משחק ביחד</strong><br>${opts.coplay}</div>` : ''}
