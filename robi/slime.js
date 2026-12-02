@@ -86,15 +86,16 @@ const SLIME = (() => {
         const j = (i + 2) % N, A = p[i], B = p[j], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1e-6, k = (d - b.L2[i]) / d * .06;
         A.x += dx * k; A.y += dy * k; B.x -= dx * k; B.y -= dy * k;
       }
+      // pressure keeps the area; while pulling, it acts mostly where the child holds, so the far side doesn't puff up into a bump
       const C = area(p) - b.A0 * breathe; let s = 0;
-      for(let i = 0; i < N; i++){ const a = p[(i + N - 1) % N], c = p[(i + 1) % N], gx = .5 * (c.y - a.y), gy = .5 * (a.x - c.x); g[2 * i] = gx; g[2 * i + 1] = gy; s += gx * gx + gy * gy; }
+      for(let i = 0; i < N; i++){ const a = p[(i + N - 1) % N], c = p[(i + 1) % N], gx = .5 * (c.y - a.y), gy = .5 * (a.x - c.x), w = drag ? .12 + .88 * grab[i] : 1; g[2 * i] = gx; g[2 * i + 1] = gy; s += w * (gx * gx + gy * gy); }
       const lam = -C / (s || 1) * .8;
-      for(let i = 0; i < N; i++){ p[i].x += lam * g[2 * i]; p[i].y += lam * g[2 * i + 1]; }
+      for(let i = 0; i < N; i++){ const w = drag ? .12 + .88 * grab[i] : 1; p[i].x += lam * w * g[2 * i]; p[i].y += lam * w * g[2 * i + 1]; }
       const c = centroid(p, b.tmp), hx = (b.home.x - c.x) * .018, hy = (b.home.y - c.y) * .018;
       for(let i = 0; i < N; i++){ p[i].x += (c.x + b.rest[i].x - p[i].x) * shape + hx; p[i].y += (c.y + b.rest[i].y - p[i].y) * shape + hy; }
       if(drag){
         // the side the child is NOT holding stays stuck to the mat, so a hard pull stretches the slime instead of dragging it away
-        for(let i = 0; i < N; i++){ const hold = 1 - grab[i]; if(hold > 0){ const k = .04 * hold * hold; p[i].x += (b.home.x + b.rest[i].x - p[i].x) * k; p[i].y += (b.home.y + b.rest[i].y - p[i].y) * k; } }
+        for(let i = 0; i < N; i++){ const hold = 1 - grab[i]; if(hold > 0){ const k = .07 * hold * hold; p[i].x += (b.home.x + b.rest[i].x - p[i].x) * k; p[i].y += (b.home.y + b.rest[i].y - p[i].y) * k; } }
         for(const G of drag.pts){ const tx = G.ox + drag.dx * G.w, ty = G.oy + drag.dy * G.w; p[G.i].x += (tx - p[G.i].x) * .3 * G.w; p[G.i].y += (ty - p[G.i].y) * .3 * G.w; }
       }
     }
@@ -221,6 +222,49 @@ const SLIME = (() => {
     swirl:  safe(() => { slideFx(260, 640, 0, .6, 'triangle', .08); noiseFx(.6, 'lowpass', 600, 1800, .08); })
   };
 
+  const SLSND = (() => {
+    let nb = null;
+    const A = () => { try{ return ac(); }catch(e){ return null; } };
+    const noise = a => { if(nb && nb.sampleRate === a.sampleRate) return nb; const n = a.sampleRate | 0; nb = a.createBuffer(1, n, a.sampleRate); const d = nb.getChannelData(0); for(let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return nb; };
+    const out = (a, node, t, end) => { node.connect(a.destination); };
+    function crackle(a, t, vol, lo){                     // one tiny click: a few ms of bright noise
+      const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), d = .004 + Math.random() * .007;
+      src.buffer = noise(a); f.type = 'highpass'; f.frequency.value = lo;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+      src.connect(f); f.connect(g); out(a, g); src.start(t, Math.random() * .9, d + .01);
+    }
+    function bubble(a, t, f0, vol){                      // a wet little "plop": a sine that drops in pitch
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f0 * .5, t + .04);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .05);
+      o.connect(g); out(a, g); o.start(t); o.stop(t + .06);
+    }
+    function squelch(a, t, dur, vol){                    // the "פצצצ": band-passed noise whose loudness flutters like air escaping
+      const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+      src.buffer = noise(a); f.type = 'bandpass'; f.Q.value = 1.6;
+      f.frequency.setValueAtTime(420 + Math.random() * 160, t); f.frequency.exponentialRampToValueAtTime(1300 + Math.random() * 500, t + dur);
+      g.gain.setValueAtTime(.0001, t);
+      for(let k = t; k < t + dur; k += .009 + Math.random() * .016) g.gain.setValueAtTime(vol * (.15 + Math.random() * .85) * (1 - (k - t) / dur * .7), k);
+      g.gain.setValueAtTime(.0001, t + dur);
+      src.connect(f); f.connect(g); out(a, g); src.start(t, Math.random() * .5, dur + .02);
+      for(let i = 0; i < 3; i++) bubble(a, t + Math.random() * dur, 380 + Math.random() * 520, vol * .45);
+    }
+    const crunchOf = look => (look.adds.has('beads') ? 1 : 0) + (look.adds.has('foam') ? 1.3 : 0) + (look.adds.has('glitter') ? .15 : 0) + look.charms.size * .2;
+    const go = f => (...x) => { const a = A(); if(!a) return; try{ f(a, a.currentTime, ...x); }catch(e){} };
+    return {
+      grab: go((a, t, look) => { squelch(a, t, .2, .32); const c = crunchOf(look); for(let i = 0; i < Math.round(c * 7); i++) crackle(a, t + Math.random() * .18, .05 + Math.random() * .09, 2200 + Math.random() * 3500); }),
+      // called every frame while pulling: the faster the pull, the more pops and crackles
+      pull: go((a, t, look, speed, stretch) => {
+        const c = crunchOf(look), wet = Math.min(3, speed * .05 + (stretch > .25 && Math.random() < .06 ? 1 : 0)), dry = Math.min(6, speed * c * .09);
+        for(let i = 0; i < Math.floor(wet + Math.random()); i++) bubble(a, t + Math.random() * .016, 500 + Math.random() * 900, .05 + Math.random() * .05);
+        for(let i = 0; i < Math.floor(dry + Math.random()); i++) crackle(a, t + Math.random() * .016, .04 + Math.random() * .08, 2000 + Math.random() * 4000);
+        if(speed > 14 && Math.random() < .12) squelch(a, t, .12, .2);
+      }),
+      release: go((a, t, look, stretch) => { squelch(a, t, .1 + stretch * .14, .28); bubble(a, t + .02, 300, .2); const c = crunchOf(look); for(let i = 0; i < Math.round(c * 5 * (.4 + stretch)); i++) crackle(a, t + Math.random() * .2, .05 + Math.random() * .08, 2500 + Math.random() * 3000); }),
+      poke: go((a, t, look) => { squelch(a, t, .08, .26); bubble(a, t, 620 + Math.random() * 200, .16); const c = crunchOf(look); for(let i = 0; i < Math.round(c * 4); i++) crackle(a, t + Math.random() * .08, .05 + Math.random() * .07, 2500 + Math.random() * 3000); })
+    };
+  })();
+
   /* ---------- the screen ---------- */
   let live = null;                          // the open lab, so a re-open stops the old loop first
   function open(back){
@@ -275,7 +319,7 @@ const SLIME = (() => {
       downAt = performance.now(); downP = pt;
       const pts = []; body.grab.fill(0);
       body.p.forEach((P, i) => { const d = Math.hypot(P.x - pt.x, P.y - pt.y), w = Math.exp(-((d / (body.R * .7)) ** 2)); body.grab[i] = w; if(w > .22) pts.push({i, w, ox:P.x, oy:P.y}); });
-      drag = {sx:pt.x, sy:pt.y, dx:0, dy:0, pts}; SND.squish(); hideHint(); start();
+      drag = {sx:pt.x, sy:pt.y, dx:0, dy:0, lx:0, ly:0, pts}; SLSND.grab(look); hideHint(); start();
     });
     cv.addEventListener('pointermove', e => {
       if(!drag) return; const pt = loc(e); let dx = pt.x - drag.sx, dy = pt.y - drag.sy; const m = Math.hypot(dx, dy), lim = body.R * 1.55;
@@ -288,12 +332,12 @@ const SLIME = (() => {
       const c = body.c, th = Math.atan2(pt.y - c.y, pt.x - c.x), E = bodyMap(body, th, 1), rf = Math.min(.85, Math.hypot(pt.x - c.x, pt.y - c.y) / (Math.hypot(E.x - c.x, E.y - c.y) || 1));
       const now = performance.now(); look.dimples = look.dimples.filter(D => now - D.t0 < 1100); look.dimples.push({th, rf, t0:now});
       for(const P of body.p){ const d = Math.hypot(P.x - pt.x, P.y - pt.y), w = Math.exp(-((d / (body.R * .55)) ** 2)); P.x += (c.x - P.x) * .22 * w + (P.x - c.x) * .04; P.y += (c.y - P.y) * .22 * w - (P.y - c.y) * .05; }
-      SND.pop();
+      SLSND.poke(look);
     }
     function release(e){
       if(!drag) return; const pt = loc(e), quick = performance.now() - downAt < 240 && Math.hypot(pt.x - downP.x, pt.y - downP.y) < 10;
       drag = null; body.snap = 1;
-      if(quick) dimple(pt); else if(stretch > .35) SND.boing();
+      if(quick) dimple(pt); else SLSND.release(look, stretch);
     }
     cv.addEventListener('pointerup', release);
     cv.addEventListener('pointercancel', () => { drag = null; if(body) body.snap = 1; });
@@ -314,6 +358,7 @@ const SLIME = (() => {
       if(document.hidden) return;                                   // resumes on visibilitychange
       const t = now / 1000;
       if(look.mixT0 >= 0){ const u = reduced ? 1 : Math.min(1, (now - look.mixT0) / 1400), e = 1 - (1 - u) ** 3; look.mix = e; look.rot = look.rot0 - (1 - e) * 2.6; if(u >= 1) look.mixT0 = -1; }
+      if(drag){ const sp = Math.hypot(drag.dx - drag.lx, drag.dy - drag.ly); drag.lx = drag.dx; drag.ly = drag.dy; SLSND.pull(look, sp, stretch); }
       if(body){ step(body, drag, t, W, H); updateMeter(); ctx.clearRect(0, 0, W, H); drawSlime(ctx, body, look, t, true); }
       raf = requestAnimationFrame(frame);
     }
@@ -365,7 +410,7 @@ const SLIME = (() => {
     $('[data-act=new]').addEventListener('click', () => {
       st.cur = fresh(); look = lookOf(st.cur); look.mixT0 = -1; best = 0; shown = -1; save();
       if(body) body = makeBody(W / 2, H * .5, body.R, 11, 0);
-      renderAll(); SND.squish();
+      renderAll(); SLSND.poke(look);
     });
     $('[data-act=save]').addEventListener('click', () => {
       if(st.shelf.length >= MAX_SHELF){ SND.soft(); toastLite(`המדף מלא! ${G('גע','געי')} בסליים במדף כדי לפנות מקום`); return; }
@@ -414,7 +459,7 @@ const SLIME = (() => {
       o.querySelector('[data-x]').onclick = () => { SFX.tap(); o.remove(); };
       o.querySelector('[data-load]').onclick = () => {
         o.remove(); st.cur = {color:s.color, mix:s.mix, rot:s.rot, addins:[...(s.addins || [])], charms:[...(s.charms || [])], seed:s.seed}; state();
-        look = lookOf(st.cur); look.mixT0 = -1; save(); if(body) body = makeBody(W / 2, H * .5, body.R, 11, 0); renderAll(); SND.squish(); start();
+        look = lookOf(st.cur); look.mixT0 = -1; save(); if(body) body = makeBody(W / 2, H * .5, body.R, 11, 0); renderAll(); SLSND.poke(look); start();
         wrap.scrollTo({top:0, behavior: reduced ? 'auto' : 'smooth'});
       };
       o.querySelector('[data-swap]').onclick = () => { o.remove(); st.shelf[i] = {name:s.name, ...copyCur()}; save(); renderShelf(); SND.tinkle(); toastLite(`"${s.name}" עודכן במדף`); };

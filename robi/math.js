@@ -666,36 +666,34 @@ function mathMap(g){
   clearFx(); L=null; g = g||S.grade;
   const path = mathPath(g), cur = path.findIndex(n=>!S.math.done[n.id]), due = mathDue(g);
   app.innerHTML=''; app.appendChild(topbar('חשבון', hub));
-  app.insertAdjacentHTML('beforeend', `<div class="gchips pad">${GRADES.map((x,i)=>`<button data-g="${i+1}" class="${i+1===g?'on':''}">${x}</button>`).join('')}</div><div class="map pad" id="map"></div>`);
+  app.insertAdjacentHTML('beforeend', `<div class="gchips pad">${GRADES.map((x,i)=>`<button data-g="${i+1}" class="${i+1===g?'on':''}">${x}</button>`).join('')}</div><div class="map wmap" id="map"></div>`);
   app.querySelectorAll('.gchips button').forEach(b=>b.onclick=()=>{ SFX.tap(); mathMap(+b.dataset.g); });
   const map = document.getElementById('map');
-  if(g!==S.grade) map.appendChild(h('p','note gnote', `זו כיתה ${GRADES[g-1]}. הכיתה של ${S.name} היא ${GRADES[S.grade-1]} — אפשר לתרגל גם כאן.`));
+  if(g!==S.grade) map.appendChild(h('p','note gnote pad', `זו כיתה ${GRADES[g-1]}. הכיתה של ${S.name} היא ${GRADES[S.grade-1]}. אפשר לתרגל גם כאן.`));
   if(due.length>=2){
-    const b = h('button','practice', `<span class="ic">🔀</span><div><b>תרגול מעורב</b><span>${due.length} נושאים מחכים לחזרה</span></div>`);
+    const b = h('button','practice', `<span class="pic">${ICON.review}</span><div><b>תרגול מעורב</b><span>${due.length} נושאים מחכים לחזרה</span></div>`);
     b.onclick = ()=>runMath({id:'mix-'+g, kind:'mmix', grade:g, skills:due});
     map.appendChild(b);
   }
-  const xs=[0,62,92,62,0,-62,-92,-62]; let xi=0, lastU=null, pathEl=null;
-  path.forEach((n,i)=>{
-    if(n.unit!==lastU){ lastU=n.unit; const u=n.unit, nodes=path.filter(p=>p.unit===u), d=nodes.filter(p=>S.math.done[p.id]).length;
-      map.appendChild(h('div','planet', `<div class="orb" style="background:${u.color}">${u.icon}</div><div><h2>${u.name}</h2><div class="en">כיתה ${GRADES[g-1]}</div></div><div class="prog">${d}/${nodes.length}</div>`));
-      pathEl = h('div','path'); map.appendChild(pathEl); }
-    const wrap=h('div','nwrap'); const x=xs[xi++%xs.length]; wrap.style.setProperty('--x', x+'px');
-    const btn=h('button','node'+(n.kind==='mchal'?' big':''));
-    const lbl = n.kind==='mchal' ? 'אתגר' : SK[n.skill].name;
-    btn.innerHTML = `<span>${n.kind==='mchal'?'🏆':SK[n.skill].icon}</span>`; btn.setAttribute('aria-label', lbl);
-    const r = n.kind==='mlearn' ? S.math.skills[n.skill] : null;
-    if(S.math.done[n.id]){ btn.classList.add('done'); btn.insertAdjacentHTML('beforeend', r&&r.s>=3 ? '<span class="check">★</span>' : '<span class="check">✓</span>'); }
-    else if(i===cur){ btn.classList.add('current'); wrap.insertAdjacentHTML('beforeend', `<div class="startbub">${G('התחל!','התחילי!')}</div>`);
-      const rb=h('div','here', robiSVG('bob')); if(x>=0) rb.style.right='calc(100% + 10px)'; else rb.style.left='calc(100% + 10px)'; wrap.appendChild(rb); wrap.id='cur'; }
-    wrap.appendChild(h('div','nlabel', lbl + (S.math.done[n.id] ? ' ' + nodeStars(n.id, true) : '')));
-    btn.onclick=()=>{ SFX.tap(); runMath(n); };
-    wrap.prepend(btn); pathEl.appendChild(wrap);
+  // every unit is a world, like the English map; in maths every step stays open, the marked one is recommended
+  MUNITS[g].forEach(u => {
+    const nodes = path.map((n,i)=>({n,i})).filter(x=>x.n.unit===u), d = nodes.filter(x=>S.math.done[x.n.id]).length;
+    map.appendChild(worldSection({ look: MATH_LOOK[u.warm ? 'warm' : u.icon] || MATH_LOOK['🔢'], icon:u.icon, title:u.name, sub:'כיתה '+GRADES[g-1], prog:d+'/'+nodes.length, step:136,
+      nodes: nodes.map(({n,i}) => ({
+        face: n.kind==='mchal' ? '🏆' : SK[n.skill].icon, cls: n.kind==='mchal' ? 'boss' : '', done: !!S.math.done[n.id], cur: i===cur, rate: (S.rate||{})[n.id],
+        label: n.kind==='mchal' ? 'אתגר' : SK[n.skill].name, aria: n.kind==='mchal' ? 'אתגר' : SK[n.skill].name, go: ()=>runMath(n) })) }));
   });
-  map.appendChild(h('div','mapend', cur<0 ? `🎉 סיימת את כל השלבים של כיתה ${GRADES[g-1]}! התרגול המעורב שומר על הכול חזק.` : 'אפשר לבחור כל שלב. רובי ממליץ על השלב המסומן.'));
-  const c=document.getElementById('cur');
-  if(c) requestAnimationFrame(()=>{ map.style.scrollBehavior='auto'; map.scrollTop=c.offsetTop-map.clientHeight/2+40; map.style.scrollBehavior=''; });
+  map.appendChild(h('div','mapend', cur<0 ? `סיימת את כל השלבים של כיתה ${GRADES[g-1]}! התרגול המעורב שומר על הכול חזק.` : 'אפשר לבחור כל שלב. רובי ממליץ על השלב המסומן.'));
+  layoutWorlds(map);
 }
+/* the look of each maths world: field colour, darker colour, text colour, landscape */
+const MATH_LOOK = {
+  '🔢':['#5ac8f0','#2fa3cf','#06324a','digits'], '➕':['#46c97a','#2e9e5c','#062b16','signs'], '✖️':['#ff9fd2','#e86fb4','#4a0f33','dots'],
+  '🧠':['#8f7cf0','#7564e0','#ffffff','signs'],   '🔑':['#8f7cf0','#7564e0','#ffffff','dots'],  '🍕':['#ffa94d','#f08a1f','#3d1d00','pies'],
+  '📊':['#3fd0c0','#22ada0','#04312c','bars'],    '💯':['#3fd0c0','#22ada0','#04312c','bars'],   '📏':['#ffcf4a','#f0a92a','#3d2600','ruler'],
+  '🔺':['#ffcf4a','#f0a92a','#3d2600','shapes'],  '📐':['#ffcf4a','#f0a92a','#3d2600','shapes'], '📦':['#ffcf4a','#f0a92a','#3d2600','shapes'],
+  '🔷':['#ffcf4a','#f0a92a','#3d2600','shapes'],  '⭕':['#ffcf4a','#f0a92a','#3d2600','shapes'], warm:['#ff9a3c','#e07a1f','#3d1d00','sun']
+};
 
 /* =========================================================
    LESSONS

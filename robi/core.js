@@ -401,6 +401,74 @@ function choices(grid, opts, correct, render, onPick, onRight, onWrong, done){
   return els;
 }
 /* Penalty-kick field: tap the right target in the goal. opts: {items, isRight, render, onGoal, onSaved} */
+function landSVG(kind, w, h, c){
+  const R = n => { let x = Math.sin(n*12.9898)*43758.5453; return x - Math.floor(x); };   // fixed pseudo-random, same every time
+  const hills = (k,op) => `<ellipse cx="${w*.1}" cy="${h}" rx="${w*.55}" ry="${Math.min(170,h*.3)}" fill="${k}" opacity="${op||1}"/><ellipse cx="${w*.92}" cy="${h+20}" rx="${w*.6}" ry="${Math.min(150,h*.26)}" fill="${k}" opacity="${(op||1)*.8}"/>`;
+  switch(kind){
+    case 'sun': return `<circle cx="${w*.12}" cy="62" r="40" fill="#fff3b0" opacity=".75"/>${hills(c)}`;
+    case 'rainbow': return ['#ff6f61','#ffc93c','#38d88f','#53d3f5','#a99bff'].map((k,i)=>`<path d="M${-40+i*14} ${h} A ${w*.62-i*14} ${w*.62-i*14} 0 0 1 ${w+40-i*14} ${h}" stroke="${k}" stroke-width="14" fill="none" opacity=".5"/>`).join('');
+    case 'hills': return hills(c) + [...Array(10)].map((_,i)=>`<path d="M${R(i)*w} ${60+R(i+7)*(h-90)} q4 -14 8 0 q4 -12 8 0" stroke="${c}" stroke-width="3" fill="none"/>`).join('');
+    case 'pitch': return [...Array(Math.ceil(h/56))].map((_,i)=>i%2?`<rect y="${i*56}" width="${w}" height="56" fill="${c}"/>`:'').join('')+`<circle cx="${w/2}" cy="${h*.55}" r="60" stroke="#fff" stroke-width="3" fill="none" opacity=".5"/><line x1="0" x2="${w}" y1="${h*.55}" y2="${h*.55}" stroke="#fff" stroke-width="3" opacity=".5"/>`;
+    case 'digits': return [...Array(9)].map((_,i)=>`<text x="${R(i)*w}" y="${70+R(i+3)*(h-80)}" font-family="Fredoka,sans-serif" font-weight="700" font-size="${34+R(i+5)*30}" fill="#fff" opacity=".14" transform="rotate(${R(i+9)*40-20} ${R(i)*w} ${70+R(i+3)*(h-80)})">${i+1}</text>`).join('');
+    case 'space': return `<circle cx="${w*.86}" cy="86" r="30" fill="#ffc93c" opacity=".85"/><ellipse cx="${w*.86}" cy="86" rx="54" ry="11" stroke="#ff8fcf" stroke-width="5" fill="none" opacity=".85"/>`+[...Array(16)].map((_,i)=>`<circle cx="${R(i)*w}" cy="${R(i+20)*h}" r="${1+R(i+40)*2}" fill="#fff" opacity=".8"/>`).join('')+`<circle cx="${w*.15}" cy="${h-40}" r="70" fill="${c}"/><circle cx="${w*.1}" cy="${h-60}" r="9" fill="#2a1f70"/>`;
+    case 'steps': return [...Array(7)].map((_,i)=>{ const x=w*(.12+i*.13), y=h-40-(i%2)*26; return `<ellipse cx="${x}" cy="${y}" rx="11" ry="17" fill="${c}"/><circle cx="${x-7}" cy="${y-22}" r="3.5" fill="${c}"/><circle cx="${x}" cy="${y-25}" r="3.5" fill="${c}"/><circle cx="${x+7}" cy="${y-22}" r="3.5" fill="${c}"/>`; }).join('');
+    case 'picnic': { const s=28, rows=4; let o=''; for(let r=0;r<rows;r++) for(let k=0;k<Math.ceil(w/s);k++) if((r+k)%2) o+=`<rect x="${k*s}" y="${h-rows*s+r*s}" width="${s}" height="${s}" fill="${c}"/>`; return o + `<rect y="${h-rows*s}" width="${w}" height="${rows*s}" fill="#fff" opacity=".18"/>`; }
+    case 'houses': return hills(c,.6) + [.12,.34,.7,.88].map((f,i)=>{ const x=w*f, b=h-34-(i%2)*18, s=26+(i%3)*6; return `<rect x="${x-s/2}" y="${b-s}" width="${s}" height="${s}" fill="#fff8ec"/><path d="M${x-s/2-5} ${b-s} L${x} ${b-s-s*.7} L${x+s/2+5} ${b-s}z" fill="${['#ff6f61','#a99bff','#ffc93c','#38d88f'][i]}"/><rect x="${x-5}" y="${b-12}" width="10" height="12" fill="${c}"/>`; }).join('');
+    case 'bounce': return [...Array(5)].map((_,i)=>`<path d="M${-20+i*w*.22} ${h-20} q${w*.11} ${-120-R(i)*60} ${w*.22} 0" stroke="#fff" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" fill="none" opacity=".5"/>`).join('') + hills(c,.7);
+    case 'savanna': return hills(c) + [.15,.78].map(f=>{ const x=w*f, y=h-70; return `<rect x="${x-3}" y="${y}" width="6" height="50" fill="#7a4a12"/><ellipse cx="${x}" cy="${y}" rx="44" ry="12" fill="#5c8a2a"/>`; }).join('');
+    case 'clouds': return [...Array(5)].map((_,i)=>{ const x=R(i)*w, y=60+R(i+4)*(h-120); return `<g fill="#fff" opacity=".45"><circle cx="${x}" cy="${y}" r="16"/><circle cx="${x+18}" cy="${y-8}" r="20"/><circle cx="${x+38}" cy="${y}" r="15"/></g>`; }).join('') + [...Array(4)].map((_,i)=>{ const x=R(i+30)*w, y=80+R(i+33)*(h-140); return `<path d="M${x} ${y+8} l-9 -9 a5 5 0 0 1 9 -6 a5 5 0 0 1 9 6z" fill="#ff6f9f" opacity=".55"/>`; }).join('');
+    case 'signs': return [...Array(10)].map((_,i)=>`<text x="${R(i)*w}" y="${70+R(i+3)*(h-80)}" font-family="Fredoka,sans-serif" font-weight="700" font-size="${36+R(i+5)*28}" fill="#fff" opacity=".2" transform="rotate(${R(i+9)*30-15} ${R(i)*w} ${70+R(i+3)*(h-80)})">${'+−×=()'[i%6]}</text>`).join('');
+    case 'dots': return [[.12,.18],[.7,.42],[.2,.7]].map(([fx,fy],k)=>{ const cols=3+k, rows=2+k%2; let o=''; for(let r=0;r<rows;r++) for(let q=0;q<cols;q++) o+=`<circle cx="${w*fx+q*18}" cy="${h*fy+r*18}" r="6" fill="#fff" opacity=".28"/>`; return o; }).join('') + hills(c,.6);
+    case 'shapes': return [...Array(9)].map((_,i)=>{ const x=R(i)*w, y=60+R(i+3)*(h-100), z=22+R(i+6)*22, k=i%3;
+        return k===0 ? `<circle cx="${x}" cy="${y}" r="${z/2}" fill="none" stroke="#fff" stroke-width="4" opacity=".35"/>` : k===1 ? `<rect x="${x}" y="${y}" width="${z}" height="${z}" rx="3" fill="none" stroke="#fff" stroke-width="4" opacity=".35" transform="rotate(${R(i+8)*40} ${x} ${y})"/>` : `<path d="M${x} ${y-z/2} L${x+z/2} ${y+z/2} L${x-z/2} ${y+z/2}z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" opacity=".35"/>`; }).join('') + hills(c,.55);
+    case 'pies': return [...Array(6)].map((_,i)=>{ const x=R(i)*w, y=70+R(i+3)*(h-110), r=18+R(i+6)*12, f=[.25,.5,.75,1/3,2/3,.125][i], a=f*2*Math.PI, ex=x+r*Math.sin(a), ey=y-r*Math.cos(a);
+        return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".22"/><path d="M${x} ${y} L${x} ${y-r} A${r} ${r} 0 ${f>.5?1:0} 1 ${ex} ${ey}z" fill="#fff" opacity=".4"/>`; }).join('') + hills(c,.6);
+    case 'bars': return [...Array(7)].map((_,i)=>{ const bh=30+R(i)*90; return `<rect x="${w*.08+i*w*.13}" y="${h-28-bh}" width="${w*.08}" height="${bh}" rx="4" fill="${c}"/>`; }).join('') + `<rect y="${h-28}" width="${w}" height="28" fill="${c}"/>`;
+    case 'ruler': return `<rect y="${h-62}" width="${w}" height="40" fill="#fff8ec" opacity=".75"/>` + [...Array(Math.ceil(w/14))].map((_,i)=>`<line x1="${i*14}" x2="${i*14}" y1="${h-62}" y2="${h-62+(i%5?10:20)}" stroke="${c}" stroke-width="2"/>`).join('') + [...Array(Math.ceil(w/70))].map((_,i)=>`<text x="${i*70+4}" y="${h-28}" font-family="Fredoka,sans-serif" font-weight="700" font-size="13" fill="${c}">${i}</text>`).join('');
+    case 'road': return `<rect y="${h-74}" width="${w}" height="46" fill="#4a4f63"/><line x1="0" x2="${w}" y1="${h-51}" y2="${h-51}" stroke="#fff" stroke-width="4" stroke-dasharray="22 16"/>` + hills(c,.5);
+  }
+  return '';
+}
+/* ---------- map worlds: a big colour field with its own landscape and a drawn path of steps ----------
+   opts: {look:[field, darker, text, landscape], icon, title, sub, prog, locked, step,
+          nodes:[{face, cls, done, cur, lock, rate, label, aria, go, lockMsg}]} */
+function worldSection(o){
+  const XS = [0, .26, 0, -.26], STEP = o.step || 112, [f, dk, wi, kind] = o.look || ['#53d3f5','#2a9dbd','#06324a','hills'];
+  const sec = h('section', 'world'+(o.locked?' locked':''));
+  sec.style.cssText = `--f:${f};--wd:${dk};--wi:${wi}`;
+  sec.innerHTML = `<svg class="land" aria-hidden="true"></svg><div class="whead"><span class="badge">${o.icon}</span><div><h2>${o.title}</h2><div class="wsub">${o.sub||''}</div></div><span class="wpr">${o.prog}</span></div><div class="trail" style="height:${o.nodes.length*STEP+24}px"><svg class="road" aria-hidden="true"></svg></div>`;
+  sec.layout = () => {
+    const trail = sec.querySelector('.trail'), tw = trail.clientWidth, pts = o.nodes.map((x,k)=>({x: tw/2 + XS[k%4]*tw, y: 56 + k*STEP}));
+    const land = sec.querySelector('.land'), sw = sec.clientWidth, sh = sec.clientHeight;
+    land.setAttribute('viewBox', `0 0 ${sw} ${sh}`); land.innerHTML = landSVG(kind, sw, sh, dk);
+    let dd = `M${pts[0].x} ${pts[0].y}`; for(let k=1;k<pts.length;k++){ const a=pts[k-1], b=pts[k]; dd += ` C${a.x} ${a.y+STEP*.55} ${b.x} ${b.y-STEP*.55} ${b.x} ${b.y}`; }
+    sec.querySelector('.road').innerHTML = `<path d="${dd}" stroke="rgba(0,0,0,.16)" stroke-width="16" fill="none" stroke-linecap="round"/><path d="${dd}" stroke="rgba(255,255,255,.75)" stroke-width="5" stroke-dasharray="2 14" fill="none" stroke-linecap="round"/>`;
+    o.nodes.forEach((n, k) => {
+      const p = pts[k], b = h('button', 'wnode' + (n.cls?' '+n.cls:'') + (n.cur?' cur':'') + (n.lock?' lock':'') + (n.done?' done':''));
+      b.style.left = p.x+'px'; b.style.top = p.y+'px';
+      const r = n.rate || (n.done?1:0), stars = `<span class="st">${[1,2,3].map(q=>`<i class="${q<=r?'on':''}">★</i>`).join('')}</span>`;
+      b.innerHTML = n.lock ? ICON.lock : n.face + (n.done ? `<span class="tick">✓</span>${n.label?'':stars}` : '');
+      b.setAttribute('aria-label', n.lock ? 'שלב נעול' : n.aria || '');
+      b.onclick = ()=>{ if(n.lock){ SFX.soft(); toastLite(n.lockMsg||''); return; } SFX.tap(); n.go(); };
+      trail.appendChild(b);
+      if(n.label){ const lb = h('div','wlabel'+(n.cur?' cur':''), n.label + (n.done ? ' '+stars : '')); lb.style.left = p.x+'px'; lb.style.top = (p.y + (n.cur?58:46))+'px'; trail.appendChild(lb); }
+      if(n.cur){
+        const side = p.x > tw/2 ? -1 : 1, rb = h('div','here', robiSVG('bob', S.color, S.hat, S.face));
+        rb.style.left = (p.x + side*100 - 40)+'px'; rb.style.top = (p.y-26)+'px'; trail.appendChild(rb);
+        if(!n.label){ const bub = h('div','startbub', G('התחל!','התחילי!')); bub.style.left = p.x+'px'; bub.style.top = (p.y-70)+'px'; trail.appendChild(bub); }
+        b.id = 'curnode';
+      }
+    });
+  };
+  return sec;
+}
+/* add world sections to a scrolling map, lay them out, and centre the current step */
+function layoutWorlds(map){
+  map.querySelectorAll('.world').forEach(s=>s.layout && s.layout());
+  const c = document.getElementById('curnode');
+  if(c) requestAnimationFrame(()=>{ map.style.scrollBehavior='auto'; map.scrollTop = c.getBoundingClientRect().top - map.getBoundingClientRect().top + map.scrollTop - map.clientHeight/2; map.style.scrollBehavior=''; });
+}
+
 /* ---------- the "shoot at the right picture" game ----------
    It follows what the child loves, and every version is a real little game with an opponent:
    football → penalty vs. the octopus keeper · slime → slime throw vs. the jelly guard

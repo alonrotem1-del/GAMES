@@ -903,3 +903,8 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .mp.add .egg .ic{width:22px;height:22px}
 .mp.add:disabled{opacity:.5}
 .saybig .ic{width:50%;height:50%}
+.whead .wsub{font:600 17px var(--display);opacity:.85;margin-top:3px}
+.wlabel{position:absolute;z-index:2;transform:translateX(-50%);max-width:150px;width:max-content;text-align:center;background:rgba(255,248,236,.92);color:var(--ink);font:600 15px/1.2 var(--display);padding:4px 10px;border-radius:var(--r-s);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.wlabel .st{position:static;transform:none;display:inline-flex;margin-inline-start:4px;vertical-align:middle;font-size:13px;padding:1px 5px}
+.wlabel.cur{font-weight:700;box-shadow:0 0 0 3px var(--sun)}
+.wmap .gnote{margin-top:8px}

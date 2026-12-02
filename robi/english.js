@@ -209,26 +209,6 @@ const WORLD_LOOK = {   // field colour, darker landscape colour, text colour, la
   actions:['#3fd0c0','#22ada0','#04312c','bounce'], wild:['#f2b94b','#d99a2b','#3b2400','savanna'],   feelings:['#c9a7ff','#a988f0','#2d1660','clouds'],
   go:['#5cc98b','#3fae6f','#06301a','road']
 };
-function landSVG(kind, w, h, c){
-  const R = n => { let x = Math.sin(n*12.9898)*43758.5453; return x - Math.floor(x); };   // fixed pseudo-random, same every time
-  const hills = (k,op) => `<ellipse cx="${w*.1}" cy="${h}" rx="${w*.55}" ry="${Math.min(170,h*.3)}" fill="${k}" opacity="${op||1}"/><ellipse cx="${w*.92}" cy="${h+20}" rx="${w*.6}" ry="${Math.min(150,h*.26)}" fill="${k}" opacity="${(op||1)*.8}"/>`;
-  switch(kind){
-    case 'sun': return `<circle cx="${w*.12}" cy="62" r="40" fill="#fff3b0" opacity=".75"/>${hills(c)}`;
-    case 'rainbow': return ['#ff6f61','#ffc93c','#38d88f','#53d3f5','#a99bff'].map((k,i)=>`<path d="M${-40+i*14} ${h} A ${w*.62-i*14} ${w*.62-i*14} 0 0 1 ${w+40-i*14} ${h}" stroke="${k}" stroke-width="14" fill="none" opacity=".5"/>`).join('');
-    case 'hills': return hills(c) + [...Array(10)].map((_,i)=>`<path d="M${R(i)*w} ${60+R(i+7)*(h-90)} q4 -14 8 0 q4 -12 8 0" stroke="${c}" stroke-width="3" fill="none"/>`).join('');
-    case 'pitch': return [...Array(Math.ceil(h/56))].map((_,i)=>i%2?`<rect y="${i*56}" width="${w}" height="56" fill="${c}"/>`:'').join('')+`<circle cx="${w/2}" cy="${h*.55}" r="60" stroke="#fff" stroke-width="3" fill="none" opacity=".5"/><line x1="0" x2="${w}" y1="${h*.55}" y2="${h*.55}" stroke="#fff" stroke-width="3" opacity=".5"/>`;
-    case 'digits': return [...Array(9)].map((_,i)=>`<text x="${R(i)*w}" y="${70+R(i+3)*(h-80)}" font-family="Fredoka,sans-serif" font-weight="700" font-size="${34+R(i+5)*30}" fill="#fff" opacity=".14" transform="rotate(${R(i+9)*40-20} ${R(i)*w} ${70+R(i+3)*(h-80)})">${i+1}</text>`).join('');
-    case 'space': return `<circle cx="${w*.86}" cy="86" r="30" fill="#ffc93c" opacity=".85"/><ellipse cx="${w*.86}" cy="86" rx="54" ry="11" stroke="#ff8fcf" stroke-width="5" fill="none" opacity=".85"/>`+[...Array(16)].map((_,i)=>`<circle cx="${R(i)*w}" cy="${R(i+20)*h}" r="${1+R(i+40)*2}" fill="#fff" opacity=".8"/>`).join('')+`<circle cx="${w*.15}" cy="${h-40}" r="70" fill="${c}"/><circle cx="${w*.1}" cy="${h-60}" r="9" fill="#2a1f70"/>`;
-    case 'steps': return [...Array(7)].map((_,i)=>{ const x=w*(.12+i*.13), y=h-40-(i%2)*26; return `<ellipse cx="${x}" cy="${y}" rx="11" ry="17" fill="${c}"/><circle cx="${x-7}" cy="${y-22}" r="3.5" fill="${c}"/><circle cx="${x}" cy="${y-25}" r="3.5" fill="${c}"/><circle cx="${x+7}" cy="${y-22}" r="3.5" fill="${c}"/>`; }).join('');
-    case 'picnic': { const s=28, rows=4; let o=''; for(let r=0;r<rows;r++) for(let k=0;k<Math.ceil(w/s);k++) if((r+k)%2) o+=`<rect x="${k*s}" y="${h-rows*s+r*s}" width="${s}" height="${s}" fill="${c}"/>`; return o + `<rect y="${h-rows*s}" width="${w}" height="${rows*s}" fill="#fff" opacity=".18"/>`; }
-    case 'houses': return hills(c,.6) + [.12,.34,.7,.88].map((f,i)=>{ const x=w*f, b=h-34-(i%2)*18, s=26+(i%3)*6; return `<rect x="${x-s/2}" y="${b-s}" width="${s}" height="${s}" fill="#fff8ec"/><path d="M${x-s/2-5} ${b-s} L${x} ${b-s-s*.7} L${x+s/2+5} ${b-s}z" fill="${['#ff6f61','#a99bff','#ffc93c','#38d88f'][i]}"/><rect x="${x-5}" y="${b-12}" width="10" height="12" fill="${c}"/>`; }).join('');
-    case 'bounce': return [...Array(5)].map((_,i)=>`<path d="M${-20+i*w*.22} ${h-20} q${w*.11} ${-120-R(i)*60} ${w*.22} 0" stroke="#fff" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" fill="none" opacity=".5"/>`).join('') + hills(c,.7);
-    case 'savanna': return hills(c) + [.15,.78].map(f=>{ const x=w*f, y=h-70; return `<rect x="${x-3}" y="${y}" width="6" height="50" fill="#7a4a12"/><ellipse cx="${x}" cy="${y}" rx="44" ry="12" fill="#5c8a2a"/>`; }).join('');
-    case 'clouds': return [...Array(5)].map((_,i)=>{ const x=R(i)*w, y=60+R(i+4)*(h-120); return `<g fill="#fff" opacity=".45"><circle cx="${x}" cy="${y}" r="16"/><circle cx="${x+18}" cy="${y-8}" r="20"/><circle cx="${x+38}" cy="${y}" r="15"/></g>`; }).join('') + [...Array(4)].map((_,i)=>{ const x=R(i+30)*w, y=80+R(i+33)*(h-140); return `<path d="M${x} ${y+8} l-9 -9 a5 5 0 0 1 9 -6 a5 5 0 0 1 9 6z" fill="#ff6f9f" opacity=".55"/>`; }).join('');
-    case 'road': return `<rect y="${h-74}" width="${w}" height="46" fill="#4a4f63"/><line x1="0" x2="${w}" y1="${h-51}" y2="${h-51}" stroke="#fff" stroke-width="4" stroke-dasharray="22 16"/>` + hills(c,.5);
-  }
-  return '';
-}
 function englishMap(){
   clearFx(); L=null;
   const cur = currentIndex(), due = dueWords();
@@ -241,42 +221,18 @@ function englishMap(){
     b.onclick = ()=>runEnglish({id:'review', kind:'review'});
     map.appendChild(b);
   }
-  const XS = [0, .26, 0, -.26], STEP = 112;
   UNITS.forEach((u, ui) => {
     const nodes = PATH.map((n,i)=>({n,i})).filter(x=>x.n.unit===ui);
-    const learn = nodes.filter(x=>x.n.kind!=='abc'), d = learn.filter(x=>S.done[x.n.id]).length;
-    const locked = nodes.every(x=>x.i>cur), [f, dk, wi, kind] = WORLD_LOOK[u.id] || ['#53d3f5','#2a9dbd','#06324a','hills'];
-    const sec = h('section', 'world'+(locked?' locked':''));
-    sec.style.cssText = `--f:${f};--wd:${dk};--wi:${wi}`;
-    sec.innerHTML = `<svg class="land" aria-hidden="true"></svg><div class="whead"><span class="badge">${u.icon}</span><div><h2>${u.name}</h2><div class="en">${u.en}</div></div><span class="wpr">${locked?'נפתח בהמשך':d+'/'+learn.length}</span></div><div class="trail" style="height:${nodes.length*STEP+24}px"><svg class="road" aria-hidden="true"></svg></div>`;
-    map.appendChild(sec);
-    const trail = sec.querySelector('.trail'), tw = trail.clientWidth;
-    const pts = nodes.map((x,k)=>({x: tw/2 + XS[k%4]*tw, y: 56 + k*STEP}));
-    const land = sec.querySelector('.land'), sw = sec.clientWidth, sh = sec.clientHeight;
-    land.setAttribute('viewBox', `0 0 ${sw} ${sh}`); land.innerHTML = landSVG(kind, sw, sh, dk);
-    let dd = `M${pts[0].x} ${pts[0].y}`; for(let k=1;k<pts.length;k++){ const a=pts[k-1], b=pts[k]; dd += ` C${a.x} ${a.y+STEP*.55} ${b.x} ${b.y-STEP*.55} ${b.x} ${b.y}`; }
-    sec.querySelector('.road').innerHTML = `<path d="${dd}" stroke="rgba(0,0,0,.16)" stroke-width="16" fill="none" stroke-linecap="round"/><path d="${dd}" stroke="rgba(255,255,255,.75)" stroke-width="5" stroke-dasharray="2 14" fill="none" stroke-linecap="round"/>`;
-    nodes.forEach(({n,i}, k) => {
-      const p = pts[k], done = !!S.done[n.id], isCur = i===cur, lock = i>cur;
-      const b = h('button', 'wnode' + (n.kind==='challenge'?' boss':'') + (n.kind==='abc'?' abc':'') + (isCur?' cur':'') + (lock?' lock':'') + (done?' done':''));
-      b.style.left = p.x+'px'; b.style.top = p.y+'px';
-      const face = n.kind==='learn' ? u.words[n.idx[0]].e : n.kind==='challenge' ? '🏆' : `<span class="en">${ABC_GROUPS[n.group].join('')}</span>`;
-      const r = (S.rate||{})[n.id] || (done?1:0);
-      b.innerHTML = lock ? ICON.lock : face + (done ? `<span class="tick">✓</span><span class="st">${[1,2,3].map(q=>`<i class="${q<=r?'on':''}">★</i>`).join('')}</span>` : '');
-      b.setAttribute('aria-label', lock ? 'שלב נעול' : n.kind==='abc' ? 'אותיות' : n.kind==='challenge' ? 'אתגר '+u.name : 'שיעור '+u.name);
-      b.onclick = ()=>{ if(lock){ SFX.soft(); toastLite('קודם מסיימים את השלב המסומן'); return; } SFX.tap(); runEnglish(n); };
-      trail.appendChild(b);
-      if(isCur){
-        const side = p.x > tw/2 ? -1 : 1, rb = h('div','here', robiSVG('bob', S.color, S.hat, S.face));
-        rb.style.left = (p.x + side*100 - 40)+'px'; rb.style.top = (p.y-26)+'px'; trail.appendChild(rb);
-        const bub = h('div','startbub', G('התחל!','התחילי!')); bub.style.left = p.x+'px'; bub.style.top = (p.y-70)+'px'; trail.appendChild(bub);
-        sec.id = 'cur'; b.id = 'curnode';
-      }
-    });
+    const learn = nodes.filter(x=>x.n.kind!=='abc'), d = learn.filter(x=>S.done[x.n.id]).length, locked = nodes.every(x=>x.i>cur);
+    map.appendChild(worldSection({ look: WORLD_LOOK[u.id], icon:u.icon, title:u.name, sub:`<span class="en">${u.en}</span>`, prog: locked ? 'נפתח בהמשך' : d+'/'+learn.length, locked,
+      nodes: nodes.map(({n,i}) => ({
+        face: n.kind==='learn' ? u.words[n.idx[0]].e : n.kind==='challenge' ? '🏆' : `<span class="en">${ABC_GROUPS[n.group].join('')}</span>`,
+        cls: n.kind==='challenge' ? 'boss' : n.kind==='abc' ? 'abc' : '', done: !!S.done[n.id], cur: i===cur, lock: i>cur, rate: (S.rate||{})[n.id],
+        aria: n.kind==='abc' ? 'אותיות' : n.kind==='challenge' ? 'אתגר '+u.name : 'שיעור '+u.name,
+        go: ()=>runEnglish(n), lockMsg: 'קודם מסיימים את השלב המסומן' })) }));
   });
   map.appendChild(h('div','mapend', cur>=PATH.length ? 'סיימת את כל המסע! אפשר לחזור לכל שלב ולשחק שוב.' : 'עוד עולמות מחכים בהמשך המסע...'));
-  const c = document.getElementById('curnode');
-  if(c) requestAnimationFrame(()=>{ map.style.scrollBehavior='auto'; map.scrollTop = c.getBoundingClientRect().top - map.getBoundingClientRect().top + map.scrollTop - map.clientHeight/2; map.style.scrollBehavior=''; });
+  layoutWorlds(map);
 }
 function englishFinish(L){
   const n = L.node;

@@ -74,13 +74,13 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
     await page.waitForSelector('#map');
   }
   await page.click('#go-ma'); await page.waitForSelector('#map'); await shot('10-mathmap');
-  await playMath('.node.current', 'g5');
+  await playMath('.wnode.cur', 'g5');
   // challenge node of first unit (fractions)
-  await playMath('.node.big', 'g5x');
+  await playMath('.wnode.boss', 'g5x');
   // switch to grade 2 chips and play
   await page.click('.gchips [data-g="2"]'); await page.waitForTimeout(300); await shot('11-map-g2');
-  await playMath('.node.current', 'g2');
-  await page.click('.gchips [data-g="1"]'); await playMath('.node.current', 'g1');
+  await playMath('.wnode.cur', 'g2');
+  await page.click('.gchips [data-g="1"]'); await playMath('.wnode.cur', 'g1');
   // grade 3 rem (fields) & clock etc: play a few nodes directly
   await page.click('.gchips [data-g="3"]');
   await page.evaluate(()=>{ const n = mathPath(3).find(n=>n.skill==='g3.rem'); runMath(n); }); await page.waitForTimeout(300);
