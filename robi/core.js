@@ -650,15 +650,11 @@ function parentGate(){
 }
 function parents(pid){
   const P = STORE.profiles.find(p=>p.id===pid) || S;
-  const words = Object.values(P.words).filter(w=>w.s>0), strongW = words.filter(w=>w.s>=3).length;
-  const sk = Object.values(P.math.skills).filter(s=>s.s>0), strongS = sk.filter(s=>s.s>=3).length;
-  const days = Object.keys(P.days).length, mins = Math.round(Object.values(P.days).reduce((s,d)=>s+(d.ms||0),0)/60000);
   const st = P.settings;
   app.innerHTML = ''; app.appendChild(topbar('אזור הורים', hub));
   app.insertAdjacentHTML('beforeend', `<div class="panel pad parents">
     <div class="tabs">${STORE.profiles.map(p=>`<button data-p="${p.id}" class="${p.id===P.id?'on':''}">${p.name}</button>`).join('')}</div>
-    <div class="stat"><div><b>${words.length}</b><span>מילים באנגלית</span></div><div><b>${sk.length}</b><span>נושאים בחשבון</span></div><div><b>${days}</b><span>ימי משחק</span></div></div>
-    <p class="note">כיתה ${GRADES[P.grade-1]} · מילים חזקות: ${strongW} · נושאי חשבון שנשלטו: ${strongS} · זמן תרגול: כ-${mins} דקות · ⭐ ${P.total} כוכבים נאספו.</p>
+    <section class="pd" id="pdash" aria-label="התקדמות"></section>
     ${mathReport(P)}
     <div class="row"><button class="btn btn-ghost" id="edit">✏️ שם, כיתה ומין</button><button class="btn btn-ghost" id="addp">➕ ילד/ה נוסף/ת</button></div>
     <form class="form" id="sf">
@@ -687,6 +683,7 @@ function parents(pid){
     <p class="note">ההתקדמות נשמרת רק בדפדפן הזה, במכשיר הזה.</p>
   </div>`);
   app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>parents(b.dataset.p));
+  try{ parentsDash(document.getElementById('pdash'), P); }catch(e){ console.warn(e); document.getElementById('pdash').remove(); }
   document.getElementById('s-rate').value = String(st.rate);
   document.getElementById('s-break').value = String(st.breakMin);
   const upd = ()=>{ st.he=document.getElementById('s-he').checked; st.tr=document.getElementById('s-tr').checked; const mic=document.getElementById('s-mic'); if(mic) st.mic=mic.checked;
