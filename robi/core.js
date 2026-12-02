@@ -371,53 +371,107 @@ function choices(grid, opts, correct, render, onPick, onRight, onWrong, done){
   return els;
 }
 /* Penalty-kick field: tap the right target in the goal. opts: {items, isRight, render, onGoal, onSaved} */
-/* The "shoot at the right picture" game wears the colours of what the child loves:
-   football → penalty kick, slime → slime throw, space → rocket launch, legends → dragon fire */
+/* ---------- the "shoot at the right picture" game ----------
+   It follows what the child loves, and every version is a real little game with an opponent:
+   football → penalty vs. the octopus keeper · slime → slime throw vs. the jelly guard
+   space → rocket launch vs. the UFO · legends → dragon fire vs. the knight */
+function noiseFx(dur, type, f1, f2, vol, t0){
+  const a=ac(); if(!a) return; const len=Math.floor(a.sampleRate*dur), buf=a.createBuffer(1,len,a.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+  const src=a.createBufferSource(); src.buffer=buf; const f=a.createBiquadFilter(); f.type=type; const t=a.currentTime+(t0||0);
+  f.frequency.setValueAtTime(f1,t); f.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  const g=a.createGain(); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(f); f.connect(g); g.connect(a.destination); src.start(t); src.stop(t+dur+.02);
+}
+function slideFx(f1,f2,t0,dur,type,vol){ const a=ac(); if(!a) return; const t=a.currentTime+t0; const o=a.createOscillator(), g=a.createGain(); o.type=type||'sine';
+  o.frequency.setValueAtTime(f1,t); o.frequency.exponentialRampToValueAtTime(f2,t+dur); g.gain.setValueAtTime(vol||.15,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+dur+.05); }
+const AFX = {
+  throw(){ noiseFx(.28,'bandpass',500,1500,.2); },
+  splat(){ noiseFx(.32,'lowpass',1000,180,.45); slideFx(240,70,0,.28,'sine',.32); },
+  boing(){ slideFx(240,640,0,.18,'sine',.22); slideFx(640,300,.18,.16,'sine',.16); },
+  launch(){ noiseFx(.65,'bandpass',260,2600,.24); },
+  warp(){ slideFx(300,1500,0,.4,'triangle',.12); [880,1175,1568].forEach((f,i)=>tone(f,.28+i*.07,.22,'sine',.08)); },
+  zap(){ slideFx(1500,180,0,.32,'square',.06); },
+  fire(){ noiseFx(.45,'lowpass',2600,380,.32); },
+  boom(){ noiseFx(.75,'lowpass',520,55,.55); slideFx(90,38,0,.55,'sine',.38); },
+  clang(){ tone(1250,0,.28,'square',.06); tone(1870,0,.22,'triangle',.06); tone(2490,.03,.18,'sine',.05); }
+};
+const JELLY = `<svg viewBox="0 0 64 58" class="jelly"><path d="M8 52 Q2 22 32 8 Q62 22 56 52 Q50 47 45 52 Q39 46 32 52 Q25 46 19 52 Q13 47 8 52 Z" fill="#8affbe" stroke="#1f9e5a" stroke-width="2.5"/>
+  <ellipse cx="22" cy="20" rx="6" ry="3" fill="#fff" opacity=".7"/><circle cx="24" cy="32" r="4" fill="#22245e"/><circle cx="40" cy="32" r="4" fill="#22245e"/><circle cx="25.5" cy="30.5" r="1.4" fill="#fff"/><circle cx="41.5" cy="30.5" r="1.4" fill="#fff"/>
+  <path d="M27 40 Q32 44 37 40" stroke="#22245e" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
+const SPLAT = `<svg viewBox="0 0 100 100"><path d="M50 16 C62 6 72 24 82 22 C95 20 92 40 85 46 C96 55 90 72 77 70 C80 86 65 92 57 82 C53 98 40 97 39 82 C28 93 13 84 21 70 C6 68 7 49 20 46 C9 35 20 18 32 25 C35 12 44 10 50 16 Z" fill="#2fd17a" opacity=".88"/>
+  <circle cx="14" cy="22" r="5" fill="#2fd17a" opacity=".8"/><circle cx="90" cy="86" r="4" fill="#2fd17a" opacity=".8"/><circle cx="84" cy="12" r="3" fill="#2fd17a" opacity=".8"/><ellipse cx="40" cy="38" rx="9" ry="5" fill="#fff" opacity=".45"/></svg>`;
 const ARENAS = {
-  ball:   { cls:'',            proj:'⚽', keeper:'🐙', hit:'GOAL!',      miss:'Saved!',   say:'Goal!',      he:['בעיטה לשער! ⚽ תקשיב ובעט לתמונה הנכונה','בעיטה לשער! ⚽ תקשיבי ובעטי לתמונה הנכונה'] },
-  squish: { cls:'arena-slime', proj:'<i class="blob"></i>', keeper:'', hit:'SPLAT!', miss:'Oops!', say:'Splat!',    he:['זריקת סליים! 🫧 תקשיב וזרוק על התמונה הנכונה','זריקת סליים! 🫧 תקשיבי וזרקי על התמונה הנכונה'] },
-  space:  { cls:'arena-space', proj:'🚀', keeper:'☄️', hit:'BLAST OFF!', miss:'Blocked!', say:'Blast off!', he:['שיגור טיל! 🚀 תקשיב ושגר לתמונה הנכונה','שיגור טיל! 🚀 תקשיבי ושגרי לתמונה הנכונה'] },
-  myth:   { cls:'arena-myth',  proj:'🔥', keeper:'🛡️', hit:'BOOM!',      miss:'Blocked!', say:'Boom!',      he:['כדור האש של הדרקון! 🔥 תקשיב וכוון לתמונה הנכונה','כדור האש של הדרקון! 🔥 תקשיבי וכווני לתמונה הנכונה'] }
+  ball:   { cls:'',            proj:'⚽', guard:'🐙', move:'spin',   trail:'',   hit:'GOAL!',      miss:'Saved!',  say:'Goal!',      shoot:()=>SFX.kick(),  onHitS:()=>SFX.cheer(),            onMissS:()=>SFX.whistle(), fxHit:'net',
+            he:['בעיטה לשער! ⚽ תקשיב ובעט לתמונה הנכונה','בעיטה לשער! ⚽ תקשיבי ובעטי לתמונה הנכונה'] },
+  squish: { cls:'arena-slime', proj:'<i class="blob"></i>', guard:JELLY, move:'squash', trail:'drop', hit:'SPLAT!', miss:'Boing!', say:'Splat!', shoot:()=>AFX.throw(), onHitS:()=>{ AFX.splat(); SFX.cheer(); }, onMissS:()=>AFX.boing(), fxHit:'splat',
+            he:['זריקת סליים! 🫧 תקשיב וזרוק על התמונה הנכונה','זריקת סליים! 🫧 תקשיבי וזרקי על התמונה הנכונה'] },
+  space:  { cls:'arena-space', proj:'🚀', guard:'🛸', move:'aim', aim:45, trail:'flame', hit:'BLAST OFF!', miss:'Blocked!', say:'Blast off!', shoot:()=>AFX.launch(), onHitS:()=>{ AFX.warp(); SFX.cheer(); }, onMissS:()=>AFX.zap(), fxHit:'ring',
+            he:['שיגור טיל! 🚀 תקשיב ושגר לתמונה הנכונה','שיגור טיל! 🚀 תקשיבי ושגרי לתמונה הנכונה'] },
+  myth:   { cls:'arena-myth',  proj:'🔥', guard:'🤺', move:'aim', aim:-90, trail:'ember', prop:'🛡️', hit:'BOOM!', miss:'Clang!', say:'Boom!', shoot:()=>AFX.fire(), onHitS:()=>{ AFX.boom(); SFX.cheer(); }, onMissS:()=>AFX.clang(), fxHit:'boom',
+            he:['כדור האש של הדרקון! 🔥 תקשיב וכוון לתמונה הנכונה','כדור האש של הדרקון! 🔥 תקשיבי וכווני לתמונה הנכונה'] }
 };
 const arena = () => ARENAS[(S && S.fav) || 'ball'] || ARENAS.ball;
 function kickGame(st, opts){
   const A = arena();
   const pitch = h('div','pitch '+A.cls);
-  pitch.innerHTML = `<div class="goal"><div class="targets"></div></div>${A.keeper?`<div class="keeper">${A.keeper}</div>`:''}<div class="ball">${A.proj}</div>`;
+  pitch.innerHTML = `<div class="goal"><div class="targets"></div></div><div class="keeper ${A.cls?'g-'+A.cls:''}">${A.guard}${A.prop?`<span class="prop">${A.prop}</span>`:''}</div><div class="ball">${A.proj}</div>`;
   st.appendChild(pitch);
-  const goal = pitch.querySelector('.goal'), tg = pitch.querySelector('.targets'), keeper = pitch.querySelector('.keeper') || h('div'), ball = pitch.querySelector('.ball');
+  const goal = pitch.querySelector('.goal'), tg = pitch.querySelector('.targets'), keeper = pitch.querySelector('.keeper'), ball = pitch.querySelector('.ball');
   const dur = ms => reduced ? 1 : ms;
   let wrong = 0, busy = false, locked = false; const els=[];
   const centerOf = el => { const p = pitch.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left + r.width/2 - p.left, y: r.top + r.height/2 - p.top }; };
+  const burst = (x, y, cls, html, n, dist) => { if(reduced) return; for(let i=0;i<n;i++){ const s=h('span','pfx '+cls, html||''); s.style.left=x+'px'; s.style.top=y+'px'; pitch.appendChild(s);
+      const ang=Math.random()*Math.PI*2, d=(dist||50)*(.5+Math.random()*.7);
+      s.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(calc(-50% + ${Math.cos(ang)*d}px), calc(-50% + ${Math.sin(ang)*d}px)) scale(.3)`,opacity:0}],{duration:600+Math.random()*300,easing:'ease-out',fill:'forwards'}).onfinish=()=>s.remove(); } };
   const shoot = async target => {
     const b0 = centerOf(ball), c = centerOf(target), dx = c.x - b0.x, dy = c.y - b0.y;
-    SFX.kick();
-    const a = ball.animate([{transform:'translate(0,0) scale(1) rotate(0)'},{transform:`translate(${dx*0.5}px,${dy*0.6}px) scale(.8) rotate(360deg)`,offset:.5},{transform:`translate(${dx}px,${dy}px) scale(.6) rotate(720deg)`}],
-      {duration:dur(560), easing:'cubic-bezier(.2,.7,.4,1)', fill:'forwards'});
-    await a.finished.catch(()=>{}); return a;
+    A.shoot();
+    let frames;
+    if(A.move==='aim'){ const rot = Math.atan2(dy,dx)*180/Math.PI + A.aim;
+      frames = [{transform:`translate(0,0) rotate(${rot}deg) scale(1)`},{transform:`translate(${dx}px,${dy}px) rotate(${rot}deg) scale(.7)`}]; }
+    else if(A.move==='squash'){ frames = [{transform:'translate(0,0) scale(1.3,.75)'},{transform:`translate(${dx*.25}px,${dy*.35}px) scale(.8,1.25)`,offset:.25},{transform:`translate(${dx*.6}px,${dy*.7}px) scale(1.15,.9) rotate(20deg)`,offset:.6},{transform:`translate(${dx}px,${dy}px) scale(.75) rotate(-10deg)`}]; }
+    else frames = [{transform:'translate(0,0) scale(1) rotate(0)'},{transform:`translate(${dx*0.5}px,${dy*0.6}px) scale(.8) rotate(360deg)`,offset:.5},{transform:`translate(${dx}px,${dy}px) scale(.6) rotate(720deg)`}];
+    const a = ball.animate(frames, {duration:dur(A.move==='aim'?650:560), easing:A.move==='aim'?'cubic-bezier(.5,0,.8,.6)':'cubic-bezier(.2,.7,.4,1)', fill:'forwards'});
+    let trail = null;
+    if(A.trail && !reduced) trail = setInterval(()=>{ const p=centerOf(ball); const s=h('span','trail t-'+A.trail); s.style.left=p.x+'px'; s.style.top=p.y+'px'; pitch.appendChild(s); setTimeout(()=>s.remove(), 600); }, 35);
+    await a.finished.catch(()=>{}); if(trail) clearInterval(trail);
+    return a;
   };
   const keeperTo = x => { const kc = centerOf(keeper), w = pitch.clientWidth/2; keeper.classList.add('stop');
-    keeper.animate([{transform:`translateX(${kc.x - w}px)`},{transform:`translateX(${x - w}px) rotate(${x < w ? -25 : 25}deg)`}],{duration:dur(300),fill:'forwards',easing:'ease-out'}); };
-  const banner = (txt, saved) => { const g = h('div','goaltxt'+(saved?' saved':''), `<span class="en">${txt}</span>`); pitch.appendChild(g); setTimeout(()=>g.remove(), 1500); };
+    keeper.animate([{transform:`translateX(${kc.x - w}px)`},{transform:`translateX(${x - w}px) rotate(${A.cls ? 0 : (x < w ? -25 : 25)}deg) scale(${A.cls==='arena-slime'?1.35:1})`}],{duration:dur(300),fill:'forwards',easing:'ease-out'}); };
+  const banner = (txt, saved) => { const g = h('div','goaltxt'+(saved?' saved':'')+(txt.length>6?' long':''), `<span class="en">${txt}</span>`); pitch.appendChild(g); setTimeout(()=>g.remove(), 1500); };
+  const hitFx = b => {
+    const c = centerOf(b);
+    if(A.fxHit==='splat'){ b.insertAdjacentHTML('beforeend', `<span class="fxsplat">${SPLAT}</span>`); burst(c.x, c.y, 'drop', '', 10, 70); }
+    else if(A.fxHit==='ring'){ b.insertAdjacentHTML('beforeend', '<span class="fxring"></span><span class="fxring r2"></span>'); burst(c.x, c.y, 'star', '✦', 10, 80); }
+    else if(A.fxHit==='boom'){ b.insertAdjacentHTML('beforeend', '<span class="fxboom"></span>'); burst(c.x, c.y, 'smoke', '💨', 5, 60); burst(c.x, c.y, 'ember', '', 10, 80); }
+    goal.classList.add('shake');
+  };
   opts.items.forEach(o => {
-    const b = h('button','target', opts.render(o)); b._o = o; b.setAttribute('aria-label','בעיטה לכאן'); els.push(b);
+    const b = h('button','target', opts.render(o)); b._o = o; b.setAttribute('aria-label','לכוון לכאן'); els.push(b);
     b.onclick = async () => {
       if(busy || locked || b.disabled) return; busy = true;
       if(opts.isRight(o)){
         locked = true; setPowers({});
         const c = centerOf(b); keeperTo(c.x < pitch.clientWidth/2 ? pitch.clientWidth*0.78 : pitch.clientWidth*0.22);
-        await shoot(b);
-        b.classList.add('right'); if(A.cls==='arena-slime') b.classList.add('splat'); goal.classList.add('shake'); SFX.cheer(); banner(A.hit); confetti(30);
+        const a = await shoot(b);
+        if(A.fxHit!=='net') a.cancel();                     // the projectile "becomes" the effect
+        if(A.fxHit!=='net') ball.style.opacity = 0;
+        b.classList.add('right'); hitFx(b); A.onHitS(); banner(A.hit); confetti(30);
         await opts.onGoal(b, wrong);
       } else {
         wrong++;
-        keeperTo(centerOf(b).x);
+        keeperTo(centerOf(b).x); keeper.classList.add('block');
         const a = await shoot(b);
-        SFX.whistle(); banner(A.miss, true);
+        A.onMissS(); banner(A.miss, true);
+        const c = centerOf(b); if(A.cls) burst(c.x, c.y+20, A.fxHit==='splat'?'drop':'spark', A.fxHit==='splat'?'':'✦', 6, 40);
+        if(!reduced) await ball.animate([{transform:getComputedStyle(ball).transform, opacity:1},{transform:`translate(${(Math.random()<.5?-1:1)*60}px, 40px) rotate(200deg) scale(.4)`, opacity:0}],{duration:450,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{});
         b.classList.add('wrong'); b.disabled = true;
         if(wrong >= 2) els.forEach(x => { if(opts.isRight(x._o)) x.classList.add('hint'); });
-        await wait(500);
-        a.cancel(); keeper.getAnimations().forEach(k=>k.cancel()); keeper.classList.remove('stop');
+        await wait(250);
+        a.cancel(); ball.getAnimations().forEach(k=>k.cancel()); keeper.getAnimations().forEach(k=>k.cancel()); keeper.classList.remove('stop','block');
         busy = false;
         opts.onSaved(wrong);
       }
