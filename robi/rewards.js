@@ -162,6 +162,7 @@ function cardHTML(c, opts){
   if(opts.hidden) return `<div class="tcard back ${opts.small?'small':''}"><span>?</span></div>`;
   const count = S.cards[c.id]||0, show = count || opts.show;
   if(!show) return `<div class="tcard mystery r${c.r} ${opts.small?'small':''}"><span class="mq">?</span><div class="tc-r">${RARITY[c.r].name}</div></div>`;
+  if(c.cr) return creatureCardHTML(c, opts, count);   // star creatures (creatures.js)
   if(c.leg){
     const p = c.leg;
     return `<div class="tcard fb r${c.r} ${opts.small?'small':''} ${show?'':'miss'}">
@@ -490,9 +491,11 @@ function shopCards(pn){
   favSeries().forEach(s=>{
     const cs = CARDS.filter(c=>c.s===s.id), have = cs.filter(c=>S.cards[c.id]).length;
     const sec = h('div','cseries', `<h3>${s.e} ${s.name} <small>${have}/${cs.length}</small></h3>`);
-    const g = h('div','cgrid'+(s.id==='ball'||s.id==='squish'?' fbgrid':''));
+    const g = h('div','cgrid'+(s.id==='ball'||s.id==='squish'||s.id==='crea'?' fbgrid':''));
     cs.forEach(c=>{ const b = h('button','cbtn', cardHTML(c,{small:true})); b.onclick=()=>{ SFX.flip(); showCard(c, ()=>shop('cards')); }; g.appendChild(b); });
-    sec.appendChild(g); pn.appendChild(sec);
+    sec.appendChild(g);
+    if(s.id==='crea'){ const hb = h('button','btn btn-sun crhomebtn', `🏡 בית היצורים · ${have}/${cs.length}`); hb.onclick = ()=>{ SFX.tap(); creatureHome(); }; sec.appendChild(hb); }
+    pn.appendChild(sec);
   });
 }
 /* owned: show it; not owned yet: show it and offer to buy it straight away */
@@ -507,6 +510,7 @@ function showCard(c, after){
   if(bb) bb.onclick = ()=>{ if(buy(price, ()=>{ S.cards[c.id]=1; })){ o.remove(); revealCard(c, after); } };
   if(own && c.leg) say(REAL_NAMES ? `${c.leg.no}!` : 'Wow!');
   if(own && c.sq) squishSound();
+  if(own && c.cr) creaSound();
 }
 /* the big moment: flip the mystery card that was just bought */
 function revealCard(c, after){
@@ -518,7 +522,7 @@ function revealCard(c, after){
   b.onclick = ()=>{
     if(b.classList.contains('open')) return; b.classList.add('open');
     SFX.rare(c.r); confetti(30 + c.r*20);
-    if(c.leg) setTimeout(()=>say(c.id==='fb-messi' && REAL_NAMES ? 'Wow! Messi!' : 'Wow!'), 400); else if(c.sq) squishSound();
+    if(c.leg) setTimeout(()=>say(c.id==='fb-messi' && REAL_NAMES ? 'Wow! Messi!' : 'Wow!'), 400); else if(c.sq) squishSound(); else if(c.cr) setTimeout(()=>creaSound(), 300);
     const s = seriesDone();
     o.querySelector('#pmsg').innerHTML = s ? `🏆 השלמת את הסדרה "${s.name}"! +50⭐` : `יש לך ${ownedCount()} מתוך ${CARDS.length} קלפים`;
     o.querySelector('#pok').hidden = false;

@@ -1,1 +1,60 @@
 /* Star creatures card series */
+.tcard.crc{padding:6px 6px 8px;gap:3px;justify-content:flex-start}
+.crc .cr-art{width:100%;aspect-ratio:1;border-radius:12px;background:radial-gradient(circle at 50% 58%,var(--tint) 0 46%,transparent 70%);display:grid;place-items:center;flex-shrink:0}
+.crc .cr-art svg{width:100%;height:100%;display:block}
+.crc .tc-n{font-size:18px}
+.cr-dots{display:inline-flex;gap:4px;justify-content:center;direction:rtl}
+.cr-dots i{width:9px;height:9px;border-radius:50%;background:color-mix(in srgb,var(--ink) 20%,transparent)}
+.cr-dots i.on{background:var(--mint-deep)}
+.crc .cr-st{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--ink-soft)}
+.crc .cr-bar{width:84%;height:8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 14%,transparent);overflow:hidden;flex-shrink:0}
+.crc .cr-bar i{display:block;height:100%;border-radius:99px;background:var(--mint)}
+.crc .cr-next{font-size:15px;line-height:1.2;text-align:center;color:var(--ink)}
+.tcard.crc.small{padding:3px 3px 6px;gap:1px;justify-content:space-between}
+.tcard.crc.small .cr-art{width:94%}
+.tcard.crc.small .tc-n{font-size:15px;line-height:1.1;white-space:nowrap}
+.tcard.crc.small .cr-dots i{width:7px;height:7px}
+.flipc .tcard.crc{padding:4px 4px 6px;justify-content:center}
+.flipc .tcard.crc .cr-art{width:88%}
+.flipc .tcard.crc .tc-n{font-size:16px}
+.flipc .tcard.crc .cr-st span,.flipc .tcard.crc .cr-bar,.flipc .tcard.crc .cr-next,.flipc .tcard.crc .tc-r{display:none}
+.bigcard .tcard.crc{width:240px;padding:10px 12px 12px}
+.bigcard .tcard.crc .cr-art{width:92%}
+.bigcard .tcard.crc .tc-n{font-size:28px}
+.bigcard .tcard.crc .tc-r{font-size:15px}
+.crhomebtn{margin-top:10px;width:100%;font-size:20px;padding:12px 16px}
+
+/* the creatures' home */
+.crhome{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.crnest{position:relative;border:none;border-radius:20px;padding:8px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink);font-family:var(--body);
+  background:radial-gradient(circle at 50% 42%,var(--tint,var(--paper)) 0 38%,var(--paper) 62%);box-shadow:0 4px 0 var(--paper-deep);border:3px solid var(--paper-deep)}
+.crnest.r1{border-color:var(--cyan)}
+.crnest.r2{border-color:var(--lilac)}
+.crnest.r3{border-color:var(--sun);box-shadow:0 4px 0 var(--sun-deep),0 0 16px color-mix(in srgb,var(--sun) 55%,transparent)}
+.crnest .crn-art{width:82%;aspect-ratio:1;display:block}
+.crnest .crn-art svg{width:100%;height:100%;display:block}
+.crnest .crn-next{position:absolute;top:6px;inset-inline-start:6px;width:38px;height:38px;border-radius:50%;background:color-mix(in srgb,var(--ink) 8%,transparent);display:grid;place-items:center}
+.crnest .crn-next svg{width:100%;height:100%;filter:brightness(0);opacity:.28}
+.crnest .crn-next i{position:absolute;font-style:normal;font-family:var(--display);font-weight:700;font-size:18px;color:var(--ink)}
+.crnest b{font-family:var(--display);font-size:20px;line-height:1.1}
+.crnest small{font-size:15px;color:var(--ink-soft);line-height:1.2;text-align:center}
+.crnest.egg{background:var(--sky-lift);border-color:var(--sky-line);box-shadow:0 4px 0 var(--sky-deep);color:var(--fg);min-height:180px;justify-content:center}
+.crnest.egg .cregg{width:70px;height:88px;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;display:grid;place-items:center;font-family:var(--display);font-size:36px;font-weight:700;color:var(--fg);
+  background:repeating-linear-gradient(45deg,var(--lilac) 0 9px,var(--lilac-deep) 9px 18px);border:3px solid var(--paper)}
+.crnest.egg small{color:var(--fg-soft)}
+.crnest.hop .crn-art{animation:crhop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes crhop{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-14px) scale(1.06,.94)}100%{transform:translateY(0) scale(1)}}
+
+/* evolution moment in the end-of-lesson celebration */
+.crevo{background:var(--paper);color:var(--ink);border-radius:20px;padding:10px 14px 8px;width:min(100%,340px);box-shadow:0 0 24px color-mix(in srgb,var(--sun) 45%,transparent)}
+.crevo-row{display:flex;align-items:center;justify-content:center;gap:8px}
+.crevo-art{width:72px;height:72px;display:block}
+.crevo-art.big{width:104px;height:104px}
+.crevo-art svg{width:100%;height:100%}
+.crevo-ar{font-family:var(--display);font-size:28px;color:var(--mint-deep)}
+.overlay p.crevo-t{color:var(--ink);font-size:19px;margin:2px auto 6px}
+.crevo-t b{font-family:var(--display)}
+@media (prefers-reduced-motion:no-preference){
+  .crevo-art.big svg{animation:crgrow .9s cubic-bezier(.3,1.5,.5,1) .4s both}
+  @keyframes crgrow{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+}
