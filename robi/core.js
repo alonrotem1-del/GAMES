@@ -22,6 +22,9 @@ function fitScreen(){
   m.setAttribute('content', s > 1.15 && matchMedia('(pointer: coarse)').matches ? `width=${Math.round(cw/s)}, viewport-fit=cover` : 'width=device-width, initial-scale=1, viewport-fit=cover');
 }
 fitScreen(); addEventListener('orientationchange', ()=>setTimeout(fitScreen, 250));
+/* web version on a real site (not the Android app, not a preview frame): keep a copy for playing without internet */
+if('serviceWorker' in navigator && !window.Capacitor && window.top === window && (location.protocol === 'https:' || location.hostname === 'localhost'))
+  addEventListener('load', ()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 const clone = o => JSON.parse(JSON.stringify(o));
 function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 const GRADES = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳'];

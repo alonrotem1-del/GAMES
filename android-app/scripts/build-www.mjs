@@ -15,7 +15,7 @@ const STORE = process.argv.includes('--store');   // Google Play build: twisted 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'fonts'), { recursive: true });
 // every script and stylesheet of the game, plus the privacy page
-for (const f of readdirSync(src).filter(f => /\.(js|css)$/.test(f)).concat('privacy.html')) cpSync(join(src, f), join(out, f));
+for (const f of readdirSync(src).filter(f => /\.(js|css)$/.test(f) && f !== 'sw.js').concat('privacy.html')) cpSync(join(src, f), join(out, f));
 // Capacitor runtime: registers the native plugins (speech, storage, back button) for plain <script> pages
 cpSync(join(root, 'node_modules', '@capacitor', 'core', 'dist', 'capacitor.js'), join(out, 'capacitor.js'));
 
@@ -45,6 +45,7 @@ html = html.replace(/\s*<link rel="preconnect"[^>]*>/g, '')
            .replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]*>/, '<link rel="stylesheet" href="fonts.css">')
            .replace('<link rel="stylesheet" href="app.css">', '<link rel="stylesheet" href="app.css">\n<link rel="stylesheet" href="native.css">')
            .replace(/<meta name="claude:[^>]*>\n?/, '')
+           .replace(/<link rel="(manifest|apple-touch-icon)"[^>]*>\n?/g, '')   // home-screen bits are for the web version only
            .replace('<script src="core.js"></script>', (STORE ? '<script>window.ROBI_STORE = true;</script>\n' : '') + '<script src="capacitor.js"></script>\n<script src="core.js"></script>');
 if (!html.includes('capacitor.js')) throw new Error('capacitor.js was not added');
 if (/https?:\/\//.test(html)) throw new Error('index.html still references the network');
