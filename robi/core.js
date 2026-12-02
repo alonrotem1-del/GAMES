@@ -13,6 +13,15 @@ const R = (a,b) => a + Math.floor(Math.random()*(b-a+1));
 const wait = ms => new Promise(r=>setTimeout(r,ms));
 function h(tag, cls, html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Tablets: lay the game out at about phone size and let the browser scale it up to fill the screen,
+   instead of a narrow column in the middle. Phones and desktop browsers are left as they are. */
+function fitScreen(){
+  const m = document.querySelector('meta[name=viewport]'); if(!m) return;
+  const land = matchMedia('(orientation: landscape)').matches, a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
+  const cw = land ? b : a, ch = land ? a : b, s = Math.min(cw/480, ch/740);
+  m.setAttribute('content', s > 1.15 && matchMedia('(pointer: coarse)').matches ? `width=${Math.round(cw/s)}, viewport-fit=cover` : 'width=device-width, initial-scale=1, viewport-fit=cover');
+}
+fitScreen(); addEventListener('orientationchange', ()=>setTimeout(fitScreen, 250));
 const clone = o => JSON.parse(JSON.stringify(o));
 function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 const GRADES = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳'];
@@ -89,6 +98,27 @@ function save(){
   try{ localStorage.setItem(KEY, data); }catch(e){}
   if(NATIVE && CP.Preferences) CP.Preferences.set({key:KEY, value:data}).catch(()=>{});   // survives Android storage clean-up
 }
+/* ---------- drawn icons for the interface (content pictures stay emoji) ---------- */
+const ICON = {
+  back:  '<svg viewBox="0 0 24 24" class="ic"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  star:  '<svg viewBox="0 0 24 24" class="ic"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.8z" fill="#ffc93c" stroke="#d99a0b" stroke-width="1" stroke-linejoin="round"/></svg>',
+  gear:  '<svg viewBox="0 0 24 24" class="ic"><g fill="currentColor">'+[0,45,90,135,180,225,270,315].map(a=>`<rect x="10" y="1.6" width="4" height="5" rx="1" transform="rotate(${a} 12 12)"/>`).join('')+'</g><circle cx="12" cy="12" r="6.6" fill="currentColor"/><circle cx="12" cy="12" r="2.6" fill="var(--sky-lift)"/></svg>',
+  play:  '<svg viewBox="0 0 24 24" class="ic"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  book:  '<svg viewBox="0 0 24 24" class="ic"><path d="M12 6.5C9.5 4.8 6.5 4.3 3 5v13.5c3.5-.7 6.5-.2 9 1.5 2.5-1.7 5.5-2.2 9-1.5V5c-3.5-.7-6.5-.2-9 1.5z" fill="currentColor"/><path d="M12 6.5V20" stroke="var(--sky-lift)" stroke-width="1.6"/><path d="M15 9.5c1.3-.5 2.7-.6 4-.4M15 12.5c1.3-.5 2.7-.6 4-.4M5 9.1c1.3-.2 2.7-.1 4 .4" stroke="var(--sky-lift)" stroke-width="1.3" stroke-linecap="round"/></svg>',
+  review:'<svg viewBox="0 0 24 24" class="ic"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  lock:  '<svg viewBox="0 0 24 24" class="ic"><rect x="5" y="10" width="14" height="11" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2.6" fill="none"/></svg>',
+  bulb:  '<svg viewBox="0 0 24 24" class="ic"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" fill="#fff8ec" stroke="#22245e" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  brush: '<svg viewBox="0 0 24 24" class="ic"><path d="M14.5 3.5l6 6-8 8-6-6z" fill="#ffc93c" stroke="#22245e" stroke-width="1.8" stroke-linejoin="round"/><path d="M6.5 11.5l6 6c-1 2.5-3.5 3.5-7.5 3 .5-4 1-7 1.5-9z" fill="#ff8fcf" stroke="#22245e" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  plus:  '<svg viewBox="0 0 24 24" class="ic"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
+  close: '<svg viewBox="0 0 24 24" class="ic"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
+  bot:   '<svg viewBox="0 0 24 24" class="ic"><path d="M12 2.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="2.6" r="1.6" fill="#ffc93c"/><rect x="4" y="6" width="16" height="12" rx="4.5" fill="currentColor"/><rect x="6.6" y="8.6" width="10.8" height="6.8" rx="3" fill="#22245e"/><circle cx="9.8" cy="12" r="1.5" fill="#53d3f5"/><circle cx="14.2" cy="12" r="1.5" fill="#53d3f5"/><rect x="8" y="18.5" width="8" height="3.5" rx="1.5" fill="currentColor"/></svg>',
+  card:  '<svg viewBox="0 0 24 24" class="ic"><rect x="3" y="5" width="11" height="15" rx="2.5" transform="rotate(-12 8.5 12.5)" fill="currentColor" opacity=".55"/><rect x="9" y="3.5" width="11" height="15" rx="2.5" transform="rotate(8 14.5 11)" fill="currentColor"/><path d="M14.6 8.2l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2.1 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="#22245e"/></svg>',
+  rocket:'<svg viewBox="0 0 24 24" class="ic"><path d="M14.5 3.5c3-1 5.5-1 6 0s0 3-1 6l-6 6-5-5z" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.8" fill="#22245e"/><path d="M8.5 10.5L5 11l-2 3 4 .5zM13.5 15.5L13 19l-3 2-.5-4z" fill="currentColor" opacity=".7"/><path d="M6.5 17.5c-1 1-1.5 3-1.5 3s2-.5 3-1.5" stroke="#ff7a3d" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+  paw:   '<svg viewBox="0 0 24 24" class="ic"><ellipse cx="12" cy="16" rx="5.2" ry="4.4" fill="currentColor"/><ellipse cx="5.6" cy="10.6" rx="2.2" ry="2.8" fill="currentColor"/><ellipse cx="9.3" cy="6.6" rx="2.2" ry="2.9" fill="currentColor"/><ellipse cx="14.7" cy="6.6" rx="2.2" ry="2.9" fill="currentColor"/><ellipse cx="18.4" cy="10.6" rx="2.2" ry="2.8" fill="currentColor"/></svg>',
+  bolt:  '<svg viewBox="0 0 24 24" class="ic"><path d="M13.5 2L5 13.5h6L9.5 22 19 9.5h-6.2z" fill="#ffc93c" stroke="#d99a0b" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+  speaker:'<svg viewBox="0 0 24 24" class="ic"><path d="M3.5 9.2h3.8L12.5 5v14l-5.2-4.2H3.5z" fill="#22245e" stroke="#22245e" stroke-width="1.4" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.4a8 8 0 0 1 0 11.2" stroke="#22245e" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',
+  user:  '<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M4 21c.6-4.4 3.8-7 8-7s7.4 2.6 8 7z" fill="currentColor"/></svg>'
+};
 function dayRec(){ const k=today(); return S.days[k] || (S.days[k]={lessons:0,ms:0}); }
 const sessionStart = Date.now();
 let breakShown = false;
@@ -219,7 +249,7 @@ function toastLite(text){
   setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),400); }, 2200);
 }
 function topbar(title, back, extra){
-  const el = h('div','ptitle pad', `<button class="iconbtn" id="back" aria-label="חזרה">➜</button><h2>${title}</h2>${extra||''}<div class="pill">⭐ <span>${S.stars}</span></div>`);
+  const el = h('div','ptitle pad', `<button class="iconbtn" id="back" aria-label="חזרה">${ICON.back}</button><h2>${title}</h2>${extra||''}<div class="pill">${ICON.star}<span>${S.stars}</span></div>`);
   el.querySelector('#back').onclick = ()=>{ SFX.tap(); back(); };
   return el;
 }
@@ -235,7 +265,7 @@ function runLesson(node, items, hooks){
   clearFx();
   if(!items.length){ hooks.back(); return; }
   L = { node, items, i:0, stars:0, scored:0, firstOk:0, res:{}, missed:[], round:0, start:Date.now(), hooks, seen:new Set(), double:(S.doubleLeft||0)>0, pw:{} };
-  app.innerHTML = `<div class="ltop pad"><button class="iconbtn" id="x" aria-label="יציאה">✕</button>
+  app.innerHTML = `<div class="ltop pad"><button class="iconbtn" id="x" aria-label="יציאה">${ICON.close}</button>
       <div class="bar"><div class="fill" id="fill"></div><span class="rk" id="rk">🚀</span></div></div>
     <div class="pwbar pad" id="pwbar"></div>
     <div class="stage pad" id="stage"></div>
@@ -349,7 +379,7 @@ function prompt(heText, enText){
   return p;
 }
 function sayButton(text){
-  const b = h('button','saybig','🔊'); b.setAttribute('aria-label','שמע שוב');
+  const b = h('button','saybig',ICON.speaker); b.setAttribute('aria-label','שמע שוב');
   b.onclick = ()=>{ b.classList.remove('ping'); void b.offsetWidth; b.classList.add('ping'); say(text); };
   return b;
 }
@@ -600,33 +630,80 @@ function profileForm(edit){
 function hud(){
   const lessons = Math.min(3, dayRec().lessons);
   return `<div class="hud pad">
-    <button class="pill" id="b-prof" aria-label="החלפת שחקן">👤 ${S.name||''}</button>
-    <div class="pill">⭐ <span>${S.stars}</span></div>
-    <div class="pill battery" title="שיעורים היום">🔋<span class="cells">${[0,1,2].map(i=>`<i class="cell ${i<lessons?'on':''}"></i>`).join('')}</span></div>
+    <button class="me" id="b-prof" aria-label="החלפת שחקן"><i>${robiSVG('', S.color, S.hat, S.face)}</i><span>${S.name||''}</span></button>
     <div class="sp"></div>
-    <button class="iconbtn small" id="b-parent" aria-label="אזור הורים">⚙️</button>
+    <div class="energy" title="שיעורים היום" aria-label="${lessons} שיעורים מתוך 3 היום"><i class="nub"></i>${[0,1,2].map(i=>`<b class="${i<lessons?'on':''}"></b>`).join('')}</div>
+    <div class="pill">${ICON.star}<span>${S.stars}</span></div>
+    <button class="iconbtn small" id="b-parent" aria-label="אזור הורים">${ICON.gear}</button>
   </div>`;
+}
+/* the next lesson to suggest: the next new step in the subject the child played last */
+function nextStep(){
+  const ci = currentIndex(), en = ci < PATH.length ? PATH[ci] : null;
+  const ma = mathPath(S.grade).find(n=>!S.math.done[n.id]) || null;
+  const first = S.lastSubj==='ma' ? [ma && 'ma', en && 'en'] : [en && 'en', ma && 'ma'];
+  const k = first.find(Boolean);
+  if(k==='en'){
+    const u = UNITS[en.unit];
+    if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
+    if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר של '+u.name, chips:['🏆'] };
+    const nth = PATH.filter(p=>p.unit===en.unit && p.kind==='learn').indexOf(en) + 1;
+    return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, chips:en.idx.slice(0,4).map(i=>u.words[i].e) };
+  }
+  if(k==='ma'){
+    if(ma.kind==='mchal') return { subj:'ma', node:ma, sub:'חשבון · כיתה '+GRADES[S.grade-1], title:'האתגר של '+ma.unit.name, chips:['🏆'] };
+    return { subj:'ma', node:ma, sub:'חשבון · כיתה '+GRADES[S.grade-1], title:SK[ma.skill].name, chips:[SK[ma.skill].icon] };
+  }
+  return null;
+}
+function ringSVG(done, all){ const r=22, C=2*Math.PI*r, f=Math.max(.02, done/Math.max(1,all));
+  return `<svg class="ring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="${r}" stroke-width="7" fill="none" class="rbg"/><circle cx="26" cy="26" r="${r}" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="${f*C} ${C}" transform="rotate(-90 26 26)" class="rfg"/></svg>`; }
+/* a few of the child's own cards, drawn small, for the shelf */
+function cardFan(){
+  const mine = favSeries().flatMap(sr=>CARDS.filter(c=>c.s===sr.id && S.cards[c.id])).slice(0,3);
+  const art = c => c.leg ? botSVG(c.leg) : c.sq ? squishSVG(c.sq) : c.art ? c.art() : `<span class="fe">${c.e}</span>`;
+  const R = ['#b9bfd6','#53d3f5','#a99bff','#ffc93c'];
+  const list = mine.length ? mine : [null,null,null];
+  return list.map((c,i)=>`<span class="fc" style="--r:${c?R[c.r]:'#c9c6f5'};--a:${(i-(list.length-1)/2)*14}deg">${c?art(c):'<b>?</b>'}</span>`).join('');
 }
 function hub(){
   clearFx(); L=null;
-  const enDone = PATH.filter(n=>S.done[n.id]).length;
-  const mp = mathProgress(S.grade);
+  const enDone = PATH.filter(n=>S.done[n.id]).length, mp = mathProgress(S.grade), nx = nextStep();
   S.visits = (S.visits||0) + 1; save();
-  const greet = S.visits===1 ? `נעים להכיר, ${S.name}! אני רובי 🤖` : pick([`היי ${S.name}!`, `${G('מוכן','מוכנה')} למסע, ${S.name}?`, `איזה כיף שחזרת, ${S.name}!`]);
+  const nextTalk = nx ? (nx.subj==='en' && nx.node.kind==='learn' ? `נמשיך עם ${UNITS[nx.node.unit].name}?` : 'נמשיך במסע?') : 'מה נשחק היום?';
+  const greet = S.visits===1 ? `נעים להכיר, ${S.name}! אני רובי` : pick([`היי ${S.name}! ${nextTalk}`, `${G('מוכן','מוכנה')} למסע, ${S.name}?`, `איזה כיף שחזרת! ${nextTalk}`]);
+  const shelf = [
+    { id:'cards', name:'קלפים', sub:`${ownedCount()} מתוך ${CARDS.length}`, art:`<span class="fan">${cardFan()}</span>` },
+    { id:'ship', name:'חללית', sub:`${S.owned.ship.length} מתוך ${SHIP.length}`, art:`<span class="port">${viewSVG(S.view)}</span>` },
+    typeof slimeLab==='function' ? { id:'slime', name:'מעבדת סליים', sub:'למתוח ולערבב', art:'<span class="goo"><i></i></span>' } : null,
+    { id:'power', name:'עזרים', sub:'רמזים ו־50/50', art:`<span class="help"><em>${Object.values(S.power).reduce((a,b)=>a+(b||0),0)}</em>${ICON.bulb}</span>` },
+  ].filter(Boolean);
+  if(S.fav==='squish' && shelf[2] && shelf[2].id==='slime') shelf.unshift(shelf.splice(2,1)[0]);
   app.innerHTML = hud() + `<div class="panel pad hub">
-    <div class="hubhero"><div class="hubbub">${greet}</div><div class="hubchars">${robiSVG('bob')}${petHTML(S.pet,'hubpet')}</div></div>
-    <button class="subj s-en" id="go-en"><span class="si">🔤</span><span class="st"><b>אנגלית</b><small>${enDone} מתוך ${PATH.length} שלבים</small></span><span class="sbar"><i style="width:${Math.round(100*enDone/PATH.length)}%"></i></span></button>
-    <button class="subj s-ma" id="go-ma"><span class="si">🔢</span><span class="st"><b>חשבון · כיתה ${GRADES[S.grade-1]}</b><small>${mp.done} מתוך ${mp.total} שלבים</small></span><span class="sbar"><i style="width:${Math.round(100*mp.done/Math.max(1,mp.total))}%"></i></span></button>
-    <div class="nav">
-      <button data-t="robi"><span>🤖</span>רובי</button><button data-t="cards"><span>${S.fav==='squish'?'🧁':S.fav==='ball'?'⚽':'🃏'}</span>קלפים</button>
-      <button data-t="ship"><span>🚀</span>חללית</button><button data-t="pet"><span>🐾</span>חיה</button><button data-t="power"><span>⚡</span>עזרים</button>
+    <div class="scene">
+      <div class="planet"><i class="cr c1"></i><i class="cr c2"></i></div>
+      <div class="say">${greet}</div>
+      <button class="who-pet" id="h-pet" aria-label="${S.pet?S.pet.name:'חיית מחמד'}">${S.pet ? petHTML(S.pet,'hubpet') : `<span class="egg">${ICON.plus}</span>`}<span class="tapme">${S.pet?'❤':ICON.plus}</span></button>
+      <button class="who-robi" id="h-robi" aria-label="להלביש את רובי">${robiSVG('bob', S.color, S.hat, S.face)}<span class="tapme">${ICON.brush}</span></button>
     </div>
+    ${nx ? `<button class="go" id="h-go"><span class="gt"><small>ממשיכים במסע · ${nx.sub}</small><b>${nx.title}</b><span class="gw">${nx.chips.map(c=>`<i>${c}</i>`).join('')}</span></span><span class="gp">${ICON.play}</span></button>` : ''}
+    <div class="doors">
+      <button class="door d-en" id="go-en"><span class="dg en">abc</span><b>אנגלית</b><small>${UNITS.length} עולמות</small>${ringSVG(enDone, PATH.length)}<span class="dn">${enDone} מתוך ${PATH.length}</span></button>
+      <button class="door d-ma" id="go-ma"><span class="dg en">123</span><b>חשבון</b><small>כיתה ${GRADES[S.grade-1]}</small>${ringSVG(mp.done, mp.total)}<span class="dn">${mp.done} מתוך ${mp.total}</span></button>
+    </div>
+    <section class="shelf"><h3>האוסף שלי</h3><div class="items" style="--n:${shelf.length}">
+      ${shelf.map(x=>`<button class="item" data-t="${x.id}"><span class="art">${x.art}</span><b>${x.name}</b><small>${x.sub}</small></button>`).join('')}
+    </div></section>
   </div>`;
   document.getElementById('b-prof').onclick = ()=>{ SFX.tap(); splash(); };
   document.getElementById('b-parent').onclick = parentGate;
   document.getElementById('go-en').onclick = ()=>{ SFX.tap(); englishMap(); };
   document.getElementById('go-ma').onclick = ()=>{ SFX.tap(); mathMap(S.grade); };
-  app.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{ SFX.tap(); shop(b.dataset.t); });
+  document.getElementById('h-robi').onclick = ()=>{ SFX.tap(); shop('robi'); };
+  document.getElementById('h-pet').onclick = ()=>{ SFX.tap(); shop('pet'); };
+  const go = document.getElementById('h-go');
+  if(go) go.onclick = ()=>{ SFX.tap(); nx.subj==='en' ? runEnglish(nx.node) : runMath(nx.node); };
+  app.querySelectorAll('.shelf .item').forEach(b=>b.onclick=()=>{ SFX.tap(); b.dataset.t==='slime' ? slimeLab(hub) : shop(b.dataset.t); });
   if(!S.fav) favChooser();
 }
 /* asked once (also part of a new profile): what does this child love most? */

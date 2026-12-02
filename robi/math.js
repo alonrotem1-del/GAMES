@@ -661,7 +661,7 @@ function mathDue(g){ const now=Date.now(); return MUNITS[g].flatMap(u=>u.skills)
 /* =========================================================
    MAP
    ========================================================= */
-function runMath(node){ runLesson(node, buildMath(node), { finish: mathFinish, back: ()=>mathMap(node.grade), restart: ()=>runMath(node) }); }
+function runMath(node){ S.lastSubj='ma'; runLesson(node, buildMath(node), { finish: mathFinish, back: ()=>mathMap(node.grade), restart: ()=>runMath(node) }); }
 function mathMap(g){
   clearFx(); L=null; g = g||S.grade;
   const path = mathPath(g), cur = path.findIndex(n=>!S.math.done[n.id]), due = mathDue(g);

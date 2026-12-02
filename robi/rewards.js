@@ -277,7 +277,7 @@ async function friendlyMatch(owned){
 const PETS = { dragon:['🐉','דרקי'], dino:['🦖','דינו'], penguin:['🐧','פינגי'], fox:['🦊','שועלי'], cat:['🐱','מיצי'], unicorn:['🦄','קשתית'] };
 const PET_LOOK = { dragon:{c:'#4cc38a',b:'#dcf8c8',d:'#2c9a62'}, dino:{c:'#ff9f43',b:'#ffe4bd',d:'#e0761b'}, penguin:{c:'#34407a',b:'#ffffff',d:'#202a57'},
   fox:{c:'#ff7a3d',b:'#fff1e3',d:'#c9521d'}, cat:{c:'#a99bff',b:'#f2eeff',d:'#7f6fe0'}, unicorn:{c:'#fff3fa',b:'#ffe1f1',d:'#f3a6cf'} };
-const PET_COST = 40, TREAT_COST = 3;
+const PET_COST = 40, TREAT_COST = 3, NEW_PET_COST = 120;   // first egg, a treat, every extra egg
 function petStage(p){ if(!p) return null; const x=p.xp; return x<3 ? {n:0, label:'ביצה', scale:.85} : x<10 ? {n:1,label:'תינוק',scale:.7} : x<25 ? {n:2,label:'גדל',scale:.86} : {n:3,label:'גיבור',scale:1}; }
 function petNext(p){ const x=p.xp; return x<3?3:x<10?10:x<25?25:null; }
 function petSVG(type, st, xp){
@@ -441,7 +441,7 @@ function bindShip(room){
 /* ---------------- SHOP ---------------- */
 function shop(tab){
   clearFx();
-  const tabs = [['robi','🤖 רובי'],['cards','🃏 קלפים'],['ship','🚀 חללית'],['pet','🐾 חיה'],['power','⚡ עזרים']];
+  const tabs = [['robi',ICON.bot+'רובי'],['cards',ICON.card+'קלפים'],['ship',ICON.rocket+'חללית'],['pet',ICON.paw+'חיות'],['power',ICON.bolt+'עזרים']];
   app.innerHTML = ''; app.appendChild(topbar('החנות של רובי', hub));
   app.insertAdjacentHTML('beforeend', `<div class="tabs scroll pad">${tabs.map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${l}</button>`).join('')}</div><div class="panel pad shop" id="pn"></div>`);
   app.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ SFX.tap(); shop(b.dataset.t); });
@@ -566,6 +566,21 @@ function shopPet(pn){
     <div class="row"><button class="btn btn-ghost" id="pet-hug">🤗 ללטף</button><button class="btn btn-ghost" id="pet-play">🎾 לשחק</button>
       <button class="btn btn-sun" id="treat" ${treats>=3?'disabled':''}>🍪 פינוק · ${TREAT_COST}⭐</button></div>`);
   pn.appendChild(box);
+  // all my pets: tap one to play with it; a new egg once the current pet has hatched
+  const others = S.pets || (S.pets = []), owned = [p, ...others].map(x=>x.type), free = Object.keys(PETS).filter(k=>!owned.includes(k));
+  const mine = h('div','mypets', `<h3>החיות שלי</h3><div class="mprow">${[p, ...others].map((x,i)=>`<button class="mp ${i===0?'on':''}" data-i="${i-1}" aria-label="${x.name}">${petHTML(x,'mini')}<b>${x.name}</b></button>`).join('')}
+    ${free.length ? `<button class="mp add" id="newegg" ${st.n===0?'disabled':''}><span class="egg">${ICON.plus}</span><b>ביצה חדשה</b><small>⭐${NEW_PET_COST}</small></button>` : ''}</div>
+    ${free.length && st.n===0 ? `<p class="note">כש${p.name} יבקע, אפשר יהיה לאמץ עוד חיה.</p>` : ''}`);
+  pn.appendChild(mine);
+  mine.querySelectorAll('.mp[data-i]').forEach(b=>{ const i=+b.dataset.i; if(i<0) return; b.onclick=()=>{ SFX.pop(); const next=others.splice(i,1)[0]; others.unshift(p); S.pet=next; save(); shop('pet'); }; });
+  const ne = mine.querySelector('#newegg');
+  if(ne) ne.onclick = ()=>{
+    SFX.tap();
+    const o = h('div','overlay pad', `<h2>איזו ביצה ${G('תרצה','תרצי')}?</h2><div class="petpick">${free.map(id=>`<button class="pp" data-id="${id}">${petSVG(id,2,10)}<b>${PETS[id][1]}</b><small>⭐${NEW_PET_COST}</small></button>`).join('')}</div><button class="btn btn-ghost" id="ne-x">אולי אחר כך</button>`);
+    app.appendChild(o);
+    o.querySelector('#ne-x').onclick = ()=>o.remove();
+    o.querySelectorAll('.pp').forEach(b=>b.onclick=()=>{ const id=b.dataset.id; if(buy(NEW_PET_COST, ()=>{ others.unshift(S.pet); S.pet={type:id, xp:0, name:PETS[id][1]}; })){ o.remove(); say('Wow! An egg!'); shop('pet'); } });
+  };
   const pet = box.querySelector('.pet'), bub = box.querySelector('#pbub');
   const hearts = e => { for(let i=0;i<4;i++){ const s=h('span','fl', e); s.style.left=`${40+Math.random()*20}%`; s.style.bottom='45%'; s.style.animationDelay=(i*.12)+'s'; box.querySelector('.petstage').appendChild(s); setTimeout(()=>s.remove(),2000); } };
   const hop = cls => { pet.classList.remove('yum','spin'); void pet.offsetWidth; pet.classList.add(cls); };
