@@ -3,7 +3,7 @@
 ## מה כבר מוכן
 | מה | איפה |
 |---|---|
-| קובץ ההעלאה (AAB חתום), גרסה 1.1.0 (versionCode 6) | `robi-lomed-1.1.0.aab` (נשלח בצ׳אט) |
+| קובץ ההעלאה (AAB חתום), גרסה 1.2.0 (versionCode 7) | `robi-lomed-1.2.0.aab` (נשלח בצ׳אט) |
 | מפתח ההעלאה וסיסמתו | `robi-upload.jks` ו-`robi-upload-password.txt` (נשלחו בצ׳אט, **לא** נשמרים בגיט) |
 | אייקון 512×512, תמונה ראשית 1024×500 ו-8 צילומי מסך 1080×1920 | `android-app/store-listing/` |
 | מדיניות פרטיות (עברית ואנגלית) | `robi/privacy.html` (צריך להשלים אימייל ולפרסם) |
@@ -55,9 +55,9 @@
 ## שלב 5: בדיקה סגורה (Closed testing), 14 יום
 1. **Testing → Closed testing → Create track**.
 2. **Testers**: יוצרים רשימת אימיילים (Gmail) של **לפחות 12 אנשים**. כדאי יותר, 15–20, כי מי שיוצא מהבדיקה מאפס את הספירה.
-3. **Create new release → Upload**: מעלים את `robi-lomed-1.1.0.aab`.
+3. **Create new release → Upload**: מעלים את `robi-lomed-1.2.0.aab`.
    - כשנשאלים על **Play App Signing**, מאשרים את ברירת המחדל. Google ישמרו את מפתח החתימה, והקובץ שלנו הוא רק "מפתח העלאה".
-4. **Release name:** `1.1.0`. **Release notes (iw-IL):**
+4. **Release name:** `1.2.0`. **Release notes (iw-IL):**
    ```
    גרסה ראשונה! אנגלית מאפס, חשבון לכיתות א׳–ו׳, קלפי אספנות, חללית וחיית מחמד.
    ```

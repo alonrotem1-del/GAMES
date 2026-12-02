@@ -7,8 +7,12 @@
 
 /* ---------------- CARDS ---------------- */
 const RARITY = [ {name:'רגיל', w:62}, {name:'נדיר', w:25}, {name:'אפי', w:11}, {name:'אגדי', w:2} ];
-const SERIES = [ {id:'ball', name:'אגדות הכדורגל', e:'⚽'}, {id:'alien', name:'חייזרים מהגלקסיה', e:'👽'},
+const SERIES = [ {id:'ball', name:'אגדות הכדורגל', e:'⚽'}, {id:'squish', name:'סקווישים וסליים', e:'🧁'}, {id:'alien', name:'חייזרים מהגלקסיה', e:'👽'},
                  {id:'myth', name:'יצורי אגדה', e:'🐉'}, {id:'space', name:'צי החלל', e:'🚀'} ];
+/* what each child loves most (asked once): their series comes first everywhere */
+const FAVS = [ {id:'ball', e:'⚽', name:'כדורגל'}, {id:'squish', e:'🧁', name:'סקווישים וסליים'}, {id:'myth', e:'🐉', name:'יצורי אגדה'}, {id:'space', e:'🚀', name:'חלל וחייזרים'} ];
+const favSeries = () => { const f = S && S.fav; const order = f==='space' ? ['space','alien'] : f ? [f] : []; return SERIES.slice().sort((a,b)=>(order.includes(b.id)?1:0)-(order.includes(a.id)?1:0)); };
+const CARD_PRICE = [150, 300, 600, 1000];   // buy one specific card directly
 const PACK_COST = 30, MIX_COST = 25, DUP_REFUND = 5, TEAM_BONUS = 100, MATCH_PRIZE = [12, 6, 4];
 /* Family version: real players' names. Store build (window.ROBI_STORE, set by
    android-app/scripts/build-www.mjs --store): playful twisted names in `alt`. */
@@ -27,8 +31,75 @@ const LEGENDS = [ // 3-4-3; x/y = place on the team pitch (percent)
   {id:'fb-pele',    n:'פלה',     alt:'קלה',          pos:'חלוץ',      ab:'ח', no:10, nat:'ברזיל',    kit:['#ffdf00','#0a7a3b'], sh:'#1d4fa3', tr:'#0a7a3b', hair:'short',  hc:'#141010', ovr:98, r:2, x:50, y:14},
   {id:'fb-messi',   n:'מסי',     alt:'קרסי',        pos:'כנף ימין',  ab:'ח', no:10, nat:'ארגנטינה', kit:['stripes','#1b2a5c'], sh:'#1b2a5c', tr:'#1b2a5c', hair:'short',  hc:'#5a3a22', beard:1, ovr:99, r:3, x:82, y:20}
 ];
+
+/* ---------------- SQUISHIES & SLIME ---------------- */
+const SQUISH = [ // kind, name, rarity, softness
+  ['burger','המבורגר',0,8],['butter','גוש חמאה',0,9],['toast','טוסט',0,7],['donut','דונאט',0,8],['berry','תות',0,6],['avocado','אבוקדו',0,7],
+  ['cupcake','קאפקייק',1,9],['icecream','גלידה',1,8],['sushi','סושי',1,7],['uslime','סליים חד-קרן',2,10],['gslime','סליים גלקסיה',3,10]
+];
+function squishSVG(kind, cls){
+  const O = 'stroke="#3b2a3a" stroke-width="2" stroke-linejoin="round"';
+  const face = (x,y,s=1)=>`<ellipse cx="${x-9*s}" cy="${y}" rx="${3.2*s}" ry="${3.8*s}" fill="#3b2a3a"/><ellipse cx="${x+9*s}" cy="${y}" rx="${3.2*s}" ry="${3.8*s}" fill="#3b2a3a"/>
+    <circle cx="${x-8*s}" cy="${y-1.6*s}" r="${1.2*s}" fill="#fff"/><circle cx="${x+10*s}" cy="${y-1.6*s}" r="${1.2*s}" fill="#fff"/>
+    <ellipse cx="${x-15*s}" cy="${y+5*s}" rx="${4*s}" ry="${2.4*s}" fill="#ff7fa8" opacity=".55"/><ellipse cx="${x+15*s}" cy="${y+5*s}" rx="${4*s}" ry="${2.4*s}" fill="#ff7fa8" opacity=".55"/>
+    <path d="M${x-3.5*s} ${y+4*s} Q${x} ${y+7.5*s} ${x+3.5*s} ${y+4*s}" stroke="#3b2a3a" stroke-width="${1.8*s}" fill="none" stroke-linecap="round"/>`;
+  const jar = (g1, g2, g3, extra, id) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${g1}"/><stop offset=".5" stop-color="${g2}"/><stop offset="1" stop-color="${g3}"/></linearGradient></defs>
+    <rect x="24" y="30" width="52" height="58" rx="12" fill="#eaf6ff" fill-opacity=".55" ${O}/>
+    <path d="M27 54 Q38 44 50 53 Q62 62 73 51 L73 80 Q73 85 68 85 L32 85 Q27 85 27 80 Z" fill="url(#${id})"/>
+    ${[[34,62],[62,72],[44,78],[66,60],[38,74],[56,66]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%2?1.6:1.1}" fill="#fff" opacity=".9"/>`).join('')}
+    <rect x="21" y="22" width="58" height="12" rx="5" fill="${g2}" ${O}/>${extra}${face(50,70,.85)}
+    <path d="M30 36 Q28 50 30 60" stroke="#fff" stroke-width="3" opacity=".6" fill="none" stroke-linecap="round"/>`;
+  const body = {
+    burger: `<rect x="18" y="66" width="64" height="16" rx="8" fill="#f2a64a" ${O}/><rect x="15" y="56" width="70" height="13" rx="6.5" fill="#7a4a2b" ${O}/>
+      <path d="M17 56 L83 56 L76 63 L68 57 L58 64 L48 57 L38 64 L28 57 L22 62 Z" fill="#ffd23f"/>
+      <path d="M15 54 Q21 47 27 54 Q33 47 39 54 Q45 47 51 54 Q57 47 63 54 Q69 47 75 54 Q81 47 86 54 L86 57 L14 57 Z" fill="#79d36b"/>
+      <path d="M16 52 Q16 18 50 18 Q84 18 84 52 Z" fill="#f2a64a" ${O}/>
+      ${[[34,28,-20],[46,23,0],[60,25,20],[70,34,30],[28,38,-30]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="3" ry="1.6" fill="#fff3c4" transform="rotate(${r} ${x} ${y})"/>`).join('')}${face(50,40)}`,
+    butter: `<polygon points="18,44 50,30 82,44 50,58" fill="#fff4b0" ${O}/><polygon points="18,44 50,58 50,84 18,70" fill="#ffe36e" ${O}/><polygon points="50,58 82,44 82,70 50,84" fill="#f6cf3c" ${O}/>
+      <path d="M30 42 Q40 38 46 41" stroke="#fff" stroke-width="2.5" fill="none" opacity=".8" stroke-linecap="round"/>${face(50,70,.8)}`,
+    toast: `<path d="M18 40 Q18 18 36 21 Q50 10 64 21 Q82 18 82 40 L82 82 Q82 87 77 87 L23 87 Q18 87 18 82 Z" fill="#d68b45" ${O}/>
+      <path d="M26 42 Q26 28 38 30 Q50 21 62 30 Q74 28 74 42 L74 79 L26 79 Z" fill="#ffd9a3"/>${face(50,56)}`,
+    donut: `<circle cx="50" cy="54" r="36" fill="#e3a05b" ${O}/><path d="M18 52 Q16 24 50 20 Q84 24 82 52 Q80 62 74 58 Q70 70 62 62 Q56 72 50 64 Q44 72 38 62 Q30 70 26 58 Q20 62 18 52 Z" fill="#ff8fcf"/>
+      <circle cx="50" cy="44" r="9" fill="#fff8ec" ${O}/>${[[30,36,'#53d3f5',30],[66,32,'#ffd23f',-20],[38,26,'#79d36b',60],[70,46,'#fff',10],[28,50,'#a99bff',-40],[60,24,'#ff6f61',80]].map(([x,y,c,r])=>`<rect x="${x-3.5}" y="${y-1.3}" width="7" height="2.6" rx="1.3" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`).join('')}${face(50,72,.8)}`,
+    berry: `<path d="M50 90 C22 78 14 52 25 37 C33 27 67 27 75 37 C86 52 78 78 50 90 Z" fill="#ff4f6d" ${O}/>
+      ${[[34,48],[64,46],[40,74],[60,76],[28,60],[72,62],[50,84]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="1.6" ry="2.4" fill="#ffe27a"/>`).join('')}
+      <path d="M32 34 L40 20 L50 29 L60 20 L68 34 Q50 41 32 34 Z" fill="#5fcf6b" ${O}/>${face(50,58)}`,
+    avocado: `<path d="M50 10 C67 10 82 40 82 60 C82 79 68 91 50 91 C32 91 18 79 18 60 C18 40 33 10 50 10 Z" fill="#5b8f3a" ${O}/>
+      <path d="M50 18 C62 18 74 42 74 60 C74 75 63 83 50 83 C37 83 26 75 26 60 C26 42 38 18 50 18 Z" fill="#d6f0a0"/><circle cx="50" cy="65" r="13" fill="#a8693f" ${O}/><circle cx="46" cy="61" r="3" fill="#fff" opacity=".4"/>${face(50,40,.75)}`,
+    cupcake: `<path d="M24 56 L76 56 L69 89 L31 89 Z" fill="#8fd3ff" ${O}/>${[34,42,50,58,66].map(x=>`<line x1="${x}" y1="58" x2="${x+(x-50)*.12}" y2="87" stroke="#5fb4e6" stroke-width="2"/>`).join('')}
+      <ellipse cx="50" cy="54" rx="31" ry="10" fill="#ffb3d9" ${O}/><ellipse cx="50" cy="44" rx="23" ry="9" fill="#ffc6e3" ${O}/><ellipse cx="50" cy="35" rx="14" ry="7" fill="#ffd6ec" ${O}/>
+      <circle cx="50" cy="24" r="6" fill="#ff3b5c" ${O}/><path d="M50 18 Q53 10 59 9" stroke="#3b7a3b" stroke-width="2" fill="none"/>${face(50,72,.8)}`,
+    icecream: `<path d="M33 54 L67 54 L50 93 Z" fill="#e3a35c" ${O}/><path d="M38 62 L58 82 M62 62 L44 84 M44 60 L62 74 M56 60 L40 74" stroke="#c07c3a" stroke-width="1.6"/>
+      <path d="M26 56 Q20 28 50 22 Q80 28 74 56 Q68 63 62 56 Q56 65 50 56 Q44 65 38 56 Q32 63 26 56 Z" fill="#9ff2d0" ${O}/>${face(50,42)}`,
+    sushi: `<rect x="18" y="44" width="64" height="38" rx="16" fill="#fffaf0" ${O}/><rect x="18" y="66" width="64" height="12" fill="#2f3e3a"/>
+      <path d="M14 46 Q50 22 86 46 Q88 54 79 54 Q50 40 21 54 Q12 54 14 46 Z" fill="#ff9a76" ${O}/><path d="M30 42 Q38 36 44 40 M52 34 Q60 32 66 38" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>${face(50,60,.85)}`,
+    uslime: jar('#ffb3e6','#c79bff','#9bd2ff', '<path d="M47 22 L50 10 L53 22 Z" fill="#ffd166" stroke="#3b2a3a" stroke-width="1.5"/>', 'gU'),
+    gslime: jar('#1e1b5c','#6a3fd1','#1a6fb5', '<path d="M40 14 l2 4 4 1 -3 3 1 4 -4 -2 -4 2 1 -4 -3 -3 4 -1 Z" fill="#ffd166"/><path d="M60 12 l1.5 3 3 .5 -2 2 .5 3 -3 -1.5 -3 1.5 .5 -3 -2 -2 3 -.5 Z" fill="#fff"/>', 'gG')
+  }[kind] || '';
+  return `<svg class="sq ${cls||''}" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="93" rx="30" ry="4" fill="#000" opacity=".15"/>${body}</svg>`;
+}
+function squishSound(){ tone(240,0,.12,'sine',.22); tone(170,.07,.2,'sine',.18); tone(420,.18,.08,'triangle',.06); }
+function shelfScreen(){
+  clearFx();
+  const items = CARDS.filter(c=>c.s==='squish'), have = items.filter(c=>S.cards[c.id]).length;
+  app.innerHTML = ''; app.appendChild(topbar('מדף הסקווישים', ()=>shop('cards')));
+  const rows = [items.slice(0,4), items.slice(4,8), items.slice(8)];
+  app.insertAdjacentHTML('beforeend', `<div class="panel pad">
+    <div class="teamhead"><div><b>${have}/${items.length}</b><small>סקווישים</small></div><div><b>${items.filter(c=>c.r>=2&&S.cards[c.id]).length}/2</b><small>סליים מיוחד</small></div><div><b>🧁</b><small>${G('גע','געי')} כדי למעוך</small></div></div>
+    <div class="shelfwall">${rows.map(r=>`<div class="shelfrow">${r.map(c=>`<button class="sqslot ${S.cards[c.id]?'have':''}" data-id="${c.id}" aria-label="${c.n}">${squishSVG(c.sq)}<small>${S.cards[c.id]?c.n:'?'}</small></button>`).join('')}</div><div class="plank"></div>`).join('')}</div>
+    <p class="note">${have<items.length ? `${G('אסוף','אספי')} את כל הסקווישים מחבילות "סקווישים וסליים", או ${G('קנה','קני')} סקוויש מסוים בכוכבים. מדף מלא = בונוס ${TEAM_BONUS}⭐!` : '🎉 המדף מלא! איזה אוסף!'}</p></div>`);
+  app.querySelectorAll('.sqslot').forEach(b=>b.onclick=()=>{
+    const c = cardById(b.dataset.id);
+    if(!S.cards[c.id]){ SFX.flip(); showCard(c, shelfScreen); return; }
+    squishSound(); b.classList.remove('squish'); void b.offsetWidth; b.classList.add('squish');
+    const s=h('span','fl','💗'); s.style.left='50%'; s.style.bottom='60%'; b.appendChild(s); setTimeout(()=>s.remove(),1600);
+  });
+}
+
 const legendName = p => `${REAL_NAMES ? p.n : p.alt}-בוט`;
-const CARDS = LEGENDS.map(p=>({ id:p.id, s:'ball', n:legendName(p), r:p.r, leg:p })).concat([
+const CARDS = LEGENDS.map(p=>({ id:p.id, s:'ball', n:legendName(p), r:p.r, leg:p }))
+  .concat(SQUISH.map(([k,n,r,soft])=>({ id:'sq-'+k, s:'squish', n, r, sq:k, soft })))
+  .concat([
   ['alien','גלגלון','👽',0],['alien','פיקסלון','👾',0],['alien','צלחתון','🛸',0],['alien','תמנונה','🐙',0],['alien','רירון','🦠',0],['alien','עין-אחת','👁️',0],
   ['alien','מלך הכוכבים','👑👽',1],['alien','כוכבית','🌟👾',1],['alien','ענקון','👹',2],['alien','החייזר הזהוב','✨👽',3],
   ['myth','חד-קרנית','🦄',0],['myth','דינו-רקס','🦖',0],['myth','ברונטו','🦕',0],['myth','זאב-ירח','🐺',0],['myth','בת-ים','🧜',0],['myth','פיה','🧚',0],
@@ -100,6 +171,10 @@ function cardHTML(c, opts){
       ${count>1 && opts.small ? `<b class="tc-x">×${count}</b>`:''}
     </div>`;
   }
+  if(c.sq) return `<div class="tcard sqc r${c.r} ${opts.small?'small':''} ${show?'':'miss'}">
+      <div class="fb-art">${squishSVG(c.sq)}</div><div class="tc-n">${show?c.n:'???'}</div>
+      ${opts.small ? '' : `<div class="fb-meta">${c.r>=2?'מתיחות':'רכות'}: ${'💗'.repeat(Math.round(c.soft/2))}</div><div class="tc-r">${RARITY[c.r].name}</div>`}
+      ${count>1 && opts.small ? `<b class="tc-x">×${count}</b>`:''}</div>`;
   return `<div class="tcard r${c.r} ${opts.small?'small':''} ${show?'':'miss'}">
     <div class="tc-e">${c.e}</div><div class="tc-n">${show?c.n:'???'}</div>
     ${opts.small ? '' : `<div class="tc-st"><span>⚡${c.pw}</span><span>💨${c.sp}</span></div><div class="tc-r">${RARITY[c.r].name}</div>`}
@@ -146,7 +221,7 @@ function openPack(free, then, series){
 }
 function packChooser(cb){
   const o = h('div','overlay pad', `<h2>🎁 איזו חבילה ${G('תרצה','תרצי')}?</h2>
-    <div class="col">${SERIES.map(s=>{ const cs=CARDS.filter(c=>c.s===s.id); return `<button class="btn btn-ghost" data-s="${s.id}">${s.e} ${s.name} <small>${cs.filter(c=>S.cards[c.id]).length}/${cs.length}</small></button>`; }).join('')}
+    <div class="col">${favSeries().map(s=>{ const cs=CARDS.filter(c=>c.s===s.id); return `<button class="btn btn-ghost" data-s="${s.id}">${s.e} ${s.name} <small>${cs.filter(c=>S.cards[c.id]).length}/${cs.length}</small></button>`; }).join('')}
     <button class="btn btn-ghost" data-s="">🎲 מעורבת</button></div>`);
   app.appendChild(o);
   o.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ SFX.tap(); o.remove(); cb(b.dataset.s||null); });
@@ -155,7 +230,7 @@ function ownedCount(){ return CARDS.filter(c=>S.cards[c.id]).length; }
 function seriesDone(){
   S.seriesDone = S.seriesDone || {};
   for(const s of SERIES){ if(!S.seriesDone[s.id] && CARDS.filter(c=>c.s===s.id).every(c=>S.cards[c.id])){
-    S.seriesDone[s.id]=true; S.stars+=50; if(s.id==='ball' && !S.teamBonus){ S.teamBonus=true; S.stars+=TEAM_BONUS; } save(); confetti(80); return s; } }
+    S.seriesDone[s.id]=true; S.stars+=50; if(s.id==='ball' && !S.teamBonus){ S.teamBonus=true; S.stars+=TEAM_BONUS; } if(s.id==='squish' && !S.shelfBonus){ S.shelfBonus=true; S.stars+=TEAM_BONUS; } save(); confetti(80); return s; } }
   return null;
 }
 
@@ -397,29 +472,40 @@ function shopRobi(pn){
   section('🎨 צבע', COLORS, 'color'); section('🎩 על הראש', HATS, 'hat'); section('🕶️ על הפנים', FACES, 'face');
 }
 function shopCards(pn){
-  const team = LEGENDS.filter(p=>S.cards[p.id]).length;
-  const top = h('div','cardtop', `<div><b>${ownedCount()} / ${CARDS.length}</b><small>קלפים באוסף</small></div><button class="btn btn-sun" id="team">⚽ הקבוצה שלי · ${team}/11</button>`);
+  const team = LEGENDS.filter(p=>S.cards[p.id]).length, shelf = CARDS.filter(c=>c.s==='squish'&&S.cards[c.id]).length;
+  const btns = [`<button class="btn btn-sun" id="team">⚽ הקבוצה שלי · ${team}/11</button>`, `<button class="btn btn-sun" id="shelf">🧁 מדף הסקווישים · ${shelf}/${SQUISH.length}</button>`];
+  if(S.fav==='squish') btns.reverse();
+  const top = h('div','cardtop', `<div><b>${ownedCount()} / ${CARDS.length}</b><small>קלפים באוסף</small></div><div class="col2">${btns.join('')}</div>`);
   pn.appendChild(top);
   top.querySelector('#team').onclick = ()=>{ SFX.tap(); teamScreen(); };
+  top.querySelector('#shelf').onclick = ()=>{ SFX.tap(); shelfScreen(); };
   const packs = h('div','packs');
-  packs.innerHTML = SERIES.map(s=>{ const cs=CARDS.filter(c=>c.s===s.id), have=cs.filter(c=>S.cards[c.id]).length;
+  packs.innerHTML = favSeries().map(s=>{ const cs=CARDS.filter(c=>c.s===s.id), have=cs.filter(c=>S.cards[c.id]).length;
       return `<button class="packbtn" data-s="${s.id}"><span class="pe">${s.e}</span><span class="pt"><b>${s.name}</b><small>${have}/${cs.length}</small></span><span class="pc">⭐${PACK_COST}</span></button>`; }).join('') +
     `<button class="packbtn" data-s=""><span class="pe">🎲</span><span class="pt"><b>חבילה מעורבת</b><small>מכל הסדרות</small></span><span class="pc">⭐${MIX_COST}</span></button>`;
   pn.appendChild(packs);
   packs.querySelectorAll('.packbtn').forEach(b=>b.onclick=()=>openPack(false, ()=>shop('cards'), b.dataset.s||null));
-  pn.appendChild(h('p','note',`בכל חבילה 3 קלפים מהסדרה שבחרת, ולפחות אחד חדש. קלף כפול מחזיר ${DUP_REFUND}⭐. השלמת סדרה = +50⭐, וקבוצת כדורגל מלאה = עוד ${TEAM_BONUS}⭐. מסי הוא הקלף הכי נדיר!`));
-  SERIES.forEach(s=>{
+  pn.appendChild(h('p','note',`בכל חבילה 3 קלפים מהסדרה שבחרת, ולפחות אחד חדש. קלף כפול מחזיר ${DUP_REFUND}⭐. ${G('רוצה','רוצה')} קלף מסוים? ${G('לחץ','לחצי')} עליו באלבום ${G('וקנה','וקני')} אותו ישר (רגיל ${CARD_PRICE[0]}⭐ · נדיר ${CARD_PRICE[1]}⭐ · אפי ${CARD_PRICE[2]}⭐ · אגדי ${CARD_PRICE[3]}⭐). השלמת סדרה = +50⭐, קבוצה או מדף מלאים = עוד ${TEAM_BONUS}⭐.`));
+  favSeries().forEach(s=>{
     const cs = CARDS.filter(c=>c.s===s.id), have = cs.filter(c=>S.cards[c.id]).length;
     const sec = h('div','cseries', `<h3>${s.e} ${s.name} <small>${have}/${cs.length}</small></h3>`);
-    const g = h('div','cgrid'+(s.id==='ball'?' fbgrid':''));
-    cs.forEach(c=>{ const b = h('button','cbtn', cardHTML(c,{small:true})); b.onclick=()=>{ if(!S.cards[c.id]) return; SFX.flip(); showCard(c); }; g.appendChild(b); });
+    const g = h('div','cgrid'+(s.id==='ball'||s.id==='squish'?' fbgrid':''));
+    cs.forEach(c=>{ const b = h('button','cbtn', cardHTML(c,{small:true})); b.onclick=()=>{ SFX.flip(); showCard(c, ()=>shop('cards')); }; g.appendChild(b); });
     sec.appendChild(g); pn.appendChild(sec);
   });
 }
-function showCard(c){
-  const o = h('div','overlay pad', `<div class="bigcard">${cardHTML(c)}</div><p>יש לך ${S.cards[c.id]} ${S.cards[c.id]>1?'עותקים':'עותק'}</p><button class="btn btn-go" id="cok">סגירה</button>`);
+/* owned: show it; not owned yet: show it and offer to buy it straight away */
+function showCard(c, after){
+  const own = S.cards[c.id]||0, price = CARD_PRICE[c.r];
+  const o = h('div','overlay pad', `<div class="bigcard">${cardHTML(c,{show:true})}</div>
+    ${own ? `<p>יש לך ${own} ${own>1?'עותקים':'עותק'}</p>` : `<p>עוד אין לך את הקלף הזה. אפשר לקבל אותו בחבילות, או לקנות אותו עכשיו.</p>
+      <button class="btn btn-sun" id="cbuy">🛒 לקנות את הקלף · ${price}⭐</button>${S.stars<price?`<p class="note">יש לך ${S.stars}⭐. עוד ${price-S.stars}⭐ ו${G('הוא שלך','הוא שלך')}!</p>`:''}`}
+    <button class="btn btn-go" id="cok">סגירה</button>`);
   app.appendChild(o); o.querySelector('#cok').onclick=()=>o.remove();
-  if(c.leg) say(REAL_NAMES ? `${c.leg.no}!` : 'Wow!');
+  const bb = o.querySelector('#cbuy');
+  if(bb) bb.onclick = ()=>{ if(buy(price, ()=>{ S.cards[c.id]=1; })){ SFX.rare(c.r); const s=seriesDone(); o.remove(); if(s) toastLite(`🏆 השלמת את הסדרה "${s.name}"! +50⭐`); (after||(()=>{}))(); } };
+  if(own && c.leg) say(REAL_NAMES ? `${c.leg.no}!` : 'Wow!');
+  if(own && c.sq) squishSound();
 }
 function shopShip(pn){
   pn.appendChild(shipScene(true));

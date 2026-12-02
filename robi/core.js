@@ -44,9 +44,7 @@ const POWERS = {
   hint:  { e:'💡', name:'רמז', cost:5,  info:'מעלים תשובה לא נכונה אחת, או מראה רמז בחשבון' },
   half:  { e:'✂️', name:'50/50', cost:8, info:'מעלים חצי מהתשובות הלא נכונות' },
   double:{ e:'✨', name:'כוכבים כפולים', cost:25, info:'שלושה שיעורים ברצף שכל הכוכבים בהם שווים כפול' },
-  heart: { e:'❤️', name:'לב נוסף', cost:12, info:'מחזיר לב אחד כשטועים בשיעור' }
 };
-const CONTINUE_COST = 10;
 
 /* =========================================================
    STATE — several child profiles on one device
@@ -57,9 +55,9 @@ function newProfile(o){
     id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:'', grade:2, gender:'m',
     stars:0, total:0, done:{}, words:{}, stickers:{},
     owned:{ color:['blue'], hat:['none'], face:['none'], ship:[], view:['earth'] }, color:'blue', hat:'none', face:'none', view:'earth',
-    cards:{}, pet:null, power:{hint:2, half:1, double:0, heart:1}, treats:{},
+    cards:{}, pet:null, power:{hint:2, half:1, double:0}, treats:{},
     math:{ done:{}, skills:{}, stickers:{} },
-    settings:{ he:true, tr:true, heAudio:false, rate:0.8, mic:false, breakMin:15, hearts:true, heartsN:3 }, days:{}, created:Date.now()
+    settings:{ he:true, tr:true, heAudio:false, rate:0.8, mic:false, breakMin:15 }, days:{}, created:Date.now()
   }, o||{});
 }
 function fixProfile(o){
@@ -67,6 +65,7 @@ function fixProfile(o){
   p.settings = Object.assign(newProfile().settings, o.settings||{});
   p.owned = Object.assign(newProfile().owned, o.owned||{});
   p.power = Object.assign(newProfile().power, o.power||{});
+  if(p.power.heart){ p.stars += p.power.heart*12; delete p.power.heart; }      // hearts were retired: refund them
   p.math = Object.assign({done:{},skills:{},stickers:{}}, o.math||{});
   ['cards','treats','done','words','stickers','days'].forEach(k=>{ if(!p[k]) p[k]={}; });
   if(!COLORS[p.color]) p.color='blue'; if(!HATS[p.hat]) p.hat='none'; if(!FACES[p.face]) p.face='none';
@@ -213,6 +212,8 @@ function flyTo(target, emoji){
   anim.onfinish=()=>f.remove();
 }
 function clearFx(){ fx.innerHTML=''; }
+/* best 1–3 star rating of a map node (empty when never rated) */
+function nodeStars(id, inline){ const r = (S.rate||{})[id]; if(!r) return ''; const st = [1,2,3].map(i=>`<i class="${i<=r?'on':''}">★</i>`).join(''); return inline ? `<span class="nst">${st}</span>` : `<div class="nstars">${st}</div>`; }
 function toastLite(text){
   const t = h('div','toast try show pad', `<span>${text}</span>`); app.appendChild(t);
   setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),400); }, 2200);
@@ -233,8 +234,7 @@ const EX = {};
 function runLesson(node, items, hooks){
   clearFx();
   if(!items.length){ hooks.back(); return; }
-  const maxH = S.settings.hearts ? (S.settings.heartsN||3) : 0;
-  L = { node, items, i:0, stars:0, res:{}, missed:[], retried:false, start:Date.now(), hooks, seen:new Set(), double:(S.doubleLeft||0)>0, pw:{}, maxH, hearts:maxH };
+  L = { node, items, i:0, stars:0, scored:0, firstOk:0, res:{}, missed:[], round:0, start:Date.now(), hooks, seen:new Set(), double:(S.doubleLeft||0)>0, pw:{} };
   app.innerHTML = `<div class="ltop pad"><button class="iconbtn" id="x" aria-label="יציאה">✕</button>
       <div class="bar"><div class="fill" id="fill"></div><span class="rk" id="rk">🚀</span></div></div>
     <div class="pwbar pad" id="pwbar"></div>
@@ -251,20 +251,23 @@ function setProgress(){
 function nextItem(){
   setProgress();
   if(L.i>=L.items.length){
-    if(!L.retried && L.missed.length){ L.retried=true; L.items.push(...L.missed.slice(0,2).map(it=>Object.assign({},it,{retry:true}))); }
-    else { L.hooks.finish(L); return; }
+    // correction round: every question that was missed comes back (up to twice) instead of starting over
+    if(L.missed.length){
+      L.round++; L.items.push(...L.missed.splice(0).map(it=>Object.assign({}, it, {retry:(it.retry||0)+1})));
+      toast('try', `<span class="big">🔁</span><span>סבב תיקונים: השאלות שהיו קשות חוזרות. ${G('אתה','את')} ${G('יכול','יכולה')}!</span>`, 2400);
+    } else { L.hooks.finish(L); return; }
   }
   const it = L.items[L.i]; const st = document.getElementById('stage'); st.innerHTML=''; st.scrollTop=0;
   L.heCue = S.settings.heAudio && !L.seen.has(it.t); L.seen.add(it.t);
-  L.pw = {}; L.struck = false; renderPowers();
+  L.pw = {}; L.struck = false; L.retryNow = !!it.retry; renderPowers();
   let finished = false;
   const done = ok => {
     if(finished) return; finished = true;
     const key = it.key || (it.w && it.w.en);
     if(key) L.res[key] = (L.res[key]!==false) && ok;
     if(it.words) it.words.forEach(w=>{ if(L.res[w.en]===undefined) L.res[w.en]=true; });
-    if(!ok && key && !it.retry) L.missed.push(it);
-    if(!it.noStar) L.stars++;
+    if(!ok && key && (it.retry||0) < 2) L.missed.push(it);
+    if(!it.noStar && !it.retry){ L.scored++; if(ok){ L.firstOk++; L.stars++; } }   // a star only for a right answer on the first try
     L.lastOk = ok; L.i++; nextItem();
   };
   (EX[it.t] || EX.listen)(st, it, done);
@@ -282,49 +285,20 @@ function setPowers(p){ if(!L) return; L.pw = p||{}; renderPowers(); }
 function renderPowers(){
   const bar = document.getElementById('pwbar'); if(!bar) return;
   const P = S.power;
-  const keys = L.maxH ? ['hint','half','heart','double'] : ['hint','half','double'];
-  bar.innerHTML = keys.map(k=>{
-    const on = k==='double' ? (P.double>0 && !L.double) : k==='heart' ? (P.heart>0 && L.hearts<L.maxH) : (P[k]>0 && !!L.pw[k]);
+  bar.innerHTML = ['hint','half','double'].map(k=>{
+    const on = k==='double' ? (P.double>0 && !L.double) : (P[k]>0 && !!L.pw[k]);
     const lbl = k==='double' && L.double ? `✨×2 <b>${S.doubleLeft||1}</b>` : `${POWERS[k].e}<b>${P[k]||0}</b>`;
     return `<button class="pw ${k==='double'&&L.double?'active':''}" data-k="${k}" ${on?'':'disabled'} aria-label="${POWERS[k].name}">${lbl}</button>`;
-  }).join('') + (L.maxH ? `<span class="hearts" aria-label="לבבות">${Array.from({length:L.maxH},(_,i)=>`<i class="${i<L.hearts?'':'off'}">${i<L.hearts?'❤️':'🤍'}</i>`).join('')}</span>` : '');
+  }).join('') + (L.retryNow ? '<span class="hearts">🔁</span>' : '');
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>usePower(b.dataset.k));
 }
 function usePower(k){
-  if(k==='heart'){ if(S.power.heart<1 || L.hearts>=L.maxH) return; S.power.heart--; L.hearts++; save(); SFX.rare(0); renderPowers(); return; }
   if(k==='double'){ if(S.power.double<1||L.double) return; S.power.double--; S.doubleLeft=3; L.double=true; save(); SFX.rare(1); toast('good','<span class="big">✨</span><span>3 שיעורים עם כוכבים כפולים — מתחיל עכשיו!</span>',2000); renderPowers(); return; }
   const fn = L.pw[k]; if(!fn || S.power[k]<1) return;
   if(fn()!==false){ S.power[k]--; save(); SFX.pop(); if(k==='hint') L.pw.hint=null; if(k==='half') L.pw.half=null; renderPowers(); }
 }
-/* A wrong answer costs one heart — at most one per question. Returns true when the hearts ran out. */
-function strike(){
-  if(!L || !L.maxH || L.struck || L.out) return false;
-  L.struck = true; L.hearts--; renderPowers();
-  const hs = document.querySelector('.hearts'); if(hs){ hs.classList.remove('hit'); void hs.offsetWidth; hs.classList.add('hit'); }
-  if(L.hearts<=0){ L.out = true; setTimeout(outOfHearts, 900); return true; }
-  return false;
-}
-function effortStars(){ if(L && L.stars){ S.stars += L.stars; S.total += L.stars; L.stars = 0; save(); } }
-function outOfHearts(){
-  if(!L) return;
-  hush();
-  const earned = L.stars;
-  const o = h('div','overlay pad', `${robiSVG('')}<h2>💔 נגמרו הלבבות</h2>
-    <p>לא נורא! טעויות הן חלק מהאימון. ${earned?`קיבלת ${earned}⭐ על המאמץ.`:''}</p>
-    <div class="col">
-      ${S.power.heart>0 ? `<button class="btn btn-sun" id="oh-pw">❤️ להשתמש בלב מהעזרים (יש ${S.power.heart})</button>` : ''}
-      ${S.stars+earned>=CONTINUE_COST ? `<button class="btn btn-sun" id="oh-buy">❤️ להמשיך עם לב · ${CONTINUE_COST}⭐</button>` : ''}
-      <button class="btn btn-go" id="oh-again">🔄 לנסות שוב מההתחלה</button>
-      <button class="btn btn-ghost" id="oh-back">חזרה למפה</button>
-    </div>`);
-  app.appendChild(o);
-  const resume = ()=>{ L.hearts=1; L.out=false; renderPowers(); o.remove(); };
-  const pw = o.querySelector('#oh-pw'); if(pw) pw.onclick = ()=>{ S.power.heart--; save(); SFX.rare(0); resume(); };
-  const bb = o.querySelector('#oh-buy'); if(bb) bb.onclick = ()=>{ effortStars(); S.stars -= CONTINUE_COST; save(); SFX.rare(0); resume(); };
-  o.querySelector('#oh-again').onclick = ()=>{ effortStars(); const r=L.hooks.restart; L=null; r(); };
-  o.querySelector('#oh-back').onclick = ()=>{ effortStars(); const b=L.hooks.back; L=null; b(); };
-  say('Oh no!');
-}
+/* (hearts were retired) kept so exercises can keep calling it; a miss now just sends the question to the correction round */
+function strike(){ return false; }
 
 /* hint/half for any set of answer elements: hides wrong ones */
 function powersFor(els, isRight){
@@ -450,10 +424,12 @@ function kickGame(st, opts){
 const EFFORT_M = ['התאמנת ממש יפה היום! 💪','ראיתי כמה התאמצת. ככה לומדים!','כל פעם שמתאמנים, המוח מתחזק 🧠','ניסית שוב ושוב. אלוף!','גם כשהיה קשה, המשכת. כל הכבוד!'];
 const EFFORT_F = ['התאמנת ממש יפה היום! 💪','ראיתי כמה התאמצת. ככה לומדים!','כל פעם שמתאמנים, המוח מתחזק 🧠','ניסית שוב ושוב. אלופה!','גם כשהיה קשה, המשכת. כל הכבוד!'];
 /* stars, day log, pet growth. returns stars earned */
-const FINISH_BONUS = 3, PERFECT_BONUS = 3;
+const FINISH_BONUS = 4, THREE_STAR_BONUS = 4;
+function lessonRating(){ const r = L.scored ? L.firstOk/L.scored : 1; return r>=0.9 ? 3 : r>=0.7 ? 2 : 1; }
 function rewardLesson(bonus){
-  L.perfect = L.maxH ? L.hearts===L.maxH : !L.missed.length;
-  let got = (L.stars + FINISH_BONUS + (L.perfect?PERFECT_BONUS:0) + (bonus||0)) * (L.double ? 2 : 1);
+  L.rating = lessonRating();
+  S.rate = S.rate || {}; const id = L.node.id; if(!/^(review|mix)/.test(id)) S.rate[id] = Math.max(S.rate[id]||0, L.rating);
+  let got = (L.stars + FINISH_BONUS + (L.rating===3?THREE_STAR_BONUS:0) + (bonus||0)) * (L.double ? 2 : 1);
   if(L.double) S.doubleLeft = Math.max(0, (S.doubleLeft||1) - 1);
   S.stars += got; S.total += got;
   const d = dayRec(); d.lessons++; d.ms += Date.now()-L.start;
@@ -468,7 +444,7 @@ function celebrate(opts){
   o.innerHTML = `<div class="row" style="align-items:flex-end">${robiSVG('dance')}${petHTML(S.pet,'cele')}</div>
     <h2>${opts.title}</h2>
     <div class="stars">⭐ +${opts.stars}${L&&L.double?' <small>(כפול!)</small>':''}</div>
-    ${L&&L.perfect ? `<div class="perfect">💯 בלי לאבד אף לב! +${PERFECT_BONUS}⭐</div>` : ''}
+    ${L&&L.rating ? `<div class="rating">${[1,2,3].map(i=>`<i class="${i<=L.rating?'on':''}">★</i>`).join('')}</div><div class="perfect">${L.firstOk} מתוך ${L.scored} נכונות כבר בפעם הראשונה${L.rating===3?` · בונוס +${THREE_STAR_BONUS}⭐`:''}</div>` : ''}
     ${st ? `<div class="sticker ${opts.stickerSmall?'en small':''}">${st}</div><p>מדבקה חדשה לאלבום! 📒</p>` : ''}
     <p>${pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
     ${opts.chips||''}
@@ -533,20 +509,21 @@ function profileForm(edit){
       <label for="pname">שם</label><input id="pname" maxlength="16" autocomplete="off" value="${p?p.name:''}" placeholder="למשל: נועה">
       <label>בן או בת?</label><div class="seg" id="pg"><button type="button" data-v="m">בן</button><button type="button" data-v="f">בת</button></div>
       <label>כיתה</label><div class="seg" id="pgr">${GRADES.map((g,i)=>`<button type="button" data-v="${i+1}">${g}</button>`).join('')}</div>
+      <label>מה הכי אוהבים?</label><div class="seg wrap" id="pfav">${FAVS.map(f=>`<button type="button" data-v="${f.id}">${f.e} ${f.name}</button>`).join('')}</div>
       <div class="row"><button class="btn btn-go" type="submit">${p?'שמירה':'יאללה! 🚀'}</button><button class="btn btn-ghost" type="button" id="pcancel">ביטול</button></div>
     </form>`);
   app.appendChild(o);
-  let gender = p?p.gender:'m', grade = p?p.grade:2;
+  let gender = p?p.gender:'m', grade = p?p.grade:2, fav = p&&p.fav || 'ball';
   const segs = (id, val, set) => { const el=o.querySelector(id); const upd=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v==String(val()))); el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ set(b.dataset.v); SFX.tap(); upd(); }); upd(); };
-  segs('#pg', ()=>gender, v=>gender=v); segs('#pgr', ()=>grade, v=>grade=+v);
+  segs('#pg', ()=>gender, v=>gender=v); segs('#pgr', ()=>grade, v=>grade=+v); segs('#pfav', ()=>fav, v=>fav=v);
   o.querySelector('#pcancel').onclick = ()=>o.remove();
   o.querySelector('#pf').onsubmit = e=>{
     e.preventDefault();
     const name = o.querySelector('#pname').value.trim() || (gender==='f'?'שחקנית':'שחקן');
-    if(p){ p.name=name; p.gender=gender; p.grade=grade; save(); o.remove(); if(typeof parents==='function' && document.querySelector('.parents')) parents(p.id); return; }
+    if(p){ p.name=name; p.gender=gender; p.grade=grade; p.fav=fav; save(); o.remove(); if(typeof parents==='function' && document.querySelector('.parents')) parents(p.id); return; }
     const used = STORE.profiles.map(x=>x.color);
     const color = ['blue','green','pink','purple','yellow','red'].find(c=>!used.includes(c)) || 'blue';
-    const np = newProfile({ name, gender, grade, color, owned:{ color:[color,'blue'], hat:['none'], face:['none'], ship:[], view:['earth'] } });
+    const np = newProfile({ name, gender, grade, color, fav, owned:{ color:[color,'blue'], hat:['none'], face:['none'], ship:[], view:['earth'] } });
     STORE.profiles.push(np); save(); o.remove(); enterProfile(np);
   };
 }
@@ -571,7 +548,7 @@ function hub(){
     <button class="subj s-en" id="go-en"><span class="si">🔤</span><span class="st"><b>אנגלית</b><small>${enDone} מתוך ${PATH.length} שלבים</small></span><span class="sbar"><i style="width:${Math.round(100*enDone/PATH.length)}%"></i></span></button>
     <button class="subj s-ma" id="go-ma"><span class="si">🔢</span><span class="st"><b>חשבון · כיתה ${GRADES[S.grade-1]}</b><small>${mp.done} מתוך ${mp.total} שלבים</small></span><span class="sbar"><i style="width:${Math.round(100*mp.done/Math.max(1,mp.total))}%"></i></span></button>
     <div class="nav">
-      <button data-t="robi"><span>🤖</span>רובי</button><button data-t="cards"><span>🃏</span>קלפים</button>
+      <button data-t="robi"><span>🤖</span>רובי</button><button data-t="cards"><span>${S.fav==='squish'?'🧁':S.fav==='ball'?'⚽':'🃏'}</span>קלפים</button>
       <button data-t="ship"><span>🚀</span>חללית</button><button data-t="pet"><span>🐾</span>חיה</button><button data-t="power"><span>⚡</span>עזרים</button>
     </div>
   </div>`;
@@ -580,6 +557,14 @@ function hub(){
   document.getElementById('go-en').onclick = ()=>{ SFX.tap(); englishMap(); };
   document.getElementById('go-ma').onclick = ()=>{ SFX.tap(); mathMap(S.grade); };
   app.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{ SFX.tap(); shop(b.dataset.t); });
+  if(!S.fav) favChooser();
+}
+/* asked once (also part of a new profile): what does this child love most? */
+function favChooser(){
+  const o = h('div','overlay pad', `${robiSVG('bob')}<h2>${S.name}, מה ${G('אתה','את')} הכי ${G('אוהב','אוהבת')}?</h2><p>ככה רובי יידע אילו קלפים להראות לך קודם</p>
+    <div class="favgrid">${FAVS.map(f=>`<button data-v="${f.id}"><span>${f.e}</span>${f.name}</button>`).join('')}</div>`);
+  app.appendChild(o);
+  o.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ S.fav=b.dataset.v; save(); SFX.win(); o.remove(); toastLite(`מעולה! ${FAVS.find(f=>f.id===S.fav).e} יחכה לך בקלפים`); });
 }
 
 /* =========================================================
@@ -610,8 +595,6 @@ function parents(pid){
       <div class="setrow"><label for="s-he">תרגום לעברית בכרטיסי מילים<small>עוזר בהתחלה. אפשר לכבות כשהמילים כבר מוכרות.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
       <div class="setrow"><label for="s-tr">הגייה באותיות עבריות<small>למשל dog ← דוֹג</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
       <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור. מתאים לילדים שעוד לא קוראים. ${heVoice?'':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small></label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
-      <div class="setrow"><label for="s-hearts">לבבות (פסילות)<small>כל שלב מתחיל עם לבבות. טעות מורידה לב (לכל היותר אחד לשאלה). כשנגמרים, מתחילים את השלב מחדש או ממשיכים עם לב.</small></label><input type="checkbox" id="s-hearts" ${st.hearts?'checked':''}></div>
-      <div class="setrow"><label for="s-heartsn">כמה לבבות בכל שלב</label><select id="s-heartsn"><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
       <div class="setrow"><label for="s-rate">מהירות הדיבור באנגלית</label><select id="s-rate"><option value="0.65">איטי</option><option value="0.8">רגיל לילדים</option><option value="0.95">מהיר</option></select></div>
       <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>רובי יציע לנוח. לא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
       ${NATIVE ? '' : `<div class="setrow"><label for="s-mic">תרגילי דיבור עם מיקרופון<small>באתגרי האנגלית. עובד רק בדפדפנים שתומכים בזיהוי דיבור.</small></label><input type="checkbox" id="s-mic" ${st.mic?'checked':''}></div>`}
@@ -620,7 +603,7 @@ function parents(pid){
     <div class="tips"><h3>💡 מה אומר המחקר</h3><ul>
       <li><b>10–15 דקות ביום</b> עדיף על שעה פעם בשבוע. הסוללה של רובי מראה 3 שיעורים ביום.</li>
       <li><b>שבחו מאמץ, לא "כמה את/ה חכם/ה".</b> "ראיתי שהתאמצת" עדיף על "את/ה גאון".</li>
-      <li><b>טעויות הן חלק מהלמידה.</b> בכל שלב יש לבבות, וטעות מורידה לב אחד לכל היותר לשאלה. בחשבון, בטעות ראשונה מופיע רמז ובשנייה דרך הפתרון. אם ילד מתייאש, אפשר להוסיף לבבות או לכבות אותם כאן.</li>
+      <li><b>טעויות הן חלק מהלמידה.</b> אין פסילות ולא מתחילים מחדש. כוכב ניתן רק על תשובה נכונה בפעם הראשונה, כך שאין טעם לנחש. שאלה שטעו בה חוזרת בסוף השיעור, ב"סבב תיקונים", עד שמצליחים. בחשבון, בטעות ראשונה מופיע רמז ובשנייה דרך הפתרון.</li>
       <li><b>חזרה מרווחת ומעורבבת:</b> מילים ונושאים חוזרים אחרי יום, כמה ימים, שבוע ושבועיים. "תרגול מעורב" מערבב נושאים, וזה משפר את הזכירה לטווח ארוך.</li>
       <li><b>אנגלית:</b> קודם מקשיבים, אחר כך מדברים. משפטים כמו Great job נלמדים כ"גוש" אחד מחזרה. אחרי כל אתגר יש רעיון למשחק משותף בבית.</li>
       <li><b>חשבון:</b> התוכן לפי תכנית משרד החינוך. כיתות א׳–ג׳ לפי התכנית החדשה, ד׳–ו׳ לפי תכנית 2006 שעדיין בתוקף בתשפ"ז. אפשר לבחור גם כיתה נמוכה יותר לחזרה.</li>
@@ -636,9 +619,8 @@ function parents(pid){
   app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>parents(b.dataset.p));
   document.getElementById('s-rate').value = String(st.rate);
   document.getElementById('s-break').value = String(st.breakMin);
-  document.getElementById('s-heartsn').value = String(st.heartsN||3);
   const upd = ()=>{ st.he=document.getElementById('s-he').checked; st.tr=document.getElementById('s-tr').checked; const mic=document.getElementById('s-mic'); if(mic) st.mic=mic.checked;
-    st.heAudio=document.getElementById('s-heaudio').checked; st.hearts=document.getElementById('s-hearts').checked; st.heartsN=+document.getElementById('s-heartsn').value; st.rate=+document.getElementById('s-rate').value; st.breakMin=+document.getElementById('s-break').value; save(); };
+    st.heAudio=document.getElementById('s-heaudio').checked; st.rate=+document.getElementById('s-rate').value; st.breakMin=+document.getElementById('s-break').value; save(); };
   document.getElementById('sf').addEventListener('change', upd);
   document.getElementById('sf').addEventListener('submit', e=>e.preventDefault());
   document.getElementById('test').onclick = async ()=>{

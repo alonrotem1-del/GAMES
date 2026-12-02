@@ -688,7 +688,7 @@ function mathMap(g){
     if(S.math.done[n.id]){ btn.classList.add('done'); btn.insertAdjacentHTML('beforeend', r&&r.s>=3 ? '<span class="check">★</span>' : '<span class="check">✓</span>'); }
     else if(i===cur){ btn.classList.add('current'); wrap.insertAdjacentHTML('beforeend', `<div class="startbub">${G('התחל!','התחילי!')}</div>`);
       const rb=h('div','here', robiSVG('bob')); if(x>=0) rb.style.right='calc(100% + 10px)'; else rb.style.left='calc(100% + 10px)'; wrap.appendChild(rb); wrap.id='cur'; }
-    wrap.appendChild(h('div','nlabel', lbl));
+    wrap.appendChild(h('div','nlabel', lbl + (S.math.done[n.id] ? ' ' + nodeStars(n.id, true) : '')));
     btn.onclick=()=>{ SFX.tap(); runMath(n); };
     wrap.prepend(btn); pathEl.appendChild(wrap);
   });

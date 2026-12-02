@@ -227,7 +227,7 @@ function englishMap(){
     if(n.kind==='learn'){ btn.innerHTML = `<span>${UNITS[n.unit].words[n.idx[0]].e}</span>`; btn.setAttribute('aria-label','שיעור '+UNITS[n.unit].name); }
     else if(n.kind==='challenge'){ btn.classList.add('big'); btn.innerHTML='<span>🏆</span>'; btn.setAttribute('aria-label','אתגר '+UNITS[n.unit].name); }
     else { btn.classList.add('abc'); btn.innerHTML=`<span class="en">${ABC_GROUPS[n.group].join('')}</span>`; btn.setAttribute('aria-label','אותיות'); }
-    if(S.done[n.id]){ btn.classList.add('done'); btn.insertAdjacentHTML('beforeend','<span class="check">✓</span>'); }
+    if(S.done[n.id]){ btn.classList.add('done'); btn.insertAdjacentHTML('beforeend','<span class="check">✓</span>'); wrap.insertAdjacentHTML('beforeend', nodeStars(n.id)); }
     else if(i===cur){ btn.classList.add('current'); wrap.insertAdjacentHTML('beforeend',`<div class="startbub">${G('התחל!','התחילי!')}</div>`);
       const r = h('div','here', robiSVG('bob')); if(x>=0) r.style.right='calc(100% + 10px)'; else r.style.left='calc(100% + 10px)'; wrap.appendChild(r); wrap.id='cur'; }
     else if(i>cur){ btn.classList.add('locked'); }
@@ -370,12 +370,7 @@ EX.kick = (st, it, done) => {
   const sb = sayButton(w.en); sb.classList.add('mid'); st.appendChild(sb);
   kickGame(st, { items:opts, isRight:o=>o===w, render:o=>o.e,
     onGoal: async (b, wrong)=>{ await success(b, 'Goal! Great job!', {noFly:true}); done(wrong===0); },
-    onSaved: async wrong=>{
-      if(wrong<2){ tryAgain(w.en); return; }
-      if(strike()) return;
-      SFX.soft(); toast('try', `<span class="big">🐙</span><span>השוער ניצח בסיבוב הזה! מתחילים את הבעיטה מחדש 🔄</span>`, 2000);
-      await wait(1600); st.innerHTML=''; EX.kick(st, it, done);
-    } });
+    onSaved: ()=>tryAgain(w.en) });
   cue(w.en);
 };
 
@@ -430,10 +425,7 @@ EX.memory = (st, it, done) => {
   if(it.letters) pairs = it.letters.map(Lt=>{ const [word,e,,sn]=LETTERS[Lt]; return {id:Lt, a:{html:`${Lt}${Lt.toLowerCase()}`, txt:true, say:sn}, b:{html:e, say:word}}; });
   else pairs = it.words.map(w=>({id:w.en, a:{html:w.e, say:w.en}, b:{html:w.en, txt:true, say:w.en}}));
   st.appendChild(prompt(G('מצא את הזוגות! 🃏 תמונה ומילה','מצאי את הזוגות! 🃏 תמונה ומילה'), ''));
-  const allow = Math.max(3, pairs.length); let misses = 0;
-  const mrow = h('div','misses', ''); st.appendChild(mrow);
-  const paintMiss = () => { mrow.innerHTML = `פסילות: ${Array.from({length:allow},(_,i)=>`<i class="${i<misses?'used':''}">${i<misses?'✖':'○'}</i>`).join('')}`; };
-  paintMiss();
+  let misses = 0;   // a star only when the pairs were found without too many misses
   const cards = shuffle(pairs.flatMap(p=>[{id:p.id, ...p.a},{id:p.id, ...p.b}]));
   const grid = h('div','mem'); grid.style.setProperty('--cols', cards.length>6 ? 4 : 3); st.appendChild(grid);
   let open=[], matched=0, busy=false;
@@ -448,13 +440,9 @@ EX.memory = (st, it, done) => {
         busy=true; const [x,y]=open; open=[];
         if(x.c.id===y.c.id){ await wait(450); x.b.classList.add('matched'); y.b.classList.add('matched'); SFX.good(); matched++;
           busy=false;
-          if(matched===pairs.length){ await success(y.b, null, {fly:flyE()}); done(true); }
+          if(matched===pairs.length){ await success(y.b, null, {fly:flyE()}); done(misses <= pairs.length + 1); }
         } else {
-          await wait(1000); x.b.classList.remove('open'); y.b.classList.remove('open');
-          misses++; paintMiss(); if(misses<allow){ SFX.soft(); busy=false; return; }
-          if(strike()) return;
-          SFX.soft(); toast('try', `<span class="big">🔀</span><span>נגמרו הפסילות! מערבבים את הקלפים ומתחילים מחדש</span>`, 2000);
-          await wait(1400); st.innerHTML=''; EX.memory(st, it, done);
+          await wait(1000); x.b.classList.remove('open'); y.b.classList.remove('open'); misses++; busy=false;
         }
       }
     };
