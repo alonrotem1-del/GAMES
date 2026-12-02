@@ -1,0 +1,20 @@
+// Runs every check before a release: math generators, a full play-through, and screenshots on 4 device sizes.
+// Usage (from this folder): npm install && npm test        Screenshots land in tests/out/
+const { execFileSync } = require('child_process');
+const path = require('path');
+const steps = [
+  ['math-generators.js', /errors: 0\b/, 'every math exercise generator, 400 problems per level'],
+  ['full-flow.js',       /ERRORS: none/, 'a full play-through: profiles, English and math lessons, shop, cards'],
+  ['devices.js',         /no issues/,    'every main screen on a small phone, a phone, a big phone and a tablet'],
+];
+let failed = 0;
+for (const [file, ok, what] of steps) {
+  process.stdout.write(`• ${what} ... `);
+  let out = '';
+  try { out = execFileSync('node', [path.join(__dirname, file)], { encoding: 'utf8', timeout: 10 * 60e3 }); }
+  catch (e) { out = (e.stdout || '') + (e.stderr || '') + e.message; }
+  if (ok.test(out)) console.log('OK');
+  else { failed++; console.log('FAILED\n' + out.split('\n').slice(-15).join('\n')); }
+}
+console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');
+process.exit(failed ? 1 : 0);

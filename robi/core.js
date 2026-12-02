@@ -661,7 +661,7 @@ function ringSVG(done, all){ const r=22, C=2*Math.PI*r, f=Math.max(.02, done/Mat
 /* a few of the child's own cards, drawn small, for the shelf */
 function cardFan(){
   const mine = favSeries().flatMap(sr=>CARDS.filter(c=>c.s===sr.id && S.cards[c.id])).slice(0,3);
-  const art = c => c.leg ? botSVG(c.leg) : c.sq ? squishSVG(c.sq) : c.art ? c.art() : `<span class="fe">${c.e}</span>`;
+  const art = c => c.leg ? botSVG(c.leg) : c.sq ? squishSVG(c.sq) : c.cr ? creatureSVG(c.cr, creaStage(c.id)) : `<span class="fe">${c.e}</span>`;
   const R = ['#b9bfd6','#53d3f5','#a99bff','#ffc93c'];
   const list = mine.length ? mine : [null,null,null];
   return list.map((c,i)=>`<span class="fc" style="--r:${c?R[c.r]:'#c9c6f5'};--a:${(i-(list.length-1)/2)*14}deg">${c?art(c):'<b>?</b>'}</span>`).join('');
