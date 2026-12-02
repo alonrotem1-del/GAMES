@@ -1,0 +1,881 @@
+'use strict';
+/* =========================================================
+   ROBI — core
+   State & child profiles, speech, sounds, Robi drawing, the generic
+   lesson runner and feedback, rewards (shop, cards, spaceship, pet,
+   power-ups), hub, parents zone. Subjects live in english.js / math.js.
+   ========================================================= */
+
+const app = document.getElementById('app'), fx = document.getElementById('fx');
+const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const R = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const wait = ms => new Promise(r=>setTimeout(r,ms));
+function h(tag, cls, html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Tablets: lay the game out at about phone size and let the browser scale it up to fill the screen,
+   instead of a narrow column in the middle. Phones and desktop browsers are left as they are. */
+function fitScreen(){
+  const m = document.querySelector('meta[name=viewport]'); if(!m) return;
+  const land = matchMedia('(orientation: landscape)').matches, a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
+  const cw = land ? b : a, ch = land ? a : b, s = Math.min(cw/480, ch/740);
+  m.setAttribute('content', s > 1.15 && matchMedia('(pointer: coarse)').matches ? `width=${Math.round(cw/s)}, viewport-fit=cover` : 'width=device-width, initial-scale=1, viewport-fit=cover');
+}
+fitScreen(); addEventListener('orientationchange', ()=>setTimeout(fitScreen, 250));
+/* web version on a real site (not the Android app, not a preview frame): keep a copy for playing without internet */
+if('serviceWorker' in navigator && !window.Capacitor && window.top === window && (location.protocol === 'https:' || location.hostname === 'localhost'))
+  addEventListener('load', ()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+const clone = o => JSON.parse(JSON.stringify(o));
+function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+const GRADES = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳'];
+const PRIVACY_URL = 'https://alonrotem1-del.github.io/GAMES/robi/privacy.html';
+/* Running inside the Android app (Capacitor)? Then native plugins replace browser APIs. */
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const CP = {};
+if(NATIVE){
+  const C = window.Capacitor;
+  // capacitor.js provides registerPlugin(); without it, fall back to raw native calls
+  const raw = n => new Proxy({}, { get:(_, m) => (o) => C.nativePromise(n, String(m), o||{}) });
+  ['TextToSpeech','Preferences','App'].forEach(n=>{
+    try{ CP[n] = (C.Plugins && C.Plugins[n]) || (C.registerPlugin ? C.registerPlugin(n) : (C.nativePromise ? raw(n) : null)); }catch(e){ CP[n] = null; }
+  });
+}
+let ttsError = null;
+const G = (m,f) => (S && S.gender==='f') ? f : m;      // Hebrew gendered wording
+
+/* =========================================================
+   CATALOG — Robi looks, power-ups, cards, spaceship, pets
+   ========================================================= */
+const COLORS = { blue:['#53a8ff',0,'כחול'], red:['#ff6f61',20,'אדום'], green:['#38d88f',20,'ירוק'], yellow:['#ffc93c',30,'צהוב'],
+  pink:['#ff8fcf',30,'ורוד'], purple:['#a99bff',40,'סגול'], orange:['#ff9a3c',40,'כתום'], silver:['#cdd6e6',60,'כסוף'],
+  night:['#4a4f86',80,'לילה'], gold:['#f2b705',150,'זהב'] };
+const HATS = { none:['',0,'בלי'], flower:['🌸',20,'פרח'], cap:['🧢',30,'כובע'], bow:['🎀',30,'פפיון'], tophat:['🎩',45,'צילינדר'],
+  helmet:['⛑️',45,'קסדה'], headphones:['🎧',60,'אוזניות'], grad:['🎓',70,'בוגר'], rocket:['🚀',90,'טיל'], crown:['👑',120,'כתר'] };
+const FACES = { none:['',0,'בלי'], shades:['🕶️',40,'משקפי שמש'], goggles:['🥽',55,'משקפת'] };
+const POWERS = {
+  hint:  { e:'💡', name:'רמז', cost:5,  info:'מעלים תשובה לא נכונה אחת, או מראה רמז בחשבון' },
+  half:  { e:'✂️', name:'50/50', cost:8, info:'מעלים חצי מהתשובות הלא נכונות' },
+  double:{ e:'✨', name:'כוכבים כפולים', cost:25, info:'שלושה שיעורים ברצף שכל הכוכבים בהם שווים כפול' },
+};
+
+/* =========================================================
+   STATE — several child profiles on one device
+   ========================================================= */
+const KEY = 'robi-app-v2', OLD_KEY = 'robi-english-v1';
+function newProfile(o){
+  return Object.assign({
+    id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:'', grade:2, gender:'m',
+    stars:0, total:0, done:{}, words:{}, stickers:{},
+    owned:{ color:['blue'], hat:['none'], face:['none'], ship:[], view:['earth'] }, color:'blue', hat:'none', face:'none', view:'earth',
+    cards:{}, pet:null, power:{hint:2, half:1, double:0}, treats:{},
+    math:{ done:{}, skills:{}, stickers:{} },
+    settings:{ he:true, tr:true, heAudio:false, rate:0.8, mic:false, breakMin:15 }, days:{}, created:Date.now()
+  }, o||{});
+}
+function fixProfile(o){
+  const base = newProfile(), p = Object.assign(base, o);
+  p.settings = Object.assign(newProfile().settings, o.settings||{});
+  p.owned = Object.assign(newProfile().owned, o.owned||{});
+  p.power = Object.assign(newProfile().power, o.power||{});
+  if(p.power.heart){ p.stars += p.power.heart*12; delete p.power.heart; }      // hearts were retired: refund them
+  p.math = Object.assign({done:{},skills:{},stickers:{}}, o.math||{});
+  ['cards','treats','done','words','stickers','days'].forEach(k=>{ if(!p[k]) p[k]={}; });
+  if(!COLORS[p.color]) p.color='blue'; if(!HATS[p.hat]) p.hat='none'; if(!FACES[p.face]) p.face='none';
+  return p;
+}
+function loadStore(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){ const o=JSON.parse(raw); o.profiles=(o.profiles||[]).map(fixProfile); return o; }
+    const old = localStorage.getItem(OLD_KEY);
+    if(old){ const p = fixProfile(Object.assign(JSON.parse(old), {name:'שחקן 1', grade:2}));
+      p.settings.heAudio = false; delete p.heard; delete p.intro;
+      return { profiles:[p], cur:p.id }; }
+  }catch(e){}
+  return { profiles:[], cur:null };
+}
+let STORE = loadStore();
+let S = STORE.profiles.find(p=>p.id===STORE.cur) || null;
+function save(){
+  const data = JSON.stringify(STORE);
+  try{ localStorage.setItem(KEY, data); }catch(e){}
+  if(NATIVE && CP.Preferences) CP.Preferences.set({key:KEY, value:data}).catch(()=>{});   // survives Android storage clean-up
+}
+/* ---------- drawn icons for the interface (content pictures stay emoji) ---------- */
+const ICON = {
+  back:  '<svg viewBox="0 0 24 24" class="ic"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  star:  '<svg viewBox="0 0 24 24" class="ic"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.8z" fill="#ffc93c" stroke="#d99a0b" stroke-width="1" stroke-linejoin="round"/></svg>',
+  gear:  '<svg viewBox="0 0 24 24" class="ic"><g fill="currentColor">'+[0,45,90,135,180,225,270,315].map(a=>`<rect x="10" y="1.6" width="4" height="5" rx="1" transform="rotate(${a} 12 12)"/>`).join('')+'</g><circle cx="12" cy="12" r="6.6" fill="currentColor"/><circle cx="12" cy="12" r="2.6" fill="var(--sky-lift)"/></svg>',
+  play:  '<svg viewBox="0 0 24 24" class="ic"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  book:  '<svg viewBox="0 0 24 24" class="ic"><path d="M12 6.5C9.5 4.8 6.5 4.3 3 5v13.5c3.5-.7 6.5-.2 9 1.5 2.5-1.7 5.5-2.2 9-1.5V5c-3.5-.7-6.5-.2-9 1.5z" fill="currentColor"/><path d="M12 6.5V20" stroke="var(--sky-lift)" stroke-width="1.6"/><path d="M15 9.5c1.3-.5 2.7-.6 4-.4M15 12.5c1.3-.5 2.7-.6 4-.4M5 9.1c1.3-.2 2.7-.1 4 .4" stroke="var(--sky-lift)" stroke-width="1.3" stroke-linecap="round"/></svg>',
+  review:'<svg viewBox="0 0 24 24" class="ic"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  lock:  '<svg viewBox="0 0 24 24" class="ic"><rect x="5" y="10" width="14" height="11" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2.6" fill="none"/></svg>',
+  bulb:  '<svg viewBox="0 0 24 24" class="ic"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" fill="#fff8ec" stroke="#22245e" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  brush: '<svg viewBox="0 0 24 24" class="ic"><path d="M14.5 3.5l6 6-8 8-6-6z" fill="#ffc93c" stroke="#22245e" stroke-width="1.8" stroke-linejoin="round"/><path d="M6.5 11.5l6 6c-1 2.5-3.5 3.5-7.5 3 .5-4 1-7 1.5-9z" fill="#ff8fcf" stroke="#22245e" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  plus:  '<svg viewBox="0 0 24 24" class="ic"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
+  close: '<svg viewBox="0 0 24 24" class="ic"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
+  bot:   '<svg viewBox="0 0 24 24" class="ic"><path d="M12 2.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="2.6" r="1.6" fill="#ffc93c"/><rect x="4" y="6" width="16" height="12" rx="4.5" fill="currentColor"/><rect x="6.6" y="8.6" width="10.8" height="6.8" rx="3" fill="#22245e"/><circle cx="9.8" cy="12" r="1.5" fill="#53d3f5"/><circle cx="14.2" cy="12" r="1.5" fill="#53d3f5"/><rect x="8" y="18.5" width="8" height="3.5" rx="1.5" fill="currentColor"/></svg>',
+  card:  '<svg viewBox="0 0 24 24" class="ic"><rect x="3" y="5" width="11" height="15" rx="2.5" transform="rotate(-12 8.5 12.5)" fill="currentColor" opacity=".55"/><rect x="9" y="3.5" width="11" height="15" rx="2.5" transform="rotate(8 14.5 11)" fill="currentColor"/><path d="M14.6 8.2l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2.1 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="#22245e"/></svg>',
+  rocket:'<svg viewBox="0 0 24 24" class="ic"><path d="M14.5 3.5c3-1 5.5-1 6 0s0 3-1 6l-6 6-5-5z" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.8" fill="#22245e"/><path d="M8.5 10.5L5 11l-2 3 4 .5zM13.5 15.5L13 19l-3 2-.5-4z" fill="currentColor" opacity=".7"/><path d="M6.5 17.5c-1 1-1.5 3-1.5 3s2-.5 3-1.5" stroke="#ff7a3d" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+  paw:   '<svg viewBox="0 0 24 24" class="ic"><ellipse cx="12" cy="16" rx="5.2" ry="4.4" fill="currentColor"/><ellipse cx="5.6" cy="10.6" rx="2.2" ry="2.8" fill="currentColor"/><ellipse cx="9.3" cy="6.6" rx="2.2" ry="2.9" fill="currentColor"/><ellipse cx="14.7" cy="6.6" rx="2.2" ry="2.9" fill="currentColor"/><ellipse cx="18.4" cy="10.6" rx="2.2" ry="2.8" fill="currentColor"/></svg>',
+  bolt:  '<svg viewBox="0 0 24 24" class="ic"><path d="M13.5 2L5 13.5h6L9.5 22 19 9.5h-6.2z" fill="#ffc93c" stroke="#d99a0b" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+  speaker:'<svg viewBox="0 0 24 24" class="ic"><path d="M3.5 9.2h3.8L12.5 5v14l-5.2-4.2H3.5z" fill="#22245e" stroke="#22245e" stroke-width="1.4" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.4a8 8 0 0 1 0 11.2" stroke="#22245e" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',
+  user:  '<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M4 21c.6-4.4 3.8-7 8-7s7.4 2.6 8 7z" fill="currentColor"/></svg>'
+};
+function dayRec(){ const k=today(); return S.days[k] || (S.days[k]={lessons:0,ms:0}); }
+const sessionStart = Date.now();
+let breakShown = false;
+
+/* =========================================================
+   SPEECH & SOUND
+   ========================================================= */
+let voice=null, heVoice=null;
+function pickVoices(){
+  if(!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices(); if(!vs.length) return;
+  const en = vs.filter(v=>/^en([-_]|$)/i.test(v.lang));
+  const prefs = ['Samantha','Google US English','Aria','Jenny','Ava','Allison','Karen','Google UK English Female','Daniel'];
+  voice = null;
+  for(const p of prefs){ const v=en.find(v=>v.name.includes(p)); if(v){ voice=v; break; } }
+  if(!voice) voice = en.find(v=>/en[-_]US/i.test(v.lang)) || en[0] || null;
+  heVoice = vs.find(v=>/^(he|iw)/i.test(v.lang)) || null;
+}
+if('speechSynthesis' in window){ pickVoices(); speechSynthesis.onvoiceschanged = pickVoices; }
+function speak(text, lang, rate){
+  if(NATIVE && CP.TextToSpeech){
+    const tts = CP.TextToSpeech;
+    const opts = { text, lang: lang==='he'?'he-IL':'en-US', rate: lang==='he' ? 1.0 : (rate || (S?S.settings.rate:0.8)), pitch: lang==='he'?1.0:1.08, volume:1.0, category:'ambient', queueStrategy:0 };
+    return Promise.race([ tts.stop().catch(()=>{}).then(()=>tts.speak(opts)).then(()=>{ ttsError=null; }).catch(e=>{ ttsError = (e && e.message) || 'tts'; }), wait(2500 + text.length*110) ]);
+  }
+  if(!('speechSynthesis' in window)) return Promise.resolve();
+  if(!voice) pickVoices();
+  return new Promise(res=>{
+    try{
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      if(lang==='he'){ u.lang='he-IL'; if(heVoice) u.voice=heVoice; u.rate=1; }
+      else { u.lang='en-US'; if(voice) u.voice=voice; u.rate = rate || (S?S.settings.rate:0.8); u.pitch=1.08; }
+      let fin=false; const end=()=>{ if(!fin){ fin=true; res(); } };
+      u.onend=end; u.onerror=end; setTimeout(end, 2500 + text.length*110);
+      speechSynthesis.speak(u);
+    }catch(e){ res(); }
+  });
+}
+const say = (t,r) => speak(t,'en',r);
+function hush(){ if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
+const cleanHe = t => String(t).replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/\s+/g,' ').trim();
+const sayHe = t => heVoice ? speak(cleanHe(t),'he') : Promise.resolve();
+/* Speak the exercise target. If the parent turned on Hebrew instructions, Robi first
+   reads the Hebrew instruction — only the first time each exercise type appears in a lesson. */
+async function cue(enText){
+  await wait(380);
+  if(L && L.heCue){ L.heCue=false; const b=document.querySelector('.prompt .bubble'); if(b) await sayHe(b.dataset.he||b.textContent); }
+  if(enText) return say(enText);
+}
+
+let AC=null;
+document.addEventListener('pointerdown', ()=>{ try{ ac(); }catch(e){} }, {passive:true});   // wake sound on the first touch
+function ac(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } } if(AC.state==='suspended') AC.resume(); return AC; }
+function tone(f, t0, dur, type, vol){
+  const a=ac(); if(!a) return; const t=a.currentTime+t0;
+  const o=a.createOscillator(), g=a.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f,t);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol||0.16,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+dur+0.05);
+}
+const SFX = {
+  good(){ tone(660,0,.14,'triangle'); tone(880,.1,.22,'triangle'); tone(1175,.2,.3,'triangle',.12); },
+  soft(){ tone(392,0,.16,'sine',.1); tone(330,.13,.22,'sine',.08); },
+  pop(){ tone(900,0,.06,'square',.06); tone(1400,.03,.08,'sine',.08); },
+  flip(){ tone(560,0,.07,'triangle',.07); },
+  tap(){ tone(720,0,.05,'sine',.06); },
+  win(){ [523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.11,.32,'triangle',.14)); },
+  kick(){ tone(130,0,.12,'sine',.35); tone(80,.02,.15,'sine',.25); },
+  whistle(){ tone(2900,0,.12,'sine',.08); tone(2900,.16,.22,'sine',.08); },
+  rare(n){ [784,988,1175,1568].slice(0,n+1).forEach((f,i)=>tone(f,i*.09,.35,'triangle',.12)); },
+  cheer(){
+    const a=ac(); if(!a) return; const len=a.sampleRate*1.6, buf=a.createBuffer(1,len,a.sampleRate), d=buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1);
+    const src=a.createBufferSource(); src.buffer=buf; const bp=a.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1100; bp.Q.value=.6;
+    const g=a.createGain(), t=a.currentTime; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(.22,t+.25); g.gain.exponentialRampToValueAtTime(0.0001,t+1.6);
+    src.connect(bp); bp.connect(g); g.connect(a.destination); src.start(t); src.stop(t+1.65);
+    [523,659,784].forEach((f,i)=>tone(f,.05+i*.08,.4,'triangle',.08));
+  }
+};
+
+/* =========================================================
+   ROBI + EFFECTS
+   ========================================================= */
+function robiSVG(cls, color, hat, face){
+  const p = S || {color:'blue',hat:'none',face:'none'};
+  const c = COLORS[color||p.color][0], hatE = HATS[hat||p.hat][0], faceE = FACES[face||p.face||'none'][0];
+  return `<svg class="robi ${cls||''}" viewBox="0 0 120 150" aria-hidden="true">
+    <line x1="60" y1="10" x2="60" y2="26" stroke="#cfd3ff" stroke-width="4" stroke-linecap="round"/>
+    <circle class="antenna" cx="60" cy="9" r="7" fill="#ffc93c"/>
+    <rect class="arm-l" x="12" y="96" width="16" height="32" rx="8" fill="${c}"/>
+    <rect class="arm-r" x="92" y="96" width="16" height="32" rx="8" fill="${c}"/>
+    <rect x="32" y="90" width="56" height="44" rx="16" fill="${c}"/>
+    <rect x="40" y="98" width="40" height="22" rx="8" fill="#22245e" opacity=".9"/>
+    <circle cx="52" cy="109" r="4" fill="#38d88f"/><circle cx="68" cy="109" r="4" fill="#ff6f61"/>
+    <rect x="40" y="134" width="14" height="12" rx="5" fill="#8b90c9"/><rect x="66" y="134" width="14" height="12" rx="5" fill="#8b90c9"/>
+    <rect x="16" y="24" width="88" height="66" rx="24" fill="${c}"/>
+    <rect x="9" y="46" width="9" height="20" rx="4" fill="#8b90c9"/><rect x="102" y="46" width="9" height="20" rx="4" fill="#8b90c9"/>
+    <rect x="26" y="35" width="68" height="44" rx="17" fill="#22245e"/>
+    <g class="eyes"><circle cx="45" cy="54" r="8" fill="#7ff5ff"/><circle cx="75" cy="54" r="8" fill="#7ff5ff"/>
+      <circle cx="47" cy="51" r="3" fill="#ffffff"/><circle cx="77" cy="51" r="3" fill="#ffffff"/></g>
+    <path d="M47 67 Q60 76 73 67" stroke="#7ff5ff" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="33" cy="66" r="4" fill="#ff8fcf" opacity=".7"/><circle cx="87" cy="66" r="4" fill="#ff8fcf" opacity=".7"/>
+    ${faceE ? `<text x="60" y="66" text-anchor="middle" font-size="44">${faceE}</text>` : ''}
+    ${hatE ? `<text x="60" y="30" text-anchor="middle" font-size="40">${hatE}</text>` : ''}
+  </svg>`;
+}
+function confetti(n){
+  if(reduced) return;
+  const cols = ['var(--sun)','var(--mint)','var(--coral)','var(--cyan)','var(--pink)','var(--lilac)'];
+  for(let i=0;i<(n||40);i++){
+    const c=h('i','confetti'); c.style.left=Math.random()*100+'%'; c.style.background=pick(cols);
+    c.style.setProperty('--t',(1.6+Math.random()*1.4)+'s'); c.style.setProperty('--dx',(Math.random()*160-80)+'px'); c.style.setProperty('--r',(Math.random()*720)+'deg');
+    c.style.animationDelay=(Math.random()*.4)+'s'; fx.appendChild(c); setTimeout(()=>c.remove(),3400);
+  }
+}
+function flyTo(target, emoji){
+  if(reduced || !target) return;
+  const r=target.getBoundingClientRect(); const f=h('div','flyer',emoji); fx.appendChild(f);
+  const sx=innerWidth/2-22, sy=innerHeight-60, ex=r.left+r.width/2-22, ey=r.top+r.height/2-26;
+  const anim = f.animate([{transform:`translate(${sx}px,${sy}px) scale(.6) rotate(0)`},{transform:`translate(${(sx+ex)/2}px,${Math.min(sy,ey)-120}px) scale(1.2) rotate(200deg)`,offset:.6},{transform:`translate(${ex}px,${ey}px) scale(1) rotate(360deg)`}],{duration:650,easing:'ease-in-out'});
+  anim.onfinish=()=>f.remove();
+}
+function clearFx(){ fx.innerHTML=''; }
+/* best 1–3 star rating of a map node (empty when never rated) */
+function nodeStars(id, inline){ const r = (S.rate||{})[id]; if(!r) return ''; const st = [1,2,3].map(i=>`<i class="${i<=r?'on':''}">★</i>`).join(''); return inline ? `<span class="nst">${st}</span>` : `<div class="nstars">${st}</div>`; }
+function toastLite(text){
+  const t = h('div','toast try show pad', `<span>${text}</span>`); app.appendChild(t);
+  setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),400); }, 2200);
+}
+function topbar(title, back, extra){
+  const el = h('div','ptitle pad', `<button class="iconbtn" id="back" aria-label="חזרה">${ICON.back}</button><h2>${title}</h2>${extra||''}<div class="pill">${ICON.star}<span>${S.stars}</span></div>`);
+  el.querySelector('#back').onclick = ()=>{ SFX.tap(); back(); };
+  return el;
+}
+
+/* =========================================================
+   LESSON RUNNER (shared by all subjects)
+   node: {id, kind, ...}   items: [{t:'type', ...}]
+   hooks: { finish(L), back() }
+   ========================================================= */
+let L = null;
+const EX = {};
+function runLesson(node, items, hooks){
+  clearFx();
+  if(!items.length){ hooks.back(); return; }
+  L = { node, items, i:0, stars:0, scored:0, firstOk:0, res:{}, missed:[], round:0, start:Date.now(), hooks, seen:new Set(), double:(S.doubleLeft||0)>0, pw:{} };
+  app.innerHTML = `<div class="ltop pad"><button class="iconbtn" id="x" aria-label="יציאה">${ICON.close}</button>
+      <div class="bar"><div class="fill" id="fill"></div><span class="rk" id="rk">🚀</span></div></div>
+    <div class="pwbar pad" id="pwbar"></div>
+    <div class="stage pad" id="stage"></div>
+    <div class="toast pad" id="toast"></div>`;
+  document.getElementById('x').onclick = confirmExit;
+  nextItem();
+}
+function setProgress(){
+  const p = Math.round(100*L.i/L.items.length);
+  document.getElementById('fill').style.width = p+'%';
+  document.getElementById('rk').style.setProperty('--p', p+'%');
+}
+function nextItem(){
+  setProgress();
+  if(L.i>=L.items.length){
+    // correction round: every question that was missed comes back (up to twice) instead of starting over
+    if(L.missed.length){
+      L.round++; L.items.push(...L.missed.splice(0).map(it=>Object.assign({}, it, {retry:(it.retry||0)+1})));
+      toast('try', `<span class="big">🔁</span><span>סבב תיקונים: השאלות שהיו קשות חוזרות. ${G('אתה','את')} ${G('יכול','יכולה')}!</span>`, 2400);
+    } else { L.hooks.finish(L); return; }
+  }
+  const it = L.items[L.i]; const st = document.getElementById('stage'); st.innerHTML=''; st.scrollTop=0;
+  L.heCue = S.settings.heAudio && !L.seen.has(it.t); L.seen.add(it.t);
+  L.pw = {}; L.struck = false; L.retryNow = !!it.retry; renderPowers();
+  let finished = false;
+  const done = ok => {
+    if(finished) return; finished = true;
+    const key = it.key || (it.w && it.w.en);
+    if(key) L.res[key] = (L.res[key]!==false) && ok;
+    if(it.words) it.words.forEach(w=>{ if(L.res[w.en]===undefined) L.res[w.en]=true; });
+    if(!ok && (key || it.requeue) && (it.retry||0) < 2) L.missed.push(it);
+    if(!it.noStar && !it.retry){ L.scored++; if(ok){ L.firstOk++; L.stars++; } }   // a star only for a right answer on the first try
+    L.lastOk = ok; L.i++; nextItem();
+  };
+  (EX[it.t] || EX.listen)(st, it, done);
+}
+function confirmExit(){
+  const o = h('div','overlay pad', `${robiSVG('')}<h2>לצאת מהשיעור?</h2><p>רובי יחכה לך במפה. אפשר להמשיך מתי שרוצים.</p>
+    <div class="row"><button class="btn btn-go" id="stay">להמשיך לשחק</button><button class="btn btn-ghost" id="leave">לצאת</button></div>`);
+  app.appendChild(o);
+  o.querySelector('#stay').onclick = ()=>o.remove();
+  o.querySelector('#leave').onclick = ()=>{ hush(); const b=L.hooks.back; L=null; b(); };
+}
+
+/* ---------- power-ups during a lesson ---------- */
+function setPowers(p){ if(!L) return; L.pw = p||{}; renderPowers(); }
+function renderPowers(){
+  const bar = document.getElementById('pwbar'); if(!bar) return;
+  const P = S.power;
+  bar.innerHTML = ['hint','half','double'].map(k=>{
+    const on = k==='double' ? (P.double>0 && !L.double) : (P[k]>0 && !!L.pw[k]);
+    const lbl = k==='double' && L.double ? `✨×2 <b>${S.doubleLeft||1}</b>` : `${POWERS[k].e}<b>${P[k]||0}</b>`;
+    return `<button class="pw ${k==='double'&&L.double?'active':''}" data-k="${k}" ${on?'':'disabled'} aria-label="${POWERS[k].name}">${lbl}</button>`;
+  }).join('') + (L.retryNow ? '<span class="hearts">🔁</span>' : '');
+  bar.querySelectorAll('button').forEach(b=>b.onclick=()=>usePower(b.dataset.k));
+}
+function usePower(k){
+  if(k==='double'){ if(S.power.double<1||L.double) return; S.power.double--; S.doubleLeft=3; L.double=true; save(); SFX.rare(1); toast('good','<span class="big">✨</span><span>3 שיעורים עם כוכבים כפולים — מתחיל עכשיו!</span>',2000); renderPowers(); return; }
+  const fn = L.pw[k]; if(!fn || S.power[k]<1) return;
+  if(fn()!==false){ S.power[k]--; save(); SFX.pop(); if(k==='hint') L.pw.hint=null; if(k==='half') L.pw.half=null; renderPowers(); }
+}
+/* (hearts were retired) kept so exercises can keep calling it; a miss now just sends the question to the correction round */
+function strike(){ return false; }
+
+/* hint/half for any set of answer elements: hides wrong ones */
+function powersFor(els, isRight){
+  const left = () => els.filter(e=>!isRight(e) && !e.disabled && !e.classList.contains('gone'));
+  const hide = n => { const w = shuffle(left()); if(!w.length) return false; w.slice(0,n).forEach(e=>{ e.classList.add('gone'); e.disabled=true; }); return true; };
+  return { hint: ()=>hide(1), half: ()=>hide(Math.max(1, Math.floor(left().length/2))) };
+}
+
+/* ---------- feedback ---------- */
+const PRAISE = [['Great job!','כל הכבוד!'],['Good listening!','הקשבת טוב!'],['You got it!','הצלחת!'],['Super!','סוּפֶּר!']];
+const PRAISE_HE = ['כל הכבוד!','מצוין!','בדיוק!','יפה מאוד!','מעולה!','נכון!'];
+function toast(kind, html, ms){
+  const t=document.getElementById('toast'); if(!t) return;
+  t.className='toast pad show '+kind; t.innerHTML=html;
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'), ms||1400);
+}
+function robiHappy(){ const r = document.querySelector('.prompt .robi'); if(r){ r.classList.remove('happy'); void r.offsetWidth; r.classList.add('happy'); } }
+/* English success: one short spoken line (default: a praise phrase). opts: {gloss:[en,he], noFly, fly} */
+async function success(target, line, opts){
+  opts = opts||{};
+  SFX.good();
+  if(!opts.noFly) flyTo(target, opts.fly || '⭐');
+  const p = pick(PRAISE);
+  const [en, he] = opts.gloss || [line || p[0], line ? pick(PRAISE_HE) : p[1]];
+  toast('good', `<span class="big">🎉</span><span><span class="en">${en}</span>${he}</span>`, 1700);
+  robiHappy();
+  await wait(200);
+  await say(en);
+  await wait(350);
+}
+/* Hebrew success for math (no English speech) */
+async function successHe(target, msg){
+  SFX.good(); flyTo(target, '⭐'); robiHappy();
+  toast('good', `<span class="big">🎉</span><span>${msg||pick(PRAISE_HE)}</span>`, 1500);
+  await wait(1100);
+}
+async function tryAgain(replay){
+  SFX.soft();
+  if(strike()) return;
+  toast('try', `<span class="big">💪</span><span><span class="en">Try again!</span>${G('כמעט! נסה שוב','כמעט! נסי שוב')}</span>`, 1800);
+  await wait(300);
+  await say(replay ? `Try again! ${replay}` : 'Try again!');
+}
+function prompt(heText, enText){
+  const p = h('div','prompt', robiSVG('') + `<button class="bubble">${heText}${enText?`<span class="en">${enText}</span>`:''}</button>`);
+  const b = p.querySelector('.bubble'); b.dataset.he = cleanHe(heText);
+  b.onclick = ()=>{ if(enText) say(cleanHe(enText)); else sayHe(heText); };
+  return p;
+}
+function sayButton(text){
+  const b = h('button','saybig',ICON.speaker); b.setAttribute('aria-label','שמע שוב');
+  b.onclick = ()=>{ b.classList.remove('ping'); void b.offsetWidth; b.classList.add('ping'); say(text); };
+  return b;
+}
+/* generic multiple choice: hides wrong picks, highlights the answer after two misses */
+function choices(grid, opts, correct, render, onPick, onRight, onWrong, done){
+  let wrong=0, locked=false; const els=[];
+  opts.forEach(o=>{
+    const b = h('button', 'choice', render(o)); b._o=o; els.push(b);
+    b.onclick = async ()=>{
+      if(locked || b.disabled) return;
+      if(onPick) onPick(o);
+      if(o===correct){ locked=true; setPowers({}); b.classList.add('right'); await onRight(b); done(wrong===0); }
+      else { wrong++; b.classList.add('wrong'); b.disabled=true; onWrong(wrong);
+        if(wrong>=2) els.forEach(x=>{ if(x._o===correct) x.classList.add('hint'); }); }
+    };
+    grid.appendChild(b);
+  });
+  setPowers(powersFor(els, e=>e._o===correct));
+  return els;
+}
+/* Penalty-kick field: tap the right target in the goal. opts: {items, isRight, render, onGoal, onSaved} */
+function landSVG(kind, w, h, c){
+  const R = n => { let x = Math.sin(n*12.9898)*43758.5453; return x - Math.floor(x); };   // fixed pseudo-random, same every time
+  const hills = (k,op) => `<ellipse cx="${w*.1}" cy="${h}" rx="${w*.55}" ry="${Math.min(170,h*.3)}" fill="${k}" opacity="${op||1}"/><ellipse cx="${w*.92}" cy="${h+20}" rx="${w*.6}" ry="${Math.min(150,h*.26)}" fill="${k}" opacity="${(op||1)*.8}"/>`;
+  switch(kind){
+    case 'sun': return `<circle cx="${w*.12}" cy="62" r="40" fill="#fff3b0" opacity=".75"/>${hills(c)}`;
+    case 'rainbow': return ['#ff6f61','#ffc93c','#38d88f','#53d3f5','#a99bff'].map((k,i)=>`<path d="M${-40+i*14} ${h} A ${w*.62-i*14} ${w*.62-i*14} 0 0 1 ${w+40-i*14} ${h}" stroke="${k}" stroke-width="14" fill="none" opacity=".5"/>`).join('');
+    case 'hills': return hills(c) + [...Array(10)].map((_,i)=>`<path d="M${R(i)*w} ${60+R(i+7)*(h-90)} q4 -14 8 0 q4 -12 8 0" stroke="${c}" stroke-width="3" fill="none"/>`).join('');
+    case 'pitch': return [...Array(Math.ceil(h/56))].map((_,i)=>i%2?`<rect y="${i*56}" width="${w}" height="56" fill="${c}"/>`:'').join('')+`<circle cx="${w/2}" cy="${h*.55}" r="60" stroke="#fff" stroke-width="3" fill="none" opacity=".5"/><line x1="0" x2="${w}" y1="${h*.55}" y2="${h*.55}" stroke="#fff" stroke-width="3" opacity=".5"/>`;
+    case 'digits': return [...Array(9)].map((_,i)=>`<text x="${R(i)*w}" y="${70+R(i+3)*(h-80)}" font-family="Fredoka,sans-serif" font-weight="700" font-size="${34+R(i+5)*30}" fill="#fff" opacity=".14" transform="rotate(${R(i+9)*40-20} ${R(i)*w} ${70+R(i+3)*(h-80)})">${i+1}</text>`).join('');
+    case 'space': return `<circle cx="${w*.86}" cy="86" r="30" fill="#ffc93c" opacity=".85"/><ellipse cx="${w*.86}" cy="86" rx="54" ry="11" stroke="#ff8fcf" stroke-width="5" fill="none" opacity=".85"/>`+[...Array(16)].map((_,i)=>`<circle cx="${R(i)*w}" cy="${R(i+20)*h}" r="${1+R(i+40)*2}" fill="#fff" opacity=".8"/>`).join('')+`<circle cx="${w*.15}" cy="${h-40}" r="70" fill="${c}"/><circle cx="${w*.1}" cy="${h-60}" r="9" fill="#2a1f70"/>`;
+    case 'steps': return [...Array(7)].map((_,i)=>{ const x=w*(.12+i*.13), y=h-40-(i%2)*26; return `<ellipse cx="${x}" cy="${y}" rx="11" ry="17" fill="${c}"/><circle cx="${x-7}" cy="${y-22}" r="3.5" fill="${c}"/><circle cx="${x}" cy="${y-25}" r="3.5" fill="${c}"/><circle cx="${x+7}" cy="${y-22}" r="3.5" fill="${c}"/>`; }).join('');
+    case 'picnic': { const s=28, rows=4; let o=''; for(let r=0;r<rows;r++) for(let k=0;k<Math.ceil(w/s);k++) if((r+k)%2) o+=`<rect x="${k*s}" y="${h-rows*s+r*s}" width="${s}" height="${s}" fill="${c}"/>`; return o + `<rect y="${h-rows*s}" width="${w}" height="${rows*s}" fill="#fff" opacity=".18"/>`; }
+    case 'houses': return hills(c,.6) + [.12,.34,.7,.88].map((f,i)=>{ const x=w*f, b=h-34-(i%2)*18, s=26+(i%3)*6; return `<rect x="${x-s/2}" y="${b-s}" width="${s}" height="${s}" fill="#fff8ec"/><path d="M${x-s/2-5} ${b-s} L${x} ${b-s-s*.7} L${x+s/2+5} ${b-s}z" fill="${['#ff6f61','#a99bff','#ffc93c','#38d88f'][i]}"/><rect x="${x-5}" y="${b-12}" width="10" height="12" fill="${c}"/>`; }).join('');
+    case 'bounce': return [...Array(5)].map((_,i)=>`<path d="M${-20+i*w*.22} ${h-20} q${w*.11} ${-120-R(i)*60} ${w*.22} 0" stroke="#fff" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" fill="none" opacity=".5"/>`).join('') + hills(c,.7);
+    case 'savanna': return hills(c) + [.15,.78].map(f=>{ const x=w*f, y=h-70; return `<rect x="${x-3}" y="${y}" width="6" height="50" fill="#7a4a12"/><ellipse cx="${x}" cy="${y}" rx="44" ry="12" fill="#5c8a2a"/>`; }).join('');
+    case 'clouds': return [...Array(5)].map((_,i)=>{ const x=R(i)*w, y=60+R(i+4)*(h-120); return `<g fill="#fff" opacity=".45"><circle cx="${x}" cy="${y}" r="16"/><circle cx="${x+18}" cy="${y-8}" r="20"/><circle cx="${x+38}" cy="${y}" r="15"/></g>`; }).join('') + [...Array(4)].map((_,i)=>{ const x=R(i+30)*w, y=80+R(i+33)*(h-140); return `<path d="M${x} ${y+8} l-9 -9 a5 5 0 0 1 9 -6 a5 5 0 0 1 9 6z" fill="#ff6f9f" opacity=".55"/>`; }).join('');
+    case 'signs': return [...Array(10)].map((_,i)=>`<text x="${R(i)*w}" y="${70+R(i+3)*(h-80)}" font-family="Fredoka,sans-serif" font-weight="700" font-size="${36+R(i+5)*28}" fill="#fff" opacity=".2" transform="rotate(${R(i+9)*30-15} ${R(i)*w} ${70+R(i+3)*(h-80)})">${'+−×=()'[i%6]}</text>`).join('');
+    case 'dots': return [[.12,.18],[.7,.42],[.2,.7]].map(([fx,fy],k)=>{ const cols=3+k, rows=2+k%2; let o=''; for(let r=0;r<rows;r++) for(let q=0;q<cols;q++) o+=`<circle cx="${w*fx+q*18}" cy="${h*fy+r*18}" r="6" fill="#fff" opacity=".28"/>`; return o; }).join('') + hills(c,.6);
+    case 'shapes': return [...Array(9)].map((_,i)=>{ const x=R(i)*w, y=60+R(i+3)*(h-100), z=22+R(i+6)*22, k=i%3;
+        return k===0 ? `<circle cx="${x}" cy="${y}" r="${z/2}" fill="none" stroke="#fff" stroke-width="4" opacity=".35"/>` : k===1 ? `<rect x="${x}" y="${y}" width="${z}" height="${z}" rx="3" fill="none" stroke="#fff" stroke-width="4" opacity=".35" transform="rotate(${R(i+8)*40} ${x} ${y})"/>` : `<path d="M${x} ${y-z/2} L${x+z/2} ${y+z/2} L${x-z/2} ${y+z/2}z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" opacity=".35"/>`; }).join('') + hills(c,.55);
+    case 'pies': return [...Array(6)].map((_,i)=>{ const x=R(i)*w, y=70+R(i+3)*(h-110), r=18+R(i+6)*12, f=[.25,.5,.75,1/3,2/3,.125][i], a=f*2*Math.PI, ex=x+r*Math.sin(a), ey=y-r*Math.cos(a);
+        return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".22"/><path d="M${x} ${y} L${x} ${y-r} A${r} ${r} 0 ${f>.5?1:0} 1 ${ex} ${ey}z" fill="#fff" opacity=".4"/>`; }).join('') + hills(c,.6);
+    case 'bars': return [...Array(7)].map((_,i)=>{ const bh=30+R(i)*90; return `<rect x="${w*.08+i*w*.13}" y="${h-28-bh}" width="${w*.08}" height="${bh}" rx="4" fill="${c}"/>`; }).join('') + `<rect y="${h-28}" width="${w}" height="28" fill="${c}"/>`;
+    case 'ruler': return `<rect y="${h-62}" width="${w}" height="40" fill="#fff8ec" opacity=".75"/>` + [...Array(Math.ceil(w/14))].map((_,i)=>`<line x1="${i*14}" x2="${i*14}" y1="${h-62}" y2="${h-62+(i%5?10:20)}" stroke="${c}" stroke-width="2"/>`).join('') + [...Array(Math.ceil(w/70))].map((_,i)=>`<text x="${i*70+4}" y="${h-28}" font-family="Fredoka,sans-serif" font-weight="700" font-size="13" fill="${c}">${i}</text>`).join('');
+    case 'road': return `<rect y="${h-74}" width="${w}" height="46" fill="#4a4f63"/><line x1="0" x2="${w}" y1="${h-51}" y2="${h-51}" stroke="#fff" stroke-width="4" stroke-dasharray="22 16"/>` + hills(c,.5);
+  }
+  return '';
+}
+/* ---------- map worlds: a big colour field with its own landscape and a drawn path of steps ----------
+   opts: {look:[field, darker, text, landscape], icon, title, sub, prog, locked, step,
+          nodes:[{face, cls, done, cur, lock, rate, label, aria, go, lockMsg}]} */
+function worldSection(o){
+  const XS = [0, .26, 0, -.26], STEP = o.step || 112, [f, dk, wi, kind] = o.look || ['#53d3f5','#2a9dbd','#06324a','hills'];
+  const sec = h('section', 'world'+(o.locked?' locked':''));
+  sec.style.cssText = `--f:${f};--wd:${dk};--wi:${wi}`;
+  sec.innerHTML = `<svg class="land" aria-hidden="true"></svg><div class="whead"><span class="badge">${o.icon}</span><div><h2>${o.title}</h2><div class="wsub">${o.sub||''}</div></div><span class="wpr">${o.prog}</span></div><div class="trail" style="height:${o.nodes.length*STEP+24}px"><svg class="road" aria-hidden="true"></svg></div>`;
+  sec.layout = () => {
+    const trail = sec.querySelector('.trail'), tw = trail.clientWidth, pts = o.nodes.map((x,k)=>({x: tw/2 + XS[k%4]*tw, y: 56 + k*STEP}));
+    const land = sec.querySelector('.land'), sw = sec.clientWidth, sh = sec.clientHeight;
+    land.setAttribute('viewBox', `0 0 ${sw} ${sh}`); land.innerHTML = landSVG(kind, sw, sh, dk);
+    let dd = `M${pts[0].x} ${pts[0].y}`; for(let k=1;k<pts.length;k++){ const a=pts[k-1], b=pts[k]; dd += ` C${a.x} ${a.y+STEP*.55} ${b.x} ${b.y-STEP*.55} ${b.x} ${b.y}`; }
+    sec.querySelector('.road').innerHTML = `<path d="${dd}" stroke="rgba(0,0,0,.16)" stroke-width="16" fill="none" stroke-linecap="round"/><path d="${dd}" stroke="rgba(255,255,255,.75)" stroke-width="5" stroke-dasharray="2 14" fill="none" stroke-linecap="round"/>`;
+    o.nodes.forEach((n, k) => {
+      const p = pts[k], b = h('button', 'wnode' + (n.cls?' '+n.cls:'') + (n.cur?' cur':'') + (n.lock?' lock':'') + (n.done?' done':''));
+      b.style.left = p.x+'px'; b.style.top = p.y+'px';
+      const r = n.rate || (n.done?1:0), stars = `<span class="st">${[1,2,3].map(q=>`<i class="${q<=r?'on':''}">★</i>`).join('')}</span>`;
+      b.innerHTML = n.lock ? ICON.lock : n.face + (n.done ? `<span class="tick">✓</span>${n.label?'':stars}` : '');
+      b.setAttribute('aria-label', n.lock ? 'שלב נעול' : n.aria || '');
+      b.onclick = ()=>{ if(n.lock){ SFX.soft(); toastLite(n.lockMsg||''); return; } SFX.tap(); n.go(); };
+      trail.appendChild(b);
+      if(n.label){ const lb = h('div','wlabel'+(n.cur?' cur':''), n.label + (n.done ? ' '+stars : '')); lb.style.left = p.x+'px'; lb.style.top = (p.y + (n.cur?58:46))+'px'; trail.appendChild(lb); }
+      if(n.cur){
+        const side = p.x > tw/2 ? -1 : 1, rb = h('div','here', robiSVG('bob', S.color, S.hat, S.face));
+        rb.style.left = (p.x + side*100 - 40)+'px'; rb.style.top = (p.y-26)+'px'; trail.appendChild(rb);
+        if(!n.label){ const bub = h('div','startbub', G('התחל!','התחילי!')); bub.style.left = p.x+'px'; bub.style.top = (p.y-70)+'px'; trail.appendChild(bub); }
+        b.id = 'curnode';
+      }
+    });
+  };
+  return sec;
+}
+/* add world sections to a scrolling map, lay them out, and centre the current step */
+function layoutWorlds(map){
+  map.querySelectorAll('.world').forEach(s=>s.layout && s.layout());
+  const c = document.getElementById('curnode');
+  if(c) requestAnimationFrame(()=>{ map.style.scrollBehavior='auto'; map.scrollTop = c.getBoundingClientRect().top - map.getBoundingClientRect().top + map.scrollTop - map.clientHeight/2; map.style.scrollBehavior=''; });
+}
+
+/* ---------- the "shoot at the right picture" game ----------
+   It follows what the child loves, and every version is a real little game with an opponent:
+   football → penalty vs. the octopus keeper · slime → slime throw vs. the jelly guard
+   space → rocket launch vs. the UFO · legends → dragon fire vs. the knight */
+function noiseFx(dur, type, f1, f2, vol, t0){
+  const a=ac(); if(!a) return; const len=Math.floor(a.sampleRate*dur), buf=a.createBuffer(1,len,a.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+  const src=a.createBufferSource(); src.buffer=buf; const f=a.createBiquadFilter(); f.type=type; const t=a.currentTime+(t0||0);
+  f.frequency.setValueAtTime(f1,t); f.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  const g=a.createGain(); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(f); f.connect(g); g.connect(a.destination); src.start(t); src.stop(t+dur+.02);
+}
+function slideFx(f1,f2,t0,dur,type,vol){ const a=ac(); if(!a) return; const t=a.currentTime+t0; const o=a.createOscillator(), g=a.createGain(); o.type=type||'sine';
+  o.frequency.setValueAtTime(f1,t); o.frequency.exponentialRampToValueAtTime(f2,t+dur); g.gain.setValueAtTime(vol||.15,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+dur+.05); }
+const AFX = {
+  throw(){ noiseFx(.28,'bandpass',500,1500,.2); },
+  splat(){ noiseFx(.32,'lowpass',1000,180,.45); slideFx(240,70,0,.28,'sine',.32); },
+  boing(){ slideFx(240,640,0,.18,'sine',.22); slideFx(640,300,.18,.16,'sine',.16); },
+  launch(){ noiseFx(.65,'bandpass',260,2600,.24); },
+  warp(){ slideFx(300,1500,0,.4,'triangle',.12); [880,1175,1568].forEach((f,i)=>tone(f,.28+i*.07,.22,'sine',.08)); },
+  zap(){ slideFx(1500,180,0,.32,'square',.06); },
+  fire(){ noiseFx(.45,'lowpass',2600,380,.32); },
+  boom(){ noiseFx(.75,'lowpass',520,55,.55); slideFx(90,38,0,.55,'sine',.38); },
+  clang(){ tone(1250,0,.28,'square',.06); tone(1870,0,.22,'triangle',.06); tone(2490,.03,.18,'sine',.05); }
+};
+const JELLY = `<svg viewBox="0 0 64 58" class="jelly"><path d="M8 52 Q2 22 32 8 Q62 22 56 52 Q50 47 45 52 Q39 46 32 52 Q25 46 19 52 Q13 47 8 52 Z" fill="#8affbe" stroke="#1f9e5a" stroke-width="2.5"/>
+  <ellipse cx="22" cy="20" rx="6" ry="3" fill="#fff" opacity=".7"/><circle cx="24" cy="32" r="4" fill="#22245e"/><circle cx="40" cy="32" r="4" fill="#22245e"/><circle cx="25.5" cy="30.5" r="1.4" fill="#fff"/><circle cx="41.5" cy="30.5" r="1.4" fill="#fff"/>
+  <path d="M27 40 Q32 44 37 40" stroke="#22245e" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
+const SPLAT = `<svg viewBox="0 0 100 100"><path d="M50 16 C62 6 72 24 82 22 C95 20 92 40 85 46 C96 55 90 72 77 70 C80 86 65 92 57 82 C53 98 40 97 39 82 C28 93 13 84 21 70 C6 68 7 49 20 46 C9 35 20 18 32 25 C35 12 44 10 50 16 Z" fill="#2fd17a" opacity=".88"/>
+  <circle cx="14" cy="22" r="5" fill="#2fd17a" opacity=".8"/><circle cx="90" cy="86" r="4" fill="#2fd17a" opacity=".8"/><circle cx="84" cy="12" r="3" fill="#2fd17a" opacity=".8"/><ellipse cx="40" cy="38" rx="9" ry="5" fill="#fff" opacity=".45"/></svg>`;
+const ARENAS = {
+  ball:   { cls:'',            proj:'⚽', guard:'🐙', move:'spin',   trail:'',   hit:'GOAL!',      miss:'Saved!',  say:'Goal!',      shoot:()=>SFX.kick(),  onHitS:()=>SFX.cheer(),            onMissS:()=>SFX.whistle(), fxHit:'net',
+            he:['בעיטה לשער! ⚽ הקשב ובעט לתמונה הנכונה','בעיטה לשער! ⚽ הקשיבי ובעטי לתמונה הנכונה'] },
+  squish: { cls:'arena-slime', proj:'<i class="blob"></i>', guard:JELLY, move:'squash', trail:'drop', hit:'SPLAT!', miss:'Boing!', say:'Splat!', shoot:()=>AFX.throw(), onHitS:()=>{ AFX.splat(); SFX.cheer(); }, onMissS:()=>AFX.boing(), fxHit:'splat',
+            he:['זריקת סליים! 🫧 הקשב וזרוק על התמונה הנכונה','זריקת סליים! 🫧 הקשיבי וזרקי על התמונה הנכונה'] },
+  space:  { cls:'arena-space', proj:'🚀', guard:'🛸', move:'aim', aim:45, trail:'flame', hit:'BLAST OFF!', miss:'Blocked!', say:'Blast off!', shoot:()=>AFX.launch(), onHitS:()=>{ AFX.warp(); SFX.cheer(); }, onMissS:()=>AFX.zap(), fxHit:'ring',
+            he:['שיגור טיל! 🚀 הקשב ושגר לתמונה הנכונה','שיגור טיל! 🚀 הקשיבי ושגרי לתמונה הנכונה'] },
+  myth:   { cls:'arena-myth',  proj:'🔥', guard:'🤺', move:'aim', aim:-90, trail:'ember', prop:'🛡️', hit:'BOOM!', miss:'Clang!', say:'Boom!', shoot:()=>AFX.fire(), onHitS:()=>{ AFX.boom(); SFX.cheer(); }, onMissS:()=>AFX.clang(), fxHit:'boom',
+            he:['כדור האש של הדרקון! 🔥 הקשב וכוון לתמונה הנכונה','כדור האש של הדרקון! 🔥 הקשיבי וכווני לתמונה הנכונה'] }
+};
+const arena = () => ARENAS[(S && S.fav) || 'ball'] || ARENAS.ball;
+function kickGame(st, opts){
+  const A = arena();
+  const pitch = h('div','pitch '+A.cls);
+  pitch.innerHTML = `<div class="goal"><div class="targets"></div></div><div class="keeper ${A.cls?'g-'+A.cls:''}">${A.guard}${A.prop?`<span class="prop">${A.prop}</span>`:''}</div><div class="ball">${A.proj}</div>`;
+  st.appendChild(pitch);
+  const goal = pitch.querySelector('.goal'), tg = pitch.querySelector('.targets'), keeper = pitch.querySelector('.keeper'), ball = pitch.querySelector('.ball');
+  const dur = ms => reduced ? 1 : ms;
+  let wrong = 0, busy = false, locked = false; const els=[];
+  const centerOf = el => { const p = pitch.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left + r.width/2 - p.left, y: r.top + r.height/2 - p.top }; };
+  const burst = (x, y, cls, html, n, dist) => { if(reduced) return; for(let i=0;i<n;i++){ const s=h('span','pfx '+cls, html||''); s.style.left=x+'px'; s.style.top=y+'px'; pitch.appendChild(s);
+      const ang=Math.random()*Math.PI*2, d=(dist||50)*(.5+Math.random()*.7);
+      s.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(calc(-50% + ${Math.cos(ang)*d}px), calc(-50% + ${Math.sin(ang)*d}px)) scale(.3)`,opacity:0}],{duration:600+Math.random()*300,easing:'ease-out',fill:'forwards'}).onfinish=()=>s.remove(); } };
+  const shoot = async target => {
+    const b0 = centerOf(ball), c = centerOf(target), dx = c.x - b0.x, dy = c.y - b0.y;
+    A.shoot();
+    let frames;
+    if(A.move==='aim'){ const rot = Math.atan2(dy,dx)*180/Math.PI + A.aim;
+      frames = [{transform:`translate(0,0) rotate(${rot}deg) scale(1)`},{transform:`translate(${dx}px,${dy}px) rotate(${rot}deg) scale(.7)`}]; }
+    else if(A.move==='squash'){ frames = [{transform:'translate(0,0) scale(1.3,.75)'},{transform:`translate(${dx*.25}px,${dy*.35}px) scale(.8,1.25)`,offset:.25},{transform:`translate(${dx*.6}px,${dy*.7}px) scale(1.15,.9) rotate(20deg)`,offset:.6},{transform:`translate(${dx}px,${dy}px) scale(.75) rotate(-10deg)`}]; }
+    else frames = [{transform:'translate(0,0) scale(1) rotate(0)'},{transform:`translate(${dx*0.5}px,${dy*0.6}px) scale(.8) rotate(360deg)`,offset:.5},{transform:`translate(${dx}px,${dy}px) scale(.6) rotate(720deg)`}];
+    const a = ball.animate(frames, {duration:dur(A.move==='aim'?650:560), easing:A.move==='aim'?'cubic-bezier(.5,0,.8,.6)':'cubic-bezier(.2,.7,.4,1)', fill:'forwards'});
+    let trail = null;
+    if(A.trail && !reduced) trail = setInterval(()=>{ const p=centerOf(ball); const s=h('span','trail t-'+A.trail); s.style.left=p.x+'px'; s.style.top=p.y+'px'; pitch.appendChild(s); setTimeout(()=>s.remove(), 600); }, 35);
+    await a.finished.catch(()=>{}); if(trail) clearInterval(trail);
+    return a;
+  };
+  const keeperTo = x => { const kc = centerOf(keeper), w = pitch.clientWidth/2; keeper.classList.add('stop');
+    keeper.animate([{transform:`translateX(${kc.x - w}px)`},{transform:`translateX(${x - w}px) rotate(${A.cls ? 0 : (x < w ? -25 : 25)}deg) scale(${A.cls==='arena-slime'?1.35:1})`}],{duration:dur(300),fill:'forwards',easing:'ease-out'}); };
+  const banner = (txt, saved) => { const g = h('div','goaltxt'+(saved?' saved':'')+(txt.length>6?' long':''), `<span class="en">${txt}</span>`); pitch.appendChild(g); setTimeout(()=>g.remove(), 1500); };
+  const hitFx = b => {
+    const c = centerOf(b);
+    if(A.fxHit==='splat'){ b.insertAdjacentHTML('beforeend', `<span class="fxsplat">${SPLAT}</span>`); burst(c.x, c.y, 'drop', '', 10, 70); }
+    else if(A.fxHit==='ring'){ b.insertAdjacentHTML('beforeend', '<span class="fxring"></span><span class="fxring r2"></span>'); burst(c.x, c.y, 'star', '✦', 10, 80); }
+    else if(A.fxHit==='boom'){ b.insertAdjacentHTML('beforeend', '<span class="fxboom"></span>'); burst(c.x, c.y, 'smoke', '💨', 5, 60); burst(c.x, c.y, 'ember', '', 10, 80); }
+    goal.classList.add('shake');
+  };
+  opts.items.forEach(o => {
+    const b = h('button','target', opts.render(o)); b._o = o; b.setAttribute('aria-label','לכוון לכאן'); els.push(b);
+    b.onclick = async () => {
+      if(busy || locked || b.disabled) return; busy = true;
+      if(opts.isRight(o)){
+        locked = true; setPowers({});
+        const c = centerOf(b); keeperTo(c.x < pitch.clientWidth/2 ? pitch.clientWidth*0.78 : pitch.clientWidth*0.22);
+        const a = await shoot(b);
+        if(A.fxHit!=='net') a.cancel();                     // the projectile "becomes" the effect
+        if(A.fxHit!=='net') ball.style.opacity = 0;
+        b.classList.add('right'); hitFx(b); A.onHitS(); banner(A.hit); confetti(30);
+        await opts.onGoal(b, wrong);
+      } else {
+        wrong++;
+        keeperTo(centerOf(b).x); keeper.classList.add('block');
+        const a = await shoot(b);
+        A.onMissS(); banner(A.miss, true);
+        const c = centerOf(b); if(A.cls) burst(c.x, c.y+20, A.fxHit==='splat'?'drop':'spark', A.fxHit==='splat'?'':'✦', 6, 40);
+        if(!reduced) await ball.animate([{transform:getComputedStyle(ball).transform, opacity:1},{transform:`translate(${(Math.random()<.5?-1:1)*60}px, 40px) rotate(200deg) scale(.4)`, opacity:0}],{duration:450,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{});
+        b.classList.add('wrong'); b.disabled = true;
+        if(wrong >= 2) els.forEach(x => { if(opts.isRight(x._o)) x.classList.add('hint'); });
+        await wait(250);
+        a.cancel(); ball.getAnimations().forEach(k=>k.cancel()); keeper.getAnimations().forEach(k=>k.cancel()); keeper.classList.remove('stop','block');
+        busy = false;
+        opts.onSaved(wrong);
+      }
+    };
+    tg.appendChild(b);
+  });
+  setPowers(powersFor(els, e=>opts.isRight(e._o)));
+  return els;
+}
+
+/* =========================================================
+   END OF LESSON (shared)
+   ========================================================= */
+const EFFORT_M = ['התאמנת ממש יפה היום! 💪','ראיתי כמה התאמצת. ככה לומדים!','כל פעם שמתאמנים, המוח מתחזק 🧠','ניסית שוב ושוב. אלוף!','גם כשהיה קשה, המשכת. כל הכבוד!'];
+const EFFORT_F = ['התאמנת ממש יפה היום! 💪','ראיתי כמה התאמצת. ככה לומדים!','כל פעם שמתאמנים, המוח מתחזק 🧠','ניסית שוב ושוב. אלופה!','גם כשהיה קשה, המשכת. כל הכבוד!'];
+/* stars, day log, pet growth. returns stars earned */
+/* Feature hooks: other files push functions here.
+   AFTER_LESSON: f(L, dayRecord) runs when a lesson is rewarded (record stats, evolve cards...).
+   CELEBRATE_EXTRA: f() returns extra HTML for the end-of-lesson celebration. */
+const AFTER_LESSON = [], CELEBRATE_EXTRA = [];
+const FINISH_BONUS = 4, THREE_STAR_BONUS = 4;
+function lessonRating(){ const r = L.scored ? L.firstOk/L.scored : 1; return r>=0.9 ? 3 : r>=0.7 ? 2 : 1; }
+function rewardLesson(bonus){
+  L.rating = lessonRating();
+  S.rate = S.rate || {}; const id = L.node.id; if(!/^(review|mix)/.test(id)) S.rate[id] = Math.max(S.rate[id]||0, L.rating);
+  let got = (L.stars + FINISH_BONUS + (L.rating===3?THREE_STAR_BONUS:0) + (bonus||0)) * (L.double ? 2 : 1);
+  if(L.double) S.doubleLeft = Math.max(0, (S.doubleLeft||1) - 1);
+  S.stars += got; S.total += got;
+  const d = dayRec(); d.lessons++; d.ms += Date.now()-L.start;
+  if(S.pet) S.pet.xp += 2;
+  AFTER_LESSON.forEach(f=>{ try{ f(L, d); }catch(e){ console.warn(e); } });
+  save(); return got;
+}
+/* opts: {stars, title (html), sticker, stickerSmall, chips (html), coplay, pack, onBind(o), back} */
+function celebrate(opts){
+  SFX.win(); confetti(60);
+  const o = h('div','overlay celebrate pad');
+  const st = opts.sticker;
+  o.innerHTML = `<div class="row" style="align-items:flex-end">${robiSVG('dance')}${petHTML(S.pet,'cele')}</div>
+    <h2>${opts.title}</h2>
+    <div class="stars">⭐ +${opts.stars}${L&&L.double?' <small>(כפול!)</small>':''}</div>
+    ${L&&L.rating ? `<div class="rating">${[1,2,3].map(i=>`<i class="${i<=L.rating?'on':''}">★</i>`).join('')}</div><div class="perfect">${L.firstOk} מתוך ${L.scored} נכונות כבר בפעם הראשונה${L.rating===3?` · בונוס +${THREE_STAR_BONUS}⭐`:''}</div>` : ''}
+    ${st ? `<div class="sticker ${opts.stickerSmall?'en small':''}">${st}</div><p>מדבקה חדשה לאלבום! 📒</p>` : ''}
+    <p>${pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
+    ${CELEBRATE_EXTRA.map(f=>{ try{ return f()||''; }catch(e){ console.warn(e); return ''; } }).join('')}
+    ${opts.chips||''}
+    ${opts.pack ? `<button class="btn btn-sun" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}
+    ${opts.coplay ? `<div class="coplay"><strong>🤝 להורה: משחק ביחד</strong><br>${opts.coplay}</div>` : ''}
+    <button class="btn btn-go" id="cont">ממשיכים ⬅</button>`;
+  app.appendChild(o);
+  if(opts.onBind) opts.onBind(o);
+  const pk = o.querySelector('#pk');
+  if(pk) pk.onclick = ()=>{ pk.remove(); openPack(true, ()=>{}); };
+  o.querySelector('#cont').onclick = ()=>{
+    SFX.tap();
+    const go = ()=>{ L=null; opts.back(); };
+    if(pk){ openPack(true, go); return; }                       // don't lose a gift pack
+    const mins = (Date.now()-sessionStart)/60000;
+    if(S.settings.breakMin>0 && mins>=S.settings.breakMin && !breakShown){ breakShown=true; breakTime(go); }
+    else go();
+  };
+}
+function breakTime(more){
+  const o = h('div','overlay pad', `${robiSVG('bob')}<h2>🔋 רובי צריך להיטען</h2>
+    <p>שיחקנו המון היום! המוח לומד הכי טוב עם הפסקות. נתראה מחר?</p>
+    <div class="row"><button class="btn btn-sun" id="bye">ביי רובי! 👋</button><button class="btn btn-ghost" id="more">עוד קצת</button></div>`);
+  app.appendChild(o);
+  say('See you tomorrow!');
+  o.querySelector('#bye').onclick = ()=>{ say('Bye bye!'); splash(); };
+  o.querySelector('#more').onclick = more;
+}
+
+/* =========================================================
+   SPLASH / PROFILES / HUB
+   ========================================================= */
+function splash(){
+  clearFx(); L=null;
+  const ps = STORE.profiles;
+  app.innerHTML = `<div class="splash pad">
+    ${robiSVG('bob', ps[0]&&ps[0].color)}
+    <h1>רובי<small><span class="en">English</span> · חשבון</small></h1>
+    ${ps.length ? '<p>מי משחק היום?</p>' : '<p>היי! אני רובי, רובוט מהחלל 🚀 נלמד ביחד אנגלית וחשבון?</p>'}
+    <div class="plist" id="plist"></div>
+  </div>`;
+  const list = document.getElementById('plist');
+  ps.forEach(p=>{
+    const b = h('button','pbtn', `${robiSVG('', p.color, p.hat, p.face)}<span><b>${p.name||'שחקן'}</b><small>כיתה ${GRADES[p.grade-1]} · ⭐ ${p.stars}</small></span>`);
+    b.onclick = ()=>enterProfile(p);
+    list.appendChild(b);
+  });
+  const add = h('button','btn '+(ps.length?'btn-ghost':'btn-go'), ps.length ? '➕ ילד/ה חדש/ה' : 'יאללה, מתחילים! 🚀');
+  add.onclick = ()=>{ ac(); SFX.tap(); profileForm(); };
+  list.appendChild(add);
+}
+function enterProfile(p){
+  ac(); SFX.tap();
+  S = p; STORE.cur = p.id; save();
+  Promise.race([say('Hello!'), wait(1500)]);
+  hub();
+}
+function profileForm(edit){
+  const p = edit || null;
+  const o = h('div','overlay pad', `<h2>${p?'עריכת פרופיל':'מי ישחק עם רובי?'}</h2>
+    <form class="form pform" id="pf">
+      <label for="pname">שם</label><input id="pname" maxlength="16" autocomplete="off" value="${p?p.name:''}" placeholder="למשל: נועה">
+      <label>בן או בת?</label><div class="seg" id="pg"><button type="button" data-v="m">בן</button><button type="button" data-v="f">בת</button></div>
+      <label>כיתה</label><div class="seg" id="pgr">${GRADES.map((g,i)=>`<button type="button" data-v="${i+1}">${g}</button>`).join('')}</div>
+      <label>מה הכי אוהבים?</label><div class="seg wrap" id="pfav">${FAVS.map(f=>`<button type="button" data-v="${f.id}">${f.e} ${f.name}</button>`).join('')}</div>
+      <div class="row"><button class="btn btn-go" type="submit">${p?'שמירה':'יאללה! 🚀'}</button><button class="btn btn-ghost" type="button" id="pcancel">ביטול</button></div>
+    </form>`);
+  app.appendChild(o);
+  let gender = p?p.gender:'m', grade = p?p.grade:2, fav = p&&p.fav || 'ball';
+  const segs = (id, val, set) => { const el=o.querySelector(id); const upd=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v==String(val()))); el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ set(b.dataset.v); SFX.tap(); upd(); }); upd(); };
+  segs('#pg', ()=>gender, v=>gender=v); segs('#pgr', ()=>grade, v=>grade=+v); segs('#pfav', ()=>fav, v=>fav=v);
+  o.querySelector('#pcancel').onclick = ()=>o.remove();
+  o.querySelector('#pf').onsubmit = e=>{
+    e.preventDefault();
+    const name = o.querySelector('#pname').value.trim() || (gender==='f'?'שחקנית':'שחקן');
+    if(p){ p.name=name; p.gender=gender; p.grade=grade; p.fav=fav; save(); o.remove(); if(typeof parents==='function' && document.querySelector('.parents')) parents(p.id); return; }
+    const used = STORE.profiles.map(x=>x.color);
+    const color = ['blue','green','pink','purple','yellow','red'].find(c=>!used.includes(c)) || 'blue';
+    const np = newProfile({ name, gender, grade, color, fav, owned:{ color:[color,'blue'], hat:['none'], face:['none'], ship:[], view:['earth'] } });
+    STORE.profiles.push(np); save(); o.remove(); enterProfile(np);
+  };
+}
+function hud(){
+  const lessons = Math.min(3, dayRec().lessons);
+  return `<div class="hud pad">
+    <button class="me" id="b-prof" aria-label="החלפת שחקן"><i>${robiSVG('', S.color, S.hat, S.face)}</i><span>${S.name||''}</span></button>
+    <div class="sp"></div>
+    <div class="energy" title="שיעורים היום" aria-label="${lessons} שיעורים מתוך 3 היום"><i class="nub"></i>${[0,1,2].map(i=>`<b class="${i<lessons?'on':''}"></b>`).join('')}</div>
+    <div class="pill">${ICON.star}<span>${S.stars}</span></div>
+    <button class="iconbtn small" id="b-parent" aria-label="אזור הורים">${ICON.gear}</button>
+  </div>`;
+}
+/* the next lesson to suggest: the next new step in the subject the child played last */
+function nextStep(){
+  const ci = currentIndex(), en = ci < PATH.length ? PATH[ci] : null;
+  const ma = mathPath(S.grade).find(n=>!S.math.done[n.id]) || null;
+  const first = S.lastSubj==='ma' ? [ma && 'ma', en && 'en'] : [en && 'en', ma && 'ma'];
+  const k = first.find(Boolean);
+  if(k==='en'){
+    const u = UNITS[en.unit];
+    if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
+    if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר של '+u.name, chips:['🏆'] };
+    const nth = PATH.filter(p=>p.unit===en.unit && p.kind==='learn').indexOf(en) + 1;
+    return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, chips:en.idx.slice(0,4).map(i=>u.words[i].e) };
+  }
+  if(k==='ma'){
+    if(ma.kind==='mchal') return { subj:'ma', node:ma, sub:'חשבון · כיתה '+GRADES[S.grade-1], title:'האתגר של '+ma.unit.name, chips:['🏆'] };
+    return { subj:'ma', node:ma, sub:'חשבון · כיתה '+GRADES[S.grade-1], title:SK[ma.skill].name, chips:[SK[ma.skill].icon] };
+  }
+  return null;
+}
+function ringSVG(done, all){ const r=22, C=2*Math.PI*r, f=Math.max(.02, done/Math.max(1,all));
+  return `<svg class="ring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="${r}" stroke-width="7" fill="none" class="rbg"/><circle cx="26" cy="26" r="${r}" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="${f*C} ${C}" transform="rotate(-90 26 26)" class="rfg"/></svg>`; }
+/* a few of the child's own cards, drawn small, for the shelf */
+function cardFan(){
+  const mine = favSeries().flatMap(sr=>CARDS.filter(c=>c.s===sr.id && S.cards[c.id])).slice(0,3);
+  const art = c => c.leg ? botSVG(c.leg) : c.sq ? squishSVG(c.sq) : c.cr ? creatureSVG(c.cr, creaStage(c.id)) : `<span class="fe">${c.e}</span>`;
+  const R = ['#b9bfd6','#53d3f5','#a99bff','#ffc93c'];
+  const list = mine.length ? mine : [null,null,null];
+  return list.map((c,i)=>`<span class="fc" style="--r:${c?R[c.r]:'#c9c6f5'};--a:${(i-(list.length-1)/2)*14}deg">${c?art(c):'<b>?</b>'}</span>`).join('');
+}
+function hub(){
+  clearFx(); L=null;
+  const enDone = PATH.filter(n=>S.done[n.id]).length, mp = mathProgress(S.grade), nx = nextStep();
+  S.visits = (S.visits||0) + 1; save();
+  const nextTalk = nx ? (nx.subj==='en' && nx.node.kind==='learn' ? `נמשיך עם ${UNITS[nx.node.unit].name}?` : 'נמשיך במסע?') : 'מה נשחק היום?';
+  const greet = S.visits===1 ? `נעים להכיר, ${S.name}! אני רובי` : pick([`היי ${S.name}! ${nextTalk}`, `${G('מוכן','מוכנה')} למסע, ${S.name}?`, `איזה כיף שחזרת! ${nextTalk}`]);
+  const shelf = [
+    { id:'cards', name:'קלפים', sub:`${ownedCount()} מתוך ${CARDS.length}`, art:`<span class="fan">${cardFan()}</span>` },
+    { id:'ship', name:'חללית', sub:`${S.owned.ship.length} מתוך ${SHIP.length}`, art:`<span class="port">${viewSVG(S.view)}</span>` },
+    typeof slimeLab==='function' ? { id:'slime', name:'מעבדת סליים', sub:'למתוח ולערבב', art:'<span class="goo"><i></i></span>' } : null,
+    { id:'power', name:'עזרים', sub:'רמזים ו־50/50', art:`<span class="help"><em>${Object.values(S.power).reduce((a,b)=>a+(b||0),0)}</em>${ICON.bulb}</span>` },
+  ].filter(Boolean);
+  if(S.fav==='squish' && shelf[2] && shelf[2].id==='slime') shelf.unshift(shelf.splice(2,1)[0]);
+  app.innerHTML = hud() + `<div class="panel pad hub">
+    <div class="scene">
+      <div class="planet"><i class="cr c1"></i><i class="cr c2"></i></div>
+      <div class="say">${greet}</div>
+      <button class="who-pet" id="h-pet" aria-label="${S.pet?S.pet.name:'חיית מחמד'}">${S.pet ? petHTML(S.pet,'hubpet') : `<span class="egg">${ICON.plus}</span>`}<span class="tapme">${S.pet?'❤':ICON.plus}</span></button>
+      <button class="who-robi" id="h-robi" aria-label="להלביש את רובי">${robiSVG('bob', S.color, S.hat, S.face)}<span class="tapme">${ICON.brush}</span></button>
+    </div>
+    ${nx ? `<button class="go" id="h-go"><span class="gt"><small>ממשיכים במסע · ${nx.sub}</small><b>${nx.title}</b><span class="gw">${nx.chips.map(c=>`<i>${c}</i>`).join('')}</span></span><span class="gp">${ICON.play}</span></button>` : ''}
+    <div class="doors">
+      <button class="door d-en" id="go-en"><span class="dg en">abc</span><b>אנגלית</b><small>${UNITS.length} עולמות</small>${ringSVG(enDone, PATH.length)}<span class="dn">${enDone} מתוך ${PATH.length}</span></button>
+      <button class="door d-ma" id="go-ma"><span class="dg en">123</span><b>חשבון</b><small>כיתה ${GRADES[S.grade-1]}</small>${ringSVG(mp.done, mp.total)}<span class="dn">${mp.done} מתוך ${mp.total}</span></button>
+    </div>
+    <section class="shelf"><h3>האוסף שלי</h3><div class="items" style="--n:${shelf.length}">
+      ${shelf.map(x=>`<button class="item" data-t="${x.id}"><span class="art">${x.art}</span><b>${x.name}</b><small>${x.sub}</small></button>`).join('')}
+    </div></section>
+  </div>`;
+  document.getElementById('b-prof').onclick = ()=>{ SFX.tap(); splash(); };
+  document.getElementById('b-parent').onclick = parentGate;
+  document.getElementById('go-en').onclick = ()=>{ SFX.tap(); englishMap(); };
+  document.getElementById('go-ma').onclick = ()=>{ SFX.tap(); mathMap(S.grade); };
+  document.getElementById('h-robi').onclick = ()=>{ SFX.tap(); shop('robi'); };
+  document.getElementById('h-pet').onclick = ()=>{ SFX.tap(); shop('pet'); };
+  const go = document.getElementById('h-go');
+  if(go) go.onclick = ()=>{ SFX.tap(); nx.subj==='en' ? runEnglish(nx.node) : runMath(nx.node); };
+  app.querySelectorAll('.shelf .item').forEach(b=>b.onclick=()=>{ SFX.tap(); b.dataset.t==='slime' ? slimeLab(hub) : shop(b.dataset.t); });
+  if(!S.fav) favChooser();
+}
+/* asked once (also part of a new profile): what does this child love most? */
+function favChooser(){
+  const o = h('div','overlay pad', `${robiSVG('bob')}<h2>${S.name}, מה ${G('אתה','את')} הכי ${G('אוהב','אוהבת')}?</h2><p>ככה רובי יידע אילו קלפים להראות לך קודם</p>
+    <div class="favgrid">${FAVS.map(f=>`<button data-v="${f.id}"><span>${f.e}</span>${f.name}</button>`).join('')}</div>`);
+  app.appendChild(o);
+  o.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ S.fav=b.dataset.v; save(); SFX.win(); o.remove(); toastLite(`מעולה! ${FAVS.find(f=>f.id===S.fav).e} יחכה לך בקלפים`); });
+}
+
+/* =========================================================
+   PARENTS
+   ========================================================= */
+function parentGate(){
+  clearFx();
+  const a = 3+Math.floor(Math.random()*7), b = 3+Math.floor(Math.random()*6);
+  app.innerHTML = ''; app.appendChild(topbar('אזור הורים', hub));
+  app.insertAdjacentHTML('beforeend', `<form class="gate pad" id="gf"><p>כדי להיכנס, פתרו את התרגיל:</p><p style="font-size:30px;font-family:var(--display)" dir="ltr">${a} × ${b} = ?</p>
+    <input id="ga" type="number" inputmode="numeric" autocomplete="off" aria-label="תשובה"><button class="btn btn-sun" type="submit">כניסה</button><p class="note" id="gm"></p></form>`);
+  document.getElementById('gf').onsubmit = e=>{ e.preventDefault(); if(+document.getElementById('ga').value===a*b) parents(S.id); else document.getElementById('gm').textContent='לא נכון, נסו שוב.'; };
+}
+function parents(pid){
+  const P = STORE.profiles.find(p=>p.id===pid) || S;
+  const st = P.settings;
+  app.innerHTML = ''; app.appendChild(topbar('אזור הורים', hub));
+  app.insertAdjacentHTML('beforeend', `<div class="panel pad parents">
+    <div class="tabs">${STORE.profiles.map(p=>`<button data-p="${p.id}" class="${p.id===P.id?'on':''}">${p.name}</button>`).join('')}</div>
+    <section class="pd" id="pdash" aria-label="התקדמות"></section>
+    ${mathReport(P)}
+    <div class="row"><button class="btn btn-ghost" id="edit">✏️ שם, כיתה ומין</button><button class="btn btn-ghost" id="addp">➕ ילד/ה נוסף/ת</button></div>
+    <form class="form" id="sf">
+      <div class="setrow"><label for="s-he">תרגום לעברית בכרטיסי מילים<small>עוזר בהתחלה. אפשר לכבות כשהמילים כבר מוכרות.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
+      <div class="setrow"><label for="s-tr">הגייה באותיות עבריות<small>למשל dog ← דוֹג</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
+      <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור. מתאים לילדים שעוד לא קוראים. ${heVoice?'':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small></label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
+      <div class="setrow"><label for="s-rate">מהירות הדיבור באנגלית</label><select id="s-rate"><option value="0.65">איטי</option><option value="0.8">רגיל לילדים</option><option value="0.95">מהיר</option></select></div>
+      <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>רובי יציע לנוח. לא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
+      ${NATIVE ? '' : `<div class="setrow"><label for="s-mic">תרגילי דיבור עם מיקרופון<small>באתגרי האנגלית. עובד רק בדפדפנים שתומכים בזיהוי דיבור.</small></label><input type="checkbox" id="s-mic" ${st.mic?'checked':''}></div>`}
+      <button class="btn btn-ghost" type="button" id="test">🔊 בדיקת קול</button>
+    </form>
+    <div class="tips"><h3>💡 מה אומר המחקר</h3><ul>
+      <li><b>10–15 דקות ביום</b> עדיף על שעה פעם בשבוע. הסוללה של רובי מראה 3 שיעורים ביום.</li>
+      <li><b>שבחו מאמץ, לא "כמה את/ה חכם/ה".</b> "ראיתי שהתאמצת" עדיף על "את/ה גאון".</li>
+      <li><b>טעויות הן חלק מהלמידה.</b> אין פסילות ולא מתחילים מחדש. כוכב ניתן רק על תשובה נכונה בפעם הראשונה, כך שאין טעם לנחש. שאלה שטעו בה חוזרת בסוף השיעור, ב"סבב תיקונים", עד שמצליחים. בחשבון, בטעות ראשונה מופיע רמז ובשנייה דרך הפתרון.</li>
+      <li><b>חזרה מרווחת ומעורבבת:</b> מילים ונושאים חוזרים אחרי יום, כמה ימים, שבוע ושבועיים. "תרגול מעורב" מערבב נושאים, וזה משפר את הזכירה לטווח ארוך.</li>
+      <li><b>אנגלית:</b> קודם מקשיבים, אחר כך מדברים. משפטים כמו Great job נלמדים כ"גוש" אחד מחזרה. אחרי כל אתגר יש רעיון למשחק משותף בבית.</li>
+      <li><b>חשבון:</b> התוכן לפי תכנית משרד החינוך. כיתות א׳–ג׳ לפי התכנית החדשה, ד׳–ו׳ לפי תכנית 2006 שעדיין בתוקף בתשפ"ז. אפשר לבחור גם כיתה נמוכה יותר לחזרה.</li>
+      <li><b>הכוכבים והקלפים</b> נקנים רק בכוכבים מהלמידה. אין במשחק קניות בכסף אמיתי ואין פרסומות.</li>
+    </ul></div>
+    <details class="report"><summary>🔒 פרטיות</summary>
+      <p class="note">רובי לומד לא אוסף שום מידע אישי. אין פרסומות, אין הרשמה, אין כלי מעקב ואין שליחת נתונים לשרת. השמות, הכיתות וההתקדמות נשמרים רק במכשיר הזה, ומחיקת האפליקציה מוחקת אותם.</p>
+      <p class="note"><a class="plink" href="${PRIVACY_URL}">למדיניות הפרטיות המלאה ←</a></p>
+    </details>
+    <div id="rz" class="row"><button class="btn danger" type="button" id="reset">איפוס ההתקדמות של ${P.name}</button></div>
+    <p class="note">ההתקדמות נשמרת רק בדפדפן הזה, במכשיר הזה.</p>
+  </div>`);
+  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>parents(b.dataset.p));
+  try{ parentsDash(document.getElementById('pdash'), P); }catch(e){ console.warn(e); document.getElementById('pdash').remove(); }
+  document.getElementById('s-rate').value = String(st.rate);
+  document.getElementById('s-break').value = String(st.breakMin);
+  const upd = ()=>{ st.he=document.getElementById('s-he').checked; st.tr=document.getElementById('s-tr').checked; const mic=document.getElementById('s-mic'); if(mic) st.mic=mic.checked;
+    st.heAudio=document.getElementById('s-heaudio').checked; st.rate=+document.getElementById('s-rate').value; st.breakMin=+document.getElementById('s-break').value; save(); };
+  document.getElementById('sf').addEventListener('change', upd);
+  document.getElementById('sf').addEventListener('submit', e=>e.preventDefault());
+  document.getElementById('test').onclick = async ()=>{
+    SFX.good(); await say('Hello! I am Robi.'); if(heVoice) await sayHe('שלום! אני רובי.');
+    if(NATIVE && ttsError && CP.TextToSpeech){
+      const t = document.getElementById('test'); t.insertAdjacentHTML('afterend', `<p class="note">לא הצלחתי לדבר באנגלית בטלפון הזה. כדאי לבדוק בהגדרות: "המרת טקסט לדיבור" ← מנוע של Google ← להתקין אנגלית.</p><button class="btn btn-ghost" type="button" id="ttsinst">פתיחת התקנת קולות</button>`);
+      document.getElementById('ttsinst').onclick = ()=>CP.TextToSpeech.openInstall().catch(()=>{});
+    }
+  };
+  document.getElementById('edit').onclick = ()=>profileForm(P);
+  document.getElementById('addp').onclick = ()=>profileForm();
+  document.getElementById('reset').onclick = ()=>{
+    const rz = document.getElementById('rz');
+    rz.innerHTML = `<div class="setrow" style="width:100%"><label>בטוחים? המילים, הכוכבים, הקלפים והחללית של ${P.name} יימחקו.</label></div>
+      <button class="btn danger" type="button" id="yes">כן, לאפס</button><button class="btn danger" type="button" id="del">למחוק את הפרופיל</button><button class="btn btn-ghost" type="button" id="no">ביטול</button>`;
+    document.getElementById('yes').onclick = ()=>{ const i=STORE.profiles.indexOf(P); const np=newProfile({id:P.id,name:P.name,grade:P.grade,gender:P.gender,color:P.color,owned:{color:[P.color,'blue'],hat:['none'],face:['none'],ship:[],view:['earth']}}); STORE.profiles[i]=np; if(S===P) S=np; save(); parents(np.id); };
+    document.getElementById('del').onclick = ()=>{ STORE.profiles = STORE.profiles.filter(x=>x!==P); if(S===P){ S=null; STORE.cur=null; } save(); if(S) parents(S.id); else splash(); };
+    document.getElementById('no').onclick = ()=>parents(P.id);
+  };
+}
+
+/* =========================================================
+   BOOT
+   ========================================================= */
+async function boot(){
+  if(NATIVE){
+    // progress saved natively wins over a cleared WebView storage
+    try{ if(CP.Preferences){ const r = await CP.Preferences.get({key:KEY}); if(r && r.value && !localStorage.getItem(KEY)){ localStorage.setItem(KEY, r.value); STORE = loadStore(); S = STORE.profiles.find(p=>p.id===STORE.cur) || null; } } }catch(e){}
+    try{ if(CP.TextToSpeech){ const r = await CP.TextToSpeech.isLanguageSupported({lang:'he-IL'}); if(r && r.supported) heVoice = {native:true}; } }catch(e){}
+    // Android back button: close a dialog, leave a lesson, or go one screen back
+    if(CP.App) CP.App.addListener('backButton', ()=>{
+      const ov = app.querySelector('.overlay');
+      if(ov && !ov.classList.contains('celebrate') && !ov.querySelector('#oh-again')){ ov.remove(); return; }
+      if(ov) return;
+      if(L){ confirmExit(); return; }
+      const back = document.getElementById('back'); if(back){ back.click(); return; }
+      if(document.querySelector('.hub')){ splash(); return; }
+      CP.App.exitApp();
+    });
+  }
+  splash();
+}
+window.addEventListener('DOMContentLoaded', boot);

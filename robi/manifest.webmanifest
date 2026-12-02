@@ -1,0 +1,17 @@
+{
+  "name": "רובי לומד",
+  "short_name": "רובי לומד",
+  "description": "אנגלית מאפס וחשבון לפי כיתה, עם רובי הרובוט",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16185c",
+  "theme_color": "#16185c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -1,0 +1,536 @@
+'use strict';
+/* =========================================================
+   ROBI ENGLISH — content, map, exercises
+   Uses globals from core.js (S, app, say, SFX, runLesson, ...)
+   ========================================================= */
+function W(en, e, he, tr, o){ return Object.assign({en, e, he, tr}, o||{}); }
+
+const UNITS = [
+  { id:'hello', name:'שלום!', en:'Hello', icon:'👋', color:'#ffc93c', fly:'⭐', q:null,
+    home:'כשנכנסים הביתה או יוצאים, אמרו זה לזה <b>Hello</b>. שאלו שאלות פשוטות ותנו לו לענות <b>Yes</b> או <b>No</b>.',
+    words:[ W('hello','👋','שלום','הֶלוֹ'), W('yes','👍','כן','יֶס'), W('no','👎','לא','נוֹ'),
+            W('boy','👦','ילד','בּוֹי'), W('girl','👧','ילדה','גֶרְל'), W('robot','🤖','רובוט','רוֹבּוֹט') ] },
+  { id:'colors', name:'צבעים', en:'Colors', icon:'🌈', color:'#ff8fcf', fly:'🎨', q:'none',
+    home:'משחק "אני רואה משהו...": אמרו <b>red</b> והוא צריך לרוץ ולגעת במשהו אדום בבית. אחר כך שיגיד לכם צבע!',
+    words:[ W('red','🔴','אדום','רֶד'), W('blue','🔵','כחול','בְּלוּ'), W('green','🟢','ירוק','גְרִין'), W('yellow','🟡','צהוב','יֶלוֹ'),
+            W('orange','🟠','כתום','אוֹרֶנְג׳'), W('purple','🟣','סגול','פֶּרְפֶּל'), W('black','⚫','שחור','בְּלֶק'), W('white','⚪','לבן','וַוייט') ] },
+  { id:'animals', name:'חיות', en:'Animals', icon:'🐶', color:'#38d88f', fly:'🦴', q:'a',
+    home:'שחקו "מה החיה?": אתם משמיעים קול של חיה, והוא אומר את השם באנגלית (<b>dog</b>, <b>cat</b>...).',
+    words:[ W('dog','🐶','כלב','דוֹג'), W('cat','🐱','חתול','קֶט'), W('fish','🐟','דג','פִישׁ'), W('bird','🐦','ציפור','בֶּרְד'),
+            W('cow','🐮','פרה','קַאוּ'), W('horse','🐴','סוס','הוֹרְס'), W('duck','🦆','ברווז','דַאק'), W('frog','🐸','צפרדע','פְרוֹג') ] },
+  { id:'football', name:'כדורגל', en:'Football', icon:'⚽', color:'#53d3f5', fly:'⚽', q:'a',
+    home:'כשאתם בחוץ עם כדור, אמרו לו באנגלית: <b>ball</b>, <b>goal</b>! מי שמבקיע צועק <b>Goal!</b>',
+    words:[ W('ball','⚽','כדור','בּוֹל'), W('goal','🥅','שער','גוֹל'), W('shoe','👟','נעל','שׁוּ'), W('shirt','👕','חולצה','שֶׁרְט'),
+            W('gloves','🧤','כפפות','גְלַאבְז',{pl:1}), W('cup','🏆','גביע','קַאפּ'), W('flag','🚩','דגל','פְלֶג'), W('stadium','🏟️','אצטדיון','סְטֵיידִיוּם') ] },
+  { id:'numbers', name:'מספרים', en:'Numbers', icon:'🔢', color:'#a99bff', fly:'⭐', q:'none',
+    home:'סִפרו יחד מדרגות, קפיצות או מכוניות ברחוב באנגלית: <b>one, two, three</b>...',
+    words:[ W('one','1️⃣','אחת','וַואן'), W('two','2️⃣','שתיים','טוּ'), W('three','3️⃣','שלוש','ת׳רִי'), W('four','4️⃣','ארבע','פוֹר'), W('five','5️⃣','חמש','פַייב'),
+            W('six','6️⃣','שש','סִיקְס'), W('seven','7️⃣','שבע','סֶבֶן'), W('eight','8️⃣','שמונה','אֵייט'), W('nine','9️⃣','תשע','נַיין'), W('ten','🔟','עשר','טֶן') ] },
+  { id:'space', name:'חלל', en:'Space', icon:'🚀', color:'#ff6f61', fly:'🚀', q:'a',
+    home:'בערב, צאו למרפסת והראו לו את <b>moon</b> ו-<b>star</b>. ספרו ביחד <b>ten, nine, eight</b>... ושגרו רקטה!',
+    words:[ W('sun','☀️','שמש','סַאן',{the:1}), W('moon','🌙','ירח','מוּן',{the:1}), W('star','⭐','כוכב','סְטָאר'), W('rocket','🚀','חללית','רוֹקֶט'),
+            W('planet','🪐','כוכב לכת','פְּלָנֶט'), W('earth','🌍','כדור הארץ','אֶרְת׳',{the:1}), W('alien','👽','חייזר','אֵיילְיֶן'), W('astronaut','🧑‍🚀','אסטרונאוט','אַסְטְרוֹנוֹט') ] },
+  { id:'body', name:'הגוף שלי', en:'My Body', icon:'🖐️', color:'#ffc93c', fly:'⭐', q:'a', tpr:1,
+    home:'שחקו "רובי אומר" בבית: <b>Touch your nose!</b> <b>Touch your ear!</b> ואז תנו לו לתת לכם פקודות.',
+    words:[ W('eyes','👀','עיניים','אַייז',{pl:1,cmd:'Close your eyes!'}), W('nose','👃','אף','נוֹז',{cmd:'Touch your nose!'}),
+            W('mouth','👄','פה','מַאוּת׳',{cmd:'Open your mouth!'}), W('ear','👂','אוזן','אִיר',{cmd:'Touch your ear!'}),
+            W('hand','✋','יד','הֶנְד',{cmd:'Wave your hand!'}), W('foot','🦶','כף רגל','פוּט',{cmd:'Stamp your foot!'}),
+            W('leg','🦵','רגל','לֶג',{cmd:'Shake your leg!'}), W('hair','💇','שיער','הֵייר',{a:0,cmd:'Touch your hair!'}) ] },
+  { id:'food', name:'אוכל', en:'Food', icon:'🍕', color:'#38d88f', fly:'🍴', q:'a',
+    home:'בארוחה, שאלו אותו: <b>Water?</b> <b>Bread?</b> והוא עונה <b>Yes</b> או <b>No</b>. אפשר גם לבקש ממנו להגיש לכם משהו באנגלית.',
+    words:[ W('apple','🍎','תפוח','אֶפֶּל'), W('banana','🍌','בננה','בָּנָנָה'), W('pizza','🍕','פיצה','פִּיצָה'), W('water','💧','מים','ווֹטֶר',{a:0}),
+            W('milk','🥛','חלב','מִילְק',{a:0}), W('bread','🍞','לחם','בְּרֶד',{a:0}), W('egg','🥚','ביצה','אֶג'), W('cake','🎂','עוגה','קֵייק') ] },
+  { id:'family', name:'משפחה', en:'Family', icon:'🏠', color:'#ff8fcf', fly:'❤️', q:'a',
+    home:'הסתכלו יחד על תמונות משפחה ושאלו: <b>Who is it?</b> והוא עונה <b>Mom</b>, <b>Dad</b>, <b>Grandma</b>...',
+    words:[ W('mom','👩','אמא','מַאם',{a:0}), W('dad','👨','אבא','דֶד',{a:0}), W('baby','👶','תינוק','בֵּייבִּי'), W('grandma','👵','סבתא','גְרֶנְמָה',{a:0}),
+            W('grandpa','👴','סבא','גְרֶנְפָּה',{a:0}), W('family','👨‍👩‍👧‍👦','משפחה','פֶמִילִי'), W('house','🏠','בית','הַאוּס'), W('love','❤️','אהבה','לַאב',{a:0}) ] },
+  { id:'actions', name:'פעולות', en:'Actions', icon:'🤸', color:'#53d3f5', fly:'⭐', q:null, tpr:1,
+    home:'שחקו "רובי אומר" בסלון: <b>Jump!</b> <b>Clap!</b> <b>Dance!</b> ואז מתחלפים, והוא נותן לכם פקודות.',
+    words:[ W('clap','👏','למחוא כפיים','קְלֶפּ',{cmd:'Clap your hands!'}), W('jump','🦘','לקפוץ','גַ׳אמְפּ',{cmd:'Jump! Jump!'}),
+            W('sit','🪑','לשבת','סִיט',{cmd:'Sit down!'}), W('sleep','😴','לישון','סְלִיפּ',{cmd:'Pretend to sleep!'}),
+            W('eat','😋','לאכול','אִיט',{cmd:'Pretend to eat!'}), W('swim','🏊','לשחות','סְוִוים',{cmd:'Pretend to swim!'}),
+            W('dance','💃','לרקוד','דֶנְס',{cmd:'Dance!'}), W('run','🏃','לרוץ','רַאן',{cmd:'Run in place!'}) ] },
+  { id:'wild', name:'חיות בר', en:'Wild Animals', icon:'🦁', color:'#ff6f61', fly:'🌿', q:'a',
+    home:'בביקור בספארי או בספר חיות, הצביעו ושאלו <b>What is it?</b> ותנו לו לענות באנגלית.',
+    words:[ W('lion','🦁','אריה','לַיְיאוֹן'), W('tiger','🐯','נמר','טַייגֶר'), W('elephant','🐘','פיל','אֶלֶפַנְט'), W('monkey','🐵','קוף','מַאנְקִי'),
+            W('giraffe','🦒','ג׳ירפה','גִ׳ירָף'), W('zebra','🦓','זברה','זִיבְּרָה'), W('snake','🐍','נחש','סְנֵייק'), W('bear','🐻','דוב','בֵּר') ] },
+  { id:'feelings', name:'רגשות', en:'Feelings', icon:'😄', color:'#a99bff', fly:'💛', q:'feel', tpr:1,
+    home:'משחק פרצופים: אמרו <b>happy</b>, <b>sad</b>, <b>angry</b> והוא עושה את הפרצוף. אחר כך הוא אומר ואתם עושים!',
+    words:[ W('happy','😄','שמח','הֶפִּי',{cmd:'Make a happy face!'}), W('sad','😢','עצוב','סֶד',{cmd:'Make a sad face!'}),
+            W('angry','😠','כועס','אֶנְגְרִי',{cmd:'Make an angry face!'}), W('scared','😱','מפחד','סְקֵרְד',{cmd:'Make a scared face!'}),
+            W('hot','🥵','חם','הוֹט',{cmd:'You are hot! Fan your face!'}), W('cold','🥶','קר','קוֹלְד',{cmd:'You are cold! Shiver!'}),
+            W('funny','🤪','מצחיק','פַאנִי',{cmd:'Make a funny face!'}), W('cool','😎','מגניב','קוּל',{cmd:'Be cool!'}) ] },
+  { id:'go', name:'כלי תחבורה', en:'Things that Go', icon:'🚗', color:'#38d88f', fly:'💨', q:'a',
+    home:'בנסיעה, שחקו "מי רואה ראשון": <b>car</b>, <b>bus</b>, <b>truck</b>! כל מי שרואה צועק באנגלית.',
+    words:[ W('car','🚗','מכונית','קָאר'), W('bus','🚌','אוטובוס','בַּאס'), W('train','🚂','רכבת','טְרֵיין'), W('plane','✈️','מטוס','פְּלֵיין'),
+            W('bike','🚲','אופניים','בַּייק'), W('boat','⛵','סירה','בּוֹט'), W('truck','🚚','משאית','טְרַאק'), W('helicopter','🚁','מסוק','הֶלִיקוֹפְּטֶר') ] }
+];
+
+/* ABC: taught in an order that keeps the mirror letters b/d/p/q far apart */
+const LETTERS = {
+  A:['apple','🍎','אֵיי','ay'], B:['ball','⚽','בִּי','bee'], C:['cat','🐱','סִי','see'], D:['dog','🐶','דִי','dee'],
+  E:['egg','🥚','אִי','ee'], F:['fish','🐟','אֶף','ef'], G:['goal','🥅','גִ׳י','jee'], H:['hand','✋','אֵייץ׳','aitch'],
+  I:['insect','🐞','אַיי','eye'], J:['juice','🧃','גֵ׳יי','jay'], K:['kite','🪁','קֵיי','kay'], L:['lion','🦁','אֶל','el'],
+  M:['moon','🌙','אֶם','em'], N:['nose','👃','אֶן','en'], O:['octopus','🐙','אוֹ','oh'], P:['pizza','🍕','פִּי','pee'],
+  Q:['queen','👸','קְיוּ','cue'], R:['robot','🤖','אַר','are'], S:['sun','☀️','אֶס','ess'], T:['tiger','🐯','טִי','tee'],
+  U:['umbrella','☂️','יוּ','you'], V:['van','🚐','וִוי','vee'], W:['water','💧','דַאבֶּל-יוּ','double you'], X:['fox','🦊','אֶקְס','ex'],
+  Y:['yo-yo','🪀','וַואי','why'], Z:['zebra','🦓','זִי','zee']
+};
+const ABC_GROUPS = [['A','B','M','S'],['C','T','O','R'],['E','F','H','L'],['D','N','I','W'],['G','K','U','P'],['J','V','X','Z'],['Y','Q']];
+const MIRROR = [['B','D'],['P','Q'],['B','P'],['D','Q']];
+
+const CMD_HE = { eyes:'עצום את העיניים!', nose:'גע באף!', mouth:'פתח את הפה!', ear:'גע באוזן!', hand:'נופף ביד!', foot:'רקע ברגל!', leg:'נער את הרגל!', hair:'גע בשיער!',
+  clap:'מחא כפיים!', jump:'קפוץ! קפוץ!', sit:'שב!', sleep:'עשה כאילו אתה ישן!', eat:'עשה כאילו אתה אוכל!', swim:'עשה כאילו אתה שוחה!', dance:'רקוד!', run:'רוץ במקום!',
+  happy:'עשה פרצוף שמח!', sad:'עשה פרצוף עצוב!', angry:'עשה פרצוף כועס!', scared:'עשה פרצוף מפוחד!', hot:'חם לך! נפנף על הפנים!', cold:'קר לך! רעד!', funny:'עשה פרצוף מצחיק!', cool:'היה מגניב!' };
+const ALLWORDS = UNITS.flatMap((u,ui)=>u.words.map(w=>(w.unit=ui, w)));
+/* =========================================================
+   SPACED REPETITION  (same day, 1, 3, 7, 14 days; a miss resets)
+   ========================================================= */
+const DAY = 864e5, INTERVAL = [0, DAY, 3*DAY, 7*DAY, 14*DAY, 30*DAY];
+function wrec(en){ return S.words[en] || (S.words[en]={s:0,due:0,up:''}); }
+function applyLessonResults(res){
+  const now=Date.now(), t=today();
+  Object.entries(res).forEach(([en,ok])=>{
+    const r=wrec(en);
+    if(ok){ if(r.s===0) r.s=1; else if(r.up!==t) r.s=Math.min(5,r.s+1); r.up=t; r.due=now+INTERVAL[r.s]; }
+    else { r.s=1; r.up=t; r.due=now+4*36e5; }
+  });
+}
+function known(){ return ALLWORDS.filter(w=>S.words[w.en] && S.words[w.en].s>0); }
+function dueWords(){ const now=Date.now(); return known().filter(w=>S.words[w.en].due<=now).sort((a,b)=>S.words[a.en].s-S.words[b.en].s || S.words[a.en].due-S.words[b.en].due); }
+
+/* =========================================================
+   PATH (map nodes)
+   ========================================================= */
+function splitChunks(n){ const k=Math.ceil(n/4), base=Math.floor(n/k), extra=n%k, out=[]; let i=0; for(let c=0;c<k;c++){ const len=base+(c<extra?1:0); out.push([...Array(len).keys()].map(x=>x+i)); i+=len; } return out; }
+const PATH = (()=>{ const p=[]; let g=0;
+  UNITS.forEach((u,ui)=>{
+    splitChunks(u.words.length).forEach((c,ci)=>p.push({id:`${u.id}-${ci}`, kind:'learn', unit:ui, idx:c}));
+    p.push({id:`${u.id}-x`, kind:'challenge', unit:ui});
+    if(ui>=1 && g<ABC_GROUPS.length){ p.push({id:`abc-${g}`, kind:'abc', group:g, unit:ui}); g++; }
+  });
+  while(g<ABC_GROUPS.length){ p.push({id:`abc-${g}`, kind:'abc', group:g, unit:UNITS.length-1}); g++; }
+  return p; })();
+function currentIndex(){ const i=PATH.findIndex(n=>!S.done[n.id]); return i<0?PATH.length:i; }
+function learnedLetters(){ const out=[]; ABC_GROUPS.forEach((g,i)=>{ if(S.done['abc-'+i]) out.push(...g); }); return out; }
+/* =========================================================
+   LESSON BUILDING
+   ========================================================= */
+const isMirror = (a,b)=>MIRROR.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
+function distractors(w, n, prefer){
+  const seen = new Set([w.e]); const out=[];
+  const add = list => { for(const c of shuffle(list)){ if(out.length>=n) return; if(c.en!==w.en && !seen.has(c.e)){ seen.add(c.e); out.push(c); } } };
+  add(prefer||[]);
+  const u = UNITS[w.unit].words;
+  add(u.filter(x=>S.words[x.en]&&S.words[x.en].s>0));
+  add(u); add(known()); add(ALLWORDS);
+  return out;
+}
+function reviewItems(k, exclude){
+  const ex = new Set(exclude.map(w=>w.en));
+  let pool = dueWords().filter(w=>!ex.has(w.en));
+  if(pool.length<k) pool = pool.concat(shuffle(known().filter(w=>!ex.has(w.en)&&!pool.includes(w))));
+  return pool.slice(0,k).map(w=>({t:pick(['listen4','picword']), w, review:true}));
+}
+const micOK = () => S.settings.mic && (window.SpeechRecognition || window.webkitSpeechRecognition);
+
+function buildItems(node){
+  if(node.kind==='abc') return buildAbc(node);
+  if(node.kind==='review'){
+    const W = dueWords().slice(0,6); const items=[];
+    if(W.length>=3) items.push({t:'memory', words:shuffle(W).slice(0,Math.min(4,W.length))});
+    W.forEach((w,i)=>items.push({t: i===0 ? 'kick' : pick(['listen4','picword','bubbles','kick']), w}));
+    shuffle(W).slice(0,3).forEach(w=>items.push({t:pick(['listen4','picword']), w}));
+    return items;
+  }
+  const u = UNITS[node.unit];
+  if(node.kind==='learn'){
+    const W = node.idx.map(i=>u.words[i]); const items=[{t:'intro', words:W, noStar:true}];
+    W.forEach(w=>items.push({t:'listen', w, n:3, prefer:W}));
+    if(W.length>=3) items.push({t:'memory', words:W});
+    const midTypes = ['listen4','bubbles','kick'].concat(u.q?['yesno']:[]).concat(u.id==='football'?['kick']:[]);
+    items.push(...shuffle(shuffle(W).map((w,i)=>({t: i===0 ? 'kick' : pick(midTypes), w, prefer:W}))));
+    if(u.tpr) shuffle(W).slice(0,2).forEach(w=>items.push({t:'robot', w}));
+    shuffle(W).slice(0,u.tpr?1:2).forEach(w=>items.push({t:'picword', w, prefer:W}));
+    items.push(...reviewItems(u.tpr?1:2, W));
+    return items;
+  }
+  // challenge: whole unit
+  const W = u.words; const items=[];
+  items.push({t:'memory', words:shuffle(W).slice(0,4)});
+  const types = ['kick','listen4','bubbles','picword'].concat(u.q?['yesno']:[]);
+  items.push(...shuffle(W).map((w,i)=>({t:types[i%types.length], w})));
+  if(u.tpr) shuffle(W).slice(0,2).forEach(w=>items.push({t:'robot', w}));
+  if(micOK()) shuffle(W).slice(0,2).forEach(w=>items.push({t:'speak', w}));
+  items.push(...reviewItems(2, W));
+  return items;
+}
+function buildAbc(node){
+  const G = ABC_GROUPS[node.group];
+  const prev = learnedLetters().filter(l=>!G.includes(l));
+  const items = [{t:'abcintro', letters:G, noStar:true}];
+  G.forEach(L=>items.push({t:'letterListen', L, pool:G.concat(prev)}));
+  const memL = G.length>=3 ? G : G.concat(shuffle(prev).slice(0,4-G.length));
+  if(memL.length>=3) items.push({t:'memory', letters:memL});
+  shuffle(G).forEach(L=>items.push({t:'letterPic', L, pool:G.concat(prev)}));
+  shuffle(prev).slice(0,2).forEach(L=>items.push({t:pick(['letterListen','letterPic']), L, pool:G.concat(prev)}));
+  return items;
+}
+
+function qText(w){
+  const u = UNITS[w.unit];
+  if(w.pl) return `Are they ${w.en}?`;
+  if(u.q==='feel') return `Is he ${w.en}?`;
+  if(u.q==='none' || w.a===0) return `Is it ${w.en}?`;
+  if(w.the) return `Is it the ${w.en}?`;
+  return `Is it ${/^[aeiou]/.test(w.en)?'an':'a'} ${w.en}?`;
+}
+function itText(w){
+  const u = UNITS[w.unit];
+  if(w.pl) return `They are ${w.en}.`;
+  if(u.q==='feel') return `He is ${w.en}.`;
+  if(u.q==='none' || w.a===0) return `It is ${w.en}.`;
+  if(w.the) return `It is the ${w.en}.`;
+  return `It is ${/^[aeiou]/.test(w.en)?'an':'a'} ${w.en}.`;
+}
+const FEEL_HE = { hot:'חם לו', cold:'קר לו' };
+function itHe(w){ const u=UNITS[w.unit]; return FEEL_HE[w.en] || (u.q==='feel'?'הוא ':w.pl?'אלה ':'זה ')+w.he; }
+function qHe(w){ return itHe(w)+'?'; }
+function wordHTML(en, hiFirst){ return hiFirst ? `<span class="first">${en[0]}</span>${en.slice(1)}` : en; }
+/* =========================================================
+   ENGLISH MAP · ALBUM · END OF LESSON
+   ========================================================= */
+function runEnglish(node){ S.lastSubj='en'; runLesson(node, buildItems(node), { finish: englishFinish, back: englishMap, restart: ()=>runEnglish(node) }); }
+/* ---------- the English map: every unit is a planet with its own colour and landscape ---------- */
+const WORLD_LOOK = {   // field colour, darker landscape colour, text colour, landscape kind
+  hello:['#ffcf4a','#f0a92a','#3d2600','sun'],      colors:['#ff9fd2','#e86fb4','#4a0f33','rainbow'], animals:['#46c97a','#2e9e5c','#062b16','hills'],
+  football:['#2fae5d','#26954f','#ffffff','pitch'], numbers:['#8f7cf0','#7564e0','#ffffff','digits'],  space:['#4b3aa8','#3a2c88','#ffffff','space'],
+  body:['#ffb59a','#f08d6c','#4a1606','steps'],     food:['#ffa94d','#f08a1f','#3d1d00','picnic'],    family:['#7fd3ff','#4fb3e8','#06324a','houses'],
+  actions:['#3fd0c0','#22ada0','#04312c','bounce'], wild:['#f2b94b','#d99a2b','#3b2400','savanna'],   feelings:['#c9a7ff','#a988f0','#2d1660','clouds'],
+  go:['#5cc98b','#3fae6f','#06301a','road']
+};
+function englishMap(){
+  clearFx(); L=null;
+  const cur = currentIndex(), due = dueWords();
+  app.innerHTML = ''; app.appendChild(topbar('אנגלית', hub, `<button class="iconbtn" id="b-album" aria-label="אלבום">${ICON.book}</button>`));
+  app.insertAdjacentHTML('beforeend', '<div class="map wmap" id="map"></div>');
+  document.getElementById('b-album').onclick = ()=>{ SFX.tap(); album('stickers'); };
+  const map = document.getElementById('map');
+  if(due.length>=3){
+    const b = h('button','practice', `<span class="pic">${ICON.review}</span><div><b>תרגול עם רובי</b><span>${due.length} מילים מחכות לחזרה</span></div>`);
+    b.onclick = ()=>runEnglish({id:'review', kind:'review'});
+    map.appendChild(b);
+  }
+  UNITS.forEach((u, ui) => {
+    const nodes = PATH.map((n,i)=>({n,i})).filter(x=>x.n.unit===ui);
+    const learn = nodes.filter(x=>x.n.kind!=='abc'), d = learn.filter(x=>S.done[x.n.id]).length, locked = nodes.every(x=>x.i>cur);
+    map.appendChild(worldSection({ look: WORLD_LOOK[u.id], icon:u.icon, title:u.name, sub:`<span class="en">${u.en}</span>`, prog: locked ? 'נפתח בהמשך' : d+'/'+learn.length, locked,
+      nodes: nodes.map(({n,i}) => ({
+        face: n.kind==='learn' ? u.words[n.idx[0]].e : n.kind==='challenge' ? '🏆' : `<span class="en">${ABC_GROUPS[n.group].join('')}</span>`,
+        cls: n.kind==='challenge' ? 'boss' : n.kind==='abc' ? 'abc' : '', done: !!S.done[n.id], cur: i===cur, lock: i>cur, rate: (S.rate||{})[n.id],
+        aria: n.kind==='abc' ? 'אותיות' : n.kind==='challenge' ? 'אתגר '+u.name : 'שיעור '+u.name,
+        go: ()=>runEnglish(n), lockMsg: 'קודם מסיימים את השלב המסומן' })) }));
+  });
+  map.appendChild(h('div','mapend', cur>=PATH.length ? 'סיימת את כל המסע! אפשר לחזור לכל שלב ולשחק שוב.' : 'עוד עולמות מחכים בהמשך המסע...'));
+  layoutWorlds(map);
+}
+function englishFinish(L){
+  const n = L.node;
+  applyLessonResults(L.res);
+  let bonus = 0, sticker = null, pack = false;
+  const firstTime = !S.done[n.id];
+  if(n.kind!=='review') S.done[n.id] = true;
+  if(n.kind==='challenge'){ bonus = 8; if(!S.stickers[UNITS[n.unit].id]){ S.stickers[UNITS[n.unit].id]=true; sticker = UNITS[n.unit].icon; pack = true; } }
+  if(n.kind==='abc' && !S.stickers['abc-'+n.group]){ S.stickers['abc-'+n.group]=true; sticker = ABC_GROUPS[n.group].join(''); }
+  const got = rewardLesson(bonus);
+  const words = n.kind==='learn' ? n.idx.map(i=>UNITS[n.unit].words[i]) : [];
+  const coplay = (n.kind==='challenge' || (n.kind==='learn' && firstTime && n.idx[0]===0)) ? UNITS[n.unit].home : null;
+  let chips = '';
+  if(words.length) chips = `<div class="chips">${words.map(w=>`<button class="chip" data-w="${w.en}">${w.e} <span class="en">${w.en}</span></button>`).join('')}</div>`;
+  if(n.kind==='abc') chips = `<div class="chips" dir="ltr">${ABC_GROUPS[n.group].map(Lt=>`<button class="chip" data-l="${Lt}"><span class="en">${Lt}${Lt.toLowerCase()}</span> ${LETTERS[Lt][1]}</button>`).join('')}</div>`;
+  celebrate({ stars:got, title:'<span class="en">You did it!</span><br><span class="sub">הצלחת!</span>', sticker, stickerSmall: !!sticker && sticker.length>2,
+    chips, coplay, pack, back: englishMap,
+    onBind: o=>{
+      o.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>say(b.dataset.w));
+      o.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ const [w,,,sn]=LETTERS[b.dataset.l]; say(`${sn}... ${w}!`); });
+    }});
+  say('You did it!');
+}
+function album(tab){
+  clearFx();
+  app.innerHTML = ''; app.appendChild(topbar('האלבום שלי', englishMap));
+  app.insertAdjacentHTML('beforeend', `<div class="tabs pad"><button id="t1" class="${tab==='stickers'?'on':''}">📒 מדבקות</button><button id="t2" class="${tab==='words'?'on':''}">🔤 המילים שלי</button></div>
+    <div class="panel pad" id="pn"></div>`);
+  document.getElementById('t1').onclick = ()=>album('stickers');
+  document.getElementById('t2').onclick = ()=>album('words');
+  const pn = document.getElementById('pn');
+  if(tab==='stickers'){
+    const g = h('div','album');
+    UNITS.forEach(u=>{ const got=S.stickers[u.id]; const b=h('button','slot '+(got?'got':'miss'), `<span class="e">${u.icon}</span><span class="n">${got?u.name:'???'}</span>`);
+      b.onclick=()=>{ if(got) say(u.en+'!'); else toastLite('🏆 מנצחים באתגר של '+u.name+' ומקבלים את המדבקה'); }; g.appendChild(b); });
+    ABC_GROUPS.forEach((grp,i)=>{ const got=S.stickers['abc-'+i]; const b=h('button','slot '+(got?'got':'miss'), `<span class="e en" style="font-size:26px;font-weight:700;filter:none">${grp.join('')}</span><span class="n">${got?'אותיות':'???'}</span>`);
+      b.onclick=()=>{ if(got) say(grp.map(l=>LETTERS[l][3]).join(', ')); }; g.appendChild(b); });
+    pn.appendChild(h('p','note', `אספת ${UNITS.filter(u=>S.stickers[u.id]).length + ABC_GROUPS.filter((_,i)=>S.stickers['abc-'+i]).length} מתוך ${UNITS.length+ABC_GROUPS.length} מדבקות. ${G('לחץ','לחצי')} על מדבקה כדי לשמוע אותה.`));
+    pn.appendChild(g);
+  } else {
+    const k = known();
+    if(!k.length){ pn.appendChild(h('div','empty','עוד אין כאן מילים. כל מילה שלומדים תופיע פה, ואפשר יהיה ללחוץ ולשמוע אותה 🔊')); return; }
+    pn.appendChild(h('p','note', `למדת ${k.length} מילים! הנקודות הירוקות מראות כמה המילה כבר חזקה.`));
+    UNITS.forEach(u=>{
+      const ws = u.words.filter(w=>S.words[w.en]&&S.words[w.en].s>0); if(!ws.length) return;
+      const g = h('div','wgroup', `<h3>${u.icon} ${u.name}</h3>`); const l=h('div','wlist');
+      ws.forEach(w=>{ const s=S.words[w.en].s; const b=h('button','wrow', `<span class="e">${w.e}</span><span class="he">${w.he}</span><span class="en">${w.en}</span><span class="lvl">${[1,2,3,4,5].map(i=>`<i class="${i<=s?'on':''}"></i>`).join('')}</span>`);
+        b.onclick=()=>say(w.en); l.appendChild(b); });
+      g.appendChild(l); pn.appendChild(g);
+    });
+  }
+}
+
+/* =========================================================
+   EXERCISES
+   Audio rule: the target is said once when the exercise opens;
+   a right answer gets ONE short line; a miss gets "Try again! <target>".
+   ========================================================= */
+const flyE = () => (L && (L.node.kind==='learn'||L.node.kind==='challenge')) ? UNITS[L.node.unit].fly : '⭐';
+const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+
+function introCards(st, it, done, list, render){
+  let k = 0;
+  const show = () => {
+    st.innerHTML='';
+    const {bubble, card, speech} = render(list[k], k);
+    st.appendChild(prompt(bubble, ''));
+    st.appendChild(card);
+    st.appendChild(h('div','dots', list.map((_,i)=>`<i class="${i<=k?'on':''}"></i>`).join('')));
+    const last = k===list.length-1;
+    const nb = h('button','btn btn-go btn-wide', last ? G('בוא נשחק! 🎮','בואי נשחק! 🎮') : 'הבא ⬅');
+    nb.onclick = ()=>{ SFX.tap(); if(last) done(true); else { k++; show(); } };
+    st.appendChild(nb);
+    cue(speech);
+  };
+  show();
+}
+EX.intro = (st, it, done) => introCards(st, it, done, it.words, (w,k)=>{
+  const c = h('div','card');
+  c.innerHTML = `<button class="pic" aria-label="שמע">${w.e}</button>
+    <div class="word en">${w.en}</div>
+    ${S.settings.he ? `<div class="he">${w.he}</div>` : ''}
+    ${S.settings.tr ? `<div class="tr">אומרים: ${w.tr}</div>` : ''}`;
+  c.appendChild(sayButton(w.en));
+  c.querySelector('.pic').onclick = ()=>{ SFX.tap(); say(w.en); };
+  return { card:c, speech:w.en, bubble: k===0 ? G('מילים חדשות! הקשב ואמור איתי בקול 🗣️','מילים חדשות! הקשיבי ואמרי איתי בקול 🗣️') : G('עוד מילה! אמור אותה בקול','עוד מילה! אמרי אותה בקול') };
+});
+EX.abcintro = (st, it, done) => introCards(st, it, done, it.letters, (Lt,k)=>{
+  const [word, e, heName, sayName] = LETTERS[Lt];
+  const line = Lt==='X' ? `במילה <span class="en">fox</span> יש <span class="en">X</span> בסוף` : `<span class="en">${Lt}</span> כמו <span class="en">${word}</span>`;
+  const c = h('div','card');
+  c.innerHTML = `<div class="word en" style="font-size:84px">${Lt}${Lt.toLowerCase()}</div>
+    <div class="tr">קוראים לה: ${heName}</div>
+    <button class="pic" aria-label="שמע">${e}</button>
+    <div class="word en" style="font-size:40px">${Lt==='X' ? word : wordHTML(word,true)}</div>
+    <div class="he">${line}</div>`;
+  const sentence = `${sayName}... ${word}!`;
+  c.appendChild(sayButton(sentence));
+  c.querySelector('.pic').onclick = ()=>say(word);
+  return { card:c, speech:sentence, bubble: k===0 ? 'אותיות באנגלית! באנגלית קוראים משמאל לימין 👉' : 'עוד אות!' };
+});
+
+function listenGame(st, it, done, n){
+  const w = it.w; const opts = shuffle([w, ...distractors(w, n-1, it.prefer)]);
+  st.appendChild(prompt(G('הקשב 👂 ובחר את התמונה הנכונה','הקשיבי 👂 ובחרי את התמונה הנכונה'), ''));
+  st.appendChild(sayButton(w.en));
+  const grid = h('div', 'choices c'+opts.length); st.appendChild(grid);
+  choices(grid, opts, w, o=>o.e, null, b=>success(b, null, {fly:flyE()}), ()=>tryAgain(w.en), done);
+  cue(w.en);
+}
+EX.listen = (st,it,done) => listenGame(st,it,done,it.n||3);
+EX.listen4 = (st,it,done) => listenGame(st,it,done,4);
+
+EX.picword = (st, it, done) => {
+  const w = it.w; const opts = shuffle([w, ...distractors(w, 2, it.prefer)]);
+  st.appendChild(prompt(G('איך אומרים את זה באנגלית? לחץ על המילה','איך אומרים את זה באנגלית? לחצי על המילה'), ''));
+  st.appendChild(h('div','bigpic', w.e));
+  const grid = h('div','choices words'); st.appendChild(grid);
+  choices(grid, opts, w, o=>`<span class="en">${o.en}</span>`, o=>{ if(o!==w) say(o.en); },
+    b=>success(b, `${cap(w.en)}! Great job!`, {fly:flyE()}), ()=>tryAgain(), done);
+  grid.querySelectorAll('.choice').forEach(b=>b.classList.add('word'));
+  cue(null);
+};
+
+EX.kick = (st, it, done) => {
+  const w = it.w; const opts = shuffle([w, ...distractors(w, 2, it.prefer)]);
+  const A = arena();
+  st.appendChild(prompt(G(A.he[0], A.he[1]), ''));
+  const sb = sayButton(w.en); sb.classList.add('mid'); st.appendChild(sb);
+  kickGame(st, { items:opts, isRight:o=>o===w, render:o=>o.e,
+    onGoal: async (b, wrong)=>{ await success(b, `${A.say} Great job!`, {noFly:true}); done(wrong===0); },
+    onSaved: ()=>tryAgain(w.en) });
+  cue(w.en);
+};
+
+EX.bubbles = (st, it, done) => {
+  const w = it.w; const opts = shuffle([w, ...distractors(w, 3, it.prefer)]);
+  st.appendChild(prompt(G('פוצץ את הבועה הנכונה! 🫧','פוצצי את הבועה הנכונה! 🫧'), ''));
+  const sb = sayButton(w.en); sb.classList.add('mid'); st.appendChild(sb);
+  const pond = h('div','pond'); st.appendChild(pond);
+  let wrong=0, locked=false; const els=[];
+  const slots = shuffle([0, .33, .66, 1]);
+  opts.forEach((o,i)=>{
+    const b = h('button','bub', `<span>${o.e}</span>`); b._o=o; els.push(b);
+    const d = 7 + Math.random()*3;
+    b.style.left = `calc((100% - 98px) * ${slots[i]} + 2px)`;
+    b.style.setProperty('--d', d+'s'); b.style.setProperty('--delay', (-(0.12 + i*0.2 + Math.random()*0.05)*d)+'s');
+    if(reduced){ b.style.bottom = (30+ (i%2)*120)+'px'; }
+    b.onclick = async ()=>{
+      if(locked || b.disabled) return;
+      if(o===w){ locked=true; setPowers({}); SFX.pop(); b.classList.add('popped'); await success(b, null, {fly:flyE()}); done(wrong===0); }
+      else { wrong++; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); tryAgain(w.en); }
+    };
+    pond.appendChild(b);
+  });
+  setPowers(powersFor(els, e=>e._o===w));
+  cue(w.en);
+};
+
+EX.yesno = (st, it, done) => {
+  const w = it.w; const isYes = Math.random()<0.5;
+  const shown = isYes ? w : distractors(w,1,UNITS[w.unit].words)[0];
+  const q = qText(w);
+  st.appendChild(prompt('רובי שואל באנגלית. התשובה <span class="en">Yes</span> או <span class="en">No</span>?', q));
+  st.appendChild(h('div','bigpic', shown.e));
+  const yn = h('div','yn');
+  yn.innerHTML = `<button class="btn yes"><span class="e">👍</span><span class="en">Yes</span></button><button class="btn no"><span class="e">👎</span><span class="en">No</span></button>`;
+  st.appendChild(yn);
+  let wrong=0, locked=false;
+  const answer = async (saidYes, btn) => {
+    if(locked || btn.classList.contains('dim')) return;
+    if(saidYes===isYes){ locked=true;
+      await success(btn, null, {gloss: isYes ? [`Yes! ${itText(w)}`, `כן! ${itHe(w)}`] : [`No! ${itText(shown)}`, `לא! ${itHe(shown)}`]});
+      done(wrong===0);
+    } else { wrong++; btn.classList.add('dim'); tryAgain(q); }
+  };
+  yn.querySelector('.yes').onclick = e=>answer(true, e.currentTarget);
+  yn.querySelector('.no').onclick = e=>answer(false, e.currentTarget);
+  cue(q);
+};
+
+EX.memory = (st, it, done) => {
+  let pairs;
+  if(it.letters) pairs = it.letters.map(Lt=>{ const [word,e,,sn]=LETTERS[Lt]; return {id:Lt, a:{html:`${Lt}${Lt.toLowerCase()}`, txt:true, say:sn}, b:{html:e, say:word}}; });
+  else pairs = it.words.map(w=>({id:w.en, a:{html:w.e, say:w.en}, b:{html:w.en, txt:true, say:w.en}}));
+  st.appendChild(prompt(G('מצא את הזוגות! 🃏 תמונה ומילה','מצאי את הזוגות! 🃏 תמונה ומילה'), ''));
+  /* Only a real mistake counts: picking wrong when the matching card had already been seen,
+     or turning over a card already seen that isn't the pair. Early blind flips are just luck. */
+  const LIMIT = 3; let real = 0;
+  const mrow = h('div','misses', ''); st.appendChild(mrow);
+  const paint = () => { mrow.innerHTML = `פסילות: ${Array.from({length:LIMIT},(_,i)=>`<i class="${i<real?'used':''}">${i<real?'✖':'○'}</i>`).join('')}<small>טעות נספרת רק כשכבר ראית איפה הזוג</small>`; };
+  paint();
+  const cards = shuffle(pairs.flatMap(p=>[{id:p.id, ...p.a},{id:p.id, ...p.b}]));
+  const seen = new Set();
+  const grid = h('div','mem'); grid.style.setProperty('--cols', cards.length>6 ? 4 : 3); st.appendChild(grid);
+  let open=[], matched=0, busy=false;
+  const btns = [];
+  cards.forEach((c, idx)=>{
+    const b = h('button','mcard'); b.dataset.id = c.id; b._i = idx; btns.push(b);
+    const fs = c.txt ? (c.html.length>8 ? 14 : c.html.length>5 ? 18 : 24) : 0;
+    b.innerHTML = `<div class="in"><div class="f back">⭐</div><div class="f front ${c.txt?'txt en':''}" ${fs?`style="--fs:${fs}px"`:''}>${c.html}</div></div>`;
+    b.onclick = async ()=>{
+      if(busy || b.classList.contains('open')) return;
+      SFX.flip(); b.classList.add('open'); say(c.say); open.push({b,c});
+      if(open.length===2){
+        busy=true; const [x,y]=open; open=[];
+        if(x.c.id===y.c.id){ seen.add(x.b._i); seen.add(y.b._i); await wait(450); x.b.classList.add('matched'); y.b.classList.add('matched'); SFX.good(); matched++;
+          busy=false;
+          if(matched===pairs.length){ await success(y.b, null, {fly:flyE()}); done(true); }
+        } else {
+          const partnerSeen = btns.some(o=>o!==x.b && o.dataset.id===x.c.id && seen.has(o._i));
+          const isReal = partnerSeen || seen.has(y.b._i);
+          seen.add(x.b._i); seen.add(y.b._i);
+          await wait(1000); x.b.classList.remove('open'); y.b.classList.remove('open');
+          if(!isReal){ busy=false; return; }
+          real++; paint(); SFX.soft();
+          if(real < LIMIT){ toast('try', `<span class="big">🧠</span><span>אופס! כבר ראית איפה הזוג. עוד ${LIMIT-real} ${LIMIT-real>1?'פסילות':'פסילה'}</span>`, 1800); busy=false; return; }
+          btns.forEach(o=>o.classList.add('open')); toast('try', `<span class="big">🔁</span><span>3 פסילות. משחק הזיכרון יחזור בסוף השיעור, ${G('נסה','נסי')} שוב!</span>`, 2400);
+          await wait(1800); it.requeue = true; done(false);
+        }
+      }
+    };
+    grid.appendChild(b);
+  });
+  cue(null);
+};
+
+const CMD_HE_F = { eyes:'עצמי את העיניים!', nose:'געי באף!', mouth:'פתחי את הפה!', ear:'געי באוזן!', hand:'נופפי ביד!', foot:'רקעי ברגל!', leg:'נערי את הרגל!', hair:'געי בשיער!',
+  clap:'מחאי כפיים!', jump:'קפצי! קפצי!', sit:'שבי!', sleep:'עשי כאילו את ישנה!', eat:'עשי כאילו את אוכלת!', swim:'עשי כאילו את שוחה!', dance:'רקדי!', run:'רוצי במקום!',
+  happy:'עשי פרצוף שמח!', sad:'עשי פרצוף עצוב!', angry:'עשי פרצוף כועס!', scared:'עשי פרצוף מפוחד!', hot:'חם לך! נפנפי על הפנים!', cold:'קר לך! רעדי!', funny:'עשי פרצוף מצחיק!', cool:'היי מגניבה!' };
+EX.robot = (st, it, done) => {
+  const w = it.w; const cmd = w.cmd || `${cap(w.en)}!`;
+  st.appendChild(prompt(G('רובי אומר... עכשיו עשה את זה בגוף! 🤖','רובי אומר... עכשיו עשי את זה בגוף! 🤖'), ''));
+  const cmdHe = (S.gender==='f' ? CMD_HE_F[w.en] : CMD_HE[w.en]) || w.he;
+  st.appendChild(h('div','simon', `${robiSVG('dance')}<div class="cmd en">${cmd}</div><div class="pic">${w.e}</div><div>${cmdHe}</div>`));
+  st.appendChild(sayButton(cmd));
+  const ok = h('button','btn btn-go btn-wide','עשיתי! ✅');
+  ok.onclick = async ()=>{ ok.disabled=true; SFX.good(); confetti(20); toast('good', `<span class="big">🤩</span><span><span class="en">Great job!</span>כל הכבוד!</span>`); await say('Great job!'); await wait(300); done(true); };
+  st.appendChild(ok);
+  cue(cmd);
+};
+
+EX.speak = (st, it, done) => {
+  const w = it.w; const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  st.appendChild(prompt(G('עכשיו תורך! לחץ על המיקרופון ואמור:','עכשיו תורך! לחצי על המיקרופון ואמרי:'), ''));
+  const c = h('div','card', `<div class="pic">${w.e}</div><div class="word en">${w.en}</div>`); c.appendChild(sayButton(w.en)); st.appendChild(c);
+  const mic = h('button','mic','🎤'); mic.setAttribute('aria-label','מיקרופון'); st.appendChild(mic);
+  const heard = h('div','heard',''); st.appendChild(heard);
+  const skip = h('button','skip', G('דלג על התרגיל','דלגי על התרגיל')); st.appendChild(skip);
+  let tries=0, finished=false;
+  const finish = async ()=>{ if(finished) return; finished=true; await success(mic, null); done(true); };
+  skip.onclick = ()=>{ finished=true; done(true); };
+  const norm = s=>s.toLowerCase().replace(/[^a-z ]/g,'').trim();
+  mic.onclick = ()=>{
+    if(!SR){ heard.textContent='המיקרופון לא זמין במכשיר הזה'; return; }
+    let r; try{ r = new SR(); }catch(e){ heard.textContent='המיקרופון לא זמין כאן'; return; }
+    r.lang='en-US'; r.maxAlternatives=5; r.interimResults=false;
+    mic.classList.add('rec'); heard.textContent='מקשיב... 👂';
+    r.onresult = e=>{
+      const alts = Array.from(e.results[0]).map(a=>norm(a.transcript));
+      const target = norm(w.en);
+      const ok = alts.some(a=>a.split(' ').includes(target) || a.includes(target));
+      tries++;
+      heard.innerHTML = `רובי שמע: <span class="en">${alts[0]||'...'}</span>`;
+      if(ok) finish();
+      else if(tries>=2){ heard.innerHTML += '<br>יופי שניסית! זה מה שחשוב 💛'; finish(); }
+      else { SFX.soft(); heard.innerHTML += '<br>עוד פעם אחת. להקשיב ולהגיד שוב'; say(w.en); }
+    };
+    r.onerror = e=>{ mic.classList.remove('rec'); heard.textContent = (e.error==='not-allowed'||e.error==='service-not-allowed') ? 'אין גישה למיקרופון. אפשר לדלג 👇' : 'לא שמעתי. עוד פעם?'; };
+    r.onend = ()=>mic.classList.remove('rec');
+    try{ r.start(); }catch(e){ mic.classList.remove('rec'); }
+  };
+  cue(w.en);
+};
+
+function letterOpts(Lt, pool, n){
+  const cand = shuffle(pool.filter(x=>x!==Lt && !isMirror(x,Lt)));
+  const extra = shuffle(Object.keys(LETTERS).filter(x=>x!==Lt && !isMirror(x,Lt) && !cand.includes(x)));
+  return shuffle([Lt, ...cand.concat(extra).slice(0,n-1)]);
+}
+EX.letterListen = (st, it, done) => {
+  const Lt = it.L, [word,,,sn] = LETTERS[Lt];
+  st.appendChild(prompt('איזו אות שמעת? 👂', ''));
+  st.appendChild(sayButton(sn));
+  const opts = letterOpts(Lt, it.pool, 3);
+  const grid = h('div','choices c3'); st.appendChild(grid);
+  choices(grid, opts, Lt, o=>`<span class="en">${o}${o.toLowerCase()}</span>`, null,
+    b=>success(b, `${sn}... ${word}!`), ()=>tryAgain(sn), done);
+  grid.querySelectorAll('.choice').forEach(b=>b.classList.add('letter'));
+  cue(sn);
+};
+EX.letterPic = (st, it, done) => {
+  const Lt = it.L, [word,,,sn] = LETTERS[Lt];
+  st.appendChild(prompt(Lt==='X' ? 'באיזו מילה יש את האות הזאת?' : 'איזו תמונה מתחילה באות הזאת?', ''));
+  const big = h('button','bigpic letter', `<span class="en">${Lt}${Lt.toLowerCase()}</span>`); big.onclick=()=>say(sn); st.appendChild(big);
+  const opts = letterOpts(Lt, it.pool, 3);
+  const grid = h('div','choices c3'); st.appendChild(grid);
+  choices(grid, opts, Lt, o=>LETTERS[o][1], o=>{ if(o!==Lt) say(LETTERS[o][0]); },
+    b=>success(b, `${sn}... ${word}!`), ()=>tryAgain(sn), done);
+  cue(sn);
+};
