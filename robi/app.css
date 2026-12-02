@@ -727,3 +727,19 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .favgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(100%,380px)}
 .favgrid button{border:none;border-radius:20px;background:var(--sky-lift);color:var(--fg);font-family:var(--display);font-weight:600;font-size:18px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 5px 0 var(--sky-deep)}
 .favgrid button span{font-size:40px}
+/* mystery (not yet owned) cards: only the rarity shows */
+.tcard.mystery{background:var(--sky-lift);border-color:var(--sky-line);color:var(--fg);justify-content:center;gap:6px}
+.tcard.mystery .mq{font-family:var(--display);font-weight:700;font-size:64px;line-height:1;color:var(--fg-soft)}
+.tcard.mystery .tc-r{color:var(--fg-soft)}
+.tcard.mystery.r1{border-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 18%,var(--sky-lift))}
+.tcard.mystery.r2{border-color:var(--lilac);background:color-mix(in srgb,var(--lilac) 25%,var(--sky-lift))}
+.tcard.mystery.r3{border-color:var(--sun);background:color-mix(in srgb,var(--sun) 22%,var(--sky-lift));box-shadow:0 0 14px color-mix(in srgb,var(--sun) 50%,transparent)}
+.tcard.mystery.r1 .mq{color:var(--cyan)}.tcard.mystery.r2 .mq{color:var(--lilac)}.tcard.mystery.r3 .mq{color:var(--sun)}
+.tcard.mystery.small .mq{font-size:30px}
+.tcard.mystery.small .tc-r{font-size:10px}
+.bigcard .tcard.mystery .mq{font-size:110px}
+.sqq{display:grid;place-items:center;width:78%;aspect-ratio:1;border-radius:22px;border:3px dashed var(--sky-line);font-family:var(--display);font-weight:700;font-size:30px;color:var(--ink-soft);background:color-mix(in srgb,var(--paper) 50%,transparent)}
+.sqq.r1{border-color:var(--cyan);color:#2a9dbd}.sqq.r2{border-color:var(--lilac);color:var(--lilac-deep)}.sqq.r3{border-color:var(--sun-deep);color:var(--sun-deep)}
+.flipc.one{width:150px;height:216px}
+.flipc.one .tcard .tc-e{font-size:54px}
+.flipc.one .tcard .tc-n{font-size:18px}

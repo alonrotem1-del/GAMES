@@ -86,8 +86,8 @@ function shelfScreen(){
   const rows = [items.slice(0,4), items.slice(4,8), items.slice(8)];
   app.insertAdjacentHTML('beforeend', `<div class="panel pad">
     <div class="teamhead"><div><b>${have}/${items.length}</b><small>סקווישים</small></div><div><b>${items.filter(c=>c.r>=2&&S.cards[c.id]).length}/2</b><small>סליים מיוחד</small></div><div><b>🧁</b><small>${G('גע','געי')} כדי למעוך</small></div></div>
-    <div class="shelfwall">${rows.map(r=>`<div class="shelfrow">${r.map(c=>`<button class="sqslot ${S.cards[c.id]?'have':''}" data-id="${c.id}" aria-label="${c.n}">${squishSVG(c.sq)}<small>${S.cards[c.id]?c.n:'?'}</small></button>`).join('')}</div><div class="plank"></div>`).join('')}</div>
-    <p class="note">${have<items.length ? `${G('אסוף','אספי')} את כל הסקווישים מחבילות "סקווישים וסליים", או ${G('קנה','קני')} סקוויש מסוים בכוכבים. מדף מלא = בונוס ${TEAM_BONUS}⭐!` : '🎉 המדף מלא! איזה אוסף!'}</p></div>`);
+    <div class="shelfwall">${rows.map(r=>`<div class="shelfrow">${r.map(c=>`<button class="sqslot ${S.cards[c.id]?'have':''}" data-id="${c.id}" aria-label="${S.cards[c.id]?c.n:'סקוויש מסתורי'}">${S.cards[c.id] ? squishSVG(c.sq) : `<span class="sqq r${c.r}">?</span>`}<small>${S.cards[c.id]?c.n:RARITY[c.r].name}</small></button>`).join('')}</div><div class="plank"></div>`).join('')}</div>
+    <p class="note">${have<items.length ? `${G('אסוף','אספי')} את כל הסקווישים מחבילות "סקווישים וסליים", או ${G('קנה','קני')} סקוויש מסתורי בכוכבים. מדף מלא = בונוס ${TEAM_BONUS}⭐!` : '🎉 המדף מלא! איזה אוסף!'}</p></div>`);
   app.querySelectorAll('.sqslot').forEach(b=>b.onclick=()=>{
     const c = cardById(b.dataset.id);
     if(!S.cards[c.id]){ SFX.flip(); showCard(c, shelfScreen); return; }
@@ -161,6 +161,7 @@ function cardHTML(c, opts){
   opts = opts||{};
   if(opts.hidden) return `<div class="tcard back ${opts.small?'small':''}"><span>?</span></div>`;
   const count = S.cards[c.id]||0, show = count || opts.show;
+  if(!show) return `<div class="tcard mystery r${c.r} ${opts.small?'small':''}"><span class="mq">?</span><div class="tc-r">${RARITY[c.r].name}</div></div>`;
   if(c.leg){
     const p = c.leg;
     return `<div class="tcard fb r${c.r} ${opts.small?'small':''} ${show?'':'miss'}">
@@ -485,7 +486,7 @@ function shopCards(pn){
     `<button class="packbtn" data-s=""><span class="pe">🎲</span><span class="pt"><b>חבילה מעורבת</b><small>מכל הסדרות</small></span><span class="pc">⭐${MIX_COST}</span></button>`;
   pn.appendChild(packs);
   packs.querySelectorAll('.packbtn').forEach(b=>b.onclick=()=>openPack(false, ()=>shop('cards'), b.dataset.s||null));
-  pn.appendChild(h('p','note',`בכל חבילה 3 קלפים מהסדרה שבחרת, ולפחות אחד חדש. קלף כפול מחזיר ${DUP_REFUND}⭐. ${G('רוצה','רוצה')} קלף מסוים? ${G('לחץ','לחצי')} עליו באלבום ${G('וקנה','וקני')} אותו ישר (רגיל ${CARD_PRICE[0]}⭐ · נדיר ${CARD_PRICE[1]}⭐ · אפי ${CARD_PRICE[2]}⭐ · אגדי ${CARD_PRICE[3]}⭐). השלמת סדרה = +50⭐, קבוצה או מדף מלאים = עוד ${TEAM_BONUS}⭐.`));
+  pn.appendChild(h('p','note',`בכל חבילה 3 קלפים מהסדרה שבחרת, ולפחות אחד חדש. קלף כפול מחזיר ${DUP_REFUND}⭐. אפשר גם לקנות קלף מסתורי: ${G('לחץ','לחצי')} על "?" באלבום. רואים רק כמה הוא נדיר, ומגלים מה יש בו רק אחרי הקנייה (רגיל ${CARD_PRICE[0]}⭐ · נדיר ${CARD_PRICE[1]}⭐ · אפי ${CARD_PRICE[2]}⭐ · אגדי ${CARD_PRICE[3]}⭐). השלמת סדרה = +50⭐, קבוצה או מדף מלאים = עוד ${TEAM_BONUS}⭐.`));
   favSeries().forEach(s=>{
     const cs = CARDS.filter(c=>c.s===s.id), have = cs.filter(c=>S.cards[c.id]).length;
     const sec = h('div','cseries', `<h3>${s.e} ${s.name} <small>${have}/${cs.length}</small></h3>`);
@@ -496,16 +497,33 @@ function shopCards(pn){
 }
 /* owned: show it; not owned yet: show it and offer to buy it straight away */
 function showCard(c, after){
-  const own = S.cards[c.id]||0, price = CARD_PRICE[c.r];
-  const o = h('div','overlay pad', `<div class="bigcard">${cardHTML(c,{show:true})}</div>
-    ${own ? `<p>יש לך ${own} ${own>1?'עותקים':'עותק'}</p>` : `<p>עוד אין לך את הקלף הזה. אפשר לקבל אותו בחבילות, או לקנות אותו עכשיו.</p>
-      <button class="btn btn-sun" id="cbuy">🛒 לקנות את הקלף · ${price}⭐</button>${S.stars<price?`<p class="note">יש לך ${S.stars}⭐. עוד ${price-S.stars}⭐ ו${G('הוא שלך','הוא שלך')}!</p>`:''}`}
+  const own = S.cards[c.id]||0, price = CARD_PRICE[c.r], rn = RARITY[c.r].name;
+  const o = h('div','overlay pad', `<div class="bigcard">${cardHTML(c)}</div>
+    ${own ? `<p>יש לך ${own} ${own>1?'עותקים':'עותק'}</p>` : `<p>קלף <b>${rn}</b> מסתורי. מה יש בו? מגלים רק כשקונים! 🤫</p>
+      <button class="btn btn-sun" id="cbuy">🛒 לקנות את הקלף המסתורי · ${price}⭐</button>${S.stars<price?`<p class="note">יש לך ${S.stars}⭐. עוד ${price-S.stars}⭐ והוא שלך!</p>`:''}`}
     <button class="btn btn-go" id="cok">סגירה</button>`);
   app.appendChild(o); o.querySelector('#cok').onclick=()=>o.remove();
   const bb = o.querySelector('#cbuy');
-  if(bb) bb.onclick = ()=>{ if(buy(price, ()=>{ S.cards[c.id]=1; })){ SFX.rare(c.r); const s=seriesDone(); o.remove(); if(s) toastLite(`🏆 השלמת את הסדרה "${s.name}"! +50⭐`); (after||(()=>{}))(); } };
+  if(bb) bb.onclick = ()=>{ if(buy(price, ()=>{ S.cards[c.id]=1; })){ o.remove(); revealCard(c, after); } };
   if(own && c.leg) say(REAL_NAMES ? `${c.leg.no}!` : 'Wow!');
   if(own && c.sq) squishSound();
+}
+/* the big moment: flip the mystery card that was just bought */
+function revealCard(c, after){
+  const o = h('div','overlay pad packov', `<h2>🎉 הקלף שלך!</h2><p>${G('לחץ','לחצי')} על הקלף כדי לגלות מה יש בו</p>
+    <div class="packrow"><button class="flipc one"><div class="fin"><div class="ff fb">${cardHTML(c,{hidden:true})}</div><div class="ff ft">${cardHTML(c,{show:true})}</div></div></button></div>
+    <p id="pmsg" class="note"></p><button class="btn btn-go" id="pok" hidden>מעולה! ⬅</button>`);
+  app.appendChild(o);
+  const b = o.querySelector('.flipc');
+  b.onclick = ()=>{
+    if(b.classList.contains('open')) return; b.classList.add('open');
+    SFX.rare(c.r); confetti(30 + c.r*20);
+    if(c.leg) setTimeout(()=>say(c.id==='fb-messi' && REAL_NAMES ? 'Wow! Messi!' : 'Wow!'), 400); else if(c.sq) squishSound();
+    const s = seriesDone();
+    o.querySelector('#pmsg').innerHTML = s ? `🏆 השלמת את הסדרה "${s.name}"! +50⭐` : `יש לך ${ownedCount()} מתוך ${CARDS.length} קלפים`;
+    o.querySelector('#pok').hidden = false;
+  };
+  o.querySelector('#pok').onclick = ()=>{ o.remove(); (after||(()=>{}))(); };
 }
 function shopShip(pn){
   pn.appendChild(shipScene(true));
