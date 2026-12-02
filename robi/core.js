@@ -648,6 +648,62 @@ function breakTime(more){
 /* =========================================================
    SPLASH / PROFILES / HUB
    ========================================================= */
+/* ---------- moving progress to another device or app: every player in one code to copy and paste ---------- */
+const esc = t => String(t).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const b64 = u8 => { let s = ''; for(let i=0;i<u8.length;i+=0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i+0x8000)); return btoa(s); };
+const unb64 = str => Uint8Array.from(atob(str), c=>c.charCodeAt(0));
+async function viaStream(u8, stream){ return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(stream)).arrayBuffer()); }
+async function progressCode(){
+  const raw = new TextEncoder().encode(JSON.stringify(STORE));
+  if(typeof CompressionStream === 'function'){ try{ return 'ROBI1z.' + b64(await viaStream(raw, new CompressionStream('gzip'))); }catch(e){} }
+  return 'ROBI1.' + b64(raw);
+}
+async function readProgressCode(code){
+  const m = String(code||'').replace(/\s+/g,'').match(/ROBI1(z?)\.([A-Za-z0-9+/=]+)/);
+  if(!m) throw new Error('not a code');
+  let u8 = unb64(m[2]);
+  if(m[1]) u8 = await viaStream(u8, new DecompressionStream('gzip'));
+  const o = JSON.parse(new TextDecoder().decode(u8));
+  if(!o || !Array.isArray(o.profiles) || !o.profiles.length) throw new Error('no players');
+  return o;
+}
+/* players from the code are added; a player with the same name here is replaced by the one from the code */
+function mergeProgress(o, ids){
+  const incoming = o.profiles.filter(p=>!ids || ids.includes(p.id)).map(fixProfile);
+  incoming.forEach(p=>{ try{ migrateCards(p); }catch(e){} });
+  incoming.forEach(p=>{ const i = STORE.profiles.findIndex(x=>x.id===p.id || (x.name||'').trim()===(p.name||'').trim()); if(i>=0) STORE.profiles[i]=p; else STORE.profiles.push(p); });
+  const cur = incoming.find(p=>p.id===o.cur) || incoming[0]; STORE.cur = cur.id; S = cur; save();
+  return incoming;
+}
+/* the copy / paste box; withCopy=false shows only the paste part (on the first screen of a new device) */
+function transferBox(el, withCopy){
+  el.innerHTML = `${withCopy ? `<p class="note">כך עוברים לאפליקציה, לטאבלט או לטלפון אחר בלי להתחיל מאפס. הקוד כולל את כל השחקנים שבמכשיר הזה.</p>
+      <ol class="note xsteps"><li>כאן: לוחצים "העתקת קוד".</li><li>במכשיר החדש: במסך הפתיחה לוחצים "יש לי קוד התקדמות" (או כאן, באזור ההורים), מדביקים ולוחצים "קבלת ההתקדמות".</li></ol>
+      <button class="btn btn-sun" type="button" data-x="copy">העתקת קוד</button><textarea class="xcode" data-x="out" readonly hidden aria-label="קוד ההתקדמות"></textarea><p class="note" data-x="m1" aria-live="polite"></p>
+      <h4 class="xh">קבלת התקדמות ממכשיר אחר</h4>` : '<p class="note">מדביקים כאן את קוד ההתקדמות מהמכשיר הקודם.</p>'}
+    <textarea class="xcode" data-x="in" placeholder="מדביקים כאן את הקוד" aria-label="הדבקת קוד התקדמות"></textarea>
+    <button class="btn btn-ghost" type="button" data-x="get">קבלת ההתקדמות</button><div data-x="m2" aria-live="polite"></div>`;
+  const q = k => el.querySelector(`[data-x="${k}"]`);
+  if(withCopy) q('copy').onclick = async ()=>{
+    SFX.tap(); const out = q('out'), m = q('m1');
+    out.value = await progressCode(); out.hidden = false; out.focus(); out.select();
+    let ok = false; try{ await navigator.clipboard.writeText(out.value); ok = true; }catch(e){ try{ ok = document.execCommand('copy'); }catch(e2){} }
+    m.textContent = ok ? 'הקוד הועתק. עכשיו פותחים את רובי במכשיר החדש ומדביקים אותו.' : 'סמנו את כל הקוד שבתיבה (לחיצה ארוכה, "בחר הכול") והעתיקו אותו.';
+  };
+  q('get').onclick = async ()=>{
+    const m = q('m2'); let o;
+    try{ o = await readProgressCode(q('in').value); }catch(e){ SFX.soft(); m.innerHTML = '<p class="note">זה לא נראה כמו קוד התקדמות. כדאי להעתיק אותו שוב, את כל הקוד.</p>'; return; }
+    const here = n => STORE.profiles.some(x=>(x.name||'').trim()===(n||'').trim());
+    m.innerHTML = `<p class="note">את מי להעביר לכאן? אפשר להוריד את הסימון ממי שלא צריך.</p>
+      <div class="xpick">${o.profiles.map(p=>`<label class="setrow"><span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[(p.grade||1)-1]||''} · ⭐ ${+p.stars||0}${here(p.name)?' · יחליף את מי שכבר כאן בשם הזה':''}</small></span><input type="checkbox" data-pid="${esc(p.id)}" checked></label>`).join('')}</div>
+      <div class="row"><button class="btn btn-go" type="button" data-x="yes">להעביר</button><button class="btn btn-ghost" type="button" data-x="no">ביטול</button></div>`;
+    q('no').onclick = ()=>{ m.innerHTML = ''; };
+    q('yes').onclick = ()=>{
+      const ids = [...m.querySelectorAll('[data-pid]')].filter(c=>c.checked).map(c=>c.dataset.pid);
+      if(!ids.length){ SFX.soft(); toastLite('לא סימנתם אף שחקן'); return; }
+      mergeProgress(o, ids); SFX.win(); confetti(40); toastLite('ההתקדמות הועברה!'); setTimeout(splash, 900); };
+  };
+}
 function splash(){
   clearFx(); L=null;
   const ps = STORE.profiles;
@@ -665,7 +721,11 @@ function splash(){
   });
   const add = h('button','btn '+(ps.length?'btn-ghost':'btn-go'), ps.length ? '➕ ילד/ה חדש/ה' : 'יאללה, מתחילים! 🚀');
   add.onclick = ()=>{ ac(); SFX.tap(); profileForm(); };
+  const imp = h('button','linkbtn','יש לי קוד התקדמות ממכשיר אחר');
+  imp.onclick = ()=>{ SFX.tap(); const o = h('div','overlay pad', '<h2>העברת התקדמות</h2><div class="xbox"></div><button class="btn btn-ghost" type="button" id="x-close">סגירה</button>');
+    app.appendChild(o); transferBox(o.querySelector('.xbox'), false); o.querySelector('#x-close').onclick = ()=>o.remove(); };
   list.appendChild(add);
+  list.appendChild(imp);
 }
 function enterProfile(p){
   ac(); SFX.tap();
@@ -823,6 +883,7 @@ function parents(pid){
       <li><b>חשבון:</b> התוכן לפי תכנית משרד החינוך. כיתות א׳–ג׳ לפי התכנית החדשה, ד׳–ו׳ לפי תכנית 2006 שעדיין בתוקף בתשפ"ז. אפשר לבחור גם כיתה נמוכה יותר לחזרה.</li>
       <li><b>הכוכבים והקלפים</b> נקנים רק בכוכבים מהלמידה. אין במשחק קניות בכסף אמיתי ואין פרסומות.</li>
     </ul></div>
+    <details class="report" id="xfer"><summary>📲 העברת התקדמות למכשיר אחר</summary><div class="xbox"></div></details>
     <details class="report"><summary>🔒 פרטיות</summary>
       <p class="note">רובי לומד לא אוסף שום מידע אישי. אין פרסומות, אין הרשמה, אין כלי מעקב ואין שליחת נתונים לשרת. השמות, הכיתות וההתקדמות נשמרים רק במכשיר הזה, ומחיקת האפליקציה מוחקת אותם.</p>
       <p class="note"><a class="plink" href="${PRIVACY_URL}">למדיניות הפרטיות המלאה ←</a></p>
@@ -831,6 +892,7 @@ function parents(pid){
     <p class="note">ההתקדמות נשמרת רק בדפדפן הזה, במכשיר הזה.</p>
   </div>`);
   app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>parents(b.dataset.p));
+  transferBox(document.querySelector('#xfer .xbox'), true);
   try{ parentsDash(document.getElementById('pdash'), P); }catch(e){ console.warn(e); document.getElementById('pdash').remove(); }
   document.getElementById('s-rate').value = String(st.rate);
   document.getElementById('s-break').value = String(st.breakMin);
