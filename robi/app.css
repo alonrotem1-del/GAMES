@@ -743,3 +743,18 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .flipc.one{width:150px;height:216px}
 .flipc.one .tcard .tc-e{font-size:54px}
 .flipc.one .tcard .tc-n{font-size:18px}
+/* memory: real-mistake counter */
+.misses{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 8px}
+.misses small{flex-basis:100%;text-align:center;font-size:12px;letter-spacing:0;color:var(--fg-soft)}
+/* themed shooting arenas */
+.pitch.arena-slime,.pitch.arena-space,.pitch.arena-myth{border-color:var(--sky-line)}
+.pitch.arena-slime::before,.pitch.arena-slime::after,.pitch.arena-space::before,.pitch.arena-space::after,.pitch.arena-myth::before,.pitch.arena-myth::after{display:none}
+.pitch.arena-slime{background:radial-gradient(circle at 20% 80%,color-mix(in srgb,var(--mint) 35%,transparent) 0 18px,transparent 19px) 0 0/90px 90px,linear-gradient(180deg,color-mix(in srgb,var(--pink) 45%,var(--paper)),color-mix(in srgb,var(--lilac) 50%,var(--paper)))}
+.pitch.arena-slime .goal{border:6px solid var(--pink);border-radius:26px;background:color-mix(in srgb,var(--paper) 70%,transparent);box-shadow:inset 0 -10px 0 color-mix(in srgb,var(--mint) 45%,transparent)}
+.pitch.arena-slime .goaltxt{color:var(--mint)}
+.target.splat{background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--mint) 70%,transparent) 0 38%,var(--paper) 40%)}
+.blob{display:inline-block;width:48px;height:44px;border-radius:50% 50% 46% 46%;background:radial-gradient(circle at 35% 30%,#ffffff 0 10%,#8affbe 22%,#26c873 72%);box-shadow:inset 0 -4px 0 #1f9e5a}
+.pitch.arena-space{background:radial-gradient(1.5px 1.5px at 20% 30%,#fff 50%,transparent 51%) 0 0/70px 70px,radial-gradient(1px 1px at 60% 70%,#fff 50%,transparent 51%) 0 0/50px 50px,linear-gradient(180deg,#0b0c3b,#262a8a)}
+.pitch.arena-space .goal{border:5px solid var(--cyan);border-radius:30px;background:color-mix(in srgb,var(--cyan) 12%,transparent);box-shadow:0 0 22px color-mix(in srgb,var(--cyan) 55%,transparent)}
+.pitch.arena-myth{background:linear-gradient(180deg,#4a3f8f 0%,#6d4c8f 45%,#2f6b4f 46%,#245a42 100%)}
+.pitch.arena-myth .goal{border:7px solid #b9b2c9;border-radius:40px 40px 6px 6px;background:color-mix(in srgb,#2a2240 60%,transparent)}

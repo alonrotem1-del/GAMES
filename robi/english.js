@@ -366,10 +366,11 @@ EX.picword = (st, it, done) => {
 
 EX.kick = (st, it, done) => {
   const w = it.w; const opts = shuffle([w, ...distractors(w, 2, it.prefer)]);
-  st.appendChild(prompt(G('בעיטה לשער! ⚽ תקשיב ובעט לתמונה הנכונה','בעיטה לשער! ⚽ תקשיבי ובעטי לתמונה הנכונה'), ''));
+  const A = arena();
+  st.appendChild(prompt(G(A.he[0], A.he[1]), ''));
   const sb = sayButton(w.en); sb.classList.add('mid'); st.appendChild(sb);
   kickGame(st, { items:opts, isRight:o=>o===w, render:o=>o.e,
-    onGoal: async (b, wrong)=>{ await success(b, 'Goal! Great job!', {noFly:true}); done(wrong===0); },
+    onGoal: async (b, wrong)=>{ await success(b, `${A.say} Great job!`, {noFly:true}); done(wrong===0); },
     onSaved: ()=>tryAgain(w.en) });
   cue(w.en);
 };
@@ -425,12 +426,19 @@ EX.memory = (st, it, done) => {
   if(it.letters) pairs = it.letters.map(Lt=>{ const [word,e,,sn]=LETTERS[Lt]; return {id:Lt, a:{html:`${Lt}${Lt.toLowerCase()}`, txt:true, say:sn}, b:{html:e, say:word}}; });
   else pairs = it.words.map(w=>({id:w.en, a:{html:w.e, say:w.en}, b:{html:w.en, txt:true, say:w.en}}));
   st.appendChild(prompt(G('מצא את הזוגות! 🃏 תמונה ומילה','מצאי את הזוגות! 🃏 תמונה ומילה'), ''));
-  let misses = 0;   // a star only when the pairs were found without too many misses
+  /* Only a real mistake counts: picking wrong when the matching card had already been seen,
+     or turning over a card already seen that isn't the pair. Early blind flips are just luck. */
+  const LIMIT = 3; let real = 0;
+  const mrow = h('div','misses', ''); st.appendChild(mrow);
+  const paint = () => { mrow.innerHTML = `פסילות: ${Array.from({length:LIMIT},(_,i)=>`<i class="${i<real?'used':''}">${i<real?'✖':'○'}</i>`).join('')}<small>טעות נספרת רק כשכבר ראית איפה הזוג</small>`; };
+  paint();
   const cards = shuffle(pairs.flatMap(p=>[{id:p.id, ...p.a},{id:p.id, ...p.b}]));
+  const seen = new Set();
   const grid = h('div','mem'); grid.style.setProperty('--cols', cards.length>6 ? 4 : 3); st.appendChild(grid);
   let open=[], matched=0, busy=false;
-  cards.forEach(c=>{
-    const b = h('button','mcard'); b.dataset.id = c.id;
+  const btns = [];
+  cards.forEach((c, idx)=>{
+    const b = h('button','mcard'); b.dataset.id = c.id; b._i = idx; btns.push(b);
     const fs = c.txt ? (c.html.length>8 ? 14 : c.html.length>5 ? 18 : 24) : 0;
     b.innerHTML = `<div class="in"><div class="f back">⭐</div><div class="f front ${c.txt?'txt en':''}" ${fs?`style="--fs:${fs}px"`:''}>${c.html}</div></div>`;
     b.onclick = async ()=>{
@@ -438,11 +446,19 @@ EX.memory = (st, it, done) => {
       SFX.flip(); b.classList.add('open'); say(c.say); open.push({b,c});
       if(open.length===2){
         busy=true; const [x,y]=open; open=[];
-        if(x.c.id===y.c.id){ await wait(450); x.b.classList.add('matched'); y.b.classList.add('matched'); SFX.good(); matched++;
+        if(x.c.id===y.c.id){ seen.add(x.b._i); seen.add(y.b._i); await wait(450); x.b.classList.add('matched'); y.b.classList.add('matched'); SFX.good(); matched++;
           busy=false;
-          if(matched===pairs.length){ await success(y.b, null, {fly:flyE()}); done(misses <= pairs.length + 1); }
+          if(matched===pairs.length){ await success(y.b, null, {fly:flyE()}); done(true); }
         } else {
-          await wait(1000); x.b.classList.remove('open'); y.b.classList.remove('open'); misses++; busy=false;
+          const partnerSeen = btns.some(o=>o!==x.b && o.dataset.id===x.c.id && seen.has(o._i));
+          const isReal = partnerSeen || seen.has(y.b._i);
+          seen.add(x.b._i); seen.add(y.b._i);
+          await wait(1000); x.b.classList.remove('open'); y.b.classList.remove('open');
+          if(!isReal){ busy=false; return; }
+          real++; paint(); SFX.soft();
+          if(real < LIMIT){ toast('try', `<span class="big">🧠</span><span>אופס! כבר ראית איפה הזוג. עוד ${LIMIT-real} ${LIMIT-real>1?'פסילות':'פסילה'}</span>`, 1800); busy=false; return; }
+          btns.forEach(o=>o.classList.add('open')); toast('try', `<span class="big">🔁</span><span>3 פסילות. משחק הזיכרון יחזור בסוף השיעור, ${G('תנסה','תנסי')} שוב!</span>`, 2400);
+          await wait(1800); it.requeue = true; done(false);
         }
       }
     };

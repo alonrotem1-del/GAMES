@@ -266,7 +266,7 @@ function nextItem(){
     const key = it.key || (it.w && it.w.en);
     if(key) L.res[key] = (L.res[key]!==false) && ok;
     if(it.words) it.words.forEach(w=>{ if(L.res[w.en]===undefined) L.res[w.en]=true; });
-    if(!ok && key && (it.retry||0) < 2) L.missed.push(it);
+    if(!ok && (key || it.requeue) && (it.retry||0) < 2) L.missed.push(it);
     if(!it.noStar && !it.retry){ L.scored++; if(ok){ L.firstOk++; L.stars++; } }   // a star only for a right answer on the first try
     L.lastOk = ok; L.i++; nextItem();
   };
@@ -371,11 +371,21 @@ function choices(grid, opts, correct, render, onPick, onRight, onWrong, done){
   return els;
 }
 /* Penalty-kick field: tap the right target in the goal. opts: {items, isRight, render, onGoal, onSaved} */
+/* The "shoot at the right picture" game wears the colours of what the child loves:
+   football → penalty kick, slime → slime throw, space → rocket launch, legends → dragon fire */
+const ARENAS = {
+  ball:   { cls:'',            proj:'⚽', keeper:'🐙', hit:'GOAL!',      miss:'Saved!',   say:'Goal!',      he:['בעיטה לשער! ⚽ תקשיב ובעט לתמונה הנכונה','בעיטה לשער! ⚽ תקשיבי ובעטי לתמונה הנכונה'] },
+  squish: { cls:'arena-slime', proj:'<i class="blob"></i>', keeper:'', hit:'SPLAT!', miss:'Oops!', say:'Splat!',    he:['זריקת סליים! 🫧 תקשיב וזרוק על התמונה הנכונה','זריקת סליים! 🫧 תקשיבי וזרקי על התמונה הנכונה'] },
+  space:  { cls:'arena-space', proj:'🚀', keeper:'☄️', hit:'BLAST OFF!', miss:'Blocked!', say:'Blast off!', he:['שיגור טיל! 🚀 תקשיב ושגר לתמונה הנכונה','שיגור טיל! 🚀 תקשיבי ושגרי לתמונה הנכונה'] },
+  myth:   { cls:'arena-myth',  proj:'🔥', keeper:'🛡️', hit:'BOOM!',      miss:'Blocked!', say:'Boom!',      he:['כדור האש של הדרקון! 🔥 תקשיב וכוון לתמונה הנכונה','כדור האש של הדרקון! 🔥 תקשיבי וכווני לתמונה הנכונה'] }
+};
+const arena = () => ARENAS[(S && S.fav) || 'ball'] || ARENAS.ball;
 function kickGame(st, opts){
-  const pitch = h('div','pitch');
-  pitch.innerHTML = `<div class="goal"><div class="targets"></div></div><div class="keeper">🐙</div><div class="ball">⚽</div>`;
+  const A = arena();
+  const pitch = h('div','pitch '+A.cls);
+  pitch.innerHTML = `<div class="goal"><div class="targets"></div></div>${A.keeper?`<div class="keeper">${A.keeper}</div>`:''}<div class="ball">${A.proj}</div>`;
   st.appendChild(pitch);
-  const goal = pitch.querySelector('.goal'), tg = pitch.querySelector('.targets'), keeper = pitch.querySelector('.keeper'), ball = pitch.querySelector('.ball');
+  const goal = pitch.querySelector('.goal'), tg = pitch.querySelector('.targets'), keeper = pitch.querySelector('.keeper') || h('div'), ball = pitch.querySelector('.ball');
   const dur = ms => reduced ? 1 : ms;
   let wrong = 0, busy = false, locked = false; const els=[];
   const centerOf = el => { const p = pitch.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left + r.width/2 - p.left, y: r.top + r.height/2 - p.top }; };
@@ -397,13 +407,13 @@ function kickGame(st, opts){
         locked = true; setPowers({});
         const c = centerOf(b); keeperTo(c.x < pitch.clientWidth/2 ? pitch.clientWidth*0.78 : pitch.clientWidth*0.22);
         await shoot(b);
-        b.classList.add('right'); goal.classList.add('shake'); SFX.cheer(); banner('GOAL!'); confetti(30);
+        b.classList.add('right'); if(A.cls==='arena-slime') b.classList.add('splat'); goal.classList.add('shake'); SFX.cheer(); banner(A.hit); confetti(30);
         await opts.onGoal(b, wrong);
       } else {
         wrong++;
         keeperTo(centerOf(b).x);
         const a = await shoot(b);
-        SFX.whistle(); banner('Saved!', true);
+        SFX.whistle(); banner(A.miss, true);
         b.classList.add('wrong'); b.disabled = true;
         if(wrong >= 2) els.forEach(x => { if(opts.isRight(x._o)) x.classList.add('hint'); });
         await wait(500);
