@@ -404,13 +404,13 @@ const SPLAT = `<svg viewBox="0 0 100 100"><path d="M50 16 C62 6 72 24 82 22 C95 
   <circle cx="14" cy="22" r="5" fill="#2fd17a" opacity=".8"/><circle cx="90" cy="86" r="4" fill="#2fd17a" opacity=".8"/><circle cx="84" cy="12" r="3" fill="#2fd17a" opacity=".8"/><ellipse cx="40" cy="38" rx="9" ry="5" fill="#fff" opacity=".45"/></svg>`;
 const ARENAS = {
   ball:   { cls:'',            proj:'⚽', guard:'🐙', move:'spin',   trail:'',   hit:'GOAL!',      miss:'Saved!',  say:'Goal!',      shoot:()=>SFX.kick(),  onHitS:()=>SFX.cheer(),            onMissS:()=>SFX.whistle(), fxHit:'net',
-            he:['בעיטה לשער! ⚽ תקשיב ובעט לתמונה הנכונה','בעיטה לשער! ⚽ תקשיבי ובעטי לתמונה הנכונה'] },
+            he:['בעיטה לשער! ⚽ הקשב ובעט לתמונה הנכונה','בעיטה לשער! ⚽ הקשיבי ובעטי לתמונה הנכונה'] },
   squish: { cls:'arena-slime', proj:'<i class="blob"></i>', guard:JELLY, move:'squash', trail:'drop', hit:'SPLAT!', miss:'Boing!', say:'Splat!', shoot:()=>AFX.throw(), onHitS:()=>{ AFX.splat(); SFX.cheer(); }, onMissS:()=>AFX.boing(), fxHit:'splat',
-            he:['זריקת סליים! 🫧 תקשיב וזרוק על התמונה הנכונה','זריקת סליים! 🫧 תקשיבי וזרקי על התמונה הנכונה'] },
+            he:['זריקת סליים! 🫧 הקשב וזרוק על התמונה הנכונה','זריקת סליים! 🫧 הקשיבי וזרקי על התמונה הנכונה'] },
   space:  { cls:'arena-space', proj:'🚀', guard:'🛸', move:'aim', aim:45, trail:'flame', hit:'BLAST OFF!', miss:'Blocked!', say:'Blast off!', shoot:()=>AFX.launch(), onHitS:()=>{ AFX.warp(); SFX.cheer(); }, onMissS:()=>AFX.zap(), fxHit:'ring',
-            he:['שיגור טיל! 🚀 תקשיב ושגר לתמונה הנכונה','שיגור טיל! 🚀 תקשיבי ושגרי לתמונה הנכונה'] },
+            he:['שיגור טיל! 🚀 הקשב ושגר לתמונה הנכונה','שיגור טיל! 🚀 הקשיבי ושגרי לתמונה הנכונה'] },
   myth:   { cls:'arena-myth',  proj:'🔥', guard:'🤺', move:'aim', aim:-90, trail:'ember', prop:'🛡️', hit:'BOOM!', miss:'Clang!', say:'Boom!', shoot:()=>AFX.fire(), onHitS:()=>{ AFX.boom(); SFX.cheer(); }, onMissS:()=>AFX.clang(), fxHit:'boom',
-            he:['כדור האש של הדרקון! 🔥 תקשיב וכוון לתמונה הנכונה','כדור האש של הדרקון! 🔥 תקשיבי וכווני לתמונה הנכונה'] }
+            he:['כדור האש של הדרקון! 🔥 הקשב וכוון לתמונה הנכונה','כדור האש של הדרקון! 🔥 הקשיבי וכווני לתמונה הנכונה'] }
 };
 const arena = () => ARENAS[(S && S.fav) || 'ball'] || ARENAS.ball;
 function kickGame(st, opts){

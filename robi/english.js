@@ -7,7 +7,7 @@ function W(en, e, he, tr, o){ return Object.assign({en, e, he, tr}, o||{}); }
 
 const UNITS = [
   { id:'hello', name:'שלום!', en:'Hello', icon:'👋', color:'#ffc93c', fly:'⭐', q:null,
-    home:'כשנכנסים הביתה או יוצאים, תגידו אחד לשני <b>Hello</b>. שאלו שאלות פשוטות ותנו לו לענות <b>Yes</b> או <b>No</b>.',
+    home:'כשנכנסים הביתה או יוצאים, אמרו זה לזה <b>Hello</b>. שאלו שאלות פשוטות ותנו לו לענות <b>Yes</b> או <b>No</b>.',
     words:[ W('hello','👋','שלום','הֶלוֹ'), W('yes','👍','כן','יֶס'), W('no','👎','לא','נוֹ'),
             W('boy','👦','ילד','בּוֹי'), W('girl','👧','ילדה','גֶרְל'), W('robot','🤖','רובוט','רוֹבּוֹט') ] },
   { id:'colors', name:'צבעים', en:'Colors', icon:'🌈', color:'#ff8fcf', fly:'🎨', q:'none',
@@ -19,7 +19,7 @@ const UNITS = [
     words:[ W('dog','🐶','כלב','דוֹג'), W('cat','🐱','חתול','קֶט'), W('fish','🐟','דג','פִישׁ'), W('bird','🐦','ציפור','בֶּרְד'),
             W('cow','🐮','פרה','קַאוּ'), W('horse','🐴','סוס','הוֹרְס'), W('duck','🦆','ברווז','דַאק'), W('frog','🐸','צפרדע','פְרוֹג') ] },
   { id:'football', name:'כדורגל', en:'Football', icon:'⚽', color:'#53d3f5', fly:'⚽', q:'a',
-    home:'כשאתם בחוץ עם כדור, תגידו לו באנגלית: <b>ball</b>, <b>goal</b>! מי שמבקיע צועק <b>Goal!</b>',
+    home:'כשאתם בחוץ עם כדור, אמרו לו באנגלית: <b>ball</b>, <b>goal</b>! מי שמבקיע צועק <b>Goal!</b>',
     words:[ W('ball','⚽','כדור','בּוֹל'), W('goal','🥅','שער','גוֹל'), W('shoe','👟','נעל','שׁוּ'), W('shirt','👕','חולצה','שֶׁרְט'),
             W('gloves','🧤','כפפות','גְלַאבְז',{pl:1}), W('cup','🏆','גביע','קַאפּ'), W('flag','🚩','דגל','פְלֶג'), W('stadium','🏟️','אצטדיון','סְטֵיידִיוּם') ] },
   { id:'numbers', name:'מספרים', en:'Numbers', icon:'🔢', color:'#a99bff', fly:'⭐', q:'none',
@@ -80,8 +80,8 @@ const ABC_GROUPS = [['A','B','M','S'],['C','T','O','R'],['E','F','H','L'],['D','
 const MIRROR = [['B','D'],['P','Q'],['B','P'],['D','Q']];
 
 const CMD_HE = { eyes:'עצום את העיניים!', nose:'גע באף!', mouth:'פתח את הפה!', ear:'גע באוזן!', hand:'נופף ביד!', foot:'רקע ברגל!', leg:'נער את הרגל!', hair:'גע בשיער!',
-  clap:'מחא כפיים!', jump:'קפוץ! קפוץ!', sit:'שב!', sleep:'תעשה כאילו אתה ישן!', eat:'תעשה כאילו אתה אוכל!', swim:'תעשה כאילו אתה שוחה!', dance:'רקוד!', run:'רוץ במקום!',
-  happy:'תעשה פרצוף שמח!', sad:'תעשה פרצוף עצוב!', angry:'תעשה פרצוף כועס!', scared:'תעשה פרצוף מפוחד!', hot:'חם לך! תנפנף על הפנים!', cold:'קר לך! תרעד!', funny:'תעשה פרצוף מצחיק!', cool:'תהיה מגניב!' };
+  clap:'מחא כפיים!', jump:'קפוץ! קפוץ!', sit:'שב!', sleep:'עשה כאילו אתה ישן!', eat:'עשה כאילו אתה אוכל!', swim:'עשה כאילו אתה שוחה!', dance:'רקוד!', run:'רוץ במקום!',
+  happy:'עשה פרצוף שמח!', sad:'עשה פרצוף עצוב!', angry:'עשה פרצוף כועס!', scared:'עשה פרצוף מפוחד!', hot:'חם לך! נפנף על הפנים!', cold:'קר לך! רעד!', funny:'עשה פרצוף מצחיק!', cool:'היה מגניב!' };
 const ALLWORDS = UNITS.flatMap((u,ui)=>u.words.map(w=>(w.unit=ui, w)));
 /* =========================================================
    SPACED REPETITION  (same day, 1, 3, 7, 14 days; a miss resets)
@@ -325,7 +325,7 @@ EX.intro = (st, it, done) => introCards(st, it, done, it.words, (w,k)=>{
     ${S.settings.tr ? `<div class="tr">אומרים: ${w.tr}</div>` : ''}`;
   c.appendChild(sayButton(w.en));
   c.querySelector('.pic').onclick = ()=>{ SFX.tap(); say(w.en); };
-  return { card:c, speech:w.en, bubble: k===0 ? G('מילים חדשות! תקשיב ותגיד בקול איתי 🗣️','מילים חדשות! תקשיבי ותגידי בקול איתי 🗣️') : G('עוד מילה! תגיד אותה בקול','עוד מילה! תגידי אותה בקול') };
+  return { card:c, speech:w.en, bubble: k===0 ? G('מילים חדשות! הקשב ואמור איתי בקול 🗣️','מילים חדשות! הקשיבי ואמרי איתי בקול 🗣️') : G('עוד מילה! אמור אותה בקול','עוד מילה! אמרי אותה בקול') };
 });
 EX.abcintro = (st, it, done) => introCards(st, it, done, it.letters, (Lt,k)=>{
   const [word, e, heName, sayName] = LETTERS[Lt];
@@ -344,7 +344,7 @@ EX.abcintro = (st, it, done) => introCards(st, it, done, it.letters, (Lt,k)=>{
 
 function listenGame(st, it, done, n){
   const w = it.w; const opts = shuffle([w, ...distractors(w, n-1, it.prefer)]);
-  st.appendChild(prompt(G('תקשיב 👂 ובחר את התמונה הנכונה','תקשיבי 👂 ובחרי את התמונה הנכונה'), ''));
+  st.appendChild(prompt(G('הקשב 👂 ובחר את התמונה הנכונה','הקשיבי 👂 ובחרי את התמונה הנכונה'), ''));
   st.appendChild(sayButton(w.en));
   const grid = h('div', 'choices c'+opts.length); st.appendChild(grid);
   choices(grid, opts, w, o=>o.e, null, b=>success(b, null, {fly:flyE()}), ()=>tryAgain(w.en), done);
@@ -377,7 +377,7 @@ EX.kick = (st, it, done) => {
 
 EX.bubbles = (st, it, done) => {
   const w = it.w; const opts = shuffle([w, ...distractors(w, 3, it.prefer)]);
-  st.appendChild(prompt(G('תפוצץ את הבועה הנכונה! 🫧','תפוצצי את הבועה הנכונה! 🫧'), ''));
+  st.appendChild(prompt(G('פוצץ את הבועה הנכונה! 🫧','פוצצי את הבועה הנכונה! 🫧'), ''));
   const sb = sayButton(w.en); sb.classList.add('mid'); st.appendChild(sb);
   const pond = h('div','pond'); st.appendChild(pond);
   let wrong=0, locked=false; const els=[];
@@ -457,7 +457,7 @@ EX.memory = (st, it, done) => {
           if(!isReal){ busy=false; return; }
           real++; paint(); SFX.soft();
           if(real < LIMIT){ toast('try', `<span class="big">🧠</span><span>אופס! כבר ראית איפה הזוג. עוד ${LIMIT-real} ${LIMIT-real>1?'פסילות':'פסילה'}</span>`, 1800); busy=false; return; }
-          btns.forEach(o=>o.classList.add('open')); toast('try', `<span class="big">🔁</span><span>3 פסילות. משחק הזיכרון יחזור בסוף השיעור, ${G('תנסה','תנסי')} שוב!</span>`, 2400);
+          btns.forEach(o=>o.classList.add('open')); toast('try', `<span class="big">🔁</span><span>3 פסילות. משחק הזיכרון יחזור בסוף השיעור, ${G('נסה','נסי')} שוב!</span>`, 2400);
           await wait(1800); it.requeue = true; done(false);
         }
       }
@@ -468,11 +468,11 @@ EX.memory = (st, it, done) => {
 };
 
 const CMD_HE_F = { eyes:'עצמי את העיניים!', nose:'געי באף!', mouth:'פתחי את הפה!', ear:'געי באוזן!', hand:'נופפי ביד!', foot:'רקעי ברגל!', leg:'נערי את הרגל!', hair:'געי בשיער!',
-  clap:'מחאי כפיים!', jump:'קפצי! קפצי!', sit:'שבי!', sleep:'תעשי כאילו את ישנה!', eat:'תעשי כאילו את אוכלת!', swim:'תעשי כאילו את שוחה!', dance:'רקדי!', run:'רוצי במקום!',
-  happy:'תעשי פרצוף שמח!', sad:'תעשי פרצוף עצוב!', angry:'תעשי פרצוף כועס!', scared:'תעשי פרצוף מפוחד!', hot:'חם לך! תנפנפי על הפנים!', cold:'קר לך! תרעדי!', funny:'תעשי פרצוף מצחיק!', cool:'תהיי מגניבה!' };
+  clap:'מחאי כפיים!', jump:'קפצי! קפצי!', sit:'שבי!', sleep:'עשי כאילו את ישנה!', eat:'עשי כאילו את אוכלת!', swim:'עשי כאילו את שוחה!', dance:'רקדי!', run:'רוצי במקום!',
+  happy:'עשי פרצוף שמח!', sad:'עשי פרצוף עצוב!', angry:'עשי פרצוף כועס!', scared:'עשי פרצוף מפוחד!', hot:'חם לך! נפנפי על הפנים!', cold:'קר לך! רעדי!', funny:'עשי פרצוף מצחיק!', cool:'היי מגניבה!' };
 EX.robot = (st, it, done) => {
   const w = it.w; const cmd = w.cmd || `${cap(w.en)}!`;
-  st.appendChild(prompt(G('רובי אומר... עכשיו תעשה את זה בגוף! 🤖','רובי אומר... עכשיו תעשי את זה בגוף! 🤖'), ''));
+  st.appendChild(prompt(G('רובי אומר... עכשיו עשה את זה בגוף! 🤖','רובי אומר... עכשיו עשי את זה בגוף! 🤖'), ''));
   const cmdHe = (S.gender==='f' ? CMD_HE_F[w.en] : CMD_HE[w.en]) || w.he;
   st.appendChild(h('div','simon', `${robiSVG('dance')}<div class="cmd en">${cmd}</div><div class="pic">${w.e}</div><div>${cmdHe}</div>`));
   st.appendChild(sayButton(cmd));
@@ -484,7 +484,7 @@ EX.robot = (st, it, done) => {
 
 EX.speak = (st, it, done) => {
   const w = it.w; const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  st.appendChild(prompt(G('עכשיו תורך! לחץ על המיקרופון ותגיד:','עכשיו תורך! לחצי על המיקרופון ותגידי:'), ''));
+  st.appendChild(prompt(G('עכשיו תורך! לחץ על המיקרופון ואמור:','עכשיו תורך! לחצי על המיקרופון ואמרי:'), ''));
   const c = h('div','card', `<div class="pic">${w.e}</div><div class="word en">${w.en}</div>`); c.appendChild(sayButton(w.en)); st.appendChild(c);
   const mic = h('button','mic','🎤'); mic.setAttribute('aria-label','מיקרופון'); st.appendChild(mic);
   const heard = h('div','heard',''); st.appendChild(heard);

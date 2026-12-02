@@ -2,7 +2,7 @@
 // - copies the game files
 // - swaps Google Fonts for bundled font files (no network calls from a kids' app)
 // - adds Android safe-area CSS (Capacitor injects --safe-area-inset-*)
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,7 +14,8 @@ const STORE = process.argv.includes('--store');   // Google Play build: twisted 
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'fonts'), { recursive: true });
-for (const f of ['app.css', 'core.js', 'rewards.js', 'english.js', 'math.js', 'privacy.html']) cpSync(join(src, f), join(out, f));
+// every script and stylesheet of the game, plus the privacy page
+for (const f of readdirSync(src).filter(f => /\.(js|css)$/.test(f)).concat('privacy.html')) cpSync(join(src, f), join(out, f));
 // Capacitor runtime: registers the native plugins (speech, storage, back button) for plain <script> pages
 cpSync(join(root, 'node_modules', '@capacitor', 'core', 'dist', 'capacitor.js'), join(out, 'capacitor.js'));
 
