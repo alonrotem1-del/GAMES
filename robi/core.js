@@ -179,7 +179,7 @@ function deviceSpeak(text, lang, rate){
    (device voices blur "hair"/"hand" and "B"/"P"). A line plays as its sentences with short pauses, split exactly as
    tools/voice/synth.py split them. A line that isn't recorded, or a first download that is too slow, uses the
    device's own speech engine instead. */
-const VOICE = { packs:{}, ready:{}, bufs:new Map(), seq:0, nodes:[], waited:false, done:null };
+const VOICE = { packs:{}, ready:{}, bufs:new Map(), seq:0, nodes:[], waited:{}, done:null };
 function voiceParts(text){
   return String(text).replace(/\.\.\.\s*/g,'…|').replace(/([.!?])\s+/g,'$1|').split('|').map(x=>x.trim()).filter(Boolean)
     .map(x=>({ k:x.replace(/…$/,'').trim(), long:/…$/.test(x) }));
@@ -208,8 +208,8 @@ async function playVoice(text, rate){
   if(!I || !parts.length || !parts.every(p=>I.lines[p.k])) return false;
   const ctx = ac(); if(!ctx || !ctx.decodeAudioData) return false;
   voiceStop(); const my = VOICE.seq, sp = voiceSpeed(rate), pr = rate > 0.9 ? 1.12 : 1;
-  if(!VOICE.ready[sp] && VOICE.waited){ voicePack(sp).catch(()=>{}); return false; }   // still downloading: don't keep the child waiting
-  VOICE.waited = true;
+  if(!VOICE.ready[sp] && VOICE.waited[sp]){ voicePack(sp).catch(()=>{}); return false; }   // still downloading: don't keep the child waiting
+  VOICE.waited[sp] = true;                                    // each speed has its own file: wait once for each
   let bufs = null;
   try{ bufs = await Promise.race([ Promise.all(parts.map(p=>voiceClip(sp, p.k))), wait(2500).then(()=>null) ]); }catch(e){}
   if(my !== VOICE.seq) return true;
@@ -1043,7 +1043,8 @@ function parents(pid){
   document.getElementById('s-rate').value = String(st.rate);
   document.getElementById('s-break').value = String(st.breakMin);
   const upd = ()=>{ st.he=document.getElementById('s-he').checked; st.tr=document.getElementById('s-tr').checked; const mic=document.getElementById('s-mic'); if(mic) st.mic=mic.checked;
-    st.heAudio=document.getElementById('s-heaudio').checked; st.rate=+document.getElementById('s-rate').value; st.breakMin=+document.getElementById('s-break').value; save(); };
+    st.heAudio=document.getElementById('s-heaudio').checked; st.rate=+document.getElementById('s-rate').value; st.breakMin=+document.getElementById('s-break').value; save();
+    voicePack(voiceSpeed(st.rate)).catch(()=>{}); };          // a new speed: start loading its recordings
   document.getElementById('sf').addEventListener('change', upd);
   document.getElementById('sf').addEventListener('submit', e=>e.preventDefault());
   document.getElementById('test').onclick = async ()=>{
