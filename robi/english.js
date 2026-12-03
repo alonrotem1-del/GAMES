@@ -67,9 +67,11 @@ const UNITS = [
 ];
 
 /* ABC: taught in an order that keeps the mirror letters b/d/p/q far apart */
+/* [word, picture, Hebrew name, what the speech engine is given for the letter's name].
+   Checked with a Google voice (Dec 2026): "ay" is read as "eye" and "ef" as two letters, so A and F are given as the letters themselves. */
 const LETTERS = {
-  A:['apple','🍎','אֵיי','ay'], B:['ball','⚽','בִּי','bee'], C:['cat','🐱','סִי','see'], D:['dog','🐶','דִי','dee'],
-  E:['egg','🥚','אִי','ee'], F:['fish','🐟','אֶף','ef'], G:['goal','🥅','גִ׳י','jee'], H:['hand','✋','אֵייץ׳','aitch'],
+  A:['apple','🍎','אֵיי','A'], B:['ball','⚽','בִּי','bee'], C:['cat','🐱','סִי','see'], D:['dog','🐶','דִי','dee'],
+  E:['egg','🥚','אִי','ee'], F:['fish','🐟','אֶף','F'], G:['goal','🥅','גִ׳י','jee'], H:['hand','✋','אֵייץ׳','aitch'],
   I:['insect','🐞','אַיי','eye'], J:['juice','🧃','גֵ׳יי','jay'], K:['kite','🪁','קֵיי','kay'], L:['lion','🦁','אֶל','el'],
   M:['moon','🌙','אֶם','em'], N:['nose','👃','אֶן','en'], O:['octopus','🐙','אוֹ','oh'], P:['pizza','🍕','פִּי','pee'],
   Q:['queen','👸','קְיוּ','cue'], R:['robot','🤖','אַר','are'], S:['sun','☀️','אֶס','ess'], T:['tiger','🐯','טִי','tee'],
