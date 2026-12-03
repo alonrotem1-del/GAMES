@@ -120,6 +120,7 @@ const ICON = {
   paw:   '<svg viewBox="0 0 24 24" class="ic"><ellipse cx="12" cy="16" rx="5.2" ry="4.4" fill="currentColor"/><ellipse cx="5.6" cy="10.6" rx="2.2" ry="2.8" fill="currentColor"/><ellipse cx="9.3" cy="6.6" rx="2.2" ry="2.9" fill="currentColor"/><ellipse cx="14.7" cy="6.6" rx="2.2" ry="2.9" fill="currentColor"/><ellipse cx="18.4" cy="10.6" rx="2.2" ry="2.8" fill="currentColor"/></svg>',
   bolt:  '<svg viewBox="0 0 24 24" class="ic"><path d="M13.5 2L5 13.5h6L9.5 22 19 9.5h-6.2z" fill="#ffc93c" stroke="#d99a0b" stroke-width="1.2" stroke-linejoin="round"/></svg>',
   speaker:'<svg viewBox="0 0 24 24" class="ic"><path d="M3.5 9.2h3.8L12.5 5v14l-5.2-4.2H3.5z" fill="#22245e" stroke="#22245e" stroke-width="1.4" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.4a8 8 0 0 1 0 11.2" stroke="#22245e" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',
+  parents:'<svg viewBox="0 0 24 24" class="ic"><circle cx="8.5" cy="6.5" r="3.2" fill="currentColor"/><path d="M2.5 21c0-4.4 2.6-8 6-8s6 3.6 6 8z" fill="currentColor"/><circle cx="17" cy="10.5" r="2.5" fill="currentColor" opacity=".8"/><path d="M12.8 21c.3-3.4 2-5.8 4.2-5.8s3.9 2.4 4.2 5.8z" fill="currentColor" opacity=".8"/></svg>',
   user:  '<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M4 21c.6-4.4 3.8-7 8-7s7.4 2.6 8 7z" fill="currentColor"/></svg>'
 };
 function dayRec(){ const k=today(); return S.days[k] || (S.days[k]={lessons:0,ms:0}); }
@@ -697,7 +698,7 @@ function transferBox(el, withCopy){
     <h4 class="xh">קבלת התקדמות לכאן, ממכשיר אחר</h4>${pasteBox}`
   : `<p class="xlead">מעבירים לכאן את השחקנים מהמכשיר הקודם, עם כל הכוכבים, הקלפים והשלבים.</p>
     <ol class="xsteps">
-      <li><b>במכשיר הקודם:</b> פותחים את רובי ונכנסים לשחקן. לוחצים על גלגל השיניים (אזור ההורים), ואז <b>"📲 עוברים מכשיר"</b> ו<b>"העתקת קוד"</b>.</li>
+      <li><b>במכשיר הקודם:</b> פותחים את רובי ונכנסים לשחקן. לוחצים למעלה על <b>"הורים"</b>, ואז <b>"עוברים מכשיר"</b> ו<b>"העתקת קוד"</b>.</li>
       <li><b>אם זה מכשיר אחר:</b> שולחים לעצמכם את הקוד בכפתור "שליחה בוואטסאפ" או "שליחה במייל". כאן פותחים את ההודעה, לחיצה ארוכה עליה, ובוחרים <b>"העתק"</b>.</li>
       <li><b>כאן:</b> לוחצים <b>"הדבקה"</b> ואז <b>"קבלת ההתקדמות"</b>, ובוחרים את מי להעביר.</li>
     </ol>${pasteBox}`;
@@ -790,7 +791,7 @@ function hud(){
     <div class="sp"></div>
     <div class="energy" title="שיעורים היום" aria-label="${lessons} שיעורים מתוך 3 היום"><i class="nub"></i>${[0,1,2].map(i=>`<b class="${i<lessons?'on':''}"></b>`).join('')}</div>
     <div class="pill">${ICON.star}<span>${S.stars}</span></div>
-    <button class="iconbtn small" id="b-parent" aria-label="אזור הורים">${ICON.gear}</button>
+    <button class="parbtn" id="b-parent" aria-label="אזור הורים">${ICON.parents}<span>הורים</span></button>
   </div>`;
 }
 /* the next lesson to suggest: the next new step in the subject the child played last */
@@ -881,14 +882,18 @@ function parentGate(){
     <input id="ga" type="number" inputmode="numeric" autocomplete="off" aria-label="תשובה"><button class="btn btn-sun" type="submit">כניסה</button><p class="note" id="gm"></p></form>`);
   document.getElementById('gf').onsubmit = e=>{ e.preventDefault(); if(+document.getElementById('ga').value===a*b) parents(S.id); else document.getElementById('gm').textContent='לא נכון, נסו שוב.'; };
 }
+const PSECS = [['prog','התקדמות'],['set','הגדרות'],['move','עוברים מכשיר'],['more','עוד']];
+let PSEC = 'prog';
 function parents(pid){
   const P = STORE.profiles.find(p=>p.id===pid) || S;
   const st = P.settings;
   app.innerHTML = ''; app.appendChild(topbar('אזור הורים', hub));
   app.insertAdjacentHTML('beforeend', `<div class="panel pad parents">
     <div class="tabs">${STORE.profiles.map(p=>`<button data-p="${p.id}" class="${p.id===P.id?'on':''}">${p.name}</button>`).join('')}</div>
-    <section class="pd" id="pdash" aria-label="התקדמות"></section>
-    ${mathReport(P)}
+    <div class="psec" role="tablist" aria-label="אזור הורים">${PSECS.map(([k,l])=>`<button type="button" role="tab" data-sec="${k}" aria-selected="${k===PSEC?'true':'false'}">${l}</button>`).join('')}</div>
+    <div data-s="prog"><section class="pd" id="pdash" aria-label="התקדמות"></section>
+    ${mathReport(P)}</div>
+    <div data-s="set"><h3 class="psh">הגדרות של ${P.name}</h3>
     <div class="row"><button class="btn btn-ghost" id="edit">✏️ שם, כיתה ומין</button><button class="btn btn-ghost" id="addp">➕ ילד/ה נוסף/ת</button></div>
     <form class="form" id="sf">
       <div class="setrow"><label for="s-he">תרגום לעברית בכרטיסי מילים<small>עוזר בהתחלה. אפשר לכבות כשהמילים כבר מוכרות.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
@@ -899,6 +904,9 @@ function parents(pid){
       ${NATIVE ? '' : `<div class="setrow"><label for="s-mic">תרגילי דיבור עם מיקרופון<small>באתגרי האנגלית. עובד רק בדפדפנים שתומכים בזיהוי דיבור.</small></label><input type="checkbox" id="s-mic" ${st.mic?'checked':''}></div>`}
       <button class="btn btn-ghost" type="button" id="test">🔊 בדיקת קול</button>
     </form>
+    <div id="rz" class="row"><button class="btn danger" type="button" id="reset">איפוס ההתקדמות של ${P.name}</button></div></div>
+    <div data-s="move"><div id="xfer"><div class="xbox"></div></div></div>
+    <div data-s="more">
     <div class="tips"><h3>💡 מה אומר המחקר</h3><ul>
       <li><b>10–15 דקות ביום</b> עדיף על שעה פעם בשבוע. הסוללה של רובי מראה 3 שיעורים ביום.</li>
       <li><b>שבחו מאמץ, לא "כמה את/ה חכם/ה".</b> "ראיתי שהתאמצת" עדיף על "את/ה גאון".</li>
@@ -908,16 +916,18 @@ function parents(pid){
       <li><b>חשבון:</b> התוכן לפי תכנית משרד החינוך. כיתות א׳–ג׳ לפי התכנית החדשה, ד׳–ו׳ לפי תכנית 2006 שעדיין בתוקף בתשפ"ז. אפשר לבחור גם כיתה נמוכה יותר לחזרה.</li>
       <li><b>הכוכבים והקלפים</b> נקנים רק בכוכבים מהלמידה. אין במשחק קניות בכסף אמיתי ואין פרסומות.</li>
     </ul></div>
-    <details class="report" id="xfer"><summary>📲 עוברים מכשיר</summary><div class="xbox"></div></details>
     <details class="report"><summary>🔒 פרטיות</summary>
       <p class="note">רובי מלמד לא אוסף שום מידע אישי. אין פרסומות, אין הרשמה, אין כלי מעקב ואין שליחת נתונים לשרת. השמות, הכיתות וההתקדמות נשמרים רק במכשיר הזה, ומחיקת האפליקציה מוחקת אותם.</p>
       <p class="note">שאלות ופניות: <span class="en">robiteachesenglish@gmail.com</span></p>
       <p class="note"><a class="plink" href="${PRIVACY_URL}">למדיניות הפרטיות המלאה ←</a></p>
     </details>
-    <div id="rz" class="row"><button class="btn danger" type="button" id="reset">איפוס ההתקדמות של ${P.name}</button></div>
-    <p class="note">ההתקדמות נשמרת רק בדפדפן הזה, במכשיר הזה.</p>
-    <p class="note" id="appver"></p>
+    <p class="note">ההתקדמות נשמרת רק במכשיר הזה.</p>
+    <p class="note" id="appver"></p></div>
   </div>`);
+  // one part of the parents' zone at a time: progress, settings, moving devices, more
+  const showSec = k => { PSEC = k; app.querySelectorAll('[data-s]').forEach(x=>{ x.hidden = x.dataset.s !== k; }); app.querySelectorAll('[data-sec]').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===k ? 'true' : 'false')); };
+  app.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{ SFX.tap(); showSec(b.dataset.sec); });
+  showSec(PSEC);
   app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>parents(b.dataset.p));
   transferBox(document.querySelector('#xfer .xbox'), true);
   // which version is this? (the app shows its number; the web version updates by itself)

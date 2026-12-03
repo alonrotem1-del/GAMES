@@ -5,6 +5,7 @@ const path = require('path');
 const steps = [
   ['math-generators.js', /errors: 0\b/, 'every math exercise generator, 400 problems per level'],
   ['full-flow.js',       /ERRORS: none/, 'a full play-through: profiles, English and math lessons, shop, cards'],
+  ['transfer.js',       /no errors/,    'moving players to another device with the copy-and-paste code'],
   ['devices.js',         /no issues/,    'every main screen on a small phone, a phone, a big phone and a tablet'],
 ];
 let failed = 0;
