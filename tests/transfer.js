@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+require('fs').mkdirSync(require('path').join(__dirname, 'out'), {recursive:true});
 // Moving players to another device: copy the code on one, paste on a fresh one, leave one player behind.
 (async () => {
   const b = await chromium.launch(); const errs = [];
@@ -16,7 +17,7 @@ const { chromium } = require('playwright');
   await B.evaluate(()=>{ localStorage.clear(); STORE={profiles:[],cur:null}; save(); splash(); });
   await B.click('.linkbtn'); await B.fill('.overlay [data-x="in"]', code); await B.click('.overlay [data-x="get"]'); await B.waitForTimeout(300);
   await B.locator('.overlay .xpick label', {hasText:'יולי'}).locator('input').uncheck();
-  await B.screenshot({ path: __dirname + '/mine/xfer-pick.png' });
+  await B.screenshot({ path: require('path').join(__dirname, 'out', 'xfer-pick.png') });
   await B.click('.overlay [data-x="yes"]'); await B.waitForTimeout(1300);
   const got = await B.evaluate(()=>STORE.profiles.map(p=>p.name+' '+p.stars).join(', ')); console.log('imported:', got); if(got !== 'ליאו 410, רומי 95') errs.push('wrong players moved: ' + got);
   console.log(errs.length?errs:'no errors'); await b.close();
