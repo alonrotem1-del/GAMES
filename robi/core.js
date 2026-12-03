@@ -153,7 +153,7 @@ function pickVoices(){
   heVoice = vs.find(v=>/^(he|iw)/i.test(v.lang)) || null;
 }
 if('speechSynthesis' in window){ pickVoices(); speechSynthesis.onvoiceschanged = pickVoices; }
-function speak(text, lang, rate){
+function deviceSpeak(text, lang, rate){
   if(NATIVE && CP.TextToSpeech){
     const tts = CP.TextToSpeech;
     const opts = { text, lang: lang==='he'?'he-IL':'en-US', rate: lang==='he' ? 1.0 : (rate || (S?S.settings.rate:0.8)), pitch: lang==='he'?1.0:1.08, volume:1.0, category:'ambient', queueStrategy:0 };
@@ -173,8 +173,68 @@ function speak(text, lang, rate){
     }catch(e){ res(); }
   });
 }
+/* ---------- the recorded voice ----------
+   Every English line of the game is recorded in advance with a natural voice (tools/voice): voice/n-*.mp3 normal
+   speed, voice/s-*.mp3 slow. So it sounds the same on every phone and tablet, and the short words come out clear
+   (device voices blur "hair"/"hand" and "B"/"P"). A line plays as its sentences with short pauses, split exactly as
+   tools/voice/synth.py split them. A line that isn't recorded, or a first download that is too slow, uses the
+   device's own speech engine instead. */
+const VOICE = { packs:{}, ready:{}, bufs:new Map(), seq:0, nodes:[], waited:false, done:null };
+function voiceParts(text){
+  return String(text).replace(/\.\.\.\s*/g,'…|').replace(/([.!?])\s+/g,'$1|').split('|').map(x=>x.trim()).filter(Boolean)
+    .map(x=>({ k:x.replace(/…$/,'').trim(), long:/…$/.test(x) }));
+}
+const voiceSpeed = r => r < 0.72 ? 's' : 'n';
+function voicePack(sp){
+  const I = window.VOICE_INDEX; if(!I || !window.fetch) return Promise.reject(new Error('no voice'));
+  return VOICE.packs[sp] || (VOICE.packs[sp] = fetch('voice/' + I.files[sp]).then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(b=>{ VOICE.ready[sp] = true; return b; }, e=>{ delete VOICE.packs[sp]; throw e; }));
+}
+function voiceClip(sp, key){
+  const id = sp + '|' + key, have = VOICE.bufs.get(id);
+  if(have){ VOICE.bufs.delete(id); VOICE.bufs.set(id, have); return Promise.resolve(have); }
+  const row = window.VOICE_INDEX.lines[key], off = row[sp==='s' ? 2 : 0], len = row[sp==='s' ? 3 : 1];
+  return voicePack(sp).then(buf=>new Promise((res, rej)=>ac().decodeAudioData(buf.slice(off, off + len), res, rej))).then(b=>{
+    VOICE.bufs.set(id, b); if(VOICE.bufs.size > 80) VOICE.bufs.delete(VOICE.bufs.keys().next().value); return b; });
+}
+function voiceStop(){
+  VOICE.seq++;
+  VOICE.nodes.forEach(n=>{ try{ n.onended = null; n.stop(); }catch(e){} }); VOICE.nodes = [];
+  if(VOICE.done){ const d = VOICE.done; VOICE.done = null; d(); }
+}
+/* true when the line was played (or cut short by a newer line), false when the device voice should say it */
+async function playVoice(text, rate){
+  const I = window.VOICE_INDEX, parts = voiceParts(text);
+  if(!I || !parts.length || !parts.every(p=>I.lines[p.k])) return false;
+  const ctx = ac(); if(!ctx || !ctx.decodeAudioData) return false;
+  voiceStop(); const my = VOICE.seq, sp = voiceSpeed(rate), pr = rate > 0.9 ? 1.12 : 1;
+  if(!VOICE.ready[sp] && VOICE.waited){ voicePack(sp).catch(()=>{}); return false; }   // still downloading: don't keep the child waiting
+  VOICE.waited = true;
+  let bufs = null;
+  try{ bufs = await Promise.race([ Promise.all(parts.map(p=>voiceClip(sp, p.k))), wait(2500).then(()=>null) ]); }catch(e){}
+  if(my !== VOICE.seq) return true;
+  if(!bufs) return false;
+  if(ctx.state === 'suspended'){ try{ await ctx.resume(); }catch(e){} }
+  if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel();
+  let t = ctx.currentTime + 0.03;
+  VOICE.nodes = bufs.map((b, i)=>{
+    const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = pr; s.connect(ctx.destination); s.start(t);
+    t += b.duration / pr + (i < bufs.length - 1 ? (parts[i].long ? .34 : .2) * (sp==='s' ? 1.2 : 1) / pr : 0);
+    return s; });
+  const last = VOICE.nodes[VOICE.nodes.length - 1];
+  await new Promise(res=>{
+    let over = false; const fin = ()=>{ if(over) return; over = true; if(VOICE.done === fin) VOICE.done = null; res(); };
+    VOICE.done = fin;
+    last.onended = fin; setTimeout(fin, (t - ctx.currentTime) * 1000 + 400);
+  });
+  return true;
+}
+function speak(text, lang, rate){
+  if(lang === 'he'){ voiceStop(); return deviceSpeak(text, lang, rate); }
+  return playVoice(text, rate || (S ? S.settings.rate : 0.8)).then(ok=>ok ? undefined : deviceSpeak(text, lang, rate), ()=>deviceSpeak(text, lang, rate));
+}
 const say = (t,r) => speak(t,'en',r);
-function hush(){ if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
+function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
 const cleanHe = t => String(t).replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/\s+/g,' ').trim();
 const sayHe = t => heVoice ? speak(cleanHe(t),'he') : Promise.resolve();
 /* Speak the exercise target. If the parent turned on Hebrew instructions, Robi first
@@ -187,7 +247,10 @@ async function cue(enText){
 
 let AC=null;
 document.addEventListener('pointerdown', ()=>{ try{ ac(); }catch(e){} }, {passive:true});   // wake sound on the first touch
-function ac(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } } if(AC.state==='suspended') AC.resume(); return AC; }
+function ac(){
+  if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; }
+    try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){} }   // iPad: sound plays like a video app, also with the silent switch on
+  if(AC.state==='suspended') AC.resume(); return AC; }
 function tone(f, t0, dur, type, vol){
   const a=ac(); if(!a) return; const t=a.currentTime+t0;
   const o=a.createOscillator(), g=a.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f,t);
@@ -796,6 +859,7 @@ function splash(){
 function enterProfile(p){
   ac(); SFX.tap();
   S = p; STORE.cur = p.id; save(); clockTo(p.id);
+  voicePack(voiceSpeed(p.settings.rate)).catch(()=>{});      // start loading this child's voice
   Promise.race([say('Hello!'), wait(1500)]);
   hub();
 }

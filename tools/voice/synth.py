@@ -1,0 +1,174 @@
+"""Records every English line of the game with the Kokoro voice model (Apache-2.0 weights).
+
+    python synth.py --model DIR --voice af_heart --speed 0.85 --out OUTDIR [--only "dog,hair"]
+
+DIR holds model_ts.onnx (onnx/model.onnx of huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX-timestamped,
+which also returns each sound's duration), config.json and voices/<voice>.bin
+(config.json from hexgrad/Kokoro-82M). Pronunciations come from the misaki US dictionaries (--lexicon DIR with
+us_gold.json and us_silver.json); the few words they lack are spelled out below. Writes one WAV per line plus
+lines.json (sentence -> file).
+"""
+import argparse, json, os, re, sys, hashlib
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+# words the dictionaries lack, or that need the letter's own stressed name
+EXTRA = {
+    'robi': 'ɹˈObi', 'animals': 'ˈænəməlz', 'messi': 'mˈɛsi', 'lamine': 'lɐmˈin', 'yamal': 'jɐmˈɑl', 'gloves': 'ɡlˈʌvz',
+    'great': 'ɡɹˈAt', 'wow': 'wˈW', 'bye': 'bˈI', 'jee': 'ʤˈi', 'ee': 'ˈi', 'dee': 'dˈi', 'splat': 'splˈæt',
+}
+# letter names as the game passes them (LETTERS[..][3]) -> stressed letter name
+LETTER = {
+    'A': 'ˈA', 'bee': 'bˈi', 'see': 'sˈi', 'dee': 'dˈi', 'ee': 'ˈi', 'F': 'ˈɛf', 'jee': 'ʤˈi', 'aitch': 'ˈAʧ',
+    'eye': 'ˈI', 'jay': 'ʤˈA', 'kay': 'kˈA', 'el': 'ˈɛl', 'em': 'ˈɛm', 'en': 'ˈɛn', 'oh': 'ˈO', 'pee': 'pˈi',
+    'cue': 'kjˈu', 'are': 'ˈɑɹ', 'ess': 'ˈɛs', 'tee': 'tˈi', 'you': 'jˈu', 'vee': 'vˈi', 'double you': 'dˈʌbᵊl jˌu',
+    'ex': 'ˈɛks', 'why': 'wˈI', 'zee': 'zˈi',
+}
+# unstressed small words inside sentences
+WEAK = {'a': 'ɐ', 'an': 'ɐn', 'the': 'ðə', 'to': 'tə', 'are': 'ɑɹ', 'you': 'ju', 'your': 'jʊɹ'}
+NUM = {'1': 'one', '3': 'three', '4': 'four', '5': 'five', '7': 'seven', '10': 'ten', '14': 'fourteen', '19': 'nineteen'}
+
+
+SR = 24000
+HOP = 600          # samples per duration frame
+CARRIER = 'ˈOkA.'
+
+
+def segments(w, fr=240, thr=0.02, gap=4):
+    """(start, end) sample ranges of sound, joining dips shorter than gap frames of 10 ms"""
+    e = np.array([np.sqrt(np.mean(w[i:i + fr] ** 2)) for i in range(0, len(w) - fr, fr)])
+    on = e > thr * e.max()
+    out, i = [], 0
+    while i < len(on):
+        if on[i]:
+            j = i
+            while j < len(on) and on[j:j + gap].any(): j += 1
+            out.append((i * fr, j * fr)); i = j
+        else: i += 1
+    return out
+
+
+def split_line(text):
+    """The game's own split (voiceParts in core.js): sentences, and the two sides of "...".
+    Returns (sentence, long pause after it)."""
+    t = re.sub(r'\.\.\.\s*', '…|', text)
+    t = re.sub(r'([.!?])\s+', r'\1|', t)
+    return [(x.strip().rstrip('…').strip(), x.strip().endswith('…')) for x in t.split('|') if x.strip()]
+
+
+def finish(w):
+    """short fades, same loudness for every line, peaks kept under -1 dB"""
+    w = w.astype(np.float32).copy()
+    fi, fo = int(SR * .01), int(SR * .04)
+    w[:fi] *= np.linspace(0, 1, fi); w[-fo:] *= np.linspace(1, 0, fo)
+    loud = w[np.abs(w) > 0.02 * np.abs(w).max()]
+    w *= 0.14 / max(1e-6, np.sqrt(np.mean(loud ** 2)))         # about -17 dBFS while speaking
+    pk = np.abs(w).max()
+    if pk > 0.94: w *= 0.94 / pk
+    return w
+
+
+class G2P:
+    def __init__(self, lexdir):
+        self.d = {}
+        for f in ('us_silver.json', 'us_gold.json'):         # gold wins
+            for k, v in json.load(open(os.path.join(lexdir, f))).items():
+                if isinstance(v, dict): v = v.get('DEFAULT') or next(iter(v.values()))
+                if v: self.d[k] = v
+
+    def word(self, w, nxt):
+        lw = w.lower()
+        if lw in EXTRA: return EXTRA[lw]
+        if w == 'A' and nxt and nxt[0].isalpha(): return WEAK['a']          # "Wow! A rainbow!" (article)
+        if w == 'A': return LETTER['A']
+        if lw == 'the' and nxt and nxt[0].lower() in 'aeiou': return 'ði'
+        if lw in WEAK and w != 'I': return WEAK[lw]
+        for k in (w, lw, lw.capitalize()):
+            if k in self.d: return self.d[k]
+        if '-' in w: return ' '.join(self.word(p, None) for p in w.split('-'))
+        raise KeyError(w)
+
+    def __call__(self, text, letter=False):
+        text = text.replace('...', '…')
+        if letter:   # the letter name is the whole line, the part before "…", or one item of a comma list
+            parts = re.split(r'(…|,|!)', text)
+            text = ''.join('\u0001' + LETTER[p.strip()] + '\u0002' if p.strip() in LETTER else p for p in parts)
+        toks = re.findall(r'\u0001[^\u0002]*\u0002|[A-Za-z][A-Za-z\'-]*|\d+|[.!?,…]', text)
+        out = []
+        for i, t in enumerate(toks):
+            if t[0] == '\u0001': out.append(t[1:-1]); continue
+            if t.isdigit(): t = NUM[t]
+            if t[0].isalpha():
+                nxt = next((x for x in toks[i + 1:]), None)
+                out.append(self.word(t, nxt))
+            else:
+                if out: out[-1] += t
+                else: out.append(t)
+        ph = ' '.join(out)
+        if ph[-1] not in '.!?…': ph += '.'                 # a single word ends like a statement
+        return ph
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--model', required=True); ap.add_argument('--lexicon', required=True)
+    ap.add_argument('--voice', default='af_heart'); ap.add_argument('--speed', type=float, default=0.85)
+    ap.add_argument('--out', required=True); ap.add_argument('--only', default='')
+    ap.add_argument('--phrases', default=os.path.join(HERE, 'phrases.json'))
+    a = ap.parse_args()
+    import onnxruntime as ort, soundfile as sf
+    vocab = json.load(open(os.path.join(a.model, 'config.json')))['vocab']
+    voice = np.fromfile(os.path.join(a.model, 'voices', a.voice + '.bin'), dtype=np.float32).reshape(-1, 1, 256)
+    sess = ort.InferenceSession(os.path.join(a.model, 'model_ts.onnx'), providers=['CPUExecutionProvider'])
+    g2p = G2P(a.lexicon)
+    phrases = json.load(open(a.phrases))
+    if a.only: phrases = [p for p in phrases if p['text'] in a.only.split('|')]
+    os.makedirs(a.out, exist_ok=True)
+    lines = {}
+    def tts(ph):
+        ids = [vocab[c] for c in ph if c in vocab]
+        miss = [c for c in ph if c not in vocab]
+        if miss: print('not in vocab:', ph, miss, file=sys.stderr)
+        style = voice[min(len(ids), len(voice) - 1)]
+        wav, dur = sess.run(None, {'input_ids': np.array([[0, *ids, 0]], dtype=np.int64), 'style': style,
+                                   'speed': np.array([a.speed], dtype=np.float32)})
+        return wav[0], dur[0]
+    # Said on its own, a short line starts with a buzz ("duck" heard as "zduck", "bee" as "buh-bye").
+    # So every line is said after a lead-in word and a full stop, and the lead-in is cut off where the
+    # model's own timing says the line begins.
+    lead = 1 + len([c for c in CARRIER + ' ' if c in vocab])          # start token + lead-in + space
+
+    def say(ph):
+        wav, dur = tts(CARRIER + ' ' + ph)
+        cum = np.concatenate([[0], np.cumsum(np.maximum(1, np.round(dur)))]) * HOP
+        # the line's first sound starts a little before its timing says: look between the lead-in's full stop
+        # and the line's first sound for the quiet gap, and cut just before the line rises out of it
+        lo, hi, fr = int(cum[lead - 2]), min(len(wav), int(cum[lead] + .03 * SR)), 120
+        e = np.array([np.sqrt(np.mean(wav[i:i + fr] ** 2)) for i in range(lo, hi - fr, fr)])
+        k = int(np.argmin(e)); thr = 0.008 * np.abs(wav).max()
+        while k + 1 < len(e) and e[k + 1] < thr: k += 1
+        start = max(lo + int(np.argmin(e)) * fr, lo + k * fr - int(SR * .03))
+        end = segments(wav)[-1][1] + int(SR * .1)
+        return wav[start:end]
+
+    # Each sentence is recorded once, on its own: in "No! It is a horse." the model says "No!" very quietly,
+    # and in "bee... ball!" it runs the two together. The game joins the sentences with a pause (core.js).
+    todo = {}
+    for p in phrases:
+        for part, _ in split_line(p['text']):
+            isl = p['tag'] in ('letter', 'tryletter') and all(x.strip() in LETTER for x in part.split(','))
+            if todo.get(part, isl) != isl: sys.exit(f'"{part}" is needed both as a letter name and as a word')
+            todo[part] = isl
+    for n, (part, isl) in enumerate(todo.items()):
+        ph = g2p(part, letter=isl)
+        wav = finish(say(ph))
+        name = hashlib.sha1(part.encode()).hexdigest()[:10]
+        sf.write(os.path.join(a.out, name + '.wav'), wav, SR)
+        lines[part] = {'f': name, 'ph': ph, 'letter': isl}
+        if n % 50 == 0: print(n, part, '->', ph, flush=True)
+    json.dump(lines, open(os.path.join(a.out, 'lines.json'), 'w'), ensure_ascii=False, indent=1)
+
+
+if __name__ == '__main__':
+    main()

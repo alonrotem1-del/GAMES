@@ -16,6 +16,8 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'fonts'), { recursive: true });
 // every script and stylesheet of the game, plus the privacy page
 for (const f of readdirSync(src).filter(f => /\.(js|css)$/.test(f) && f !== 'sw.js').concat('privacy.html')) cpSync(join(src, f), join(out, f));
+// the recorded English voice (tools/voice)
+cpSync(join(src, 'voice'), join(out, 'voice'), { recursive: true });
 // Capacitor runtime: registers the native plugins (speech, storage, back button) for plain <script> pages
 cpSync(join(root, 'node_modules', '@capacitor', 'core', 'dist', 'capacitor.js'), join(out, 'capacitor.js'));
 

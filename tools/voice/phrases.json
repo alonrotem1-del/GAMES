@@ -1,0 +1,3994 @@
+[
+ {
+  "text": "hello",
+  "tag": "word"
+ },
+ {
+  "text": "Hello! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a hello?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a hello.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a hello.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a hello.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! hello",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a hello?",
+  "tag": "try"
+ },
+ {
+  "text": "yes",
+  "tag": "word"
+ },
+ {
+  "text": "Yes! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a yes?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a yes.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a yes.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a yes.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! yes",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a yes?",
+  "tag": "try"
+ },
+ {
+  "text": "no",
+  "tag": "word"
+ },
+ {
+  "text": "No! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a no?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a no.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a no.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a no.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! no",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a no?",
+  "tag": "try"
+ },
+ {
+  "text": "boy",
+  "tag": "word"
+ },
+ {
+  "text": "Boy! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a boy?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a boy.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a boy.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a boy.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! boy",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a boy?",
+  "tag": "try"
+ },
+ {
+  "text": "girl",
+  "tag": "word"
+ },
+ {
+  "text": "Girl! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a girl?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a girl.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a girl.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a girl.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! girl",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a girl?",
+  "tag": "try"
+ },
+ {
+  "text": "robot",
+  "tag": "word"
+ },
+ {
+  "text": "Robot! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a robot?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a robot.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a robot.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a robot.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! robot",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a robot?",
+  "tag": "try"
+ },
+ {
+  "text": "red",
+  "tag": "word"
+ },
+ {
+  "text": "Red! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it red?",
+  "tag": "q"
+ },
+ {
+  "text": "It is red.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is red.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is red.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! red",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it red?",
+  "tag": "try"
+ },
+ {
+  "text": "blue",
+  "tag": "word"
+ },
+ {
+  "text": "Blue! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it blue?",
+  "tag": "q"
+ },
+ {
+  "text": "It is blue.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is blue.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is blue.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! blue",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it blue?",
+  "tag": "try"
+ },
+ {
+  "text": "green",
+  "tag": "word"
+ },
+ {
+  "text": "Green! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it green?",
+  "tag": "q"
+ },
+ {
+  "text": "It is green.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is green.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is green.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! green",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it green?",
+  "tag": "try"
+ },
+ {
+  "text": "yellow",
+  "tag": "word"
+ },
+ {
+  "text": "Yellow! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it yellow?",
+  "tag": "q"
+ },
+ {
+  "text": "It is yellow.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is yellow.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is yellow.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! yellow",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it yellow?",
+  "tag": "try"
+ },
+ {
+  "text": "orange",
+  "tag": "word"
+ },
+ {
+  "text": "Orange! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it orange?",
+  "tag": "q"
+ },
+ {
+  "text": "It is orange.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is orange.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is orange.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! orange",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it orange?",
+  "tag": "try"
+ },
+ {
+  "text": "purple",
+  "tag": "word"
+ },
+ {
+  "text": "Purple! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it purple?",
+  "tag": "q"
+ },
+ {
+  "text": "It is purple.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is purple.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is purple.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! purple",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it purple?",
+  "tag": "try"
+ },
+ {
+  "text": "black",
+  "tag": "word"
+ },
+ {
+  "text": "Black! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it black?",
+  "tag": "q"
+ },
+ {
+  "text": "It is black.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is black.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is black.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! black",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it black?",
+  "tag": "try"
+ },
+ {
+  "text": "white",
+  "tag": "word"
+ },
+ {
+  "text": "White! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it white?",
+  "tag": "q"
+ },
+ {
+  "text": "It is white.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is white.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is white.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! white",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it white?",
+  "tag": "try"
+ },
+ {
+  "text": "dog",
+  "tag": "word"
+ },
+ {
+  "text": "Dog! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a dog?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a dog.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a dog.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a dog.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! dog",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a dog?",
+  "tag": "try"
+ },
+ {
+  "text": "cat",
+  "tag": "word"
+ },
+ {
+  "text": "Cat! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a cat?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a cat.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a cat.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a cat.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! cat",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a cat?",
+  "tag": "try"
+ },
+ {
+  "text": "fish",
+  "tag": "word"
+ },
+ {
+  "text": "Fish! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a fish?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a fish.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a fish.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a fish.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! fish",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a fish?",
+  "tag": "try"
+ },
+ {
+  "text": "bird",
+  "tag": "word"
+ },
+ {
+  "text": "Bird! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a bird?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a bird.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a bird.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a bird.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! bird",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a bird?",
+  "tag": "try"
+ },
+ {
+  "text": "cow",
+  "tag": "word"
+ },
+ {
+  "text": "Cow! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a cow?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a cow.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a cow.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a cow.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! cow",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a cow?",
+  "tag": "try"
+ },
+ {
+  "text": "horse",
+  "tag": "word"
+ },
+ {
+  "text": "Horse! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a horse?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a horse.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a horse.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a horse.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! horse",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a horse?",
+  "tag": "try"
+ },
+ {
+  "text": "duck",
+  "tag": "word"
+ },
+ {
+  "text": "Duck! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a duck?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a duck.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a duck.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a duck.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! duck",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a duck?",
+  "tag": "try"
+ },
+ {
+  "text": "frog",
+  "tag": "word"
+ },
+ {
+  "text": "Frog! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a frog?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a frog.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a frog.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a frog.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! frog",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a frog?",
+  "tag": "try"
+ },
+ {
+  "text": "ball",
+  "tag": "word"
+ },
+ {
+  "text": "Ball! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a ball?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a ball.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a ball.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a ball.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! ball",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a ball?",
+  "tag": "try"
+ },
+ {
+  "text": "goal",
+  "tag": "word"
+ },
+ {
+  "text": "Goal! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a goal?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a goal.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a goal.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a goal.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! goal",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a goal?",
+  "tag": "try"
+ },
+ {
+  "text": "shoe",
+  "tag": "word"
+ },
+ {
+  "text": "Shoe! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a shoe?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a shoe.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a shoe.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a shoe.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! shoe",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a shoe?",
+  "tag": "try"
+ },
+ {
+  "text": "shirt",
+  "tag": "word"
+ },
+ {
+  "text": "Shirt! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a shirt?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a shirt.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a shirt.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a shirt.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! shirt",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a shirt?",
+  "tag": "try"
+ },
+ {
+  "text": "gloves",
+  "tag": "word"
+ },
+ {
+  "text": "Gloves! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Are they gloves?",
+  "tag": "q"
+ },
+ {
+  "text": "They are gloves.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! They are gloves.",
+  "tag": "q"
+ },
+ {
+  "text": "No! They are gloves.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! gloves",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Are they gloves?",
+  "tag": "try"
+ },
+ {
+  "text": "cup",
+  "tag": "word"
+ },
+ {
+  "text": "Cup! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a cup?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a cup.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a cup.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a cup.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! cup",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a cup?",
+  "tag": "try"
+ },
+ {
+  "text": "flag",
+  "tag": "word"
+ },
+ {
+  "text": "Flag! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a flag?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a flag.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a flag.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a flag.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! flag",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a flag?",
+  "tag": "try"
+ },
+ {
+  "text": "stadium",
+  "tag": "word"
+ },
+ {
+  "text": "Stadium! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a stadium?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a stadium.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a stadium.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a stadium.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! stadium",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a stadium?",
+  "tag": "try"
+ },
+ {
+  "text": "one",
+  "tag": "word"
+ },
+ {
+  "text": "One! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it one?",
+  "tag": "q"
+ },
+ {
+  "text": "It is one.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is one.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is one.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! one",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it one?",
+  "tag": "try"
+ },
+ {
+  "text": "two",
+  "tag": "word"
+ },
+ {
+  "text": "Two! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it two?",
+  "tag": "q"
+ },
+ {
+  "text": "It is two.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is two.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is two.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! two",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it two?",
+  "tag": "try"
+ },
+ {
+  "text": "three",
+  "tag": "word"
+ },
+ {
+  "text": "Three! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it three?",
+  "tag": "q"
+ },
+ {
+  "text": "It is three.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is three.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is three.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! three",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it three?",
+  "tag": "try"
+ },
+ {
+  "text": "four",
+  "tag": "word"
+ },
+ {
+  "text": "Four! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it four?",
+  "tag": "q"
+ },
+ {
+  "text": "It is four.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is four.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is four.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! four",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it four?",
+  "tag": "try"
+ },
+ {
+  "text": "five",
+  "tag": "word"
+ },
+ {
+  "text": "Five! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it five?",
+  "tag": "q"
+ },
+ {
+  "text": "It is five.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is five.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is five.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! five",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it five?",
+  "tag": "try"
+ },
+ {
+  "text": "six",
+  "tag": "word"
+ },
+ {
+  "text": "Six! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it six?",
+  "tag": "q"
+ },
+ {
+  "text": "It is six.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is six.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is six.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! six",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it six?",
+  "tag": "try"
+ },
+ {
+  "text": "seven",
+  "tag": "word"
+ },
+ {
+  "text": "Seven! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it seven?",
+  "tag": "q"
+ },
+ {
+  "text": "It is seven.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is seven.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is seven.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! seven",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it seven?",
+  "tag": "try"
+ },
+ {
+  "text": "eight",
+  "tag": "word"
+ },
+ {
+  "text": "Eight! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it eight?",
+  "tag": "q"
+ },
+ {
+  "text": "It is eight.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is eight.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is eight.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! eight",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it eight?",
+  "tag": "try"
+ },
+ {
+  "text": "nine",
+  "tag": "word"
+ },
+ {
+  "text": "Nine! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it nine?",
+  "tag": "q"
+ },
+ {
+  "text": "It is nine.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is nine.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is nine.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! nine",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it nine?",
+  "tag": "try"
+ },
+ {
+  "text": "ten",
+  "tag": "word"
+ },
+ {
+  "text": "Ten! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it ten?",
+  "tag": "q"
+ },
+ {
+  "text": "It is ten.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is ten.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is ten.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! ten",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it ten?",
+  "tag": "try"
+ },
+ {
+  "text": "sun",
+  "tag": "word"
+ },
+ {
+  "text": "Sun! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it the sun?",
+  "tag": "q"
+ },
+ {
+  "text": "It is the sun.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is the sun.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is the sun.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! sun",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it the sun?",
+  "tag": "try"
+ },
+ {
+  "text": "moon",
+  "tag": "word"
+ },
+ {
+  "text": "Moon! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it the moon?",
+  "tag": "q"
+ },
+ {
+  "text": "It is the moon.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is the moon.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is the moon.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! moon",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it the moon?",
+  "tag": "try"
+ },
+ {
+  "text": "star",
+  "tag": "word"
+ },
+ {
+  "text": "Star! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a star?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a star.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a star.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a star.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! star",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a star?",
+  "tag": "try"
+ },
+ {
+  "text": "rocket",
+  "tag": "word"
+ },
+ {
+  "text": "Rocket! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a rocket?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a rocket.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a rocket.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a rocket.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! rocket",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a rocket?",
+  "tag": "try"
+ },
+ {
+  "text": "planet",
+  "tag": "word"
+ },
+ {
+  "text": "Planet! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a planet?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a planet.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a planet.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a planet.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! planet",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a planet?",
+  "tag": "try"
+ },
+ {
+  "text": "earth",
+  "tag": "word"
+ },
+ {
+  "text": "Earth! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it the earth?",
+  "tag": "q"
+ },
+ {
+  "text": "It is the earth.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is the earth.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is the earth.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! earth",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it the earth?",
+  "tag": "try"
+ },
+ {
+  "text": "alien",
+  "tag": "word"
+ },
+ {
+  "text": "Alien! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it an alien?",
+  "tag": "q"
+ },
+ {
+  "text": "It is an alien.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is an alien.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is an alien.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! alien",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it an alien?",
+  "tag": "try"
+ },
+ {
+  "text": "astronaut",
+  "tag": "word"
+ },
+ {
+  "text": "Astronaut! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it an astronaut?",
+  "tag": "q"
+ },
+ {
+  "text": "It is an astronaut.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is an astronaut.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is an astronaut.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! astronaut",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it an astronaut?",
+  "tag": "try"
+ },
+ {
+  "text": "eyes",
+  "tag": "word"
+ },
+ {
+  "text": "Eyes! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Are they eyes?",
+  "tag": "q"
+ },
+ {
+  "text": "They are eyes.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! They are eyes.",
+  "tag": "q"
+ },
+ {
+  "text": "No! They are eyes.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! eyes",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Are they eyes?",
+  "tag": "try"
+ },
+ {
+  "text": "Close your eyes!",
+  "tag": "cmd"
+ },
+ {
+  "text": "nose",
+  "tag": "word"
+ },
+ {
+  "text": "Nose! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a nose?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a nose.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a nose.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a nose.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! nose",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a nose?",
+  "tag": "try"
+ },
+ {
+  "text": "Touch your nose!",
+  "tag": "cmd"
+ },
+ {
+  "text": "mouth",
+  "tag": "word"
+ },
+ {
+  "text": "Mouth! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a mouth?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a mouth.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a mouth.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a mouth.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! mouth",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a mouth?",
+  "tag": "try"
+ },
+ {
+  "text": "Open your mouth!",
+  "tag": "cmd"
+ },
+ {
+  "text": "ear",
+  "tag": "word"
+ },
+ {
+  "text": "Ear! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it an ear?",
+  "tag": "q"
+ },
+ {
+  "text": "It is an ear.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is an ear.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is an ear.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! ear",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it an ear?",
+  "tag": "try"
+ },
+ {
+  "text": "Touch your ear!",
+  "tag": "cmd"
+ },
+ {
+  "text": "hand",
+  "tag": "word"
+ },
+ {
+  "text": "Hand! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a hand?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a hand.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a hand.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a hand.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! hand",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a hand?",
+  "tag": "try"
+ },
+ {
+  "text": "Wave your hand!",
+  "tag": "cmd"
+ },
+ {
+  "text": "foot",
+  "tag": "word"
+ },
+ {
+  "text": "Foot! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a foot?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a foot.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a foot.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a foot.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! foot",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a foot?",
+  "tag": "try"
+ },
+ {
+  "text": "Stamp your foot!",
+  "tag": "cmd"
+ },
+ {
+  "text": "leg",
+  "tag": "word"
+ },
+ {
+  "text": "Leg! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a leg?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a leg.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a leg.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a leg.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! leg",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a leg?",
+  "tag": "try"
+ },
+ {
+  "text": "Shake your leg!",
+  "tag": "cmd"
+ },
+ {
+  "text": "hair",
+  "tag": "word"
+ },
+ {
+  "text": "Hair! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it hair?",
+  "tag": "q"
+ },
+ {
+  "text": "It is hair.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is hair.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is hair.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! hair",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it hair?",
+  "tag": "try"
+ },
+ {
+  "text": "Touch your hair!",
+  "tag": "cmd"
+ },
+ {
+  "text": "apple",
+  "tag": "word"
+ },
+ {
+  "text": "Apple! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it an apple?",
+  "tag": "q"
+ },
+ {
+  "text": "It is an apple.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is an apple.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is an apple.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! apple",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it an apple?",
+  "tag": "try"
+ },
+ {
+  "text": "banana",
+  "tag": "word"
+ },
+ {
+  "text": "Banana! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a banana?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a banana.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a banana.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a banana.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! banana",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a banana?",
+  "tag": "try"
+ },
+ {
+  "text": "pizza",
+  "tag": "word"
+ },
+ {
+  "text": "Pizza! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a pizza?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a pizza.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a pizza.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a pizza.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! pizza",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a pizza?",
+  "tag": "try"
+ },
+ {
+  "text": "water",
+  "tag": "word"
+ },
+ {
+  "text": "Water! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it water?",
+  "tag": "q"
+ },
+ {
+  "text": "It is water.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is water.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is water.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! water",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it water?",
+  "tag": "try"
+ },
+ {
+  "text": "milk",
+  "tag": "word"
+ },
+ {
+  "text": "Milk! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it milk?",
+  "tag": "q"
+ },
+ {
+  "text": "It is milk.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is milk.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is milk.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! milk",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it milk?",
+  "tag": "try"
+ },
+ {
+  "text": "bread",
+  "tag": "word"
+ },
+ {
+  "text": "Bread! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it bread?",
+  "tag": "q"
+ },
+ {
+  "text": "It is bread.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is bread.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is bread.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! bread",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it bread?",
+  "tag": "try"
+ },
+ {
+  "text": "egg",
+  "tag": "word"
+ },
+ {
+  "text": "Egg! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it an egg?",
+  "tag": "q"
+ },
+ {
+  "text": "It is an egg.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is an egg.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is an egg.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! egg",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it an egg?",
+  "tag": "try"
+ },
+ {
+  "text": "cake",
+  "tag": "word"
+ },
+ {
+  "text": "Cake! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a cake?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a cake.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a cake.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a cake.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! cake",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a cake?",
+  "tag": "try"
+ },
+ {
+  "text": "mom",
+  "tag": "word"
+ },
+ {
+  "text": "Mom! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it mom?",
+  "tag": "q"
+ },
+ {
+  "text": "It is mom.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is mom.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is mom.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! mom",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it mom?",
+  "tag": "try"
+ },
+ {
+  "text": "dad",
+  "tag": "word"
+ },
+ {
+  "text": "Dad! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it dad?",
+  "tag": "q"
+ },
+ {
+  "text": "It is dad.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is dad.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is dad.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! dad",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it dad?",
+  "tag": "try"
+ },
+ {
+  "text": "baby",
+  "tag": "word"
+ },
+ {
+  "text": "Baby! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a baby?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a baby.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a baby.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a baby.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! baby",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a baby?",
+  "tag": "try"
+ },
+ {
+  "text": "grandma",
+  "tag": "word"
+ },
+ {
+  "text": "Grandma! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it grandma?",
+  "tag": "q"
+ },
+ {
+  "text": "It is grandma.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is grandma.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is grandma.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! grandma",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it grandma?",
+  "tag": "try"
+ },
+ {
+  "text": "grandpa",
+  "tag": "word"
+ },
+ {
+  "text": "Grandpa! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it grandpa?",
+  "tag": "q"
+ },
+ {
+  "text": "It is grandpa.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is grandpa.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is grandpa.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! grandpa",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it grandpa?",
+  "tag": "try"
+ },
+ {
+  "text": "family",
+  "tag": "word"
+ },
+ {
+  "text": "Family! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a family?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a family.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a family.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a family.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! family",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a family?",
+  "tag": "try"
+ },
+ {
+  "text": "house",
+  "tag": "word"
+ },
+ {
+  "text": "House! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a house?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a house.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a house.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a house.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! house",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a house?",
+  "tag": "try"
+ },
+ {
+  "text": "love",
+  "tag": "word"
+ },
+ {
+  "text": "Love! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it love?",
+  "tag": "q"
+ },
+ {
+  "text": "It is love.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is love.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is love.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! love",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it love?",
+  "tag": "try"
+ },
+ {
+  "text": "clap",
+  "tag": "word"
+ },
+ {
+  "text": "Clap! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a clap?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a clap.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a clap.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a clap.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! clap",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a clap?",
+  "tag": "try"
+ },
+ {
+  "text": "Clap your hands!",
+  "tag": "cmd"
+ },
+ {
+  "text": "jump",
+  "tag": "word"
+ },
+ {
+  "text": "Jump! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a jump?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a jump.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a jump.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a jump.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! jump",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a jump?",
+  "tag": "try"
+ },
+ {
+  "text": "Jump! Jump!",
+  "tag": "cmd"
+ },
+ {
+  "text": "sit",
+  "tag": "word"
+ },
+ {
+  "text": "Sit! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a sit?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a sit.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a sit.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a sit.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! sit",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a sit?",
+  "tag": "try"
+ },
+ {
+  "text": "Sit down!",
+  "tag": "cmd"
+ },
+ {
+  "text": "sleep",
+  "tag": "word"
+ },
+ {
+  "text": "Sleep! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a sleep?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a sleep.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a sleep.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a sleep.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! sleep",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a sleep?",
+  "tag": "try"
+ },
+ {
+  "text": "Pretend to sleep!",
+  "tag": "cmd"
+ },
+ {
+  "text": "eat",
+  "tag": "word"
+ },
+ {
+  "text": "Eat! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it an eat?",
+  "tag": "q"
+ },
+ {
+  "text": "It is an eat.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is an eat.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is an eat.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! eat",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it an eat?",
+  "tag": "try"
+ },
+ {
+  "text": "Pretend to eat!",
+  "tag": "cmd"
+ },
+ {
+  "text": "swim",
+  "tag": "word"
+ },
+ {
+  "text": "Swim! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a swim?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a swim.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a swim.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a swim.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! swim",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a swim?",
+  "tag": "try"
+ },
+ {
+  "text": "Pretend to swim!",
+  "tag": "cmd"
+ },
+ {
+  "text": "dance",
+  "tag": "word"
+ },
+ {
+  "text": "Dance! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a dance?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a dance.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a dance.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a dance.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! dance",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a dance?",
+  "tag": "try"
+ },
+ {
+  "text": "Dance!",
+  "tag": "cmd"
+ },
+ {
+  "text": "run",
+  "tag": "word"
+ },
+ {
+  "text": "Run! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a run?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a run.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a run.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a run.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! run",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a run?",
+  "tag": "try"
+ },
+ {
+  "text": "Run in place!",
+  "tag": "cmd"
+ },
+ {
+  "text": "lion",
+  "tag": "word"
+ },
+ {
+  "text": "Lion! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a lion?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a lion.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a lion.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a lion.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! lion",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a lion?",
+  "tag": "try"
+ },
+ {
+  "text": "tiger",
+  "tag": "word"
+ },
+ {
+  "text": "Tiger! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a tiger?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a tiger.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a tiger.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a tiger.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! tiger",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a tiger?",
+  "tag": "try"
+ },
+ {
+  "text": "elephant",
+  "tag": "word"
+ },
+ {
+  "text": "Elephant! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it an elephant?",
+  "tag": "q"
+ },
+ {
+  "text": "It is an elephant.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is an elephant.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is an elephant.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! elephant",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it an elephant?",
+  "tag": "try"
+ },
+ {
+  "text": "monkey",
+  "tag": "word"
+ },
+ {
+  "text": "Monkey! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a monkey?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a monkey.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a monkey.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a monkey.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! monkey",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a monkey?",
+  "tag": "try"
+ },
+ {
+  "text": "giraffe",
+  "tag": "word"
+ },
+ {
+  "text": "Giraffe! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a giraffe?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a giraffe.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a giraffe.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a giraffe.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! giraffe",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a giraffe?",
+  "tag": "try"
+ },
+ {
+  "text": "zebra",
+  "tag": "word"
+ },
+ {
+  "text": "Zebra! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a zebra?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a zebra.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a zebra.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a zebra.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! zebra",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a zebra?",
+  "tag": "try"
+ },
+ {
+  "text": "snake",
+  "tag": "word"
+ },
+ {
+  "text": "Snake! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a snake?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a snake.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a snake.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a snake.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! snake",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a snake?",
+  "tag": "try"
+ },
+ {
+  "text": "bear",
+  "tag": "word"
+ },
+ {
+  "text": "Bear! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a bear?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a bear.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a bear.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a bear.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! bear",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a bear?",
+  "tag": "try"
+ },
+ {
+  "text": "happy",
+  "tag": "word"
+ },
+ {
+  "text": "Happy! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is he happy?",
+  "tag": "q"
+ },
+ {
+  "text": "He is happy.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! He is happy.",
+  "tag": "q"
+ },
+ {
+  "text": "No! He is happy.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! happy",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is he happy?",
+  "tag": "try"
+ },
+ {
+  "text": "Make a happy face!",
+  "tag": "cmd"
+ },
+ {
+  "text": "sad",
+  "tag": "word"
+ },
+ {
+  "text": "Sad! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is he sad?",
+  "tag": "q"
+ },
+ {
+  "text": "He is sad.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! He is sad.",
+  "tag": "q"
+ },
+ {
+  "text": "No! He is sad.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! sad",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is he sad?",
+  "tag": "try"
+ },
+ {
+  "text": "Make a sad face!",
+  "tag": "cmd"
+ },
+ {
+  "text": "angry",
+  "tag": "word"
+ },
+ {
+  "text": "Angry! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is he angry?",
+  "tag": "q"
+ },
+ {
+  "text": "He is angry.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! He is angry.",
+  "tag": "q"
+ },
+ {
+  "text": "No! He is angry.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! angry",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is he angry?",
+  "tag": "try"
+ },
+ {
+  "text": "Make an angry face!",
+  "tag": "cmd"
+ },
+ {
+  "text": "scared",
+  "tag": "word"
+ },
+ {
+  "text": "Scared! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is he scared?",
+  "tag": "q"
+ },
+ {
+  "text": "He is scared.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! He is scared.",
+  "tag": "q"
+ },
+ {
+  "text": "No! He is scared.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! scared",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is he scared?",
+  "tag": "try"
+ },
+ {
+  "text": "Make a scared face!",
+  "tag": "cmd"
+ },
+ {
+  "text": "hot",
+  "tag": "word"
+ },
+ {
+  "text": "Hot! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is he hot?",
+  "tag": "q"
+ },
+ {
+  "text": "He is hot.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! He is hot.",
+  "tag": "q"
+ },
+ {
+  "text": "No! He is hot.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! hot",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is he hot?",
+  "tag": "try"
+ },
+ {
+  "text": "You are hot! Fan your face!",
+  "tag": "cmd"
+ },
+ {
+  "text": "cold",
+  "tag": "word"
+ },
+ {
+  "text": "Cold! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is he cold?",
+  "tag": "q"
+ },
+ {
+  "text": "He is cold.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! He is cold.",
+  "tag": "q"
+ },
+ {
+  "text": "No! He is cold.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! cold",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is he cold?",
+  "tag": "try"
+ },
+ {
+  "text": "You are cold! Shiver!",
+  "tag": "cmd"
+ },
+ {
+  "text": "funny",
+  "tag": "word"
+ },
+ {
+  "text": "Funny! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is he funny?",
+  "tag": "q"
+ },
+ {
+  "text": "He is funny.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! He is funny.",
+  "tag": "q"
+ },
+ {
+  "text": "No! He is funny.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! funny",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is he funny?",
+  "tag": "try"
+ },
+ {
+  "text": "Make a funny face!",
+  "tag": "cmd"
+ },
+ {
+  "text": "cool",
+  "tag": "word"
+ },
+ {
+  "text": "Cool! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is he cool?",
+  "tag": "q"
+ },
+ {
+  "text": "He is cool.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! He is cool.",
+  "tag": "q"
+ },
+ {
+  "text": "No! He is cool.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! cool",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is he cool?",
+  "tag": "try"
+ },
+ {
+  "text": "Be cool!",
+  "tag": "cmd"
+ },
+ {
+  "text": "car",
+  "tag": "word"
+ },
+ {
+  "text": "Car! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a car?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a car.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a car.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a car.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! car",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a car?",
+  "tag": "try"
+ },
+ {
+  "text": "bus",
+  "tag": "word"
+ },
+ {
+  "text": "Bus! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a bus?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a bus.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a bus.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a bus.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! bus",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a bus?",
+  "tag": "try"
+ },
+ {
+  "text": "train",
+  "tag": "word"
+ },
+ {
+  "text": "Train! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a train?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a train.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a train.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a train.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! train",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a train?",
+  "tag": "try"
+ },
+ {
+  "text": "plane",
+  "tag": "word"
+ },
+ {
+  "text": "Plane! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a plane?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a plane.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a plane.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a plane.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! plane",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a plane?",
+  "tag": "try"
+ },
+ {
+  "text": "bike",
+  "tag": "word"
+ },
+ {
+  "text": "Bike! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a bike?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a bike.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a bike.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a bike.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! bike",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a bike?",
+  "tag": "try"
+ },
+ {
+  "text": "boat",
+  "tag": "word"
+ },
+ {
+  "text": "Boat! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a boat?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a boat.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a boat.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a boat.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! boat",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a boat?",
+  "tag": "try"
+ },
+ {
+  "text": "truck",
+  "tag": "word"
+ },
+ {
+  "text": "Truck! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a truck?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a truck.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a truck.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a truck.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! truck",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a truck?",
+  "tag": "try"
+ },
+ {
+  "text": "helicopter",
+  "tag": "word"
+ },
+ {
+  "text": "Helicopter! Great job!",
+  "tag": "word"
+ },
+ {
+  "text": "Is it a helicopter?",
+  "tag": "q"
+ },
+ {
+  "text": "It is a helicopter.",
+  "tag": "q"
+ },
+ {
+  "text": "Yes! It is a helicopter.",
+  "tag": "q"
+ },
+ {
+  "text": "No! It is a helicopter.",
+  "tag": "q"
+ },
+ {
+  "text": "Try again! helicopter",
+  "tag": "try"
+ },
+ {
+  "text": "Try again! Is it a helicopter?",
+  "tag": "try"
+ },
+ {
+  "text": "Hello!",
+  "tag": "unit"
+ },
+ {
+  "text": "Colors!",
+  "tag": "unit"
+ },
+ {
+  "text": "Animals!",
+  "tag": "unit"
+ },
+ {
+  "text": "Football!",
+  "tag": "unit"
+ },
+ {
+  "text": "Numbers!",
+  "tag": "unit"
+ },
+ {
+  "text": "Space!",
+  "tag": "unit"
+ },
+ {
+  "text": "My Body!",
+  "tag": "unit"
+ },
+ {
+  "text": "Food!",
+  "tag": "unit"
+ },
+ {
+  "text": "Family!",
+  "tag": "unit"
+ },
+ {
+  "text": "Actions!",
+  "tag": "unit"
+ },
+ {
+  "text": "Wild Animals!",
+  "tag": "unit"
+ },
+ {
+  "text": "Feelings!",
+  "tag": "unit"
+ },
+ {
+  "text": "Things that Go!",
+  "tag": "unit"
+ },
+ {
+  "text": "A",
+  "tag": "letter"
+ },
+ {
+  "text": "A... apple!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! A",
+  "tag": "tryletter"
+ },
+ {
+  "text": "bee",
+  "tag": "letter"
+ },
+ {
+  "text": "bee... ball!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! bee",
+  "tag": "tryletter"
+ },
+ {
+  "text": "see",
+  "tag": "letter"
+ },
+ {
+  "text": "see... cat!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! see",
+  "tag": "tryletter"
+ },
+ {
+  "text": "dee",
+  "tag": "letter"
+ },
+ {
+  "text": "dee... dog!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! dee",
+  "tag": "tryletter"
+ },
+ {
+  "text": "ee",
+  "tag": "letter"
+ },
+ {
+  "text": "ee... egg!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! ee",
+  "tag": "tryletter"
+ },
+ {
+  "text": "F",
+  "tag": "letter"
+ },
+ {
+  "text": "F... fish!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! F",
+  "tag": "tryletter"
+ },
+ {
+  "text": "jee",
+  "tag": "letter"
+ },
+ {
+  "text": "jee... goal!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! jee",
+  "tag": "tryletter"
+ },
+ {
+  "text": "aitch",
+  "tag": "letter"
+ },
+ {
+  "text": "aitch... hand!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! aitch",
+  "tag": "tryletter"
+ },
+ {
+  "text": "eye",
+  "tag": "letter"
+ },
+ {
+  "text": "insect",
+  "tag": "letterword"
+ },
+ {
+  "text": "eye... insect!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! eye",
+  "tag": "tryletter"
+ },
+ {
+  "text": "jay",
+  "tag": "letter"
+ },
+ {
+  "text": "juice",
+  "tag": "letterword"
+ },
+ {
+  "text": "jay... juice!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! jay",
+  "tag": "tryletter"
+ },
+ {
+  "text": "kay",
+  "tag": "letter"
+ },
+ {
+  "text": "kite",
+  "tag": "letterword"
+ },
+ {
+  "text": "kay... kite!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! kay",
+  "tag": "tryletter"
+ },
+ {
+  "text": "el",
+  "tag": "letter"
+ },
+ {
+  "text": "el... lion!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! el",
+  "tag": "tryletter"
+ },
+ {
+  "text": "em",
+  "tag": "letter"
+ },
+ {
+  "text": "em... moon!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! em",
+  "tag": "tryletter"
+ },
+ {
+  "text": "en",
+  "tag": "letter"
+ },
+ {
+  "text": "en... nose!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! en",
+  "tag": "tryletter"
+ },
+ {
+  "text": "oh",
+  "tag": "letter"
+ },
+ {
+  "text": "octopus",
+  "tag": "letterword"
+ },
+ {
+  "text": "oh... octopus!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! oh",
+  "tag": "tryletter"
+ },
+ {
+  "text": "pee",
+  "tag": "letter"
+ },
+ {
+  "text": "pee... pizza!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! pee",
+  "tag": "tryletter"
+ },
+ {
+  "text": "cue",
+  "tag": "letter"
+ },
+ {
+  "text": "queen",
+  "tag": "letterword"
+ },
+ {
+  "text": "cue... queen!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! cue",
+  "tag": "tryletter"
+ },
+ {
+  "text": "are",
+  "tag": "letter"
+ },
+ {
+  "text": "are... robot!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! are",
+  "tag": "tryletter"
+ },
+ {
+  "text": "ess",
+  "tag": "letter"
+ },
+ {
+  "text": "ess... sun!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! ess",
+  "tag": "tryletter"
+ },
+ {
+  "text": "tee",
+  "tag": "letter"
+ },
+ {
+  "text": "tee... tiger!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! tee",
+  "tag": "tryletter"
+ },
+ {
+  "text": "you",
+  "tag": "letter"
+ },
+ {
+  "text": "umbrella",
+  "tag": "letterword"
+ },
+ {
+  "text": "you... umbrella!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! you",
+  "tag": "tryletter"
+ },
+ {
+  "text": "vee",
+  "tag": "letter"
+ },
+ {
+  "text": "van",
+  "tag": "letterword"
+ },
+ {
+  "text": "vee... van!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! vee",
+  "tag": "tryletter"
+ },
+ {
+  "text": "double you",
+  "tag": "letter"
+ },
+ {
+  "text": "double you... water!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! double you",
+  "tag": "tryletter"
+ },
+ {
+  "text": "ex",
+  "tag": "letter"
+ },
+ {
+  "text": "fox",
+  "tag": "letterword"
+ },
+ {
+  "text": "ex... fox!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! ex",
+  "tag": "tryletter"
+ },
+ {
+  "text": "why",
+  "tag": "letter"
+ },
+ {
+  "text": "yo-yo",
+  "tag": "letterword"
+ },
+ {
+  "text": "why... yo-yo!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! why",
+  "tag": "tryletter"
+ },
+ {
+  "text": "zee",
+  "tag": "letter"
+ },
+ {
+  "text": "zee... zebra!",
+  "tag": "letter"
+ },
+ {
+  "text": "Try again! zee",
+  "tag": "tryletter"
+ },
+ {
+  "text": "A, bee, em, ess",
+  "tag": "letter"
+ },
+ {
+  "text": "see, tee, oh, are",
+  "tag": "letter"
+ },
+ {
+  "text": "ee, F, aitch, el",
+  "tag": "letter"
+ },
+ {
+  "text": "dee, en, eye, double you",
+  "tag": "letter"
+ },
+ {
+  "text": "jee, kay, you, pee",
+  "tag": "letter"
+ },
+ {
+  "text": "jay, vee, ex, zee",
+  "tag": "letter"
+ },
+ {
+  "text": "why, cue",
+  "tag": "letter"
+ },
+ {
+  "text": "Great job!",
+  "tag": "praise"
+ },
+ {
+  "text": "Good listening!",
+  "tag": "praise"
+ },
+ {
+  "text": "You got it!",
+  "tag": "praise"
+ },
+ {
+  "text": "Super!",
+  "tag": "praise"
+ },
+ {
+  "text": "Try again!",
+  "tag": "praise"
+ },
+ {
+  "text": "Goal!",
+  "tag": "arena"
+ },
+ {
+  "text": "Splat!",
+  "tag": "arena"
+ },
+ {
+  "text": "Splat! Great job!",
+  "tag": "arena"
+ },
+ {
+  "text": "Blast off!",
+  "tag": "arena"
+ },
+ {
+  "text": "Blast off! Great job!",
+  "tag": "arena"
+ },
+ {
+  "text": "Boom!",
+  "tag": "arena"
+ },
+ {
+  "text": "Boom! Great job!",
+  "tag": "arena"
+ },
+ {
+  "text": "1!",
+  "tag": "legend"
+ },
+ {
+  "text": "3!",
+  "tag": "legend"
+ },
+ {
+  "text": "5!",
+  "tag": "legend"
+ },
+ {
+  "text": "4!",
+  "tag": "legend"
+ },
+ {
+  "text": "10!",
+  "tag": "legend"
+ },
+ {
+  "text": "14!",
+  "tag": "legend"
+ },
+ {
+  "text": "19!",
+  "tag": "legend"
+ },
+ {
+  "text": "7!",
+  "tag": "legend"
+ },
+ {
+  "text": "Hello! I am Robi.",
+  "tag": "fixed"
+ },
+ {
+  "text": "See you tomorrow!",
+  "tag": "fixed"
+ },
+ {
+  "text": "Bye bye!",
+  "tag": "fixed"
+ },
+ {
+  "text": "You did it!",
+  "tag": "fixed"
+ },
+ {
+  "text": "Lamine Yamal!",
+  "tag": "fixed"
+ },
+ {
+  "text": "We won!",
+  "tag": "fixed"
+ },
+ {
+  "text": "Wow! A rainbow!",
+  "tag": "fixed"
+ },
+ {
+  "text": "Good morning!",
+  "tag": "fixed"
+ },
+ {
+  "text": "Hello Robi!",
+  "tag": "fixed"
+ },
+ {
+  "text": "Hi!",
+  "tag": "fixed"
+ },
+ {
+  "text": "Thank you!",
+  "tag": "fixed"
+ },
+ {
+  "text": "Wow! An egg!",
+  "tag": "fixed"
+ },
+ {
+  "text": "Wow! Messi!",
+  "tag": "fixed"
+ },
+ {
+  "text": "Wow! A legendary card!",
+  "tag": "fixed"
+ },
+ {
+  "text": "Wow!",
+  "tag": "fixed"
+ }
+]
