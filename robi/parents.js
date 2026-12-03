@@ -80,14 +80,14 @@ function pdRange(P, n){
   return out;
 }
 function pdTopics(P, D){
-  const now = {}, prev = {};
+  const now = Object.create(null), prev = Object.create(null);     // topic ids come from saved data: no inherited keys
   D.forEach((x, i) => { const m = x.r && x.r.m; if(!m) return; const tgt = i >= D.length - 28 ? now : prev;
     Object.entries(m).forEach(([id, [q, ok]]) => { const a = tgt[id] || (tgt[id] = [0, 0]); a[0] += q; a[1] += ok; }); });
-  let rows = Object.entries(now).filter(([id, a]) => SK[id] && a[0] > 0)
+  let rows = Object.entries(now).filter(([id, a]) => hasKey(SK, id) && a[0] > 0)
     .map(([id, [q, ok]]) => ({ id, q, now: Math.round(100 * ok / q), prev: prev[id] && prev[id][0] >= 3 ? Math.round(100 * prev[id][1] / prev[id][0]) : null }));
   const fromLog = rows.length > 0;
   // older profiles: all-time record per skill (every attempt counts there, retries included)
-  if(!fromLog) rows = Object.entries(P.math.skills).filter(([id, r]) => SK[id] && r.n > 0).map(([id, r]) => ({ id, q: r.n, now: Math.round(100 * r.ok / r.n), prev: null }));
+  if(!fromLog) rows = Object.entries(P.math.skills).filter(([id, r]) => hasKey(SK, id) && r.n > 0).map(([id, r]) => ({ id, q: r.n, now: Math.round(100 * r.ok / r.n), prev: null }));
   rows = rows.sort((a, b) => b.q - a.q).slice(0, 7).sort((a, b) => b.now - a.now || b.q - a.q);
   const cand = rows.filter(r => r.q >= 4), low = cand.length ? cand.reduce((a, b) => b.now < a.now ? b : a) : null;
   return { rows, fromLog, weak: low && low.now < 80 ? low : null, low };

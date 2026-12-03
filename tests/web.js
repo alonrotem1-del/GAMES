@@ -1,0 +1,93 @@
+/* The web version, served over http as on the site: the CSP blocks nothing, nothing is fetched from outside the site,
+   the fonts load, a lesson plays, and the service worker keeps the saved copy when the server answers 404 or is offline.
+   Usage: node web.js [folder]   (default ../robi) */
+const path = require('path'), http = require('http'), fs = require('fs');
+const { chromium } = require('playwright');
+const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'robi'));
+const CORE = new Function('self', fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8') + ';return CORE')({ addEventListener(){} });
+
+const TYPES = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.mp3':'audio/mpeg', '.png':'image/png', '.webmanifest':'application/manifest+json', '.woff2':'font/woff2', '.txt':'text/plain' };
+const broken = new Set();   // paths the server answers with 404
+const server = http.createServer((req, res) => {
+  const u = decodeURIComponent(req.url.split('?')[0]).replace(/^\/$/, '/index.html'), f = path.join(ROOT, u);
+  if(!broken.has(u) && f.startsWith(ROOT) && fs.existsSync(f) && fs.statSync(f).isDirectory() && !u.endsWith('/')) { res.writeHead(301, { Location: u + '/' }); return res.end(); }   // a folder without its slash
+  if(broken.has(u) || !f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+});
+server.listen(0, async () => {
+  const base = `http://localhost:${server.address().port}/`;
+  const fail = m => { console.error('FAIL', m); process.exitCode = 1; };
+  const missing = CORE.filter(f => f !== './' && !fs.existsSync(path.join(ROOT, f)));
+  if(missing.length) fail('sw.js CORE lists files that do not exist (the service worker would never install): ' + missing.join(', '));
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport:{ width:405, height:760 }, hasTouch:true });
+  const csp = []; await ctx.exposeFunction('__csp', s => csp.push(s));
+  await ctx.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', e => window.__csp(`${e.violatedDirective} ${e.blockedURI}`));
+    window.SpeechSynthesisUtterance = class { constructor(t){ this.text = t; } };
+    const ss = window.speechSynthesis; if(ss){ ss.getVoices = () => []; ss.speak = u => setTimeout(() => u.onend && u.onend(), 10); ss.cancel = () => {}; }
+  });
+  const page = await ctx.newPage(), errors = [], outside = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if((m.type() === 'error' || /Content.Security.Policy/i.test(m.text())) && !/no-such-file/.test(m.location().url)) errors.push('console: ' + m.text()); });
+  ctx.on('request', r => { if(!r.url().startsWith(base) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
+  try {
+    await page.goto(base); await page.waitForTimeout(400);
+    if(!await page.$('meta[http-equiv="Content-Security-Policy"]')) fail('index.html has no CSP');
+    // a new child (the name keeps its geresh), then the first English lesson to the end
+    await page.click('.plist .btn'); await page.waitForSelector('#pf');
+    await page.fill('#pname', "ג'וני"); await page.click('#pf button[type=submit]'); await page.waitForSelector('.hub');
+    if(!(await page.textContent('.hub')).includes("ג'וני")) fail('the name lost its geresh');
+    await page.click('#go-en'); await page.waitForSelector('#map'); await page.click('.wnode.cur');
+    for(let step = 0; step < 60 && !await page.$('.celebrate'); step++){
+      await page.waitForTimeout(250);
+      const t = await page.evaluate(() => L && L.items[L.i] && L.items[L.i].t);
+      if(t==='intro'||t==='abcintro'||t==='robot'){ await page.click('.stage .btn-go'); await page.waitForTimeout(t==='robot'?800:120); continue; }
+      if(t==='memory'){ const ids = await page.$$eval('.mcard', bs => bs.map(b => b.dataset.id)), seen = {}; ids.forEach((id,i)=>(seen[id]=seen[id]||[]).push(i));
+        for(const k in seen){ await page.locator('.mcard').nth(seen[k][0]).click(); await page.locator('.mcard').nth(seen[k][1]).click(); await page.waitForTimeout(600); } await page.waitForTimeout(1400); continue; }
+      if(t==='bubbles'||t==='kick'){ await page.evaluate(sel => { const w = L.items[L.i].w; [...document.querySelectorAll(sel)].find(b => b._o === w).click(); }, t==='kick' ? '.target' : '.bub'); await page.waitForTimeout(2200); continue; }
+      if(t==='yesno'){ await page.click('.yn .yes'); await page.waitForTimeout(900); if(await page.$('.yn .yes.dim')) await page.click('.yn .no'); await page.waitForTimeout(1500); continue; }
+      await page.evaluate(() => { const it = L.items[L.i], b = [...document.querySelectorAll('.choice')].find(b => b._o === (it.w || it.L)); if(b) b.click(); });
+      await page.waitForTimeout(1300);
+    }
+    if(!await page.$('.celebrate')) fail('the lesson did not reach the end');
+    const fonts = await page.evaluate(async () => { await document.fonts.ready; return [...new Set([...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '')))]; });
+    for(const f of ['Fredoka', 'Varela Round']) if(!fonts.includes(f)) fail(`font ${f} did not load (loaded: ${fonts.join(', ') || 'none'})`);
+
+    // service worker: everything saved, and a 404 or no network never replaces the saved copy
+    const sw = await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise(r => setTimeout(() => r(false), 8000))]));
+    if(!sw) throw new Error('the service worker did not install');
+    await page.reload(); await page.waitForSelector('#app *');
+    const saved = await page.evaluate(async () => (await (await caches.open('robi-web-v3')).keys()).map(r => new URL(r.url).pathname));
+    const notSaved = CORE.map(f => '/' + f.replace(/^\.\//, '')).filter(f => !saved.includes(f));
+    if(notSaved.length) fail('not saved for offline: ' + notSaved.join(', '));
+    broken.add('/app.css');
+    const css = await page.evaluate(() => fetch('app.css').then(r => r.status));
+    if(css !== 200) fail(`a 404 replaced the saved app.css (got ${css})`);
+    broken.add('/index.html'); await page.goto(base + 'index.html'); await page.waitForTimeout(400);
+    if(!await page.$('#app .plist')) fail('a 404 for the page did not fall back to the saved game');
+    broken.clear();
+    // a redirect is followed, not answered with the game at the old address
+    const p2 = await ctx.newPage(); await p2.goto(base + 'icons');   // its own tab: the folder itself is a 404
+    if(!p2.url().endsWith('/icons/')) fail(`a redirect was not followed (at ${p2.url()})`); await p2.close();
+    // a new voice pack: the saved sound files of the old one are deleted, the current ones stay
+    const voice = await page.evaluate(async () => { const c = await caches.open('robi-web-v3');
+      await c.put('/voice/n-00000000.mp3', new Response('old')); await c.put('/voice/s-00000000.mp3', new Response('old'));
+      await fetch('voice/index.js', { cache:'no-store' }); await new Promise(r => setTimeout(r, 500));
+      return (await c.keys()).map(r => new URL(r.url).pathname).filter(p => p.startsWith('/voice/')); });
+    if(voice.some(p => p.includes('00000000'))) fail('old voice files were kept: ' + voice.join(', '));
+    if(!voice.includes('/voice/index.js')) fail('voice/index.js was not kept: ' + voice.join(', '));
+    const nope = await page.evaluate(() => fetch('no-such-file.js').then(r => r.status));
+    if(nope !== 404) fail(`a file that was never saved should stay 404 (got ${nope})`);
+    await ctx.setOffline(true); await page.reload(); await page.waitForTimeout(400);
+    if(!await page.$('#app .plist')) fail('the game did not open offline');
+    const lost = await page.evaluate(() => fetch('no-such-file.js').then(r => r.headers.get('content-type'), () => 'network error'));
+    if(lost !== 'network error') fail(`offline, a file that was never saved should fail, not come back as ${lost}`);
+    await ctx.setOffline(false);
+  } catch(e) { fail(e.message.split('\n')[0]); }
+  if(csp.length) fail('CSP violations: ' + csp.join(', '));
+  if(outside.length) fail('requests outside the site: ' + [...new Set(outside)].join(', '));
+  if(errors.length) fail(errors.join('\n'));
+  await browser.close(); server.close();
+  if(!process.exitCode) console.log('web ok');
+});

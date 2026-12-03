@@ -7,6 +7,7 @@ const steps = [
   ['full-flow.js',       /ERRORS: none/, 'a full play-through: profiles, English and math lessons, shop, cards'],
   ['transfer.js',       /no errors/,    'moving players to another device with the copy-and-paste code'],
   ['voice.js',          /voice ok/,     'every English line is recorded, and a line plays from the recording'],
+  ['web.js',            /web ok/,       'the web version over http: the CSP blocks nothing, nothing loads from outside, a lesson, the offline copy'],
   ['devices.js',         /no issues/,    'every main screen on a small phone, a phone, a big phone and a tablet'],
 ];
 let failed = 0;

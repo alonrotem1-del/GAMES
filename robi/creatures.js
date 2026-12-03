@@ -274,7 +274,7 @@ function creatureHome(){
   const have = CREA.filter(c => S.cards[c.id]), top = have.filter(c => creaStage(c.id) === 3).length;
   app.innerHTML = ''; app.appendChild(topbar('בית היצורים', () => shop('cards')));
   app.insertAdjacentHTML('beforeend', `<div class="panel pad">
-    <div class="teamhead"><div><b>${have.length}/${CREA.length}</b><small>יצורים</small></div><div><b>${top}</b><small>בשיא הכוח</small></div><div><b>${S.lessonCount || 0}</b><small>שיעורים יחד</small></div></div>
+    <div class="teamhead"><div><b>${have.length}/${CREA.length}</b><small>יצורים</small></div><div><b>${top}</b><small>בשיא הכוח</small></div><div><b>${+S.lessonCount || 0}</b><small>שיעורים יחד</small></div></div>
     <div class="crhome">${CREA.map(c => {
       if(!S.cards[c.id]) return `<button class="crnest egg r${c.r}" data-id="${c.id}" aria-label="יצור מסתורי"><span class="cregg">?</span><b>${RARITY[c.r].name}</b><small>${G('גע','געי')} כדי לקנות</small></button>`;
       const st = creaStage(c.id), left = creaLeft(c.id), tint = crGenome(c.cr).pal.light;

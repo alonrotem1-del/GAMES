@@ -24,19 +24,33 @@ const SLIME = (() => {
 
   /* ---------- profile data ---------- */
   const fresh = () => ({color:'mint', mix:null, rot:.4, addins:[], charms:[], seed:(Math.random() * 1e6) | 0});
-  function state(){
-    if(!S.slime || typeof S.slime !== 'object') S.slime = {};
-    const s = S.slime;
-    s.own = s.own || {};
-    for(const k of ['colors','addins','charms']) if(!Array.isArray(s.own[k])) s.own[k] = [];
+  const okName = n => NAMES.includes(n) || /^סליים \d{1,2}$/.test(n);
+  const known = (a, list) => (Array.isArray(a) ? a : []).filter(id => list.some(x => x.id === id));
+  const LOOK = ['name','color','mix','rot','addins','charms','seed'], trim = (o, keys) => Object.keys(o).forEach(k => { if(!keys.includes(k)) delete o[k]; });   // only the fields the lab uses
+  function state(p){                      // p: a profile to check (an import, app start); the current child by default
+    p = p || S;
+    if(!isObj(p.slime)) p.slime = {};
+    const s = p.slime; trim(s, ['own','cur','shelf']);
+    if(!isObj(s.own)) s.own = {}; trim(s.own, ['colors','addins','charms']);
+    for(const [k, list] of [['colors', COLORS], ['addins', ADDS], ['charms', CHARMS]]) s.own[k] = [...new Set(known(s.own[k], list))];   // known ids, once each
     if(!s.own.colors.includes('mint')) s.own.colors.unshift('mint');
-    if(!s.cur || !COL[s.cur.color]) s.cur = fresh();
-    const c = s.cur;
-    c.addins = (c.addins || []).filter(id => s.own.addins.includes(id));
-    c.charms = (c.charms || []).filter(id => s.own.charms.includes(id));
-    if(c.mix && (!COL[c.mix] || c.mix === c.color)) c.mix = null;
+    if(!isObj(s.cur) || !hasKey(COL, s.cur.color)) s.cur = fresh();
+    const c = s.cur; trim(c, LOOK);
+    c.addins = known(c.addins, ADDS).filter(id => s.own.addins.includes(id));
+    c.charms = known(c.charms, CHARMS).filter(id => s.own.charms.includes(id));
+    if(c.mix && (!hasKey(COL, c.mix) || c.mix === c.color)) c.mix = null;
     if(typeof c.seed !== 'number') c.seed = (Math.random() * 1e6) | 0;
+    c.rot = +c.rot || 0;
+    // the shelf: up to MAX_SHELF slimes; a name not from NAMES (or "סליים 3") gets a new one, as when saving
     if(!Array.isArray(s.shelf)) s.shelf = [];
+    if(s.shelf.length > MAX_SHELF || !s.shelf.every(isObj)) s.shelf = s.shelf.filter(isObj).slice(0, MAX_SHELF);
+    s.shelf.forEach((x, i) => { trim(x, LOOK);
+      if(!okName(x.name)){ const used = new Set(s.shelf.map(y => y.name)); x.name = NAMES.find(n => !used.has(n)) || `סליים ${i + 1}`; }
+      if(!hasKey(COL, x.color)) x.color = 'mint';
+      if(x.mix && (!hasKey(COL, x.mix) || x.mix === x.color)) x.mix = null;
+      x.addins = known(x.addins, ADDS); x.charms = known(x.charms, CHARMS); x.rot = +x.rot || 0;
+      if(typeof x.seed !== 'number') x.seed = 1;
+    });
     return s;
   }
   const owned = (kind, id) => state().own[kind].includes(id);
@@ -287,7 +301,7 @@ const SLIME = (() => {
         <div class="sl-foot"><span class="sl-count"></span>
           <div class="sl-row"><button class="sl-btn save" data-act="save" type="button">שמירה למדף</button><button class="sl-btn ghost" data-act="new" type="button">סליים חדש</button></div></div>
       </section>
-      <section class="sl-shelf"><h3>המדף של ${S.name || G('האלוף','האלופה')}</h3><div class="sl-slots"></div>
+      <section class="sl-shelf"><h3>המדף של ${S.name ? esc(S.name) : G('האלוף','האלופה')}</h3><div class="sl-slots"></div>
         <p class="sl-how">צבעים, תוספות וקמעות קונים פעם אחת בכוכבים, ואז הם שלך לתמיד. כל שיעור שמסיימים נותן עוד כוכבים.</p></section>`);
     app.appendChild(wrap);
     const $ = s => wrap.querySelector(s);
@@ -440,7 +454,7 @@ const SLIME = (() => {
     /* ---------- the shelf ---------- */
     function renderShelf(){
       const slots = $('.sl-slots');
-      slots.innerHTML = st.shelf.map((s, i) => `<button class="sl-slot" type="button" data-i="${i}"><canvas role="img" aria-label="${s.name}"></canvas><b>${s.name}</b></button>`).join('')
+      slots.innerHTML = st.shelf.map((s, i) => `<button class="sl-slot" type="button" data-i="${i}"><canvas role="img" aria-label="${esc(s.name)}"></canvas><b>${esc(s.name)}</b></button>`).join('')
         + Array.from({length:MAX_SHELF - st.shelf.length}, () => `<button class="sl-slot empty" type="button" data-empty>מקום פנוי</button>`).join('');
       requestAnimationFrame(() => slots.querySelectorAll('canvas').forEach(c => {
         const s = st.shelf[+c.parentNode.dataset.i], r = c.getBoundingClientRect(); if(!r.width || !s) return;
@@ -454,7 +468,7 @@ const SLIME = (() => {
       const b = e.target.closest('.sl-slot'); if(!b) return;
       if(b.hasAttribute('data-empty')){ $('[data-act=save]').click(); return; }
       const i = +b.dataset.i, s = st.shelf[i]; SFX.tap();
-      const o = sheet(`<h3>${s.name}</h3>
+      const o = sheet(`<h3>${esc(s.name)}</h3>
         <div class="sl-col"><button class="sl-btn save" data-load>לשים על השולחן</button><button class="sl-btn" data-swap>להחליף בסליים שעל השולחן</button><button class="sl-btn ghost" data-del>למחוק מהמדף</button><button class="sl-btn ghost" data-x>סגירה</button></div>`);
       o.querySelector('[data-x]').onclick = () => { SFX.tap(); o.remove(); };
       o.querySelector('[data-load]').onclick = () => {
@@ -464,7 +478,7 @@ const SLIME = (() => {
       };
       o.querySelector('[data-swap]').onclick = () => { o.remove(); st.shelf[i] = {name:s.name, ...copyCur()}; save(); renderShelf(); SND.tinkle(); toastLite(`"${s.name}" עודכן במדף`); };
       o.querySelector('[data-del]').onclick = () => {
-        o.querySelector('.sl-card').innerHTML = `<h3>למחוק את "${s.name}"?</h3><p>אי אפשר להחזיר אותו אחר כך.</p><div class="sl-row"><button class="sl-btn danger" data-yes>כן, למחוק</button><button class="sl-btn ghost" data-no>לא</button></div>`;
+        o.querySelector('.sl-card').innerHTML = `<h3>למחוק את "${esc(s.name)}"?</h3><p>אי אפשר להחזיר אותו אחר כך.</p><div class="sl-row"><button class="sl-btn danger" data-yes>כן, למחוק</button><button class="sl-btn ghost" data-no>לא</button></div>`;
         o.querySelector('[data-no]').onclick = () => { SFX.tap(); o.remove(); };
         o.querySelector('[data-yes]').onclick = () => { o.remove(); st.shelf.splice(i, 1); save(); renderShelf(); SND.pop(); };
       };
@@ -480,3 +494,4 @@ const SLIME = (() => {
   return {open, state, COLORS, ADDS, CHARMS};
 })();
 function slimeLab(back){ SLIME.open(back); }
+STORE.profiles.forEach(p=>{ if(p.slime !== undefined) SLIME.state(p); });     // first load: check the saved shelves

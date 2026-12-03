@@ -660,7 +660,7 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .shrow .sc{font-family:var(--display);font-weight:700;color:var(--sun)}
 .shrow.own{outline:3px solid var(--mint);outline-offset:-3px}
 .shrow.own .sc{color:var(--mint)}
-.plink{color:var(--sun);font-weight:700}
+.plink{color:var(--sun);font-weight:700;white-space:nowrap}
 /* short phones: keep question, picture and keypad on one screen */
 @media (max-height:740px){
   .stage{gap:10px}

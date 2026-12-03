@@ -14,7 +14,8 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  // under file:// Chromium refuses fetch() of the recorded voice (the game then uses the device voice): not a game error
+  page.on('console', m => { if (m.type() === 'error' && !/^Fetch API cannot load file:.*\/voice\/[ns]-[0-9a-f]+\.mp3/.test(m.text())) errors.push('console: ' + m.text()); });
   const shot = async n => { await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${n}.png` }); };
   await page.goto(GAME); await page.waitForTimeout(500);
   await shot('01-splash');

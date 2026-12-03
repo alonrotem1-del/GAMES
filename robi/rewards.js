@@ -395,7 +395,7 @@ function shipScene(interactive){
     (owned('rainbow') ? `<button class="sh2 rbhit" data-id="rainbow" aria-label="קשת"></button>` : '') +
     SHIP.filter(it=>it.e && owned(it.id)).map(it=>`<button class="sh2 it ${it.box?'box':''} ${it.id}" data-id="${it.id}" style="left:${it.x}%;bottom:${it.b}%;font-size:${it.s}cqw" aria-label="${it.name}">${it.id==='disco'?'<i class="str"></i>':''}${it.e}</button>`).join('') +
     `<button class="sh2-robi" aria-label="רובי">${robiSVG('bob')}</button>` +
-    (S.pet ? `<button class="sh2-pet" aria-label="${S.pet.name}">${petHTML(S.pet)}</button>` : '') +
+    (S.pet ? `<button class="sh2-pet" aria-label="${esc(S.pet.name)}">${petHTML(S.pet)}</button>` : '') +
     `<div class="sh2-fx"></div>`;
   if(interactive) bindShip(room);
   return room;
@@ -500,10 +500,10 @@ function shopCards(pn){
 }
 /* owned: show it; not owned yet: show it and offer to buy it straight away */
 function showCard(c, after){
-  const own = S.cards[c.id]||0, price = CARD_PRICE[c.r], rn = RARITY[c.r].name;
+  const own = +S.cards[c.id]||0, price = CARD_PRICE[c.r], rn = RARITY[c.r].name;
   const o = h('div','overlay pad', `<div class="bigcard">${cardHTML(c)}</div>
     ${own ? `<p>יש לך ${own} ${own>1?'עותקים':'עותק'}</p>` : `<p>קלף <b>${rn}</b> מסתורי. מה יש בו? מגלים רק כשקונים! 🤫</p>
-      <button class="btn btn-sun" id="cbuy">🛒 לקנות את הקלף המסתורי · ${price}⭐</button>${S.stars<price?`<p class="note">יש לך ${S.stars}⭐. עוד ${price-S.stars}⭐ והוא שלך!</p>`:''}`}
+      <button class="btn btn-sun" id="cbuy">🛒 לקנות את הקלף המסתורי · ${price}⭐</button>${S.stars<price?`<p class="note">יש לך ${+S.stars||0}⭐. עוד ${price-S.stars}⭐ והוא שלך!</p>`:''}`}
     <button class="btn btn-go" id="cok">סגירה</button>`);
   app.appendChild(o); o.querySelector('#cok').onclick=()=>o.remove();
   const bb = o.querySelector('#cbuy');
@@ -561,20 +561,20 @@ function shopPet(pn){
     });
     pn.appendChild(g); return;
   }
-  const p=S.pet, st=petStage(p), nx=petNext(p), t=today(), treats=S.treats[t]||0;
+  const p=S.pet, pName=esc(p.name), st=petStage(p), nx=petNext(p), t=today(), treats=S.treats[t]||0;
   const box = h('div','petbox', `<div class="petstage"><div class="pbub" id="pbub">${st.n===0?'...טוק טוק':pick(petLines())}</div>
-      <button class="petbig" id="petme" aria-label="${p.name}">${petHTML(p,'big')}</button></div>
-    <h3>${p.name} · ${st.label}</h3>
+      <button class="petbig" id="petme" aria-label="${pName}">${petHTML(p,'big')}</button></div>
+    <h3>${pName} · ${st.label}</h3>
     <div class="xpbar"><i style="width:${nx?Math.round(100*p.xp/nx):100}%"></i></div>
-    <p class="note">${nx ? (st.n===0 ? `עוד ${nx-p.xp} נקודות והביצה תבקע! כל שיעור = 2 נקודות.` : `עוד ${nx-p.xp} נקודות לשלב הבא. כל שיעור = 2 נקודות.`) : `${p.name} הגיע לשלב הגיבור! ✨`}</p>
+    <p class="note">${nx ? (st.n===0 ? `עוד ${nx-p.xp} נקודות והביצה תבקע! כל שיעור = 2 נקודות.` : `עוד ${nx-p.xp} נקודות לשלב הבא. כל שיעור = 2 נקודות.`) : `${pName} הגיע לשלב הגיבור! ✨`}</p>
     <div class="row"><button class="btn btn-ghost" id="pet-hug">🤗 ללטף</button><button class="btn btn-ghost" id="pet-play">🎾 לשחק</button>
       <button class="btn btn-sun" id="treat" ${treats>=3?'disabled':''}>🍪 פינוק · ${TREAT_COST}⭐</button></div>`);
   pn.appendChild(box);
   // all my pets: tap one to play with it; a new egg once the current pet has hatched
   const others = S.pets || (S.pets = []), owned = [p, ...others].map(x=>x.type), free = Object.keys(PETS).filter(k=>!owned.includes(k));
-  const mine = h('div','mypets', `<h3>החיות שלי</h3><div class="mprow">${[p, ...others].map((x,i)=>`<button class="mp ${i===0?'on':''}" data-i="${i-1}" aria-label="${x.name}">${petHTML(x,'mini')}<b>${x.name}</b></button>`).join('')}
+  const mine = h('div','mypets', `<h3>החיות שלי</h3><div class="mprow">${[p, ...others].map((x,i)=>`<button class="mp ${i===0?'on':''}" data-i="${i-1}" aria-label="${esc(x.name)}">${petHTML(x,'mini')}<b>${esc(x.name)}</b></button>`).join('')}
     ${free.length ? `<button class="mp add" id="newegg" ${st.n===0?'disabled':''}><span class="egg">${ICON.plus}</span><b>ביצה חדשה</b><small>⭐${NEW_PET_COST}</small></button>` : ''}</div>
-    ${free.length && st.n===0 ? `<p class="note">כש${p.name} יבקע, אפשר יהיה לאמץ עוד חיה.</p>` : ''}`);
+    ${free.length && st.n===0 ? `<p class="note">כש${pName} יבקע, אפשר יהיה לאמץ עוד חיה.</p>` : ''}`);
   pn.appendChild(mine);
   mine.querySelectorAll('.mp[data-i]').forEach(b=>{ const i=+b.dataset.i; if(i<0) return; b.onclick=()=>{ SFX.pop(); const next=others.splice(i,1)[0]; others.unshift(p); S.pet=next; save(); shop('pet'); }; });
   const ne = mine.querySelector('#newegg');
@@ -595,11 +595,11 @@ function shopPet(pn){
 function shopPower(pn){
   pn.appendChild(h('p','note','עזרים משתמשים בהם בזמן שיעור, בשורת הכפתורים שמתחת לפס ההתקדמות.'));
   Object.entries(POWERS).forEach(([k,p])=>{
-    const row = h('div','prow', `<span class="pe">${p.e}</span><span class="pt"><b>${p.name}</b><small>${p.info}</small></span><span class="pc">יש לך ${S.power[k]||0}${k==='double'&&S.doubleLeft?` · פעיל: עוד ${S.doubleLeft}`:''}</span><button class="btn btn-sun">⭐${p.cost}</button>`);
+    const row = h('div','prow', `<span class="pe">${p.e}</span><span class="pt"><b>${p.name}</b><small>${p.info}</small></span><span class="pc">יש לך ${+S.power[k]||0}${k==='double'&&+S.doubleLeft?` · פעיל: עוד ${+S.doubleLeft}`:''}</span><button class="btn btn-sun">⭐${p.cost}</button>`);
     row.querySelector('button').onclick=()=>{ if(buy(p.cost, ()=>S.power[k]=(S.power[k]||0)+1)) shop('power'); };
     pn.appendChild(row);
   });
 }
 
-/* migrate every profile's cards once the catalog is known */
-STORE.profiles.forEach(migrateCards);
+/* migrate every profile's cards once the catalog is known; check pets and favourites now that PETS and FAVS exist */
+STORE.profiles.forEach(p=>{ fixLater(p); migrateCards(p); });
