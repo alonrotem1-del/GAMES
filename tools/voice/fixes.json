@@ -160,7 +160,8 @@
    "shift": -10
   },
   "oh": {
-   "shift": 15
+   "shift": 3,
+   "speed": 0.92
   },
   "see, tee, oh, are": {
    "shift": 10,
