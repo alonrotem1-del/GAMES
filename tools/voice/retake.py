@@ -18,16 +18,17 @@ LET = {'bee': 'b', 'be': 'b', 'pee': 'p', 'pea': 'p', 'see': 'c', 'sea': 'c', 'd
 # spellings that sound the same, and how the recogniser writes numbers
 SAME = {'robie': 'robi', 'roby': 'robi', 'robbie': 'robi', 'robey': 'robi', 'yoyo': 'yo yo', 'too': 'two', 'to': 'two',
         'for': 'four', 'won': 'one', 'ate': 'eight', 'know': 'no', 'grandmother': 'grandma', 'okay': 'ok',
+        'messy': 'messi', 'lameen': 'lamine', 'jamal': 'yamal',
         **{str(i): w for i, w in enumerate('zero one two three four five six seven eight nine ten'.split())},
         '14': 'fourteen', '19': 'nineteen'}
 # clearer spellings of sounds the model blurs
-ALT = [('nˈO', 'nˈoʊ'), ('sˈɪks', 'sˈɪːks'), ('mˈWθ', 'mˈaʊθ'), ('ˈɛɡ', 'ˈɛːɡ'), ('ɪz ɪt', 'ɪz ˌɪt'), ('ˈɪz ɪt', 'ˈɪz ˌɪt')]
+ALT = [('nˈOː', 'nˈoʊ'), ('sˈɪks', 'sˈɪːks'), ('mˈWθ', 'mˈaʊθ'), ('ˈɛɡ', 'ˈɛːɡ'), ('ɪz ɪt', 'ɪz ˌɪt'), ('ˈɪz ɪt', 'ˈɪz ˌɪt')]
 
 
 def norm(s, letter=False):
     s = s.lower().replace('-', ' ').replace('double you', 'w').replace('double u', 'w')
     ws = ' '.join(SAME.get(w, w) for w in re.sub(r"[^a-z0-9 ]", ' ', s).split()).split()
-    return [LET.get(w, w) for w in ws] if letter else ws
+    return ''.join(LET.get(w, w) for w in ws) if letter else ws      # letters may come back joined: "A, bee" -> "AB"
 
 
 def main():
@@ -35,15 +36,17 @@ def main():
     ap.add_argument('--model', required=True); ap.add_argument('--lexicon', required=True)
     ap.add_argument('--voice', default='af_heart'); ap.add_argument('--speed', type=float, default=0.85)
     ap.add_argument('--out', required=True); ap.add_argument('--asr', default='small.en')
+    ap.add_argument('--confirm', default='medium.en', help='a bigger model asked before retaking ("" to skip)')
     ap.add_argument('--fixes', default=os.path.join(HERE, 'fixes.json'))
     a = ap.parse_args()
     import soundfile as sf, scipy.signal as ss
     from faster_whisper import WhisperModel
     asr = WhisperModel(a.asr, device='cpu', compute_type='int8')
+    big = WhisperModel(a.confirm, device='cpu', compute_type='int8') if a.confirm else None
 
-    def hear(w):
+    def hear(w, m=None):
         x = ss.resample_poly(w, 2, 3).astype(np.float32)          # 24 kHz -> 16 kHz
-        segs, _ = asr.transcribe(x, language='en', beam_size=5, without_timestamps=True)
+        segs, _ = (m or asr).transcribe(x, language='en', beam_size=5, without_timestamps=True)
         return ' '.join(s.text for s in segs).strip()
 
     lp = os.path.join(a.out, 'lines.json'); lines = json.load(open(lp))
@@ -54,7 +57,9 @@ def main():
     for text, rec in lines.items():
         w, _ = sf.read(os.path.join(a.out, rec['f'] + '.wav'))
         got = hear(w)
-        if norm(got, rec['letter']) != norm(text, rec['letter']): bad.append((text, got))
+        if norm(got, rec['letter']) == norm(text, rec['letter']): continue
+        if big and norm(hear(w, big), rec['letter']) == norm(text, rec['letter']): continue    # the small model's slip ("egg" -> "AG")
+        bad.append((text, got))
     print(f'{len(lines) - len(bad)}/{len(lines)} heard right; retaking {len(bad)}', flush=True)
     left = []
     for text, got in bad:

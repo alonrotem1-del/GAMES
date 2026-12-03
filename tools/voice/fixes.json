@@ -1,0 +1,173 @@
+{
+ "0.7": {
+  "A": {
+   "shift": -3
+  },
+  "A, bee, em, ess": {
+   "shift": 6,
+   "speed": 0.92
+  },
+  "An egg!": {
+   "shift": 15,
+   "speed": 0.92
+  },
+  "Duck!": {
+   "shift": -3
+  },
+  "Grandma!": {
+   "shift": -3
+  },
+  "Grandpa!": {
+   "shift": 3
+  },
+  "Happy!": {
+   "shift": -3
+  },
+  "Hello Robi!": {
+   "shift": -3
+  },
+  "Is it a duck?": {
+   "shift": 10
+  },
+  "Is it six?": {
+   "shift": 10
+  },
+  "It is a baby.": {
+   "shift": -3
+  },
+  "It is a duck.": {
+   "shift": 3
+  },
+  "Monkey!": {
+   "shift": -3
+  },
+  "Shoe!": {
+   "shift": 3
+  },
+  "Truck!": {
+   "shift": 3
+  },
+  "aitch": {
+   "shift": -6
+  },
+  "baby": {
+   "shift": -3
+  },
+  "duck": {
+   "shift": -3
+  },
+  "ee": {
+   "shift": -3
+  },
+  "egg": {
+   "shift": 10
+  },
+  "en": {
+   "shift": -3
+  },
+  "eye": {
+   "shift": -3
+  },
+  "grandma": {
+   "shift": -3
+  },
+  "grandpa": {
+   "shift": -3
+  },
+  "green": {
+   "shift": -3
+  },
+  "happy": {
+   "shift": -3
+  },
+  "helicopter": {
+   "shift": -3
+  },
+  "jee, kay, you, pee": {
+   "shift": 3
+  },
+  "monkey": {
+   "shift": -3
+  },
+  "mouth": {
+   "shift": -10
+  },
+  "oh": {
+   "shift": -3
+  },
+  "one": {
+   "shift": 3
+  },
+  "see, tee, oh, are": {
+   "shift": 6
+  },
+  "truck": {
+   "shift": 6
+  }
+ },
+ "0.85": {
+  "An egg!": {
+   "shift": 6,
+   "speed": 1.08
+  },
+  "Hello Robi!": {
+   "shift": -3
+  },
+  "I am Robi.": {
+   "shift": 3
+  },
+  "Is it a boat?": {
+   "shift": 3,
+   "speed": 0.92
+  },
+  "Is it a cup?": {
+   "shift": 3
+  },
+  "Is it a nose?": {
+   "shift": -3
+  },
+  "Is it an egg?": {
+   "shift": 15
+  },
+  "Is it eight?": {
+   "shift": -3
+  },
+  "Is it five?": {
+   "shift": 3
+  },
+  "Is it six?": {
+   "ph": "ˈɪz ɪt sˈɪːks?",
+   "shift": 3,
+   "speed": 0.92
+  },
+  "It is a boat.": {
+   "shift": -6,
+   "speed": 0.92
+  },
+  "It is six.": {
+   "shift": 6
+  },
+  "Mouth!": {
+   "shift": -10
+  },
+  "bee": {
+   "shift": 3
+  },
+  "en": {
+   "shift": -3
+  },
+  "mouth": {
+   "shift": -10
+  },
+  "oh": {
+   "shift": 15
+  },
+  "see, tee, oh, are": {
+   "shift": 10,
+   "speed": 0.92
+  },
+  "vee": {
+   "shift": 3
+  }
+ }
+}
