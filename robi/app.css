@@ -942,3 +942,4 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
   .hud .pill{padding:6px 9px;font-size:17px}
   .parbtn{padding:8px 9px;gap:4px;font-size:15px}
 }
+.energy{border:none;color:inherit;font:inherit}

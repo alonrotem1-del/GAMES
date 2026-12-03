@@ -160,13 +160,13 @@ function parentsDash(el, P){
     mathCard = `<section class="pd-card"><h3>${mt}</h3>
       <p class="sub">${T.fromLog ? 'הצלחה בניסיון הראשון, 4 השבועות האחרונים מול 4 השבועות שלפניהם. עיגול ריק: קודם. עיגול מלא: עכשיו.' : 'הצלחה מכל הזמן, כולל ניסיונות חוזרים. מעכשיו נשמרת גם ההצלחה בניסיון הראשון לפי שבוע.'}</p>
       ${T.rows.map(r => { const w = T.weak && r.id === T.weak.id, a = r.prev == null ? r.now : Math.min(r.prev, r.now), b = r.prev == null ? r.now : Math.max(r.prev, r.now);
-        return `<div class="pd-topic${w ? ' weak' : ''}" tabindex="0" data-v="${r.now}%${r.prev == null ? '' : ` (קודם ${r.prev}%)`}" data-l="${pdEsc(SK[r.id].name)}, ${pl(r.q, 'שאלה אחת', 'שאלות')}">
+        return `<div class="pd-topic${w ? ' weak' : ''}" tabindex="0" data-v="${r.now}%${r.prev == null ? '' : ` (בחודש שלפני ${r.prev}%)`}" data-l="${pdEsc(SK[r.id].name)}, ${pl(r.q, 'שאלה אחת', 'שאלות')}">
           <div class="n">${pdEsc(SK[r.id].name)}${w ? '<span class="tag">לחיזוק</span>' : ''}${note(r) ? `<small>${note(r)}</small>` : ''}</div>
           <div class="trk">${r.prev == null ? '' : `<span class="seg" style="right:${sx(a)}%;width:${sx(b) - sx(a)}%"></span><span class="p" style="right:${sx(r.prev)}%"></span>`}<span class="c2" style="right:${sx(r.now)}%"></span></div>
           <div class="val">${r.now}%${r.prev == null ? '' : r.now === r.prev ? '<small class="eq">=</small>' : `<small class="${r.now > r.prev ? '' : 'dn'}">${r.now > r.prev ? '▲' : '▼'} ${Math.abs(r.now - r.prev)}</small>`}</div></div>`; }).join('')}
       <div class="pd-scale"><span></span><div><span>${lo}%</span><span>${Math.round((lo + 100) / 2)}%</span><span>100%</span></div><span></span></div>
       <p class="pd-read" aria-live="polite">נגיעה בשורה מראה כמה שאלות היו.</p>
-      <details><summary>הצגה כטבלה</summary><div class="scroll"><table><tr><th>נושא</th><th>עכשיו</th><th>קודם</th><th>שאלות</th></tr>${T.rows.map(r => `<tr><td>${pdEsc(SK[r.id].name)}</td><td>${r.now}%</td><td>${r.prev == null ? '–' : r.prev + '%'}</td><td>${r.q}</td></tr>`).join('')}</table></div></details>
+      <details><summary>הצגה כטבלה</summary><div class="scroll"><table><tr><th>נושא</th><th>נכון בניסיון ראשון, 4 השבועות האחרונים</th><th>4 השבועות שלפני</th><th>שאלות</th></tr>${T.rows.map(r => `<tr><td>${pdEsc(SK[r.id].name)}</td><td>${r.now}%</td><td>${r.prev == null ? '–' : r.prev + '%'}</td><td>${r.q}</td></tr>`).join('')}</table></div></details>
     </section>`;
   }
 
