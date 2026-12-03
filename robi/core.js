@@ -678,7 +678,7 @@ function mergeProgress(o, ids){
 /* the copy / paste box; withCopy=false shows only the paste part (on the first screen of a new device) */
 function transferBox(el, withCopy){
   el.innerHTML = `${withCopy ? `<p class="note">כך עוברים לאפליקציה, לטאבלט או לטלפון אחר בלי להתחיל מאפס. הקוד כולל את כל השחקנים שבמכשיר הזה.</p>
-      <ol class="note xsteps"><li>כאן: לוחצים "העתקת קוד".</li><li>במכשיר החדש: במסך הפתיחה לוחצים "יש לי קוד התקדמות" (או כאן, באזור ההורים), מדביקים ולוחצים "קבלת ההתקדמות".</li></ol>
+      <ol class="note xsteps"><li>כאן: לוחצים "העתקת קוד".</li><li>במכשיר החדש: במסך הפתיחה לוחצים "עוברים ממכשיר אחר?" (או כאן, באזור ההורים), מדביקים ולוחצים "קבלת ההתקדמות".</li></ol>
       <button class="btn btn-sun" type="button" data-x="copy">העתקת קוד</button><textarea class="xcode" data-x="out" readonly hidden aria-label="קוד ההתקדמות"></textarea><p class="note" data-x="m1" aria-live="polite"></p>
       <h4 class="xh">קבלת התקדמות ממכשיר אחר</h4>` : '<p class="note">מדביקים כאן את קוד ההתקדמות מהמכשיר הקודם.</p>'}
     <textarea class="xcode" data-x="in" placeholder="מדביקים כאן את הקוד" aria-label="הדבקת קוד התקדמות"></textarea>
@@ -721,8 +721,8 @@ function splash(){
   });
   const add = h('button','btn '+(ps.length?'btn-ghost':'btn-go'), ps.length ? '➕ ילד/ה חדש/ה' : 'יאללה, מתחילים! 🚀');
   add.onclick = ()=>{ ac(); SFX.tap(); profileForm(); };
-  const imp = h('button','linkbtn','יש לי קוד התקדמות ממכשיר אחר');
-  imp.onclick = ()=>{ SFX.tap(); const o = h('div','overlay pad', '<h2>העברת התקדמות</h2><div class="xbox"></div><button class="btn btn-ghost" type="button" id="x-close">סגירה</button>');
+  const imp = h('button','linkbtn','עוברים ממכשיר אחר?');
+  imp.onclick = ()=>{ SFX.tap(); const o = h('div','overlay pad', '<h2>עוברים מכשיר</h2><div class="xbox"></div><button class="btn btn-ghost" type="button" id="x-close">סגירה</button>');
     app.appendChild(o); transferBox(o.querySelector('.xbox'), false); o.querySelector('#x-close').onclick = ()=>o.remove(); };
   list.appendChild(add);
   list.appendChild(imp);
@@ -883,9 +883,10 @@ function parents(pid){
       <li><b>חשבון:</b> התוכן לפי תכנית משרד החינוך. כיתות א׳–ג׳ לפי התכנית החדשה, ד׳–ו׳ לפי תכנית 2006 שעדיין בתוקף בתשפ"ז. אפשר לבחור גם כיתה נמוכה יותר לחזרה.</li>
       <li><b>הכוכבים והקלפים</b> נקנים רק בכוכבים מהלמידה. אין במשחק קניות בכסף אמיתי ואין פרסומות.</li>
     </ul></div>
-    <details class="report" id="xfer"><summary>📲 העברת התקדמות למכשיר אחר</summary><div class="xbox"></div></details>
+    <details class="report" id="xfer"><summary>📲 עוברים מכשיר</summary><div class="xbox"></div></details>
     <details class="report"><summary>🔒 פרטיות</summary>
       <p class="note">רובי לומד לא אוסף שום מידע אישי. אין פרסומות, אין הרשמה, אין כלי מעקב ואין שליחת נתונים לשרת. השמות, הכיתות וההתקדמות נשמרים רק במכשיר הזה, ומחיקת האפליקציה מוחקת אותם.</p>
+      <p class="note">שאלות ופניות: <span class="en">robiteachesenglish@gmail.com</span></p>
       <p class="note"><a class="plink" href="${PRIVACY_URL}">למדיניות הפרטיות המלאה ←</a></p>
     </details>
     <div id="rz" class="row"><button class="btn danger" type="button" id="reset">איפוס ההתקדמות של ${P.name}</button></div>
