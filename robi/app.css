@@ -943,3 +943,6 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
   .parbtn{padding:8px 9px;gap:4px;font-size:15px}
 }
 .energy{border:none;color:inherit;font:inherit}
+.sitem .mini{display:block;width:62px;height:60px}
+.sitem .mini svg{width:100%;height:100%;overflow:hidden}
+.sitem.lock .mini{opacity:.55}
