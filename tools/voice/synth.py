@@ -27,6 +27,8 @@ LETTER = {
 }
 # unstressed small words inside sentences
 WEAK = {'a': 'ɐ', 'an': 'ɐn', 'the': 'ðə', 'to': 'tə', 'are': 'ɑɹ', 'you': 'ju', 'your': 'jʊɹ'}
+# the first word of a question is said clearly: "Is it three?" was heard as "is at three"
+STRESSED_Q = {'is': 'ˈɪz', 'are': 'ˈɑɹ'}
 NUM = {'1': 'one', '3': 'three', '4': 'four', '5': 'five', '7': 'seven', '10': 'ten', '14': 'fourteen', '19': 'nineteen'}
 
 
@@ -90,6 +92,7 @@ class G2P:
         raise KeyError(w)
 
     def __call__(self, text, letter=False):
+        q = text.rstrip().endswith('?')
         text = text.replace('...', '…')
         if letter:   # the letter name is the whole line, the part before "…", or one item of a comma list
             parts = re.split(r'(…|,|!)', text)
@@ -101,6 +104,7 @@ class G2P:
             if t.isdigit(): t = NUM[t]
             if t[0].isalpha():
                 nxt = next((x for x in toks[i + 1:]), None)
+                if q and not out and t.lower() in STRESSED_Q: out.append(STRESSED_Q[t.lower()]); continue
                 out.append(self.word(t, nxt))
             else:
                 if out: out[-1] += t
@@ -110,64 +114,89 @@ class G2P:
         return ph
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--model', required=True); ap.add_argument('--lexicon', required=True)
-    ap.add_argument('--voice', default='af_heart'); ap.add_argument('--speed', type=float, default=0.85)
-    ap.add_argument('--out', required=True); ap.add_argument('--only', default='')
-    ap.add_argument('--phrases', default=os.path.join(HERE, 'phrases.json'))
-    a = ap.parse_args()
-    import onnxruntime as ort, soundfile as sf
-    vocab = json.load(open(os.path.join(a.model, 'config.json')))['vocab']
-    voice = np.fromfile(os.path.join(a.model, 'voices', a.voice + '.bin'), dtype=np.float32).reshape(-1, 1, 256)
-    sess = ort.InferenceSession(os.path.join(a.model, 'model_ts.onnx'), providers=['CPUExecutionProvider'])
-    g2p = G2P(a.lexicon)
-    phrases = json.load(open(a.phrases))
-    if a.only: phrases = [p for p in phrases if p['text'] in a.only.split('|')]
-    os.makedirs(a.out, exist_ok=True)
-    lines = {}
-    def tts(ph):
-        ids = [vocab[c] for c in ph if c in vocab]
-        miss = [c for c in ph if c not in vocab]
-        if miss: print('not in vocab:', ph, miss, file=sys.stderr)
-        style = voice[min(len(ids), len(voice) - 1)]
-        wav, dur = sess.run(None, {'input_ids': np.array([[0, *ids, 0]], dtype=np.int64), 'style': style,
-                                   'speed': np.array([a.speed], dtype=np.float32)})
-        return wav[0], dur[0]
-    # Said on its own, a short line starts with a buzz ("duck" heard as "zduck", "bee" as "buh-bye").
-    # So every line is said after a lead-in word and a full stop, and the lead-in is cut off where the
-    # model's own timing says the line begins.
-    lead = 1 + len([c for c in CARRIER + ' ' if c in vocab])          # start token + lead-in + space
+class Voice:
+    """The model, one voice and one speed. take() records one sentence."""
+    def __init__(self, model, lexicon, voice, speed):
+        import onnxruntime as ort
+        self.vocab = json.load(open(os.path.join(model, 'config.json')))['vocab']
+        self.style = np.fromfile(os.path.join(model, 'voices', voice + '.bin'), dtype=np.float32).reshape(-1, 1, 256)
+        self.sess = ort.InferenceSession(os.path.join(model, 'model_ts.onnx'), providers=['CPUExecutionProvider'])
+        self.g2p, self.speed = G2P(lexicon), speed
+        self.lead = 1 + len([c for c in CARRIER + ' ' if c in self.vocab])     # start token + lead-in + space
 
-    def say(ph):
-        wav, dur = tts(CARRIER + ' ' + ph)
+    def tts(self, ph, shift=0, speed=1.0):
+        ids = [self.vocab[c] for c in ph if c in self.vocab]
+        miss = [c for c in ph if c not in self.vocab]
+        if miss: print('not in vocab:', ph, miss, file=sys.stderr)
+        st = self.style[max(0, min(len(ids) + shift, len(self.style) - 1))]
+        wav, dur = self.sess.run(None, {'input_ids': np.array([[0, *ids, 0]], dtype=np.int64), 'style': st,
+                                        'speed': np.array([self.speed * speed], dtype=np.float32)})
+        return wav[0], dur[0]
+
+    def take(self, ph, shift=0, speed=1.0):
+        """Said on its own, a short line starts with a buzz ("duck" was heard as "zduck", "bee" as "buh-bye").
+        So the sentence is said after a lead-in word and a full stop, and the lead-in is cut off: the model's own
+        timing says roughly where the sentence starts; the cut goes just before it rises out of the quiet gap."""
+        wav, dur = self.tts(CARRIER + ' ' + ph, shift, speed)
         cum = np.concatenate([[0], np.cumsum(np.maximum(1, np.round(dur)))]) * HOP
-        # the line's first sound starts a little before its timing says: look between the lead-in's full stop
-        # and the line's first sound for the quiet gap, and cut just before the line rises out of it
-        lo, hi, fr = int(cum[lead - 2]), min(len(wav), int(cum[lead] + .03 * SR)), 120
+        lo, hi, fr = int(cum[self.lead - 2]), min(len(wav), int(cum[self.lead] + .03 * SR)), 120
         e = np.array([np.sqrt(np.mean(wav[i:i + fr] ** 2)) for i in range(lo, hi - fr, fr)])
         k = int(np.argmin(e)); thr = 0.008 * np.abs(wav).max()
         while k + 1 < len(e) and e[k + 1] < thr: k += 1
         start = max(lo + int(np.argmin(e)) * fr, lo + k * fr - int(SR * .03))
         end = segments(wav)[-1][1] + int(SR * .1)
-        return wav[start:end]
+        return finish(wav[start:end])
 
-    # Each sentence is recorded once, on its own: in "No! It is a horse." the model says "No!" very quietly,
-    # and in "bee... ball!" it runs the two together. The game joins the sentences with a pause (core.js).
+
+def sentences(phrases):
+    """Each sentence is recorded once, on its own: in "No! It is a horse." the model says "No!" very quietly,
+    and in "bee... ball!" it runs the two together. The game joins the sentences with a pause (core.js)."""
     todo = {}
     for p in phrases:
         for part, _ in split_line(p['text']):
             isl = p['tag'] in ('letter', 'tryletter') and all(x.strip() in LETTER for x in part.split(','))
             if todo.get(part, isl) != isl: sys.exit(f'"{part}" is needed both as a letter name and as a word')
             todo[part] = isl
+    return todo
+
+
+def load_fixes(path, speed):
+    """fixes.json: {speed: {sentence: {"ph": phonemes, "shift": style offset, "speed": factor}}}, found by retake.py
+    for the few sentences a speech recogniser misheard (for example "It is six." heard as "It is sex.")"""
+    return (json.load(open(path)) if path and os.path.exists(path) else {}).get(f'{speed:g}', {})
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--model', required=True); ap.add_argument('--lexicon', required=True)
+    ap.add_argument('--voice', default='af_heart'); ap.add_argument('--speed', type=float, default=0.85)
+    ap.add_argument('--out', required=True); ap.add_argument('--only', default='')
+    ap.add_argument('--phrases', default=os.path.join(HERE, 'phrases.json'))
+    ap.add_argument('--fixes', default=os.path.join(HERE, 'fixes.json'))
+    a = ap.parse_args()
+    import soundfile as sf
+    v = Voice(a.model, a.lexicon, a.voice, a.speed)
+    todo = sentences(json.load(open(a.phrases)))
+    if a.only: todo = {k: x for k, x in todo.items() if k in a.only.split('|')}
+    fixes = load_fixes(a.fixes, a.speed)
+    os.makedirs(a.out, exist_ok=True)
+    lp = os.path.join(a.out, 'lines.json')
+    old = json.load(open(lp)) if os.path.exists(lp) else {}
+    lines, made = {}, 0
     for n, (part, isl) in enumerate(todo.items()):
-        ph = g2p(part, letter=isl)
-        wav = finish(say(ph))
+        fx = fixes.get(part, {})
+        ph = fx.get('ph') or v.g2p(part, letter=isl)
+        rec = {'ph': ph, 'letter': isl, 'shift': fx.get('shift', 0), 'speed': fx.get('speed', 1.0), 'voice': a.voice, 'base': a.speed}
         name = hashlib.sha1(part.encode()).hexdigest()[:10]
-        sf.write(os.path.join(a.out, name + '.wav'), wav, SR)
-        lines[part] = {'f': name, 'ph': ph, 'letter': isl}
-        if n % 50 == 0: print(n, part, '->', ph, flush=True)
-    json.dump(lines, open(os.path.join(a.out, 'lines.json'), 'w'), ensure_ascii=False, indent=1)
+        was = old.get(part)
+        if was and all(was.get(k) == x for k, x in rec.items()) and os.path.exists(os.path.join(a.out, name + '.wav')):
+            lines[part] = was; continue                              # same take as last time
+        sf.write(os.path.join(a.out, name + '.wav'), v.take(ph, rec['shift'], rec['speed']), SR)
+        lines[part] = dict(rec, f=name); made += 1
+        if made % 50 == 1: print(n, part, '->', ph, flush=True)
+    if a.only: lines = dict(old, **lines)
+    json.dump(lines, open(lp, 'w'), ensure_ascii=False, indent=1)
+    print(f'{made} recorded, {len(lines) - made} kept')
 
 
 if __name__ == '__main__':

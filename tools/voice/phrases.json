@@ -8,27 +8,7 @@
   "tag": "word"
  },
  {
-  "text": "Is it a hello?",
-  "tag": "q"
- },
- {
-  "text": "It is a hello.",
-  "tag": "q"
- },
- {
-  "text": "Yes! It is a hello.",
-  "tag": "q"
- },
- {
-  "text": "No! It is a hello.",
-  "tag": "q"
- },
- {
   "text": "Try again! hello",
-  "tag": "try"
- },
- {
-  "text": "Try again! Is it a hello?",
   "tag": "try"
  },
  {
@@ -40,27 +20,7 @@
   "tag": "word"
  },
  {
-  "text": "Is it a yes?",
-  "tag": "q"
- },
- {
-  "text": "It is a yes.",
-  "tag": "q"
- },
- {
-  "text": "Yes! It is a yes.",
-  "tag": "q"
- },
- {
-  "text": "No! It is a yes.",
-  "tag": "q"
- },
- {
   "text": "Try again! yes",
-  "tag": "try"
- },
- {
-  "text": "Try again! Is it a yes?",
   "tag": "try"
  },
  {
@@ -72,27 +32,7 @@
   "tag": "word"
  },
  {
-  "text": "Is it a no?",
-  "tag": "q"
- },
- {
-  "text": "It is a no.",
-  "tag": "q"
- },
- {
-  "text": "Yes! It is a no.",
-  "tag": "q"
- },
- {
-  "text": "No! It is a no.",
-  "tag": "q"
- },
- {
   "text": "Try again! no",
-  "tag": "try"
- },
- {
-  "text": "Try again! Is it a no?",
   "tag": "try"
  },
  {
@@ -104,27 +44,7 @@
   "tag": "word"
  },
  {
-  "text": "Is it a boy?",
-  "tag": "q"
- },
- {
-  "text": "It is a boy.",
-  "tag": "q"
- },
- {
-  "text": "Yes! It is a boy.",
-  "tag": "q"
- },
- {
-  "text": "No! It is a boy.",
-  "tag": "q"
- },
- {
   "text": "Try again! boy",
-  "tag": "try"
- },
- {
-  "text": "Try again! Is it a boy?",
   "tag": "try"
  },
  {
@@ -136,27 +56,7 @@
   "tag": "word"
  },
  {
-  "text": "Is it a girl?",
-  "tag": "q"
- },
- {
-  "text": "It is a girl.",
-  "tag": "q"
- },
- {
-  "text": "Yes! It is a girl.",
-  "tag": "q"
- },
- {
-  "text": "No! It is a girl.",
-  "tag": "q"
- },
- {
   "text": "Try again! girl",
-  "tag": "try"
- },
- {
-  "text": "Try again! Is it a girl?",
   "tag": "try"
  },
  {
@@ -168,27 +68,7 @@
   "tag": "word"
  },
  {
-  "text": "Is it a robot?",
-  "tag": "q"
- },
- {
-  "text": "It is a robot.",
-  "tag": "q"
- },
- {
-  "text": "Yes! It is a robot.",
-  "tag": "q"
- },
- {
-  "text": "No! It is a robot.",
-  "tag": "q"
- },
- {
   "text": "Try again! robot",
-  "tag": "try"
- },
- {
-  "text": "Try again! Is it a robot?",
   "tag": "try"
  },
  {
@@ -198,6 +78,10 @@
  {
   "text": "Red! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! red",
+  "tag": "try"
  },
  {
   "text": "Is it red?",
@@ -216,10 +100,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! red",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it red?",
   "tag": "try"
  },
@@ -230,6 +110,10 @@
  {
   "text": "Blue! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! blue",
+  "tag": "try"
  },
  {
   "text": "Is it blue?",
@@ -248,10 +132,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! blue",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it blue?",
   "tag": "try"
  },
@@ -262,6 +142,10 @@
  {
   "text": "Green! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! green",
+  "tag": "try"
  },
  {
   "text": "Is it green?",
@@ -280,10 +164,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! green",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it green?",
   "tag": "try"
  },
@@ -294,6 +174,10 @@
  {
   "text": "Yellow! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! yellow",
+  "tag": "try"
  },
  {
   "text": "Is it yellow?",
@@ -312,10 +196,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! yellow",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it yellow?",
   "tag": "try"
  },
@@ -326,6 +206,10 @@
  {
   "text": "Orange! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! orange",
+  "tag": "try"
  },
  {
   "text": "Is it orange?",
@@ -344,10 +228,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! orange",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it orange?",
   "tag": "try"
  },
@@ -358,6 +238,10 @@
  {
   "text": "Purple! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! purple",
+  "tag": "try"
  },
  {
   "text": "Is it purple?",
@@ -376,10 +260,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! purple",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it purple?",
   "tag": "try"
  },
@@ -390,6 +270,10 @@
  {
   "text": "Black! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! black",
+  "tag": "try"
  },
  {
   "text": "Is it black?",
@@ -408,10 +292,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! black",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it black?",
   "tag": "try"
  },
@@ -422,6 +302,10 @@
  {
   "text": "White! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! white",
+  "tag": "try"
  },
  {
   "text": "Is it white?",
@@ -440,10 +324,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! white",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it white?",
   "tag": "try"
  },
@@ -454,6 +334,10 @@
  {
   "text": "Dog! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! dog",
+  "tag": "try"
  },
  {
   "text": "Is it a dog?",
@@ -472,10 +356,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! dog",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a dog?",
   "tag": "try"
  },
@@ -486,6 +366,10 @@
  {
   "text": "Cat! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! cat",
+  "tag": "try"
  },
  {
   "text": "Is it a cat?",
@@ -504,10 +388,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! cat",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a cat?",
   "tag": "try"
  },
@@ -518,6 +398,10 @@
  {
   "text": "Fish! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! fish",
+  "tag": "try"
  },
  {
   "text": "Is it a fish?",
@@ -536,10 +420,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! fish",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a fish?",
   "tag": "try"
  },
@@ -550,6 +430,10 @@
  {
   "text": "Bird! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! bird",
+  "tag": "try"
  },
  {
   "text": "Is it a bird?",
@@ -568,10 +452,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! bird",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a bird?",
   "tag": "try"
  },
@@ -582,6 +462,10 @@
  {
   "text": "Cow! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! cow",
+  "tag": "try"
  },
  {
   "text": "Is it a cow?",
@@ -600,10 +484,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! cow",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a cow?",
   "tag": "try"
  },
@@ -614,6 +494,10 @@
  {
   "text": "Horse! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! horse",
+  "tag": "try"
  },
  {
   "text": "Is it a horse?",
@@ -632,10 +516,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! horse",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a horse?",
   "tag": "try"
  },
@@ -646,6 +526,10 @@
  {
   "text": "Duck! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! duck",
+  "tag": "try"
  },
  {
   "text": "Is it a duck?",
@@ -664,10 +548,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! duck",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a duck?",
   "tag": "try"
  },
@@ -678,6 +558,10 @@
  {
   "text": "Frog! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! frog",
+  "tag": "try"
  },
  {
   "text": "Is it a frog?",
@@ -696,10 +580,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! frog",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a frog?",
   "tag": "try"
  },
@@ -710,6 +590,10 @@
  {
   "text": "Ball! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! ball",
+  "tag": "try"
  },
  {
   "text": "Is it a ball?",
@@ -728,10 +612,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! ball",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a ball?",
   "tag": "try"
  },
@@ -742,6 +622,10 @@
  {
   "text": "Goal! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! goal",
+  "tag": "try"
  },
  {
   "text": "Is it a goal?",
@@ -760,10 +644,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! goal",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a goal?",
   "tag": "try"
  },
@@ -774,6 +654,10 @@
  {
   "text": "Shoe! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! shoe",
+  "tag": "try"
  },
  {
   "text": "Is it a shoe?",
@@ -792,10 +676,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! shoe",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a shoe?",
   "tag": "try"
  },
@@ -806,6 +686,10 @@
  {
   "text": "Shirt! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! shirt",
+  "tag": "try"
  },
  {
   "text": "Is it a shirt?",
@@ -824,10 +708,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! shirt",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a shirt?",
   "tag": "try"
  },
@@ -838,6 +718,10 @@
  {
   "text": "Gloves! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! gloves",
+  "tag": "try"
  },
  {
   "text": "Are they gloves?",
@@ -856,10 +740,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! gloves",
-  "tag": "try"
- },
- {
   "text": "Try again! Are they gloves?",
   "tag": "try"
  },
@@ -870,6 +750,10 @@
  {
   "text": "Cup! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! cup",
+  "tag": "try"
  },
  {
   "text": "Is it a cup?",
@@ -888,10 +772,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! cup",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a cup?",
   "tag": "try"
  },
@@ -902,6 +782,10 @@
  {
   "text": "Flag! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! flag",
+  "tag": "try"
  },
  {
   "text": "Is it a flag?",
@@ -920,10 +804,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! flag",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a flag?",
   "tag": "try"
  },
@@ -934,6 +814,10 @@
  {
   "text": "Stadium! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! stadium",
+  "tag": "try"
  },
  {
   "text": "Is it a stadium?",
@@ -952,10 +836,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! stadium",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a stadium?",
   "tag": "try"
  },
@@ -966,6 +846,10 @@
  {
   "text": "One! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! one",
+  "tag": "try"
  },
  {
   "text": "Is it one?",
@@ -984,10 +868,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! one",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it one?",
   "tag": "try"
  },
@@ -998,6 +878,10 @@
  {
   "text": "Two! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! two",
+  "tag": "try"
  },
  {
   "text": "Is it two?",
@@ -1016,10 +900,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! two",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it two?",
   "tag": "try"
  },
@@ -1030,6 +910,10 @@
  {
   "text": "Three! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! three",
+  "tag": "try"
  },
  {
   "text": "Is it three?",
@@ -1048,10 +932,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! three",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it three?",
   "tag": "try"
  },
@@ -1062,6 +942,10 @@
  {
   "text": "Four! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! four",
+  "tag": "try"
  },
  {
   "text": "Is it four?",
@@ -1080,10 +964,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! four",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it four?",
   "tag": "try"
  },
@@ -1094,6 +974,10 @@
  {
   "text": "Five! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! five",
+  "tag": "try"
  },
  {
   "text": "Is it five?",
@@ -1112,10 +996,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! five",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it five?",
   "tag": "try"
  },
@@ -1126,6 +1006,10 @@
  {
   "text": "Six! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! six",
+  "tag": "try"
  },
  {
   "text": "Is it six?",
@@ -1144,10 +1028,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! six",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it six?",
   "tag": "try"
  },
@@ -1158,6 +1038,10 @@
  {
   "text": "Seven! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! seven",
+  "tag": "try"
  },
  {
   "text": "Is it seven?",
@@ -1176,10 +1060,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! seven",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it seven?",
   "tag": "try"
  },
@@ -1190,6 +1070,10 @@
  {
   "text": "Eight! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! eight",
+  "tag": "try"
  },
  {
   "text": "Is it eight?",
@@ -1208,10 +1092,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! eight",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it eight?",
   "tag": "try"
  },
@@ -1222,6 +1102,10 @@
  {
   "text": "Nine! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! nine",
+  "tag": "try"
  },
  {
   "text": "Is it nine?",
@@ -1240,10 +1124,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! nine",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it nine?",
   "tag": "try"
  },
@@ -1254,6 +1134,10 @@
  {
   "text": "Ten! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! ten",
+  "tag": "try"
  },
  {
   "text": "Is it ten?",
@@ -1272,10 +1156,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! ten",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it ten?",
   "tag": "try"
  },
@@ -1286,6 +1166,10 @@
  {
   "text": "Sun! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! sun",
+  "tag": "try"
  },
  {
   "text": "Is it the sun?",
@@ -1304,10 +1188,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! sun",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it the sun?",
   "tag": "try"
  },
@@ -1318,6 +1198,10 @@
  {
   "text": "Moon! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! moon",
+  "tag": "try"
  },
  {
   "text": "Is it the moon?",
@@ -1336,10 +1220,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! moon",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it the moon?",
   "tag": "try"
  },
@@ -1350,6 +1230,10 @@
  {
   "text": "Star! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! star",
+  "tag": "try"
  },
  {
   "text": "Is it a star?",
@@ -1368,10 +1252,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! star",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a star?",
   "tag": "try"
  },
@@ -1382,6 +1262,10 @@
  {
   "text": "Rocket! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! rocket",
+  "tag": "try"
  },
  {
   "text": "Is it a rocket?",
@@ -1400,10 +1284,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! rocket",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a rocket?",
   "tag": "try"
  },
@@ -1414,6 +1294,10 @@
  {
   "text": "Planet! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! planet",
+  "tag": "try"
  },
  {
   "text": "Is it a planet?",
@@ -1432,10 +1316,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! planet",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a planet?",
   "tag": "try"
  },
@@ -1446,6 +1326,10 @@
  {
   "text": "Earth! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! earth",
+  "tag": "try"
  },
  {
   "text": "Is it the earth?",
@@ -1464,10 +1348,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! earth",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it the earth?",
   "tag": "try"
  },
@@ -1478,6 +1358,10 @@
  {
   "text": "Alien! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! alien",
+  "tag": "try"
  },
  {
   "text": "Is it an alien?",
@@ -1496,10 +1380,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! alien",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it an alien?",
   "tag": "try"
  },
@@ -1510,6 +1390,10 @@
  {
   "text": "Astronaut! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! astronaut",
+  "tag": "try"
  },
  {
   "text": "Is it an astronaut?",
@@ -1528,10 +1412,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! astronaut",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it an astronaut?",
   "tag": "try"
  },
@@ -1542,6 +1422,10 @@
  {
   "text": "Eyes! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! eyes",
+  "tag": "try"
  },
  {
   "text": "Are they eyes?",
@@ -1560,10 +1444,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! eyes",
-  "tag": "try"
- },
- {
   "text": "Try again! Are they eyes?",
   "tag": "try"
  },
@@ -1578,6 +1458,10 @@
  {
   "text": "Nose! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! nose",
+  "tag": "try"
  },
  {
   "text": "Is it a nose?",
@@ -1596,10 +1480,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! nose",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a nose?",
   "tag": "try"
  },
@@ -1614,6 +1494,10 @@
  {
   "text": "Mouth! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! mouth",
+  "tag": "try"
  },
  {
   "text": "Is it a mouth?",
@@ -1632,10 +1516,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! mouth",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a mouth?",
   "tag": "try"
  },
@@ -1650,6 +1530,10 @@
  {
   "text": "Ear! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! ear",
+  "tag": "try"
  },
  {
   "text": "Is it an ear?",
@@ -1668,10 +1552,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! ear",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it an ear?",
   "tag": "try"
  },
@@ -1686,6 +1566,10 @@
  {
   "text": "Hand! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! hand",
+  "tag": "try"
  },
  {
   "text": "Is it a hand?",
@@ -1704,10 +1588,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! hand",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a hand?",
   "tag": "try"
  },
@@ -1722,6 +1602,10 @@
  {
   "text": "Foot! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! foot",
+  "tag": "try"
  },
  {
   "text": "Is it a foot?",
@@ -1740,10 +1624,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! foot",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a foot?",
   "tag": "try"
  },
@@ -1758,6 +1638,10 @@
  {
   "text": "Leg! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! leg",
+  "tag": "try"
  },
  {
   "text": "Is it a leg?",
@@ -1776,10 +1660,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! leg",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a leg?",
   "tag": "try"
  },
@@ -1794,6 +1674,10 @@
  {
   "text": "Hair! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! hair",
+  "tag": "try"
  },
  {
   "text": "Is it hair?",
@@ -1812,10 +1696,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! hair",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it hair?",
   "tag": "try"
  },
@@ -1830,6 +1710,10 @@
  {
   "text": "Apple! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! apple",
+  "tag": "try"
  },
  {
   "text": "Is it an apple?",
@@ -1848,10 +1732,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! apple",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it an apple?",
   "tag": "try"
  },
@@ -1862,6 +1742,10 @@
  {
   "text": "Banana! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! banana",
+  "tag": "try"
  },
  {
   "text": "Is it a banana?",
@@ -1880,10 +1764,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! banana",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a banana?",
   "tag": "try"
  },
@@ -1894,6 +1774,10 @@
  {
   "text": "Pizza! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! pizza",
+  "tag": "try"
  },
  {
   "text": "Is it a pizza?",
@@ -1912,10 +1796,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! pizza",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a pizza?",
   "tag": "try"
  },
@@ -1926,6 +1806,10 @@
  {
   "text": "Water! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! water",
+  "tag": "try"
  },
  {
   "text": "Is it water?",
@@ -1944,10 +1828,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! water",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it water?",
   "tag": "try"
  },
@@ -1958,6 +1838,10 @@
  {
   "text": "Milk! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! milk",
+  "tag": "try"
  },
  {
   "text": "Is it milk?",
@@ -1976,10 +1860,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! milk",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it milk?",
   "tag": "try"
  },
@@ -1990,6 +1870,10 @@
  {
   "text": "Bread! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! bread",
+  "tag": "try"
  },
  {
   "text": "Is it bread?",
@@ -2008,10 +1892,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! bread",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it bread?",
   "tag": "try"
  },
@@ -2022,6 +1902,10 @@
  {
   "text": "Egg! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! egg",
+  "tag": "try"
  },
  {
   "text": "Is it an egg?",
@@ -2040,10 +1924,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! egg",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it an egg?",
   "tag": "try"
  },
@@ -2054,6 +1934,10 @@
  {
   "text": "Cake! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! cake",
+  "tag": "try"
  },
  {
   "text": "Is it a cake?",
@@ -2072,10 +1956,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! cake",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a cake?",
   "tag": "try"
  },
@@ -2086,6 +1966,10 @@
  {
   "text": "Mom! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! mom",
+  "tag": "try"
  },
  {
   "text": "Is it mom?",
@@ -2104,10 +1988,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! mom",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it mom?",
   "tag": "try"
  },
@@ -2118,6 +1998,10 @@
  {
   "text": "Dad! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! dad",
+  "tag": "try"
  },
  {
   "text": "Is it dad?",
@@ -2136,10 +2020,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! dad",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it dad?",
   "tag": "try"
  },
@@ -2150,6 +2030,10 @@
  {
   "text": "Baby! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! baby",
+  "tag": "try"
  },
  {
   "text": "Is it a baby?",
@@ -2168,10 +2052,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! baby",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a baby?",
   "tag": "try"
  },
@@ -2182,6 +2062,10 @@
  {
   "text": "Grandma! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! grandma",
+  "tag": "try"
  },
  {
   "text": "Is it grandma?",
@@ -2200,10 +2084,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! grandma",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it grandma?",
   "tag": "try"
  },
@@ -2214,6 +2094,10 @@
  {
   "text": "Grandpa! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! grandpa",
+  "tag": "try"
  },
  {
   "text": "Is it grandpa?",
@@ -2232,10 +2116,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! grandpa",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it grandpa?",
   "tag": "try"
  },
@@ -2246,6 +2126,10 @@
  {
   "text": "Family! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! family",
+  "tag": "try"
  },
  {
   "text": "Is it a family?",
@@ -2264,10 +2148,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! family",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a family?",
   "tag": "try"
  },
@@ -2278,6 +2158,10 @@
  {
   "text": "House! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! house",
+  "tag": "try"
  },
  {
   "text": "Is it a house?",
@@ -2296,10 +2180,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! house",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a house?",
   "tag": "try"
  },
@@ -2310,6 +2190,10 @@
  {
   "text": "Love! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! love",
+  "tag": "try"
  },
  {
   "text": "Is it love?",
@@ -2328,10 +2212,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! love",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it love?",
   "tag": "try"
  },
@@ -2344,27 +2224,7 @@
   "tag": "word"
  },
  {
-  "text": "Is it a clap?",
-  "tag": "q"
- },
- {
-  "text": "It is a clap.",
-  "tag": "q"
- },
- {
-  "text": "Yes! It is a clap.",
-  "tag": "q"
- },
- {
-  "text": "No! It is a clap.",
-  "tag": "q"
- },
- {
   "text": "Try again! clap",
-  "tag": "try"
- },
- {
-  "text": "Try again! Is it a clap?",
   "tag": "try"
  },
  {
@@ -2380,27 +2240,7 @@
   "tag": "word"
  },
  {
-  "text": "Is it a jump?",
-  "tag": "q"
- },
- {
-  "text": "It is a jump.",
-  "tag": "q"
- },
- {
-  "text": "Yes! It is a jump.",
-  "tag": "q"
- },
- {
-  "text": "No! It is a jump.",
-  "tag": "q"
- },
- {
   "text": "Try again! jump",
-  "tag": "try"
- },
- {
-  "text": "Try again! Is it a jump?",
   "tag": "try"
  },
  {
@@ -2416,27 +2256,7 @@
   "tag": "word"
  },
  {
-  "text": "Is it a sit?",
-  "tag": "q"
- },
- {
-  "text": "It is a sit.",
-  "tag": "q"
- },
- {
-  "text": "Yes! It is a sit.",
-  "tag": "q"
- },
- {
-  "text": "No! It is a sit.",
-  "tag": "q"
- },
- {
   "text": "Try again! sit",
-  "tag": "try"
- },
- {
-  "text": "Try again! Is it a sit?",
   "tag": "try"
  },
  {
@@ -2452,27 +2272,7 @@
   "tag": "word"
  },
  {
-  "text": "Is it a sleep?",
-  "tag": "q"
- },
- {
-  "text": "It is a sleep.",
-  "tag": "q"
- },
- {
-  "text": "Yes! It is a sleep.",
-  "tag": "q"
- },
- {
-  "text": "No! It is a sleep.",
-  "tag": "q"
- },
- {
   "text": "Try again! sleep",
-  "tag": "try"
- },
- {
-  "text": "Try again! Is it a sleep?",
   "tag": "try"
  },
  {
@@ -2488,27 +2288,7 @@
   "tag": "word"
  },
  {
-  "text": "Is it an eat?",
-  "tag": "q"
- },
- {
-  "text": "It is an eat.",
-  "tag": "q"
- },
- {
-  "text": "Yes! It is an eat.",
-  "tag": "q"
- },
- {
-  "text": "No! It is an eat.",
-  "tag": "q"
- },
- {
   "text": "Try again! eat",
-  "tag": "try"
- },
- {
-  "text": "Try again! Is it an eat?",
   "tag": "try"
  },
  {
@@ -2524,27 +2304,7 @@
   "tag": "word"
  },
  {
-  "text": "Is it a swim?",
-  "tag": "q"
- },
- {
-  "text": "It is a swim.",
-  "tag": "q"
- },
- {
-  "text": "Yes! It is a swim.",
-  "tag": "q"
- },
- {
-  "text": "No! It is a swim.",
-  "tag": "q"
- },
- {
   "text": "Try again! swim",
-  "tag": "try"
- },
- {
-  "text": "Try again! Is it a swim?",
   "tag": "try"
  },
  {
@@ -2560,27 +2320,7 @@
   "tag": "word"
  },
  {
-  "text": "Is it a dance?",
-  "tag": "q"
- },
- {
-  "text": "It is a dance.",
-  "tag": "q"
- },
- {
-  "text": "Yes! It is a dance.",
-  "tag": "q"
- },
- {
-  "text": "No! It is a dance.",
-  "tag": "q"
- },
- {
   "text": "Try again! dance",
-  "tag": "try"
- },
- {
-  "text": "Try again! Is it a dance?",
   "tag": "try"
  },
  {
@@ -2596,27 +2336,7 @@
   "tag": "word"
  },
  {
-  "text": "Is it a run?",
-  "tag": "q"
- },
- {
-  "text": "It is a run.",
-  "tag": "q"
- },
- {
-  "text": "Yes! It is a run.",
-  "tag": "q"
- },
- {
-  "text": "No! It is a run.",
-  "tag": "q"
- },
- {
   "text": "Try again! run",
-  "tag": "try"
- },
- {
-  "text": "Try again! Is it a run?",
   "tag": "try"
  },
  {
@@ -2630,6 +2350,10 @@
  {
   "text": "Lion! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! lion",
+  "tag": "try"
  },
  {
   "text": "Is it a lion?",
@@ -2648,10 +2372,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! lion",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a lion?",
   "tag": "try"
  },
@@ -2662,6 +2382,10 @@
  {
   "text": "Tiger! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! tiger",
+  "tag": "try"
  },
  {
   "text": "Is it a tiger?",
@@ -2680,10 +2404,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! tiger",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a tiger?",
   "tag": "try"
  },
@@ -2694,6 +2414,10 @@
  {
   "text": "Elephant! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! elephant",
+  "tag": "try"
  },
  {
   "text": "Is it an elephant?",
@@ -2712,10 +2436,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! elephant",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it an elephant?",
   "tag": "try"
  },
@@ -2726,6 +2446,10 @@
  {
   "text": "Monkey! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! monkey",
+  "tag": "try"
  },
  {
   "text": "Is it a monkey?",
@@ -2744,10 +2468,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! monkey",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a monkey?",
   "tag": "try"
  },
@@ -2758,6 +2478,10 @@
  {
   "text": "Giraffe! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! giraffe",
+  "tag": "try"
  },
  {
   "text": "Is it a giraffe?",
@@ -2776,10 +2500,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! giraffe",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a giraffe?",
   "tag": "try"
  },
@@ -2790,6 +2510,10 @@
  {
   "text": "Zebra! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! zebra",
+  "tag": "try"
  },
  {
   "text": "Is it a zebra?",
@@ -2808,10 +2532,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! zebra",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a zebra?",
   "tag": "try"
  },
@@ -2822,6 +2542,10 @@
  {
   "text": "Snake! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! snake",
+  "tag": "try"
  },
  {
   "text": "Is it a snake?",
@@ -2840,10 +2564,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! snake",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a snake?",
   "tag": "try"
  },
@@ -2854,6 +2574,10 @@
  {
   "text": "Bear! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! bear",
+  "tag": "try"
  },
  {
   "text": "Is it a bear?",
@@ -2872,10 +2596,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! bear",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a bear?",
   "tag": "try"
  },
@@ -2886,6 +2606,10 @@
  {
   "text": "Happy! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! happy",
+  "tag": "try"
  },
  {
   "text": "Is he happy?",
@@ -2904,10 +2628,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! happy",
-  "tag": "try"
- },
- {
   "text": "Try again! Is he happy?",
   "tag": "try"
  },
@@ -2922,6 +2642,10 @@
  {
   "text": "Sad! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! sad",
+  "tag": "try"
  },
  {
   "text": "Is he sad?",
@@ -2940,10 +2664,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! sad",
-  "tag": "try"
- },
- {
   "text": "Try again! Is he sad?",
   "tag": "try"
  },
@@ -2958,6 +2678,10 @@
  {
   "text": "Angry! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! angry",
+  "tag": "try"
  },
  {
   "text": "Is he angry?",
@@ -2976,10 +2700,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! angry",
-  "tag": "try"
- },
- {
   "text": "Try again! Is he angry?",
   "tag": "try"
  },
@@ -2994,6 +2714,10 @@
  {
   "text": "Scared! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! scared",
+  "tag": "try"
  },
  {
   "text": "Is he scared?",
@@ -3012,10 +2736,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! scared",
-  "tag": "try"
- },
- {
   "text": "Try again! Is he scared?",
   "tag": "try"
  },
@@ -3030,6 +2750,10 @@
  {
   "text": "Hot! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! hot",
+  "tag": "try"
  },
  {
   "text": "Is he hot?",
@@ -3048,10 +2772,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! hot",
-  "tag": "try"
- },
- {
   "text": "Try again! Is he hot?",
   "tag": "try"
  },
@@ -3066,6 +2786,10 @@
  {
   "text": "Cold! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! cold",
+  "tag": "try"
  },
  {
   "text": "Is he cold?",
@@ -3084,10 +2808,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! cold",
-  "tag": "try"
- },
- {
   "text": "Try again! Is he cold?",
   "tag": "try"
  },
@@ -3102,6 +2822,10 @@
  {
   "text": "Funny! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! funny",
+  "tag": "try"
  },
  {
   "text": "Is he funny?",
@@ -3120,10 +2844,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! funny",
-  "tag": "try"
- },
- {
   "text": "Try again! Is he funny?",
   "tag": "try"
  },
@@ -3138,6 +2858,10 @@
  {
   "text": "Cool! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! cool",
+  "tag": "try"
  },
  {
   "text": "Is he cool?",
@@ -3156,10 +2880,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! cool",
-  "tag": "try"
- },
- {
   "text": "Try again! Is he cool?",
   "tag": "try"
  },
@@ -3174,6 +2894,10 @@
  {
   "text": "Car! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! car",
+  "tag": "try"
  },
  {
   "text": "Is it a car?",
@@ -3192,10 +2916,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! car",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a car?",
   "tag": "try"
  },
@@ -3206,6 +2926,10 @@
  {
   "text": "Bus! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! bus",
+  "tag": "try"
  },
  {
   "text": "Is it a bus?",
@@ -3224,10 +2948,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! bus",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a bus?",
   "tag": "try"
  },
@@ -3238,6 +2958,10 @@
  {
   "text": "Train! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! train",
+  "tag": "try"
  },
  {
   "text": "Is it a train?",
@@ -3256,10 +2980,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! train",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a train?",
   "tag": "try"
  },
@@ -3270,6 +2990,10 @@
  {
   "text": "Plane! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! plane",
+  "tag": "try"
  },
  {
   "text": "Is it a plane?",
@@ -3288,10 +3012,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! plane",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a plane?",
   "tag": "try"
  },
@@ -3302,6 +3022,10 @@
  {
   "text": "Bike! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! bike",
+  "tag": "try"
  },
  {
   "text": "Is it a bike?",
@@ -3320,10 +3044,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! bike",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a bike?",
   "tag": "try"
  },
@@ -3334,6 +3054,10 @@
  {
   "text": "Boat! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! boat",
+  "tag": "try"
  },
  {
   "text": "Is it a boat?",
@@ -3352,10 +3076,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! boat",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a boat?",
   "tag": "try"
  },
@@ -3366,6 +3086,10 @@
  {
   "text": "Truck! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! truck",
+  "tag": "try"
  },
  {
   "text": "Is it a truck?",
@@ -3384,10 +3108,6 @@
   "tag": "q"
  },
  {
-  "text": "Try again! truck",
-  "tag": "try"
- },
- {
   "text": "Try again! Is it a truck?",
   "tag": "try"
  },
@@ -3398,6 +3118,10 @@
  {
   "text": "Helicopter! Great job!",
   "tag": "word"
+ },
+ {
+  "text": "Try again! helicopter",
+  "tag": "try"
  },
  {
   "text": "Is it a helicopter?",
@@ -3414,10 +3138,6 @@
  {
   "text": "No! It is a helicopter.",
   "tag": "q"
- },
- {
-  "text": "Try again! helicopter",
-  "tag": "try"
  },
  {
   "text": "Try again! Is it a helicopter?",

@@ -30,8 +30,8 @@ function literals(){
     ALLWORDS.forEach(w => {
       const u = UNITS[w.unit];
       add(w.en, 'word'); add(cap(w.en) + '! Great job!', 'word');
-      add(qText(w), 'q'); add(itText(w), 'q'); add('Yes! ' + itText(w), 'q'); add('No! ' + itText(w), 'q');
-      add('Try again! ' + w.en, 'try'); add('Try again! ' + qText(w), 'try');
+      add('Try again! ' + w.en, 'try');
+      if(u.q){ add(qText(w), 'q'); add(itText(w), 'q'); add('Yes! ' + itText(w), 'q'); add('No! ' + itText(w), 'q'); add('Try again! ' + qText(w), 'try'); }  // yes/no questions: only units with a question form (EX.yesno)
       if(u.tpr) add(w.cmd || cap(w.en) + '!', 'cmd');
     });
     UNITS.forEach(u => add(u.en + '!', 'unit'));
