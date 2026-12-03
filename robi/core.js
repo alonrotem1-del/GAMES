@@ -916,9 +916,14 @@ function parents(pid){
     </details>
     <div id="rz" class="row"><button class="btn danger" type="button" id="reset">איפוס ההתקדמות של ${P.name}</button></div>
     <p class="note">ההתקדמות נשמרת רק בדפדפן הזה, במכשיר הזה.</p>
+    <p class="note" id="appver"></p>
   </div>`);
   app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>parents(b.dataset.p));
   transferBox(document.querySelector('#xfer .xbox'), true);
+  // which version is this? (the app shows its number; the web version updates by itself)
+  const ver = document.getElementById('appver');
+  if(NATIVE && CP.App && CP.App.getInfo) CP.App.getInfo().then(i=>{ ver.textContent = `רובי מלמד, גרסה ${i.version}`; }).catch(()=>{});
+  else ver.textContent = 'רובי מלמד, גרסת אינטרנט (מתעדכנת לבד)';
   try{ parentsDash(document.getElementById('pdash'), P); }catch(e){ console.warn(e); document.getElementById('pdash').remove(); }
   document.getElementById('s-rate').value = String(st.rate);
   document.getElementById('s-break').value = String(st.breakMin);
