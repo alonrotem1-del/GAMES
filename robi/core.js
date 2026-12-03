@@ -217,12 +217,42 @@ const SFX = {
 /* =========================================================
    ROBI + EFFECTS
    ========================================================= */
+/* Robi's wardrobe is drawn to fit his head (88×66 head at x16–104, y24–90; ear bolts at the sides; face screen x26–94).
+   Accessory colours change with Robi's colour so they never disappear into him. */
+const WARM = ['red','orange','pink','gold','yellow'];
+function robiHat(k, ck){
+  const pop = WARM.includes(ck) ? '#2f6fe0' : '#ff5a4f', popDeep = WARM.includes(ck) ? '#1f4fb0' : '#d63c33';
+  const soft = ck==='pink' ? '#38d88f' : '#ff8fcf', softDeep = ck==='pink' ? '#1f9e66' : '#e0609f', ink = '#22245e';
+  switch(k){
+    case 'flower': return `<g transform="translate(29 26) scale(1.3)">${[0,72,144,216,288].map(a=>`<circle cx="${(6.5*Math.cos(a*Math.PI/180)).toFixed(1)}" cy="${(6.5*Math.sin(a*Math.PI/180)).toFixed(1)}" r="5.6" fill="#ff8fcf" stroke="#e0609f" stroke-width="1"/>`).join('')}<circle r="4.2" fill="#ffd23f"/><path d="M5 9 q8 2 10 -4 q-7 -1 -10 4z" fill="#38d88f"/></g>`;
+    case 'bow': return `<g transform="translate(88 24) scale(1.35)"><path d="M0 0 L-13 -8 Q-16 0 -13 8 Z" fill="${soft}" stroke="${softDeep}" stroke-width="1.4" stroke-linejoin="round"/><path d="M0 0 L13 -8 Q16 0 13 8 Z" fill="${soft}" stroke="${softDeep}" stroke-width="1.4" stroke-linejoin="round"/><path d="M-2 2 l-5 9 M2 2 l5 9" stroke="${softDeep}" stroke-width="3" stroke-linecap="round"/><circle r="4.2" fill="${softDeep}"/></g>`;
+    case 'cap': return `<path d="M18 36 Q18 10 60 9 Q102 10 102 36 Z" fill="${pop}"/><path d="M60 9 V36 M38 13 Q34 24 33 36 M82 13 Q86 24 87 36" stroke="${popDeep}" stroke-width="1.6" fill="none" opacity=".55"/><ellipse cx="60" cy="37" rx="47" ry="7" fill="${popDeep}"/><ellipse cx="60" cy="35.5" rx="44" ry="4.5" fill="${pop}"/>`;
+    case 'tophat': return `<ellipse cx="60" cy="27" rx="40" ry="6.5" fill="#1b1c3f"/><rect x="38" y="-2" width="44" height="29" rx="4" fill="#26285a"/><rect x="38" y="15" width="44" height="7" fill="${pop}"/><ellipse cx="60" cy="-2" rx="22" ry="3.5" fill="#33367a"/><rect x="43" y="2" width="5" height="12" rx="2.5" fill="#fff" opacity=".18"/>`;
+    case 'helmet': return `<path d="M13 42 Q13 4 60 4 Q107 4 107 42 Z" fill="#e63946"/><path d="M11 42 H109" stroke="#b22a35" stroke-width="7" stroke-linecap="round"/><rect x="54" y="12" width="12" height="22" rx="2" fill="#fff"/><rect x="49" y="17" width="22" height="12" rx="2" fill="#fff"/><path d="M28 18 Q36 10 48 9" stroke="#fff" stroke-width="3" fill="none" opacity=".35" stroke-linecap="round"/>`;
+    case 'headphones': return `<path d="M12 50 C12 4 108 4 108 50" fill="none" stroke="${ink}" stroke-width="10" stroke-linecap="round"/><path d="M12 50 C12 4 108 4 108 50" fill="none" stroke="#cfd3ff" stroke-width="6" stroke-linecap="round"/><path d="M16 44 C18 12 102 12 104 44" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".6"/>${[[1,'l'],[97,'r']].map(([x])=>`<rect x="${x}" y="38" width="22" height="34" rx="10" fill="${ink}"/><rect x="${x+3}" y="41" width="16" height="28" rx="8" fill="${soft}"/><rect x="${x+7}" y="47" width="8" height="16" rx="4" fill="#fff" opacity=".35"/>`).join('')}`;
+    case 'grad': return `<path d="M34 23 H86 V31 Q60 38 34 31 Z" fill="#1b1c3f"/><path d="M60 4 L104 16 L60 28 L16 16 Z" fill="#26285a" stroke="#1b1c3f" stroke-width="1.5" stroke-linejoin="round"/><circle cx="60" cy="16" r="2.6" fill="#ffc93c"/><path d="M60 16 L96 21 V38" stroke="#ffc93c" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M92.5 37 h7 l-1.5 9 h-4 z" fill="#ffc93c"/>`;
+    case 'rocket': return `<g transform="translate(60 26) scale(1.4) translate(-60 -26)"><path d="M60 -6 Q72 4 71 22 H49 Q48 4 60 -6 Z" fill="#f4f6ff" stroke="#c9cfe6" stroke-width="1.4"/><path d="M60 -6 Q67 -1 69 6 H51 Q53 -1 60 -6 Z" fill="${pop}"/><circle cx="60" cy="12" r="4.4" fill="#53d3f5" stroke="#2f6fe0" stroke-width="1.6"/><path d="M49 14 L41 25 H50 Z M71 14 L79 25 H70 Z" fill="${pop}"/><path d="M54 22 Q60 30 66 22 Z" fill="#ffc93c"/></g>`;
+    case 'crown': return `<path d="M30 30 L28 8 L44 19 L60 4 L76 19 L92 8 L90 30 Z" fill="#ffc93c" stroke="#d99a0b" stroke-width="1.8" stroke-linejoin="round"/><rect x="29" y="25" width="62" height="7" rx="3" fill="#d99a0b"/><circle cx="44" cy="28.5" r="2.6" fill="#ff5a4f"/><circle cx="60" cy="28.5" r="3" fill="#2f6fe0"/><circle cx="76" cy="28.5" r="2.6" fill="#38d88f"/><circle cx="28" cy="8" r="2.4" fill="#fff8ec"/><circle cx="60" cy="4" r="2.6" fill="#fff8ec"/><circle cx="92" cy="8" r="2.4" fill="#fff8ec"/>`;
+  }
+  return '';
+}
+function robiFace(k){
+  switch(k){
+    case 'shades': return `<path d="M24 50 H30 M90 50 H96" stroke="#11132e" stroke-width="3" stroke-linecap="round"/><rect x="29" y="43" width="29" height="20" rx="9" fill="#11132e"/><rect x="62" y="43" width="29" height="20" rx="9" fill="#11132e"/><path d="M58 50 Q60 47 62 50" stroke="#11132e" stroke-width="3" fill="none"/><path d="M34 48 l6 -3 M67 48 l6 -3" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>`;
+    case 'goggles': return `<rect x="16" y="49" width="88" height="10" rx="5" fill="#ff8fcf"/><circle cx="45" cy="54" r="13" fill="#7ff5ff" fill-opacity=".35" stroke="#cfd3ff" stroke-width="4"/><circle cx="75" cy="54" r="13" fill="#7ff5ff" fill-opacity=".35" stroke="#cfd3ff" stroke-width="4"/><path d="M38 46 l5 -3 M68 46 l5 -3" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`;
+  }
+  return '';
+}
 function robiSVG(cls, color, hat, face){
   const p = S || {color:'blue',hat:'none',face:'none'};
-  const c = COLORS[color||p.color][0], hatE = HATS[hat||p.hat][0], faceE = FACES[face||p.face||'none'][0];
+  const ck = color || p.color, hk = hat || p.hat || 'none', fk = face || p.face || 'none', c = COLORS[ck][0];
+  const covered = ['tophat','helmet','grad','rocket','crown'].includes(hk);           // these sit where the antenna is
+  const stick = '<line x1="60" y1="10" x2="60" y2="26" stroke="#cfd3ff" stroke-width="4" stroke-linecap="round"/>';
+  const ball = '<circle class="antenna" cx="60" cy="9" r="7" fill="#ffc93c"/>';
+  const before = covered ? '' : hk==='headphones' ? '' : hk==='cap' ? stick : stick + ball;
+  const after = hk==='cap' ? ball : hk==='headphones' ? stick + ball : '';
   return `<svg class="robi ${cls||''}" viewBox="0 0 120 150" aria-hidden="true">
-    <line x1="60" y1="10" x2="60" y2="26" stroke="#cfd3ff" stroke-width="4" stroke-linecap="round"/>
-    <circle class="antenna" cx="60" cy="9" r="7" fill="#ffc93c"/>
+    ${before}
     <rect class="arm-l" x="12" y="96" width="16" height="32" rx="8" fill="${c}"/>
     <rect class="arm-r" x="92" y="96" width="16" height="32" rx="8" fill="${c}"/>
     <rect x="32" y="90" width="56" height="44" rx="16" fill="${c}"/>
@@ -236,8 +266,7 @@ function robiSVG(cls, color, hat, face){
       <circle cx="47" cy="51" r="3" fill="#ffffff"/><circle cx="77" cy="51" r="3" fill="#ffffff"/></g>
     <path d="M47 67 Q60 76 73 67" stroke="#7ff5ff" stroke-width="4" fill="none" stroke-linecap="round"/>
     <circle cx="33" cy="66" r="4" fill="#ff8fcf" opacity=".7"/><circle cx="87" cy="66" r="4" fill="#ff8fcf" opacity=".7"/>
-    ${faceE ? `<text x="60" y="66" text-anchor="middle" font-size="44">${faceE}</text>` : ''}
-    ${hatE ? `<text x="60" y="30" text-anchor="middle" font-size="40">${hatE}</text>` : ''}
+    ${robiFace(fk)}${robiHat(hk, ck)}${after}
   </svg>`;
 }
 function confetti(n){

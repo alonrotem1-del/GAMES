@@ -461,7 +461,7 @@ function shopRobi(pn){
     Object.entries(items).forEach(([id,[val,cost,name]])=>{
       const own = S.owned[kind].includes(id), on = S[kind]===id;
       const b = h('button','sitem'+(on?' on':'')+(own?'':' lock'));
-      b.innerHTML = (kind==='color' ? `<span class="sw" style="background:${val}"></span>` : `<span>${val||'🚫'}</span>`) + `<span class="cost">${own ? (on?'✓':name) : '⭐'+cost}</span>`;
+      b.innerHTML = (kind==='color' ? `<span class="sw" style="background:${val}"></span>` : `<span class="mini">${robiSVG('', S.color, kind==='hat' ? id : S.hat, kind==='face' ? id : S.face).replace('viewBox="0 0 120 150"', 'viewBox="0 -22 120 116"')}</span>`) + `<span class="cost">${own ? (on?'✓':name) : '⭐'+cost}</span>`;
       b.setAttribute('aria-label', name);
       b.onclick = ()=>{
         if(own){ S[kind]=id; save(); SFX.tap(); shop('robi'); return; }
