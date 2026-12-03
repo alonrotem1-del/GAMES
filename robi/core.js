@@ -124,8 +124,19 @@ const ICON = {
   user:  '<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M4 21c.6-4.4 3.8-7 8-7s7.4 2.6 8 7z" fill="currentColor"/></svg>'
 };
 function dayRec(){ const k=today(); return S.days[k] || (S.days[k]={lessons:0,ms:0}); }
-const sessionStart = Date.now();
-let breakShown = false;
+/* Break reminder: every child has their own clock for this sitting. Switching child pauses one clock and
+   runs the other; a child back after more than 30 minutes starts a fresh sitting. The app in the background doesn't count. */
+const SITTING = {};
+function clockTo(id){
+  const now = Date.now();
+  Object.values(SITTING).forEach(c=>{ if(c.on){ c.ms += now - c.since; c.on = false; c.left = now; } });
+  if(!id) return;
+  let c = SITTING[id];
+  if(!c || (c.left && now - c.left > 30*60000)) c = SITTING[id] = {ms:0, shown:false};
+  c.since = now; c.on = true;
+}
+const playMinutes = () => { const c = S && SITTING[S.id]; return c ? (c.ms + (c.on ? Date.now() - c.since : 0)) / 60000 : 0; };
+addEventListener('visibilitychange', ()=>{ if(document.hidden) clockTo(null); else if(S && SITTING[S.id] && !SITTING[S.id].on) clockTo(S.id); });
 
 /* =========================================================
    SPEECH & SOUND
@@ -631,8 +642,8 @@ function celebrate(opts){
     SFX.tap();
     const go = ()=>{ L=null; opts.back(); };
     if(pk){ openPack(true, go); return; }                       // don't lose a gift pack
-    const mins = (Date.now()-sessionStart)/60000;
-    if(S.settings.breakMin>0 && mins>=S.settings.breakMin && !breakShown){ breakShown=true; breakTime(go); }
+    const clock = SITTING[S.id];
+    if(clock && S.settings.breakMin>0 && playMinutes()>=S.settings.breakMin && !clock.shown){ clock.shown=true; breakTime(go); }
     else go();
   };
 }
@@ -755,7 +766,7 @@ function splash(){
 }
 function enterProfile(p){
   ac(); SFX.tap();
-  S = p; STORE.cur = p.id; save();
+  S = p; STORE.cur = p.id; save(); clockTo(p.id);
   Promise.race([say('Hello!'), wait(1500)]);
   hub();
 }
@@ -789,7 +800,7 @@ function hud(){
   return `<div class="hud pad">
     <button class="me" id="b-prof" aria-label="החלפת שחקן"><i>${robiSVG('', S.color, S.hat, S.face)}</i><span>${S.name||''}</span></button>
     <div class="sp"></div>
-    <div class="energy" title="שיעורים היום" aria-label="${lessons} שיעורים מתוך 3 היום"><i class="nub"></i>${[0,1,2].map(i=>`<b class="${i<lessons?'on':''}"></b>`).join('')}</div>
+    <button class="energy" id="b-energy" type="button" aria-label="${lessons} שיעורים מתוך 3 היום"><i class="nub"></i>${[0,1,2].map(i=>`<b class="${i<lessons?'on':''}"></b>`).join('')}</button>
     <div class="pill">${ICON.star}<span>${S.stars}</span></div>
     <button class="parbtn" id="b-parent" aria-label="אזור הורים">${ICON.parents}<span>הורים</span></button>
   </div>`;
@@ -854,6 +865,7 @@ function hub(){
   </div>`;
   document.getElementById('b-prof').onclick = ()=>{ SFX.tap(); splash(); };
   document.getElementById('b-parent').onclick = parentGate;
+  document.getElementById('b-energy').onclick = ()=>{ const n = Math.min(3, dayRec().lessons); SFX.tap(); toastLite(n>=3 ? 'הסוללה מלאה! עשית 3 שיעורים היום 💪' : `היום: ${n} מתוך 3 שיעורים. כל שיעור ממלא פס בסוללה.`); };
   document.getElementById('go-en').onclick = ()=>{ SFX.tap(); englishMap(); };
   document.getElementById('go-ma').onclick = ()=>{ SFX.tap(); mathMap(S.grade); };
   document.getElementById('h-robi').onclick = ()=>{ SFX.tap(); shop('robi'); };
@@ -893,14 +905,14 @@ function parents(pid){
     <div class="psec" role="tablist" aria-label="אזור הורים">${PSECS.map(([k,l])=>`<button type="button" role="tab" data-sec="${k}" aria-selected="${k===PSEC?'true':'false'}">${l}</button>`).join('')}</div>
     <div data-s="prog"><section class="pd" id="pdash" aria-label="התקדמות"></section>
     ${mathReport(P)}</div>
-    <div data-s="set"><h3 class="psh">הגדרות של ${P.name}</h3>
+    <div data-s="set"><h3 class="psh">הגדרות של ${P.name}</h3><p class="note">לכל ילד הגדרות משלו. כדי לשנות לילד אחר, לוחצים על השם שלו למעלה.</p>
     <div class="row"><button class="btn btn-ghost" id="edit">✏️ שם, כיתה ומין</button><button class="btn btn-ghost" id="addp">➕ ילד/ה נוסף/ת</button></div>
     <form class="form" id="sf">
-      <div class="setrow"><label for="s-he">תרגום לעברית בכרטיסי מילים<small>עוזר בהתחלה. אפשר לכבות כשהמילים כבר מוכרות.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
-      <div class="setrow"><label for="s-tr">הגייה באותיות עבריות<small>למשל dog ← דוֹג</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
+      <div class="setrow"><label for="s-he">המילה בעברית, בכרטיס של מילה חדשה<small>כשמופיעה מילה חדשה, למשל dog עם תמונה של כלב, כתוב מתחתיה גם "כלב". עוזר בהתחלה. כשהמילים כבר מוכרות, אפשר לכבות ולהשאיר רק תמונה ומילה באנגלית.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
+      <div class="setrow"><label for="s-tr">איך אומרים, באותיות עבריות<small>בכרטיס של מילה חדשה כתוב "אומרים: דוֹג", לילדים שעוד לא קוראים אנגלית.</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
       <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור. מתאים לילדים שעוד לא קוראים. ${heVoice?'':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small></label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
       <div class="setrow"><label for="s-rate">מהירות הדיבור באנגלית</label><select id="s-rate"><option value="0.65">איטי</option><option value="0.8">רגיל לילדים</option><option value="0.95">מהיר</option></select></div>
-      <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>רובי יציע לנוח. לא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
+      <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>סופרים לכל ילד בנפרד. רובי מציע לנוח, ולא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
       ${NATIVE ? '' : `<div class="setrow"><label for="s-mic">תרגילי דיבור עם מיקרופון<small>באתגרי האנגלית. עובד רק בדפדפנים שתומכים בזיהוי דיבור.</small></label><input type="checkbox" id="s-mic" ${st.mic?'checked':''}></div>`}
       <button class="btn btn-ghost" type="button" id="test">🔊 בדיקת קול</button>
     </form>
@@ -908,7 +920,7 @@ function parents(pid){
     <div data-s="move"><div id="xfer"><div class="xbox"></div></div></div>
     <div data-s="more">
     <div class="tips"><h3>💡 מה אומר המחקר</h3><ul>
-      <li><b>10–15 דקות ביום</b> עדיף על שעה פעם בשבוע. הסוללה של רובי מראה 3 שיעורים ביום.</li>
+      <li><b>10–15 דקות ביום</b> עדיף על שעה פעם בשבוע. זה בערך 3 שיעורים. הסוללה בראש מסך הבית מתמלאת בפס אחד על כל שיעור שהילד סיים היום, וכשיש 3 פסים ירוקים, עשה את המומלץ להיום.</li>
       <li><b>שבחו מאמץ, לא "כמה את/ה חכם/ה".</b> "ראיתי שהתאמצת" עדיף על "את/ה גאון".</li>
       <li><b>טעויות הן חלק מהלמידה.</b> אין פסילות ולא מתחילים מחדש. כוכב ניתן רק על תשובה נכונה בפעם הראשונה, כך שאין טעם לנחש. שאלה שטעו בה חוזרת בסוף השיעור, ב"סבב תיקונים", עד שמצליחים. בחשבון, בטעות ראשונה מופיע רמז ובשנייה דרך הפתרון.</li>
       <li><b>חזרה מרווחת ומעורבבת:</b> מילים ונושאים חוזרים אחרי יום, כמה ימים, שבוע ושבועיים. "תרגול מעורב" מערבב נושאים, וזה משפר את הזכירה לטווח ארוך.</li>
