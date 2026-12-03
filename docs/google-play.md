@@ -6,7 +6,7 @@
 | קובץ ההעלאה (AAB חתום), גרסה 1.3.2 (versionCode 13) | `robi-lomed-1.3.2.aab` (נשלח בצ׳אט) |
 | מפתח ההעלאה וסיסמתו | `robi-upload.jks` ו-`robi-upload-password.txt` (נשלחו בצ׳אט, **לא** נשמרים בגיט) |
 | אייקון 512×512, תמונה ראשית 1024×500 ו-8 צילומי מסך 1080×1920 | `android-app/store-listing/` |
-| מדיניות פרטיות (עברית ואנגלית) | `robi/privacy.html` (צריך להשלים אימייל ולפרסם) |
+| מדיניות פרטיות (עברית ואנגלית) | `robi/privacy.html`, עם האימייל. מפרסמים ב-Google Sites |
 | טקסטים לדף האפליקציה | בסוף המסמך |
 
 > **⚠️ את מפתח ההעלאה שומרים במקום בטוח** (Google Drive פרטי או מנהל סיסמאות), יחד עם הסיסמה. כל עדכון עתידי חייב להיות חתום באותו מפתח. אם הוא אובד, אפשר לבקש מ-Google לאפס אותו, אבל זה לוקח זמן.
@@ -50,7 +50,7 @@
 - **Feature graphic:** `android-app/store-listing/feature-graphic-1024x500.png`
 - **Phone screenshots:** 8 הקבצים `screenshot-*.png`, לפי סדר המספרים.
 - **Category:** Education. **Tags:** חינוך, למידה, ילדים.
-- **Contact email:** הכתובת הנפרדת שפותחים לאפליקציה. אותה כתובת צריך לכתוב גם במדיניות הפרטיות.
+- **Contact email:** `robiteachesenglish@gmail.com` (מופיעה גם במדיניות הפרטיות ובאזור ההורים).
 
 ## שלב 5: בדיקה סגורה (Closed testing), 14 יום
 1. **Testing → Closed testing → Create track**.
