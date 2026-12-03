@@ -1,7 +1,7 @@
 {
   "name": "robi-tests",
   "private": true,
-  "description": "Automatic checks for רובי לומד: run before every release",
+  "description": "Automatic checks for רובי מלמד: run before every release",
   "scripts": { "test": "node run-all.js" },
   "devDependencies": { "playwright": "1.63.0" }
 }

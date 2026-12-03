@@ -28,7 +28,7 @@ if('serviceWorker' in navigator && !window.Capacitor && window.top === window &&
 const clone = o => JSON.parse(JSON.stringify(o));
 function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 const GRADES = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳'];
-const PRIVACY_URL = 'https://alonrotem1-del.github.io/GAMES/robi/privacy.html';
+const PRIVACY_URL = 'https://sites.google.com/view/robi-lomed/home';
 /* Running inside the Android app (Capacitor)? Then native plugins replace browser APIs. */
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const CP = {};
@@ -885,7 +885,7 @@ function parents(pid){
     </ul></div>
     <details class="report" id="xfer"><summary>📲 עוברים מכשיר</summary><div class="xbox"></div></details>
     <details class="report"><summary>🔒 פרטיות</summary>
-      <p class="note">רובי לומד לא אוסף שום מידע אישי. אין פרסומות, אין הרשמה, אין כלי מעקב ואין שליחת נתונים לשרת. השמות, הכיתות וההתקדמות נשמרים רק במכשיר הזה, ומחיקת האפליקציה מוחקת אותם.</p>
+      <p class="note">רובי מלמד לא אוסף שום מידע אישי. אין פרסומות, אין הרשמה, אין כלי מעקב ואין שליחת נתונים לשרת. השמות, הכיתות וההתקדמות נשמרים רק במכשיר הזה, ומחיקת האפליקציה מוחקת אותם.</p>
       <p class="note">שאלות ופניות: <span class="en">robiteachesenglish@gmail.com</span></p>
       <p class="note"><a class="plink" href="${PRIVACY_URL}">למדיניות הפרטיות המלאה ←</a></p>
     </details>

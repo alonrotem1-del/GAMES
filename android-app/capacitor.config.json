@@ -1,6 +1,6 @@
 {
   "appId": "com.robilomed.app",
-  "appName": "רובי לומד",
+  "appName": "רובי מלמד",
   "webDir": "www",
   "android": {
     "backgroundColor": "#16185c"

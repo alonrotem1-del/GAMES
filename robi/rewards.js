@@ -19,17 +19,17 @@ const PACK_COST = 30, MIX_COST = 25, DUP_REFUND = 5, TEAM_BONUS = 100, MATCH_PRI
 const REAL_NAMES = !window.ROBI_STORE;
 const FORMATION = '3-4-3';
 const LEGENDS = [ // 3-4-3; x/y = place on the team pitch (percent)
-  {id:'fb-buffon',  n:'בופון',   alt:'טופון', pos:'שוער',      ab:'ש', no:1,  nat:'איטליה',   kit:['#2f7a55','#e9fff2'], sh:'#1f4d36', tr:'#e9fff2', hair:'long',   hc:'#6b4a2b', gk:1, ovr:94, r:1, x:50, y:88},
+  {id:'fb-buffon',  n:'בופון',   alt:'שופון', pos:'שוער',      ab:'ש', no:1,  nat:'איטליה',   kit:['#2f7a55','#e9fff2'], sh:'#1f4d36', tr:'#e9fff2', hair:'long',   hc:'#6b4a2b', gk:1, ovr:94, r:1, x:50, y:88},
   {id:'fb-maldini', n:'מאלדיני', alt:'פלדיני', pos:'בלם',       ab:'ב', no:3,  nat:'איטליה',   kit:['#1f5fbf','#ffffff'], sh:'#ffffff', tr:'#ffffff', hair:'long',   hc:'#2a1d14', ovr:95, r:0, x:22, y:64},
-  {id:'fb-canna',   n:'קנאבארו', alt:'קנאבלו',  pos:'בלם',       ab:'ב', no:5,  nat:'איטליה',   kit:['#1f5fbf','#ffffff'], sh:'#ffffff', tr:'#ffffff', hair:'short',  hc:'#1d1712', ovr:92, r:0, x:50, y:66},
-  {id:'fb-ramos',   n:'ראמוס',   alt:'חמוס',   pos:'בלם',       ab:'ב', no:4,  nat:'ספרד',     kit:['#d4102a','#ffd200'], sh:'#1b2a5c', tr:'#ffd200', hair:'short',  hc:'#3a2a1e', beard:1, ovr:92, r:0, x:78, y:64},
-  {id:'fb-diego',   n:'מראדונה', alt:'חלדונה',       pos:'קשר שמאלי', ab:'ק', no:10, nat:'ארגנטינה', kit:['stripes','#1b2a5c'], sh:'#1b2a5c', tr:'#1b2a5c', hair:'curly',  hc:'#141010', ovr:97, r:2, x:14, y:45},
-  {id:'fb-zidane',  n:'זידאן',   alt:'זידון',  pos:'קשר',       ab:'ק', no:10, nat:'צרפת',     kit:['#1e3a8a','#ffffff'], sh:'#ffffff', tr:'#e63946', hair:'bald',   ovr:96, r:1, x:38, y:49},
+  {id:'fb-canna',   n:'קנאבארו', alt:'קאבנארו',  pos:'בלם',       ab:'ב', no:5,  nat:'איטליה',   kit:['#1f5fbf','#ffffff'], sh:'#ffffff', tr:'#ffffff', hair:'short',  hc:'#1d1712', ovr:92, r:0, x:50, y:66},
+  {id:'fb-ramos',   n:'ראמוס',   alt:'נרחיו ואמוס',   pos:'בלם',       ab:'ב', no:4,  nat:'ספרד',     kit:['#d4102a','#ffd200'], sh:'#1b2a5c', tr:'#ffd200', hair:'short',  hc:'#3a2a1e', beard:1, ovr:92, r:0, x:78, y:64},
+  {id:'fb-diego',   n:'מראדונה', alt:'מרגדונה',       pos:'קשר שמאלי', ab:'ק', no:10, nat:'ארגנטינה', kit:['stripes','#1b2a5c'], sh:'#1b2a5c', tr:'#1b2a5c', hair:'curly',  hc:'#141010', ovr:97, r:2, x:14, y:45},
+  {id:'fb-zidane',  n:'זידאן',   alt:'רינדין רידן',  pos:'קשר',       ab:'ק', no:10, nat:'צרפת',     kit:['#1e3a8a','#ffffff'], sh:'#ffffff', tr:'#e63946', hair:'bald',   ovr:96, r:1, x:38, y:49},
   {id:'fb-cruyff',  n:'קרויף',   alt:'שפרויף',   pos:'קשר',       ab:'ק', no:14, nat:'הולנד',    kit:['#ff7f00','#ffffff'], sh:'#ffffff', tr:'#1b1b1b', hair:'shaggy', hc:'#7a5432', ovr:95, r:1, x:62, y:49},
-  {id:'fb-yamal',   n:'ימאל',    alt:'רמין נימר', pos:'קשר ימני',  ab:'ק', no:19, nat:'ספרד',     kit:['#d4102a','#ffd200'], sh:'#1b2a5c', tr:'#ffd200', hair:'buzz',   hc:'#1d1410', ovr:93, r:1, x:86, y:45},
+  {id:'fb-yamal',   n:'ימאל',    alt:'רמין ימר', pos:'קשר ימני',  ab:'ק', no:19, nat:'ספרד',     kit:['#d4102a','#ffd200'], sh:'#1b2a5c', tr:'#ffd200', hair:'buzz',   hc:'#1d1410', ovr:93, r:1, x:86, y:45},
   {id:'fb-ronaldo', n:'רונאלדו', alt:'גרונאלדו',        pos:'כנף שמאל',  ab:'ח', no:7,  nat:'פורטוגל',  kit:['#8a1730','#ffd200'], sh:'#0a6b3d', tr:'#0a6b3d', hair:'slick',  hc:'#1d1712', ovr:97, r:2, x:18, y:20},
-  {id:'fb-pele',    n:'פלה',     alt:'קלה',          pos:'חלוץ',      ab:'ח', no:10, nat:'ברזיל',    kit:['#ffdf00','#0a7a3b'], sh:'#1d4fa3', tr:'#0a7a3b', hair:'short',  hc:'#141010', ovr:98, r:2, x:50, y:14},
-  {id:'fb-messi',   n:'מסי',     alt:'קרסי',        pos:'כנף ימין',  ab:'ח', no:10, nat:'ארגנטינה', kit:['stripes','#1b2a5c'], sh:'#1b2a5c', tr:'#1b2a5c', hair:'short',  hc:'#5a3a22', beard:1, ovr:99, r:3, x:82, y:20}
+  {id:'fb-pele',    n:'פלה',     alt:'פילה',          pos:'חלוץ',      ab:'ח', no:10, nat:'ברזיל',    kit:['#ffdf00','#0a7a3b'], sh:'#1d4fa3', tr:'#0a7a3b', hair:'short',  hc:'#141010', ovr:98, r:2, x:50, y:14},
+  {id:'fb-messi',   n:'מסי',     alt:'נסי',        pos:'כנף ימין',  ab:'ח', no:10, nat:'ארגנטינה', kit:['stripes','#1b2a5c'], sh:'#1b2a5c', tr:'#1b2a5c', hair:'short',  hc:'#5a3a22', beard:1, ovr:99, r:3, x:82, y:20}
 ];
 
 /* ---------------- SQUISHIES & SLIME ---------------- */
