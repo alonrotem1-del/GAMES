@@ -918,3 +918,11 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .xpick{display:flex;flex-direction:column;gap:8px}
 .xpick .setrow span{display:flex;flex-direction:column;align-items:flex-start}
 .xpick input{width:26px;height:26px;flex:none}
+.xlead{font-size:16px;line-height:1.5}
+.xpart{background:color-mix(in srgb,var(--sky-deep) 55%,transparent);border-radius:var(--r-m);padding:12px 14px}
+.xsteps{padding-inline-start:24px;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.45;text-align:start}
+.xsteps li::marker{font:700 16px var(--display);color:var(--sun)}
+.xsteps li .btn{display:block;margin-top:8px}
+.xsteps small{display:block;color:var(--fg-soft);font-size:14px;margin-top:6px}
+.xshare{margin-top:8px;flex-wrap:wrap}
+.xshare .btn{text-decoration:none;font-size:17px;padding:10px 16px}
