@@ -677,18 +677,43 @@ function mergeProgress(o, ids){
 }
 /* the copy / paste box; withCopy=false shows only the paste part (on the first screen of a new device) */
 function transferBox(el, withCopy){
-  el.innerHTML = `${withCopy ? `<p class="note">כך עוברים לאפליקציה, לטאבלט או לטלפון אחר בלי להתחיל מאפס. הקוד כולל את כל השחקנים שבמכשיר הזה.</p>
-      <ol class="note xsteps"><li>כאן: לוחצים "העתקת קוד".</li><li>במכשיר החדש: במסך הפתיחה לוחצים "עוברים ממכשיר אחר?" (או כאן, באזור ההורים), מדביקים ולוחצים "קבלת ההתקדמות".</li></ol>
-      <button class="btn btn-sun" type="button" data-x="copy">העתקת קוד</button><textarea class="xcode" data-x="out" readonly hidden aria-label="קוד ההתקדמות"></textarea><p class="note" data-x="m1" aria-live="polite"></p>
-      <h4 class="xh">קבלת התקדמות ממכשיר אחר</h4>` : '<p class="note">מדביקים כאן את קוד ההתקדמות מהמכשיר הקודם.</p>'}
-    <textarea class="xcode" data-x="in" placeholder="מדביקים כאן את הקוד" aria-label="הדבקת קוד התקדמות"></textarea>
-    <button class="btn btn-ghost" type="button" data-x="get">קבלת ההתקדמות</button><div data-x="m2" aria-live="polite"></div>`;
+  const pasteBox = `<textarea class="xcode" data-x="in" placeholder="כאן מדביקים את הקוד" aria-label="הדבקת קוד התקדמות"></textarea>
+    <div class="row"><button class="btn btn-ghost" type="button" data-x="paste">הדבקה</button><button class="btn btn-go" type="button" data-x="get">קבלת ההתקדמות</button></div><div data-x="m2" aria-live="polite"></div>`;
+  el.innerHTML = withCopy ? `<p class="xlead">מעבירים את כל השחקנים, הכוכבים, הקלפים והשלבים למכשיר אחר, בלי להתחיל מאפס. השחקנים כאן לא נמחקים.</p>
+    <section class="xpart"><h4 class="xh">במכשיר הזה (הישן)</h4><ol class="xsteps">
+      <li><b>מעתיקים את הקוד:</b><button class="btn btn-sun" type="button" data-x="copy">העתקת קוד</button>
+        <textarea class="xcode" data-x="out" readonly hidden aria-label="קוד ההתקדמות"></textarea><p class="note" data-x="m1" aria-live="polite"></p></li>
+      <li><b>עוברים לטלפון או לאייפד אחר?</b> שולחים לעצמכם את הקוד:
+        <div class="row xshare" data-x="share" hidden><a class="btn btn-ghost" data-x="wa" target="_blank" rel="noopener">שליחה בוואטסאפ</a><a class="btn btn-ghost" data-x="mail">שליחה במייל</a></div>
+        <small>באותו מכשיר, למשל מהאתר לאפליקציה? לא צריך לשלוח, הקוד כבר מועתק.</small></li>
+    </ol></section>
+    <section class="xpart"><h4 class="xh">במכשיר החדש</h4><ol class="xsteps" start="3">
+      <li>מתקינים ופותחים את <b>רובי מלמד</b>.</li>
+      <li>במסך הפתיחה, מתחת לשחקנים, לוחצים <b>"עוברים ממכשיר אחר?"</b></li>
+      <li>אם שלחתם את הקוד בהודעה: פותחים אותה, לחיצה ארוכה עליה, ובוחרים <b>"העתק"</b>.</li>
+      <li>לוחצים <b>"הדבקה"</b> ואז <b>"קבלת ההתקדמות"</b>.</li>
+      <li>מסמנים את מי להעביר ולוחצים <b>"להעביר"</b>. זהו!</li>
+    </ol></section>
+    <h4 class="xh">קבלת התקדמות לכאן, ממכשיר אחר</h4>${pasteBox}`
+  : `<p class="xlead">מעבירים לכאן את השחקנים מהמכשיר הקודם, עם כל הכוכבים, הקלפים והשלבים.</p>
+    <ol class="xsteps">
+      <li><b>במכשיר הקודם:</b> פותחים את רובי ונכנסים לשחקן. לוחצים על גלגל השיניים (אזור ההורים), ואז <b>"📲 עוברים מכשיר"</b> ו<b>"העתקת קוד"</b>.</li>
+      <li><b>אם זה מכשיר אחר:</b> שולחים לעצמכם את הקוד בכפתור "שליחה בוואטסאפ" או "שליחה במייל". כאן פותחים את ההודעה, לחיצה ארוכה עליה, ובוחרים <b>"העתק"</b>.</li>
+      <li><b>כאן:</b> לוחצים <b>"הדבקה"</b> ואז <b>"קבלת ההתקדמות"</b>, ובוחרים את מי להעביר.</li>
+    </ol>${pasteBox}`;
   const q = k => el.querySelector(`[data-x="${k}"]`);
   if(withCopy) q('copy').onclick = async ()=>{
     SFX.tap(); const out = q('out'), m = q('m1');
     out.value = await progressCode(); out.hidden = false; out.focus(); out.select();
     let ok = false; try{ await navigator.clipboard.writeText(out.value); ok = true; }catch(e){ try{ ok = document.execCommand('copy'); }catch(e2){} }
-    m.textContent = ok ? 'הקוד הועתק. עכשיו פותחים את רובי במכשיר החדש ומדביקים אותו.' : 'סמנו את כל הקוד שבתיבה (לחיצה ארוכה, "בחר הכול") והעתיקו אותו.';
+    m.textContent = ok ? 'הקוד הועתק ✓' : 'לא הצלחתי להעתיק לבד. לחיצה ארוכה על הקוד בתיבה, "בחר הכול", ואז "העתק".';
+    q('wa').href = 'https://wa.me/?text=' + encodeURIComponent('הקוד להעברת ההתקדמות ברובי מלמד:\n' + out.value);
+    q('mail').href = 'mailto:?subject=' + encodeURIComponent('קוד העברה לרובי מלמד') + '&body=' + encodeURIComponent(out.value);
+    q('share').hidden = false;
+  };
+  q('paste').onclick = async ()=>{
+    try{ const t = await navigator.clipboard.readText(); if(t && t.trim()){ q('in').value = t; SFX.pop(); return; } }catch(e){}
+    q('in').focus(); toastLite('לחיצה ארוכה בתיבה, ואז "הדבק"');
   };
   q('get').onclick = async ()=>{
     const m = q('m2'); let o;
