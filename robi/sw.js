@@ -8,12 +8,15 @@ const CORE = ['./', 'index.html', 'fonts.css', 'app.css', 'creatures.css', 'slim
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 const keep = (req, res) => { if(res.ok){ const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; };
+/* a saved copy that came through a redirect (hosts with "pretty URLs" send index.html to ./) is given as a plain answer:
+   browsers refuse a redirected answer for a page */
+const plain = m => m && m.redirected ? new Response(m.body, { status:m.status, statusText:m.statusText, headers:m.headers }) : m;
 self.addEventListener('fetch', e => {
   const req = e.request; if(req.method !== 'GET') return;
   const url = new URL(req.url); if(url.origin !== location.origin) return;
   // a bad answer (404, 500) or no internet never replaces the saved copy: use the saved copy, or the game for a page
-  const saved = res => caches.match(req, {ignoreSearch:true}).then(m => m || (req.mode === 'navigate' ? caches.match('index.html') : null))
-    .then(m => m || res || Response.error());
+  const saved = res => caches.match(req, {ignoreSearch:true}).then(m => m || (req.mode === 'navigate' ? caches.match('./').then(m => m || caches.match('index.html')) : null))
+    .then(m => plain(m) || res || Response.error());
   if(/\/voice\/[ns]-[0-9a-f]+\.mp3$/.test(url.pathname))   // recorded voice: the name changes with the content
     e.respondWith(caches.match(req).then(m => m || fetch(req).then(res => keep(req, res))));
   else

@@ -73,18 +73,20 @@ function newProfile(o){
     settings:{ he:true, tr:true, heAudio:false, rate:0.8, mic:false, breakMin:15 }, days:{}, created:Date.now()
   }, o||{});
 }
-/* Saved and pasted data is never trusted (a transfer code can be hand-made): names lose < > and control
-   characters, numbers become numbers, records get their expected shape. ' and " stay: ג'וני, רו"ני. */
+/* Saved and pasted data is never trusted (a transfer code can be hand-made): numbers become numbers, records get their
+   expected shape. A name keeps what the family typed, < > ' " too (ג'וני, רו"ני, דני <3): every place that shows it escapes it.
+   Only control characters become spaces. The form takes 16 characters; a longer saved name (some keyboards pass the limit) is kept up to NAME_MAX. */
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const hasKey = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-const cleanText = (s, n) => Array.from(String(typeof s==='string' || typeof s==='number' ? s : '').replace(/[<>\u0000-\u001f\u007f]/g, '').trim()).slice(0, n).join('').trim();
+const NAME_MAX = 64;
+const cleanText = (s, n) => Array.from(String(typeof s==='string' || typeof s==='number' ? s : '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim()).slice(0, n).join('').trim();
 const cleanNum = (v, max) => Math.max(0, Math.min(max || 1e7, Math.floor(+v || 0)));
 const numVals = o => { Object.keys(o).forEach(k=>{ o[k] = cleanNum(o[k]); }); return o; };
 function fixProfile(o){
   if(!isObj(o)) o = {};
   const base = newProfile(), p = Object.assign(base, o), own0 = newProfile().owned;
   p.gender = p.gender==='f' ? 'f' : 'm';
-  p.name = cleanText(p.name, 16) || (p.gender==='f' ? 'שחקנית' : 'שחקן');      // an empty name gets the form's default
+  p.name = cleanText(p.name, NAME_MAX) || (p.gender==='f' ? 'שחקנית' : 'שחקן');      // an empty name gets the form's default
   p.grade = Math.min(6, Math.max(1, p.grade|0 || 2));
   ['stars','total','visits','lessonCount','doubleLeft'].forEach(k=>{ if(k in p) p[k] = cleanNum(p[k]); });
   // nested records keep only the fields the game uses
@@ -115,7 +117,7 @@ function fixProfile(o){
   // day records (drawn in the parents' zone): date keys and numbers only
   const days = {};
   Object.keys(p.days).forEach(k=>{ const r = p.days[k]; if(!/^\d{4}-\d\d-\d\d$/.test(k) || !isObj(r)) return;
-    const d = days[k] = { lessons:cleanNum(r.lessons), ms:cleanNum(r.ms, 864e5) };
+    const d = days[k] = { lessons:cleanNum(r.lessons), ms:cleanNum(r.ms, 1e12) };      // a lesson left open overnight can count more than a day
     ['en','ma','q','ok','known'].forEach(f=>{ if(r[f] != null) d[f] = cleanNum(r[f]); });
     if(isObj(r.m)){ d.m = {}; Object.keys(r.m).forEach(id=>{ const a = r.m[id]; d.m[id] = Array.isArray(a) ? [cleanNum(a[0]), cleanNum(a[1])] : [0,0]; }); } });
   p.days = days;
@@ -138,13 +140,16 @@ function fixLater(p){
   }
   if(typeof SLIME !== 'undefined' && p.slime !== undefined) SLIME.state(p);
 }
+let movedOld = false;      // the first version's progress was moved into the store just now: its copy goes once the store is saved
 function loadStore(){
+  movedOld = false;
   try{
     const raw = localStorage.getItem(KEY);
-    if(raw){ const o=JSON.parse(raw); o.profiles=(o.profiles||[]).map(fixProfile); return o; }
+    if(raw){ const o=JSON.parse(raw); o.profiles=(o.profiles||[]).map(p=>{ try{ return fixProfile(p); }catch(e){ return p; } }); return o; }   // a player that cannot be checked is kept as saved, never dropped
     const old = localStorage.getItem(OLD_KEY);
     if(old){ const p = fixProfile(Object.assign(JSON.parse(old), {name:'שחקן 1', grade:2}));
       p.settings.heAudio = false; delete p.heard; delete p.intro;
+      movedOld = true;
       return { profiles:[p], cur:p.id }; }
   }catch(e){}
   return { profiles:[], cur:null };
@@ -155,7 +160,7 @@ let S = STORE.profiles.find(p=>p.id===STORE.cur) || null;
 let fullWarned = false;
 function save(quiet){
   const data = JSON.stringify(STORE); let ok = true;
-  try{ localStorage.setItem(KEY, data); localStorage.removeItem(OLD_KEY); }      // the first version's copy goes once the new one is saved
+  try{ localStorage.setItem(KEY, data); if(movedOld){ localStorage.removeItem(OLD_KEY); movedOld = false; } }   // a first-version copy that could not be moved stays
   catch(e){ if(/quota/i.test(e && e.name)){ ok = false; if(!quiet && !fullWarned){ fullWarned = true; setTimeout(()=>toastLite('אין מספיק מקום במכשיר, וההתקדמות לא נשמרת'), 0); } } }
   if(NATIVE && CP.Preferences) CP.Preferences.set({key:KEY, value:data}).catch(()=>{});   // survives Android storage clean-up
   return ok;
@@ -821,8 +826,9 @@ async function progressCode(){
   if(typeof CompressionStream === 'function'){ try{ return 'ROBI1z.' + b64(await viaStream(raw, new CompressionStream('gzip'))); }catch(e){} }
   return 'ROBI1.' + b64(raw);
 }
-/* limits for a pasted code: a packed code up to ~300 KB, unpacked data up to ~2 MB, up to 60 players, of whom 12 move at a time */
-const XFER_ZIP = 3e5, XFER_RAW = 2e6, XFER_ALL = 60, XFER_MAX = 12, PID_OK = /^p[a-z0-9]{4,30}$/;
+/* limits for a pasted code: unpacked data up to ~2 MB (years of play for a whole family; the code itself is far shorter),
+   up to 60 players, of whom 12 move at a time */
+const XFER_RAW = 2e6, XFER_ALL = 60, XFER_MAX = 12, PID_OK = /^p[a-z0-9]{4,30}$/;
 /* the profile fields the game uses: anything else in a pasted code is dropped */
 const PKEYS = new Set(Object.keys(newProfile()).concat('pets','fav','slime','crea','lessonCount','doubleLeft','seriesDone','rate','visits','lastSubj','matchDay','teamBonus','shelfBonus','cardsV2'));
 async function unzipCapped(u8){        // stops as soon as the unpacked data passes the limit (a tiny code can unpack to gigabytes)
@@ -831,10 +837,9 @@ async function unzipCapped(u8){        // stops as soon as the unpacked data pas
   return new Uint8Array(await new Blob(parts).arrayBuffer());
 }
 async function readProgressCode(code){
-  const t = String(code||''); if(t.length > XFER_RAW * 1.4) throw new Error('too long');
+  const t = String(code||''); if(t.length > XFER_RAW * 1.4) throw new Error('too big');      // longer than an unpacked code of 2 MB
   const m = t.replace(/\s+/g,'').match(/ROBI1(z?)\.([A-Za-z0-9+/=]+)/);
   if(!m) throw new Error('not a code');
-  if(m[1] && m[2].length > XFER_ZIP) throw new Error('too long');       // an unpacked code (old browsers) is held to the 2 MB below
   let u8 = unb64(m[2]);
   if(m[1]) u8 = await unzipCapped(u8);
   if(u8.length > XFER_RAW) throw new Error('too big');
@@ -842,12 +847,13 @@ async function readProgressCode(code){
 }
 /* the shape of a pasted code: plain-object players with safe, distinct ids, and nothing that could unlock paid content */
 function checkProgress(o){
-  if(!isObj(o) || !Array.isArray(o.profiles) || !o.profiles.length || o.profiles.length > XFER_ALL || !o.profiles.every(isObj)) throw new Error('no players');
+  if(!isObj(o) || !Array.isArray(o.profiles) || !o.profiles.length || !o.profiles.every(isObj)) throw new Error('no players');
+  if(o.profiles.length > XFER_ALL) throw new Error('too many');
   const PAID = ['full','paid','ent','legacy'], seen = new Set();
   PAID.forEach(k=>delete o[k]);
   o.profiles.forEach(p=>{
     Object.keys(p).forEach(k=>{ if(!PKEYS.has(k)) delete p[k]; });      // paid flags too: nothing in a code unlocks paid content
-    p.name = cleanText(p.name, 16) || (p.gender==='f' ? 'שחקנית' : 'שחקן');    // the pick list shows the name it will import
+    p.name = cleanText(p.name, NAME_MAX) || (p.gender==='f' ? 'שחקנית' : 'שחקן');    // the pick list shows the name it will import
     if(typeof p.id !== 'string' || !PID_OK.test(p.id) || seen.has(p.id)){ const old = p.id; p.id = newId(); if(o.cur===old && !seen.has(old)) o.cur = p.id; }
     seen.add(p.id);
   });
@@ -911,7 +917,10 @@ function transferBox(el, withCopy){
   };
   q('get').onclick = async ()=>{
     const m = q('m2'); let o;
-    try{ o = await readProgressCode(q('in').value); }catch(e){ SFX.soft(); m.innerHTML = '<p class="note">זה לא נראה כמו קוד התקדמות. כדאי להעתיק אותו שוב, את כל הקוד.</p>'; return; }
+    try{ o = await readProgressCode(q('in').value); }catch(e){ SFX.soft();
+      m.innerHTML = `<p class="note">${e.message==='too big' ? 'הקוד הזה גדול מדי, ואי אפשר להעביר אותו כאן. כתבו לנו ונעזור: <span class="en">robiteachesenglish@gmail.com</span>'
+        : e.message==='too many' ? `בקוד הזה יש יותר מ־${XFER_ALL} שחקנים, ואי אפשר להעביר אותו כאן. כתבו לנו ונעזור: <span class="en">robiteachesenglish@gmail.com</span>`
+        : 'זה לא נראה כמו קוד התקדמות. כדאי להעתיק אותו שוב, את כל הקוד.'}</p>`; return; }
     const here = n => STORE.profiles.some(x=>(x.name||'').trim()===(n||'').trim()), many = o.profiles.length > XFER_MAX;
     m.innerHTML = `<p class="note">את מי להעביר לכאן? אפשר להוריד את הסימון ממי שלא צריך.${many ? ` מעבירים עד ${XFER_MAX} שחקנים בכל פעם. את השאר מעבירים אחר כך עם אותו קוד.` : ''}</p>
       <div class="xpick">${o.profiles.map((p,i)=>`<label class="setrow"><span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[(p.grade||1)-1]||''} · ⭐ ${+p.stars||0}${here(p.name)?' · יחליף את מי שכבר כאן בשם הזה':''}</small></span><input type="checkbox" data-pid="${esc(p.id)}" ${i<XFER_MAX?'checked':''}></label>`).join('')}</div>
@@ -972,7 +981,7 @@ function profileForm(edit){
   o.querySelector('#pcancel').onclick = ()=>o.remove();
   o.querySelector('#pf').onsubmit = e=>{
     e.preventDefault();
-    const name = cleanText(o.querySelector('#pname').value, 16) || (gender==='f'?'שחקנית':'שחקן');   // same rule as a loaded name
+    const name = cleanText(o.querySelector('#pname').value, NAME_MAX) || (gender==='f'?'שחקנית':'שחקן');   // same rule as a loaded name (typing stops at 16)
     if(p){ p.name=name; p.gender=gender; p.grade=grade; p.fav=fav; save(); o.remove(); if(typeof parents==='function' && document.querySelector('.parents')) parents(p.id); return; }
     const used = STORE.profiles.map(x=>x.color);
     const color = ['blue','green','pink','purple','yellow','red'].find(c=>!used.includes(c)) || 'blue';

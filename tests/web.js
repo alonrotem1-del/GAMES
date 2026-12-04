@@ -8,8 +8,11 @@ const CORE = new Function('self', fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf
 
 const TYPES = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.mp3':'audio/mpeg', '.png':'image/png', '.webmanifest':'application/manifest+json', '.woff2':'font/woff2', '.txt':'text/plain' };
 const broken = new Set();   // paths the server answers with 404
+let pretty = false;         // like hosts with "pretty URLs": /index.html is sent to /
 const server = http.createServer((req, res) => {
-  const u = decodeURIComponent(req.url.split('?')[0]).replace(/^\/$/, '/index.html'), f = path.join(ROOT, u);
+  const raw = decodeURIComponent(req.url.split('?')[0]);
+  if(pretty && raw.endsWith('/index.html')) { res.writeHead(301, { Location: raw.slice(0, -10) }); return res.end(); }
+  const u = raw.replace(/^\/$/, '/index.html'), f = path.join(ROOT, u);
   if(!broken.has(u) && f.startsWith(ROOT) && fs.existsSync(f) && fs.statSync(f).isDirectory() && !u.endsWith('/')) { res.writeHead(301, { Location: u + '/' }); return res.end(); }   // a folder without its slash
   if(broken.has(u) || !f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
@@ -84,6 +87,16 @@ server.listen(0, async () => {
     const lost = await page.evaluate(() => fetch('no-such-file.js').then(r => r.headers.get('content-type'), () => 'network error'));
     if(lost !== 'network error') fail(`offline, a file that was never saved should fail, not come back as ${lost}`);
     await ctx.setOffline(false);
+    // a host with "pretty URLs" (index.html is sent to ./): a missing page still shows the saved game, and so does an offline page
+    pretty = true;
+    const ctx2 = await browser.newContext({ viewport:{ width:405, height:760 } }), p3 = await ctx2.newPage();
+    await p3.goto(base);
+    if(!await p3.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise(r => setTimeout(() => r(false), 8000))]))) throw new Error('pretty URLs: the service worker did not install');
+    await p3.reload(); await p3.waitForTimeout(300);
+    for(const [where, go] of [['a missing page', () => p3.goto(base + 'missing-page')], ['offline', async () => { await ctx2.setOffline(true); await p3.goto(base + 'start'); }]]){
+      let err = ''; await go().catch(e => { err = e.message.split('\n')[0]; }); await p3.waitForTimeout(400);
+      if(err || !await p3.$('#app .plist')) fail(`pretty URLs, ${where}: the saved game did not show (${err || p3.url()})`); }
+    await ctx2.close(); pretty = false;
   } catch(e) { fail(e.message.split('\n')[0]); }
   if(csp.length) fail('CSP violations: ' + csp.join(', '));
   if(outside.length) fail('requests outside the site: ' + [...new Set(outside)].join(', '));
