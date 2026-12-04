@@ -602,4 +602,4 @@ function shopPower(pn){
 }
 
 /* migrate every profile's cards once the catalog is known; check pets and favourites now that PETS and FAVS exist */
-STORE.profiles.forEach(p=>{ fixLater(p); migrateCards(p); });
+STORE.profiles.forEach((p,i)=>{ try{ fixLater(p); migrateCards(p); }catch(e){ STORE.profiles[i] = recheckProfile(p); } });     // a player that cannot be checked is replaced by a checked copy, and does not stop the others

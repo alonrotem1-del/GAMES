@@ -785,6 +785,9 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .hud .me i{width:36px;height:36px;border-radius:50%;background:var(--sky-line);display:grid;place-items:center;overflow:hidden;flex:none}
 .hud .me i .robi{width:34px;margin-top:8px}
 .hud .me span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the name gives way first (it ends in …), so the stars and the parents' button always fit the row */
+.hud .me{min-width:0}
+.hud .energy,.hud .pill{flex:none}
 .energy{display:flex;align-items:center;gap:3px;background:var(--sky-lift);border-radius:99px;padding:10px 12px}
 .energy b{width:11px;height:18px;border-radius:4px;background:var(--sky-line)}
 .energy b.on{background:var(--mint)}
@@ -933,6 +936,9 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .psec button{border:none;border-radius:var(--r-s);background:none;color:var(--fg-soft);font:700 15px/1.15 var(--display);padding:10px 4px;min-height:44px}
 .psec button[aria-selected=true]{background:var(--sun);color:var(--on-sun)}
 .psh{font:700 20px var(--display);margin-top:4px}
+/* a name can be up to 64 letters with no space (NAME_MAX): it wraps inside its own box instead of pushing the page sideways */
+.pbtn b,.xpick .setrow b,.psh,#reset,#rz label,.parents .tabs button,.scene .say,.overlay h2,.gnote,.pd-title,.pd-empty h2{overflow-wrap:anywhere}
+.parents .tabs button{max-width:100%}
 [data-s]{display:flex;flex-direction:column;gap:14px}
 @media (max-width:389px){
   .hud{gap:5px}

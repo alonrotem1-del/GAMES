@@ -32,6 +32,13 @@ const pdFmt = dt => `${dt.getDate()}.${dt.getMonth()+1}`;
 const pdSum = a => a.reduce((s, x) => s + x, 0);
 const pdPlayed = r => !!r && ((r.lessons || 0) > 0 || (r.ms || 0) > 0);
 const pdMin = r => pdPlayed(r) ? Math.max(1, Math.round((r.ms || 0) / 60000)) : 0;
+/* day records are checked when a save or a code is loaded; what is drawn here is made a number again, as it is drawn */
+const pdNum = v => Math.min(1e12, Math.max(0, +v || 0));
+const pdDay = r => !isObj(r) ? null : { lessons:pdNum(r.lessons), ms:pdNum(r.ms), en:pdNum(r.en), ma:pdNum(r.ma), q:pdNum(r.q), ok:pdNum(r.ok),
+  known: r.known == null ? null : pdNum(r.known), m: isObj(r.m) ? r.m : null };
+/* a round step for chart lines (1, 2 or 5 times ten to a power, at least lo) that splits top into at most `parts`:
+   a day with a lesson left open for days, or a huge word count, still draws a few lines */
+const pdStep = (top, lo, parts) => { for(let s = 1; s < 1e15; s *= 10) for(const f of [1, 2, 5]) if(s * f >= lo && s * f * parts >= top) return s * f; return Math.max(lo, top); };
 const pl = (n, one, many) => n === 1 ? one : `${n} ${many}`;          // Hebrew: "מילה אחת" but "3 מילים"
 const plMin = n => pl(n, 'דקה אחת', 'דקות'), plWord = n => pl(n, 'מילה אחת', 'מילים');
 
@@ -76,18 +83,18 @@ const PD_FAMNAME = { num:'מספרים וערך המקום', add:'חיבור ו�
 /* 56 days ending today, oldest first */
 function pdRange(P, n){
   const out = [], t = new Date(); t.setHours(12, 0, 0, 0);
-  for(let i = n - 1; i >= 0; i--){ const dt = new Date(t); dt.setDate(t.getDate() - i); const k = pdKey(dt); out.push({ dt, k, r: P.days[k] || null }); }
+  for(let i = n - 1; i >= 0; i--){ const dt = new Date(t); dt.setDate(t.getDate() - i); const k = pdKey(dt); out.push({ dt, k, r: hasKey(P.days, k) ? pdDay(P.days[k]) : null }); }
   return out;
 }
 function pdTopics(P, D){
   const now = Object.create(null), prev = Object.create(null);     // topic ids come from saved data: no inherited keys
   D.forEach((x, i) => { const m = x.r && x.r.m; if(!m) return; const tgt = i >= D.length - 28 ? now : prev;
-    Object.entries(m).forEach(([id, [q, ok]]) => { const a = tgt[id] || (tgt[id] = [0, 0]); a[0] += q; a[1] += ok; }); });
+    Object.entries(m).forEach(([id, v]) => { if(!Array.isArray(v)) return; const a = tgt[id] || (tgt[id] = [0, 0]); a[0] += pdNum(v[0]); a[1] += pdNum(v[1]); }); });
   let rows = Object.entries(now).filter(([id, a]) => hasKey(SK, id) && a[0] > 0)
     .map(([id, [q, ok]]) => ({ id, q, now: Math.round(100 * ok / q), prev: prev[id] && prev[id][0] >= 3 ? Math.round(100 * prev[id][1] / prev[id][0]) : null }));
   const fromLog = rows.length > 0;
   // older profiles: all-time record per skill (every attempt counts there, retries included)
-  if(!fromLog) rows = Object.entries(P.math.skills).filter(([id, r]) => hasKey(SK, id) && r.n > 0).map(([id, r]) => ({ id, q: r.n, now: Math.round(100 * r.ok / r.n), prev: null }));
+  if(!fromLog) rows = Object.entries(P.math.skills).filter(([id, r]) => hasKey(SK, id) && isObj(r) && pdNum(r.n) > 0).map(([id, r]) => ({ id, q: pdNum(r.n), now: Math.round(100 * pdNum(r.ok) / pdNum(r.n)), prev: null }));
   rows = rows.sort((a, b) => b.q - a.q).slice(0, 7).sort((a, b) => b.now - a.now || b.q - a.q);
   const cand = rows.filter(r => r.q >= 4), low = cand.length ? cand.reduce((a, b) => b.now < a.now ? b : a) : null;
   return { rows, fromLog, weak: low && low.now < 80 ? low : null, low };
@@ -131,7 +138,7 @@ function parentsDash(el, P){
 
   // 14 days of minutes, time runs right to left like the page
   const top = Math.max(20, Math.ceil(Math.max(...last14.map(min)) / 5) * 5), pct = m => Math.min(m, top) / top * 100;
-  const ticks = []; for(let t = 0; t <= top; t += top > 30 ? 10 : 5) ticks.push(t);
+  const ticks = [], tstep = top > 30 ? pdStep(top, 10, 10) : 5; for(let t = 0; t <= top; t += tstep) ticks.push(t);
   const dayLbl = x => `יום ${PD_DAYS[x.dt.getDay()]} ${pdFmt(x.dt)}`;
   const bars = `<div class="pd-bars">${ticks.map(t => `<div class="gl" style="bottom:${pct(t)}%"><span>${t}</span></div>`).join('')}
       <div class="rec" style="bottom:${pct(10)}%;height:${pct(15) - pct(10)}%"></div>
@@ -241,7 +248,7 @@ function parentsDash(el, P){
     const draw = () => {
       if(!fig.isConnected){ if(window.__pdro) window.__pdro.disconnect(); return; }
       const W = fig.clientWidth, H = fig.clientHeight; if(W < 120 || H < 80) return;
-      const vals = kn.filter(y => y != null), mx = Math.max(...vals), step = mx > 80 ? 40 : mx > 40 ? 20 : mx > 16 ? 10 : 5, tp = Math.max(step, Math.ceil(mx / step) * step);
+      const vals = kn.filter(y => y != null), mx = Math.max(...vals), step = mx > 320 ? pdStep(mx, 50, 8) : mx > 80 ? 40 : mx > 40 ? 20 : mx > 16 ? 10 : 5, tp = Math.max(step, Math.ceil(mx / step) * step);
       const mR = 30, mL = 30, mT = 16, mB = 24, x = i => W - mR - i / 27 * (W - mR - mL), y = val => mT + (1 - val / tp) * (H - mT - mB);
       const P2 = kn.map((val, i) => val == null ? null : [x(i), y(val)]), seg = P2.filter(Boolean), pts = seg.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ');
       const fi = kn.findIndex(val => val != null), ticks = []; for(let t = 0; t <= tp; t += step) ticks.push(t);

@@ -78,13 +78,18 @@ function newProfile(o){
    Only control characters become spaces. The form takes 16 characters; a longer saved name (some keyboards pass the limit) is kept up to NAME_MAX. */
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const hasKey = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const noProto = (k, v) => k==='__proto__' ? undefined : v;      // JSON.parse reviver for saved and pasted data: a "__proto__" key never swaps a prototype
+/* record keys (lesson, word, card, skill ids): ids are letters, digits, . - _ and nothing else is kept, so no key can carry markup */
+const KEY_OK = /^[\w.-]{1,64}$/;
+const okKeys = r => { Object.keys(r).forEach(k=>{ if(!KEY_OK.test(k) || k==='__proto__') delete r[k]; }); return r; };
 const NAME_MAX = 64;
 const cleanText = (s, n) => Array.from(String(typeof s==='string' || typeof s==='number' ? s : '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim()).slice(0, n).join('').trim();
 const cleanNum = (v, max) => Math.max(0, Math.min(max || 1e7, Math.floor(+v || 0)));
 const numVals = o => { Object.keys(o).forEach(k=>{ o[k] = cleanNum(o[k]); }); return o; };
 function fixProfile(o){
   if(!isObj(o)) o = {};
-  const base = newProfile(), p = Object.assign(base, o), own0 = newProfile().owned;
+  const p = newProfile(), own0 = newProfile().owned;
+  Object.keys(o).forEach(k=>{ if(k!=='__proto__') p[k] = o[k]; });      // like Object.assign, but an own "__proto__" key is not a prototype
   p.gender = p.gender==='f' ? 'f' : 'm';
   p.name = cleanText(p.name, NAME_MAX) || (p.gender==='f' ? 'שחקנית' : 'שחקן');      // an empty name gets the form's default
   p.grade = Math.min(6, Math.max(1, p.grade|0 || 2));
@@ -102,11 +107,12 @@ function fixProfile(o){
   p.math = only({done:{},skills:{},stickers:{}}, o.math);
   ['done','skills','stickers'].forEach(k=>{ if(!isObj(p.math[k])) p.math[k]={}; });
   ['cards','treats','done','words','stickers','days'].forEach(k=>{ if(!isObj(p[k])) p[k]={}; });
+  [p.cards, p.treats, p.done, p.words, p.stickers, p.math.done, p.math.skills, p.math.stickers].forEach(okKeys);
   // word and skill records: {s, due, up} (skills also n, ok) and nothing else
   const day = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : '';
   [p.words, p.math.skills].forEach((r, sk)=>Object.keys(r).forEach(k=>{ const x = r[k]; if(!isObj(x)){ delete r[k]; return; }
     r[k] = { s:cleanNum(x.s, 6), due:cleanNum(x.due, 1e14), up:day(x.up) }; if(sk) Object.assign(r[k], { n:cleanNum(x.n), ok:cleanNum(x.ok) }); }));
-  ['rate','crea','seriesDone'].forEach(k=>{ if(k in p && !isObj(p[k])) delete p[k]; });
+  ['rate','crea','seriesDone'].forEach(k=>{ if(k in p && !isObj(p[k])) delete p[k]; else if(p[k]) okKeys(p[k]); });
   numVals(p.cards); numVals(p.treats); if(p.crea) numVals(p.crea); if(p.rate) Object.keys(p.rate).forEach(k=>{ p.rate[k] = cleanNum(p.rate[k], 3); });
   // done marks are just true
   [p.done, p.stickers, p.math.done, p.math.stickers, p.seriesDone].forEach(r=>r && Object.keys(r).forEach(k=>{ if(r[k]) r[k] = true; else delete r[k]; }));
@@ -119,7 +125,7 @@ function fixProfile(o){
   Object.keys(p.days).forEach(k=>{ const r = p.days[k]; if(!/^\d{4}-\d\d-\d\d$/.test(k) || !isObj(r)) return;
     const d = days[k] = { lessons:cleanNum(r.lessons), ms:cleanNum(r.ms, 1e12) };      // a lesson left open overnight can count more than a day
     ['en','ma','q','ok','known'].forEach(f=>{ if(r[f] != null) d[f] = cleanNum(r[f]); });
-    if(isObj(r.m)){ d.m = {}; Object.keys(r.m).forEach(id=>{ const a = r.m[id]; d.m[id] = Array.isArray(a) ? [cleanNum(a[0]), cleanNum(a[1])] : [0,0]; }); } });
+    if(isObj(r.m)){ d.m = {}; Object.keys(okKeys(r.m)).forEach(id=>{ const a = r.m[id]; d.m[id] = Array.isArray(a) ? [cleanNum(a[0]), cleanNum(a[1])] : [0,0]; }); } });
   p.days = days;
   if(!hasKey(COLORS, p.color)) p.color='blue'; if(!hasKey(HATS, p.hat)) p.hat='none'; if(!hasKey(FACES, p.face)) p.face='none';
   fixLater(p);
@@ -140,14 +146,31 @@ function fixLater(p){
   }
   if(typeof SLIME !== 'undefined' && p.slime !== undefined) SLIME.state(p);
 }
+/* a saved player that cannot be checked is never dropped, and never shown as saved: the game gets a checked player with its id,
+   name, grade and stars, and the saved copy stays with it, as text that nothing shows (rawSave), for a by-hand recovery */
+function loadProfile(p){
+  try{ return fixProfile(p); }catch(e){}
+  const q = {}; let s = '';
+  ['id','name','gender','grade','stars','total','created'].forEach(k=>{ if(isObj(p) && hasKey(p, k) && (typeof p[k]==='string' || typeof p[k]==='number')) q[k] = p[k]; });
+  try{ s = JSON.stringify(p); }catch(e){}
+  return Object.assign(fixProfile(q), s ? {rawSave:s} : {});
+}
+/* a player that a later check (pets, slime) could not finish is checked again from a plain copy, and the current player follows it */
+function recheckProfile(p){
+  let q = {};
+  try{ q = JSON.parse(JSON.stringify(p), noProto); }catch(e){}
+  const n = loadProfile(q);
+  if(S === p) S = n;
+  return n;
+}
 let movedOld = false;      // the first version's progress was moved into the store just now: its copy goes once the store is saved
 function loadStore(){
   movedOld = false;
   try{
     const raw = localStorage.getItem(KEY);
-    if(raw){ const o=JSON.parse(raw); o.profiles=(o.profiles||[]).map(p=>{ try{ return fixProfile(p); }catch(e){ return p; } }); return o; }   // a player that cannot be checked is kept as saved, never dropped
+    if(raw){ const o=JSON.parse(raw, noProto); o.profiles=(o.profiles||[]).map(loadProfile); return o; }
     const old = localStorage.getItem(OLD_KEY);
-    if(old){ const p = fixProfile(Object.assign(JSON.parse(old), {name:'שחקן 1', grade:2}));
+    if(old){ const p = fixProfile(Object.assign(JSON.parse(old, noProto), {name:'שחקן 1', grade:2}));
       p.settings.heAudio = false; delete p.heard; delete p.intro;
       movedOld = true;
       return { profiles:[p], cur:p.id }; }
@@ -843,7 +866,7 @@ async function readProgressCode(code){
   let u8 = unb64(m[2]);
   if(m[1]) u8 = await unzipCapped(u8);
   if(u8.length > XFER_RAW) throw new Error('too big');
-  return checkProgress(JSON.parse(new TextDecoder().decode(u8), (k, v)=>k==='__proto__' ? undefined : v));
+  return checkProgress(JSON.parse(new TextDecoder().decode(u8), noProto));
 }
 /* the shape of a pasted code: plain-object players with safe, distinct ids, and nothing that could unlock paid content */
 function checkProgress(o){

@@ -19,6 +19,33 @@ const SCREENS = {
   '13-slime':    async p => { await p.evaluate(()=>slimeLab()); },
   '14-creatures': async p => { await p.evaluate(()=>creatureHome()); },
 };
+/* A name of 64 letters with no space (NAME_MAX: some keyboards pass the form's 16, and codes and old saves bring long names) and 4-digit stars,
+   on every screen that shows the name: it wraps, or ends in … in the top bar, inside its own box. */
+const LONG = 'א'.repeat(64);
+const LONG_SCREENS = {
+  'profiles': async p => { await p.evaluate(()=>splash()); },
+  'hub':      async p => { await p.click('.pbtn'); await p.waitForSelector('.hub'); },
+  'fav':      async p => { await p.evaluate(()=>favChooser()); },
+  'math-map': async p => { await p.evaluate(()=>mathMap(S.grade===1?2:1)); },
+  'parents':  async p => { await p.evaluate(()=>{ PSEC='prog'; parents(); }); },
+  'settings': async p => { await p.evaluate(()=>{ PSEC='set'; parents(); }); },
+  'reset':    async p => { await p.click('#reset'); },
+  'move':     async p => { await p.evaluate(async ()=>{ const c = await progressCode(); PSEC='move'; parents(); const x = document.getElementById('xfer');
+                x.querySelector('[data-x="in"]').value = c; x.querySelector('[data-x="get"]').click(); }); },
+  'slime':    async p => { await p.evaluate(()=>slimeLab()); },
+};
+/* measured against the device width: a phone page that is too wide gets a wider layout, so innerWidth alone hides it */
+const spill = ([W, part]) => { const out = [], de = document.documentElement;
+  if(de.scrollWidth > W + 1) out.push(`the page scrolls sideways by ${de.scrollWidth - W}px`);
+  document.querySelectorAll('#app .panel').forEach(el=>{ if(el.scrollWidth > el.clientWidth + 1) out.push(`a panel scrolls sideways by ${el.scrollWidth - el.clientWidth}px`); });
+  const tw = document.createTreeWalker(document.getElementById('app'), NodeFilter.SHOW_TEXT);
+  for(let n; (n = tw.nextNode()); ){ if(!n.data.includes(part)) continue;
+    let el = n.parentElement; while(el.parentElement && getComputedStyle(el).display === 'inline') el = el.parentElement;
+    if(el.closest('[hidden]') || !el.getClientRects().length) continue;
+    const cs = getComputedStyle(el), r = el.getBoundingClientRect(), cut = cs.textOverflow === 'ellipsis' && cs.overflowX === 'hidden';
+    if((!cut && el.scrollWidth > el.clientWidth + 2) || r.left < -1 || r.right > W + 1) out.push(`the name spills out of ${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`); }
+  document.querySelectorAll('.hud > *').forEach(el=>{ const r = el.getBoundingClientRect(); if(r.left < -1 || r.right > W + 1) out.push(`the top bar does not fit: #${el.id || el.className} at ${Math.round(r.left)}..${Math.round(r.right)}`); });
+  return [...new Set(out)]; };
 (async () => {
   const browser = await chromium.launch(); const issues = [];
   for (const [sz, vp] of Object.entries(SIZES)) {
@@ -41,6 +68,15 @@ const SCREENS = {
         return [...new Set(out)].slice(0,6); });
       bad.forEach(b => issues.push(`${sz} ${name}: ${b}`));
       await page.screenshot({ path:`${OUT}/${sz}-${name}.png` });
+    }
+    await page.evaluate(n=>{ localStorage.clear(); const p = newProfile({name:n, gender:'f', grade:3, stars:1234, visits:3}); p.fav='ball'; p.slime = {shelf:[{name:'קשת', color:'pink'}]};
+      const q = newProfile({name:'אורי', grade:2}); q.fav='ball'; STORE={profiles:[p,q],cur:p.id}; save(); }, LONG);
+    await page.reload(); await page.waitForTimeout(400);
+    for (const [name, go] of Object.entries(LONG_SCREENS)) {
+      try { await go(page); } catch(e) { issues.push(`${sz} long name ${name}: ${e.message.split('\n')[0]}`); continue; }
+      await page.waitForTimeout(500);
+      (await page.evaluate(spill, [vp.width, LONG.slice(0, 12)])).forEach(b => issues.push(`${sz} long name ${name}: ${b}`));
+      await page.screenshot({ path:`${OUT}/${sz}-long-${name}.png` });
     }
     await ctx.close();
   }

@@ -33,7 +33,10 @@ require('fs').mkdirSync(require('path').join(__dirname, 'out'), {recursive:true}
       pet:{type:'cat', xp:X, name:X}, pets:[{type:'fox', xp:3, name:X}, {type:X, xp:0, name:X}],
       slime:{shelf:[{name:X, color:'mint'}, {name:'גלקסיה', color:X, addins:[X]}]},
       days:{ [day]:{lessons:X, ms:600000, known:X}, [X]:{lessons:1, ms:60000} } },
-    { id:'pjoni01', name:"ג'וני", gender:'m', grade:3, stars:12 } ] };
+    // markup in record KEYS (lesson, word, card and skill ids): nothing shows a key today, and none is kept for a screen that might
+    { id:'pjoni01', name:"ג'וני", gender:'m', grade:3, stars:12, done:{[X]:1, 'a"b':1, "c'd":1, 'hello-0':1}, words:{[X]:{s:1}, cat:{s:1}}, stickers:{[X]:1}, cards:{[X]:1, c10:2}, treats:{[X]:1},
+      math:{done:{[X]:1}, skills:{[X]:{s:1}, 'g2.add':{s:1}}, stickers:{[X]:1}}, crea:{[X]:1}, rate:{[X]:1, 'hello-0':2}, seriesDone:{[X]:1},
+      days:{ [day]:{lessons:1, ms:60000, m:{[X]:[1,1], 'g2.add':[2,1]}} } } ] };
   try{
   const C = await mk({ bypassCSP:true });
   await C.evaluate(()=>{ localStorage.clear(); STORE={profiles:[],cur:null}; save(); splash(); });
@@ -43,9 +46,13 @@ require('fs').mkdirSync(require('path').join(__dirname, 'out'), {recursive:true}
   const clean = async (p, where) => { const r = await p.evaluate(()=>{ const a = STORE.profiles[0];
       return { json: JSON.stringify(STORE.profiles.map(q=>Object.assign({}, q, {name:''}))), cur: STORE.cur, ids: STORE.profiles.map(q=>q.id), names: STORE.profiles.map(q=>q.name), stars: a.stars, grade: a.grade, gender: a.gender,
         pet: a.pet && a.pet.name, pets: (a.pets||[]).map(q=>q.name), xp: a.pet && a.pet.xp, fav: a.fav, hint: a.power.hint, card: a.cards.c10, lessons: a.days[Object.keys(a.days)[0]].lessons,
-        bad: ['full','paid','ent','legacy'].filter(k=>k in STORE || STORE.profiles.some(q=>k in q)) }; });
+        bad: ['full','paid','ent','legacy'].filter(k=>k in STORE || STORE.profiles.some(q=>k in q)),
+        keys: (()=>{ const out = [], walk = v => { if(v && typeof v === 'object') Object.keys(v).forEach(k=>{ if(!/^[\w.-]{1,64}$/.test(k)) out.push(k); walk(v[k]); }); }; STORE.profiles.forEach(walk); return out; })(),
+        kept: (b => b && [b.done['hello-0'], b.words.cat && b.words.cat.s, b.cards.c10, !!b.math.skills['g2.add'], b.rate && b.rate['hello-0'], Object.values(b.days).map(d=>d.m && d.m['g2.add'] && d.m['g2.add'].join('/')).join()])(STORE.profiles.find(q=>q.name==="ג'וני")) }; });
     const fail = m => errs.push(where + ': ' + m);
     if(/[<>]/.test(r.json)) fail('< or > stored outside a name');
+    if(r.keys.length) fail('record keys that are not ids kept: ' + JSON.stringify(r.keys));
+    if(JSON.stringify(r.kept) !== JSON.stringify([true, 1, 2, true, 2, '2/1'])) fail('real lesson, word, card or skill ids lost: ' + JSON.stringify(r.kept));
     if(!r.ids.every(id=>/^p[a-z0-9]{4,30}$/.test(id)) || r.cur !== r.ids[0]) fail('bad ids ' + JSON.stringify([r.cur, r.ids]));
     if(r.names[0] !== 'רו"ני' + X || r.names[1] !== "ג'וני") fail('names changed (a name keeps what was typed, shown as text): ' + JSON.stringify(r.names));
     if(r.stars !== 0 || r.grade !== 2 || r.gender !== 'm' || r.hint !== 0 || r.card !== 0 || r.lessons !== 0 || r.xp !== 0) fail('numbers not cleaned ' + JSON.stringify(Object.assign({}, r, {json:undefined})));
@@ -65,6 +72,9 @@ require('fs').mkdirSync(require('path').join(__dirname, 'out'), {recursive:true}
   await C.evaluate(()=>parents(S.id)); await xss(C, 'parents zone');
   // the same screens with hostile values put straight into memory: every sink escapes on its own (the " also breaks out of attributes)
   await C.evaluate(X=>{ S.name = X + '" autofocus onfocus="window.__x=1'; S.stars = X; S.doubleLeft = X; S.lessonCount = X; S.power.hint = X; S.pet.name = X; S.pets.forEach(q=>q.name = X);
+    // day records as the parents' charts and tables draw them: today's bar, an older bar, the words chart, the tables
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    S.days[today()] = {lessons:X, ms:600000, en:1, known:X, q:X, ok:X, m:{'g2.add':[X, X]}}; S.days[pdKey(y)] = {lessons:X, ms:120000, en:1, known:X}; S.math.skills['g2.add'] = {s:1, n:X, ok:X};
     delete S.fav; hub(); toastLite(X); }, '">' + X);
   await xss(C, 'hub, raw values'); await C.click('.favgrid [data-v="ball"]');
   for(const [k, f] of [['profile form', ()=>profileForm(S)], ['pet shop', ()=>shop('pet')], ['ship', ()=>shop('ship')], ['power shop', ()=>shop('power')],
@@ -105,6 +115,69 @@ require('fs').mkdirSync(require('path').join(__dirname, 'out'), {recursive:true}
   if(!lim.thirteen) errs.push('a code with 13 players should still be read (12 move at a time)');
   if(!lim.ids || !lim.ids.slice(1).every(id=>/^p[a-z0-9]{4,30}$/.test(id)) || new Set(lim.ids.slice(1)).size !== 3 || lim.ids[0] !== lim.ids[1] || lim.ids[2] !== 'pgood1') errs.push('ids not fixed: ' + JSON.stringify(lim.ids));
   }catch(e){ errs.push('crafted code check stopped: ' + e.message.split('\n')[0]); }
+
+  // ---------- a hand-edited save (localStorage, or the Android copy put back into it) is checked like a code ----------
+  // An own "__proto__" key once made a saved player skip every check and stay as saved: its day records then ran as markup in
+  // the parents' zone, and a player after it was never checked. The CSP is off here too.
+  try{
+  const F = await mk({ bypassCSP:true }), Q = '"><img src=x onerror=window.__x=1>';
+  const ago = n => { const t = new Date(); t.setDate(t.getDate() - n); return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); };
+  // whole players, as the game saves them, so that each one opens; the second one also breaks the card check that runs at start-up
+  const whole = o => Object.assign({ grade:2, gender:'m', stars:7, total:7, color:'blue', hat:'none', face:'none', view:'earth', fav:'ball', done:{}, words:{}, stickers:{}, cards:{}, pet:null, treats:{},
+    owned:{color:['blue'], hat:['none'], face:['none'], ship:[], view:['earth']}, power:{hint:1, half:1, double:0}, math:{done:{}, skills:{}, stickers:{}},
+    settings:{he:true, tr:true, heAudio:false, rate:0.8, mic:false, breakMin:15} }, o);
+  const saved = JSON.stringify({ cur:'praw0001', profiles:[
+    whole({ id:'praw0001', name:"ג'וני", PROTO:{rate:'ab'}, done:{[X]:1}, math:{done:{}, skills:{'g2.add':{s:1, n:Q, ok:1}}, stickers:{}},
+      days:{ [ago(0)]:{lessons:X, ms:600000, en:1}, [ago(1)]:{lessons:Q, ms:120000, known:Q, en:1}, [ago(2)]:{lessons:1, ms:60000, known:2, m:{'g2.add':[Q, 1], [X]:[1, 1]}} } }),
+    whole({ id:'praw0002', name:'רון', PROTO:{rate:'ab'}, cards:null }),
+    whole({ id:'pnext001', name:'שירה', fav:Q, pet:{type:'cat', xp:3, name:Q}, pets:[{type:'fox', name:X}], view:'constructor', slime:{shelf:[{name:X, color:'pink'}]} }) ] }).replace(/"PROTO":/g, '"__proto__":');
+  await F.evaluate(s=>{ localStorage.clear(); localStorage.setItem(KEY, s); }, saved);
+  await F.reload(); await F.waitForTimeout(400); await xss(F, 'hand-edited save, start');
+  const ld = await F.evaluate(()=>STORE.profiles.map(p=>({ name:p.name, proto:Object.getPrototypeOf(p)===Object.prototype, json:JSON.stringify(Object.assign({}, p, {name:''})),
+    pet:p.pet && p.pet.name, fav:p.fav, lessons:Object.values(p.days || {}).map(d=>d.lessons) })));
+  if(ld.map(x=>x.name).join() !== "ג'וני,רון,שירה") errs.push('hand-edited save lost or renamed players: ' + JSON.stringify(ld.map(x=>x.name)));
+  else{
+    if(!ld.every(x=>x.proto) || ld.some(x=>/[<>]|__proto__/.test(x.json)) || !ld[0].lessons.every(n=>typeof n === 'number')) errs.push('hand-edited save not checked at start-up: ' + ld.map(x=>x.json).join().slice(0, 300));
+    if(ld[2].pet !== 'מיצי' || ld[2].fav !== undefined) errs.push('the player after a bad one was not checked: ' + JSON.stringify([ld[2].pet, ld[2].fav]));
+  }
+  // into the parents' zone the way a parent gets there: the player, the parents' button, the gate; every part, the tables open
+  await F.click('.pbtn'); await F.waitForSelector('.hub'); if(await F.$('.favgrid')) await F.click('.favgrid [data-v="ball"]'); await xss(F, 'hand-edited save, hub');
+  await F.click('#b-parent'); const [ga, gb] = (await F.textContent('#gf p[dir=ltr]')).match(/\d+/g).map(Number);
+  await F.fill('#ga', String(ga * gb)); await F.click('#gf button[type=submit]'); await F.waitForSelector('.parents');
+  for(const k of ['prog', 'set', 'move', 'more']){ await F.click(`[data-sec="${k}"]`); await F.evaluate(()=>document.querySelectorAll('details').forEach(d=>{ d.open = true; })); await xss(F, 'hand-edited save, parents ' + k); }
+  if(await F.evaluate(()=>{ save(); return /__proto__|<img/.test(localStorage.getItem(KEY)); })) errs.push('a hand-edited save was written back unchecked');
+  // a player that still cannot be checked stays, checked: its id, name, grade and stars, and the saved copy as text that nothing shows
+  const fb = await F.evaluate(s=>{ const f = fixProfile; let n = 0;      // the first check throws: 4 calls, the bad player twice and the other two once
+    fixProfile = o=>{ if(!n++) throw new Error('cannot check'); return f(o); };
+    try{ localStorage.setItem(KEY, s); STORE = loadStore(); S = STORE.profiles[0]; }finally{ fixProfile = f; }
+    PSEC = 'prog'; parents(S.id); document.querySelectorAll('details').forEach(d=>{ d.open = true; });
+    return { n, who:[S.id, S.name, S.grade, S.stars].join(), raw:typeof S.rawSave === 'string' && S.rawSave.includes('praw0001'), json:JSON.stringify(Object.assign({}, S, {name:'', rawSave:''})) }; }, saved);
+  await xss(F, 'a player that could not be checked');
+  if(fb.n !== 4 || fb.who !== "praw0001,ג'וני,2,7" || !fb.raw || /[<>]/.test(fb.json)) errs.push('a player that could not be checked was not kept as a checked player: ' + JSON.stringify(fb).slice(0, 300));
+  // a pet whose numbers cannot be read stops the pet check that runs once the pets are known: that player is checked again from a copy
+  const bad = {valueOf:1, toString:1};
+  await F.evaluate(s=>{ localStorage.setItem(KEY, s); }, JSON.stringify({ cur:'ppet0001', profiles:[
+    whole({ id:'ppet0001', name:'נועה', fav:Q, view:Q, owned:{color:['blue'], hat:['none'], face:['none'], ship:[Q], view:['earth', Q]}, pet:{type:'cat', xp:bad, name:Q}, pets:[{type:'fox', xp:bad}] }),
+    whole({ id:'pnext002', name:'טל' }) ] }));
+  await F.reload(); await F.waitForTimeout(400);
+  const pb = await F.evaluate(()=>{ const P = STORE.profiles[0], e = [];
+    try{ enterProfile(P); }catch(x){ e.push('hub: ' + x.message); }
+    try{ shop('pet'); }catch(x){ e.push('pet shop: ' + x.message); }
+    return { e, hub:!!document.querySelector('.hub,.shop'), cur:S === P, who:STORE.profiles.map(p=>p.name).join(), raw:typeof P.rawSave === 'string',
+      json:JSON.stringify(Object.assign({}, P, {rawSave:''})) }; });
+  await xss(F, 'a player whose pet could not be checked');
+  if(pb.e.length || !pb.hub || !pb.cur || pb.who !== 'נועה,טל' || !pb.raw || /[<>]/.test(pb.json)) errs.push('a player whose pet could not be checked was kept half-checked: ' + JSON.stringify(pb).slice(0, 300));
+  // a huge word count, then a lesson left open for days (minutes are kept up to 1e12 ms): a few chart lines, and the parents' zone opens at once
+  for(const [what, rec] of [['a huge word count', {lessons:1, ms:60000, en:1, known:1e7}], ['a lesson left open for days', {lessons:1, ms:1e12}]]){
+    const big = await Promise.race([ F.evaluate(async ([a, b, rec])=>{ const p = fixProfile({name:'ארוך', fav:'ball', days:{[a]:rec, [b]:{lessons:1, ms:60000, en:1, known:1}}});
+        STORE.profiles.push(p); PSEC = 'prog'; parents(p.id); await new Promise(r=>setTimeout(r, 400));
+        return { bars:document.querySelectorAll('.pd-bars .gl').length, words:document.querySelectorAll('#pd-words line').length, size:document.body.innerHTML.length }; }, [ago(1), ago(0), rec]),
+      new Promise(r=>setTimeout(()=>r(null), 20000)) ]);
+    if(!big){ errs.push(`the parents' zone hangs on ${what}`); break; }
+    if(!big.bars || big.bars > 12 || (rec.known && !big.words) || big.words > 12 || big.size > 3e5) errs.push(`charts drawn with too many lines for ${what}: ` + JSON.stringify(big));
+  }
+  await F.context().close();
+  }catch(e){ errs.push('hand-edited save check stopped: ' + e.message.split('\n')[0]); }
 
   // ---------- a hand-made code with odd shapes: no crash, no bloat, nobody lost ----------
   try{
