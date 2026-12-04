@@ -134,7 +134,7 @@ function reviewItems(k, exclude){
   if(pool.length<k) pool = pool.concat(shuffle(known().filter(w=>!ex.has(w.en)&&!pool.includes(w))));
   return pool.slice(0,k).map(w=>({t:pick(['listen4','picword']), w, review:true}));
 }
-const micOK = () => S.settings.mic && (window.SpeechRecognition || window.webkitSpeechRecognition);
+const micOK = () => !NATIVE && S.settings.mic && (window.SpeechRecognition || window.webkitSpeechRecognition);   // web only: the Android app has no mic
 
 function buildItems(node){
   if(node.kind==='abc') return buildAbc(node);

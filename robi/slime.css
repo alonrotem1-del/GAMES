@@ -53,6 +53,7 @@
 .sl-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-top:2px dashed var(--paper-deep);padding-top:14px}
 .sl-count{font-size:15px;color:var(--ink-soft)}
 .sl-shelf{display:grid;gap:10px}
+.sl-shelf h3{overflow-wrap:anywhere}      /* "the shelf of <name>": a long name wraps */
 .sl-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .sl-slot{background:color-mix(in srgb,var(--sky-deep) 60%,transparent);border:2px solid var(--sky-line);border-radius:20px;padding:6px 6px 8px;text-align:center;color:var(--fg)}
 .sl-slot canvas{display:block;width:100%;height:84px}

@@ -62,9 +62,10 @@ const POWERS = {
    STATE — several child profiles on one device
    ========================================================= */
 const KEY = 'robi-app-v2', OLD_KEY = 'robi-english-v1';
+const newId = () => 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function newProfile(o){
   return Object.assign({
-    id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:'', grade:2, gender:'m',
+    id:newId(), name:'', grade:2, gender:'m',
     stars:0, total:0, done:{}, words:{}, stickers:{},
     owned:{ color:['blue'], hat:['none'], face:['none'], ship:[], view:['earth'] }, color:'blue', hat:'none', face:'none', view:'earth',
     cards:{}, pet:null, power:{hint:2, half:1, double:0}, treats:{},
@@ -72,34 +73,120 @@ function newProfile(o){
     settings:{ he:true, tr:true, heAudio:false, rate:0.8, mic:false, breakMin:15 }, days:{}, created:Date.now()
   }, o||{});
 }
+/* Saved and pasted data is never trusted (a transfer code can be hand-made): numbers become numbers, records get their
+   expected shape. A name keeps what the family typed, < > ' " too (ג'וני, רו"ני, דני <3): every place that shows it escapes it.
+   Only control characters become spaces. The form takes 16 characters; a longer saved name (some keyboards pass the limit) is kept up to NAME_MAX. */
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const hasKey = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const noProto = (k, v) => k==='__proto__' ? undefined : v;      // JSON.parse reviver for saved and pasted data: a "__proto__" key never swaps a prototype
+/* record keys (lesson, word, card, skill ids): ids are letters, digits, . - _ and nothing else is kept, so no key can carry markup */
+const KEY_OK = /^[\w.-]{1,64}$/;
+const okKeys = r => { Object.keys(r).forEach(k=>{ if(!KEY_OK.test(k) || k==='__proto__') delete r[k]; }); return r; };
+const NAME_MAX = 64;
+const cleanText = (s, n) => Array.from(String(typeof s==='string' || typeof s==='number' ? s : '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim()).slice(0, n).join('').trim();
+const cleanNum = (v, max) => Math.max(0, Math.min(max || 1e7, Math.floor(+v || 0)));
+const numVals = o => { Object.keys(o).forEach(k=>{ o[k] = cleanNum(o[k]); }); return o; };
 function fixProfile(o){
-  const base = newProfile(), p = Object.assign(base, o);
-  p.settings = Object.assign(newProfile().settings, o.settings||{});
-  p.owned = Object.assign(newProfile().owned, o.owned||{});
-  p.power = Object.assign(newProfile().power, o.power||{});
-  if(p.power.heart){ p.stars += p.power.heart*12; delete p.power.heart; }      // hearts were retired: refund them
-  p.math = Object.assign({done:{},skills:{},stickers:{}}, o.math||{});
-  ['cards','treats','done','words','stickers','days'].forEach(k=>{ if(!p[k]) p[k]={}; });
-  if(!COLORS[p.color]) p.color='blue'; if(!HATS[p.hat]) p.hat='none'; if(!FACES[p.face]) p.face='none';
+  if(!isObj(o)) o = {};
+  const p = newProfile(), own0 = newProfile().owned;
+  Object.keys(o).forEach(k=>{ if(k!=='__proto__') p[k] = o[k]; });      // like Object.assign, but an own "__proto__" key is not a prototype
+  p.gender = p.gender==='f' ? 'f' : 'm';
+  p.name = cleanText(p.name, NAME_MAX) || (p.gender==='f' ? 'שחקנית' : 'שחקן');      // an empty name gets the form's default
+  p.grade = Math.min(6, Math.max(1, p.grade|0 || 2));
+  ['stars','total','visits','lessonCount','doubleLeft'].forEach(k=>{ if(k in p) p[k] = cleanNum(p[k]); });
+  // nested records keep only the fields the game uses
+  const only = (b, v) => { Object.keys(b).forEach(k=>{ if(isObj(v) && hasKey(v, k)) b[k] = v[k]; }); return b; };
+  p.settings = only(newProfile().settings, o.settings);
+  ['he','tr','heAudio','mic'].forEach(k=>{ p.settings[k] = !!p.settings[k]; });
+  p.settings.rate = Math.min(1.5, Math.max(0.5, +p.settings.rate || 0.8)); p.settings.breakMin = cleanNum(p.settings.breakMin, 120);
+  p.owned = only(Object.assign({}, own0), o.owned);
+  Object.keys(own0).forEach(k=>{ p.owned[k] = Array.isArray(p.owned[k]) ? [...new Set(p.owned[k].filter(x=>typeof x==='string'))] : own0[k]; });
+  [['color', COLORS], ['hat', HATS], ['face', FACES]].forEach(([k, cat])=>{ p.owned[k] = p.owned[k].filter(x=>hasKey(cat, x)); if(!p.owned[k].length) p.owned[k] = own0[k]; });
+  p.power = numVals(only(newProfile().power, o.power));
+  if(isObj(o.power) && o.power.heart) p.stars += cleanNum(o.power.heart)*12;      // hearts were retired: refund them
+  p.math = only({done:{},skills:{},stickers:{}}, o.math);
+  ['done','skills','stickers'].forEach(k=>{ if(!isObj(p.math[k])) p.math[k]={}; });
+  ['cards','treats','done','words','stickers','days'].forEach(k=>{ if(!isObj(p[k])) p[k]={}; });
+  [p.cards, p.treats, p.done, p.words, p.stickers, p.math.done, p.math.skills, p.math.stickers].forEach(okKeys);
+  // word and skill records: {s, due, up} (skills also n, ok) and nothing else
+  const day = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : '';
+  [p.words, p.math.skills].forEach((r, sk)=>Object.keys(r).forEach(k=>{ const x = r[k]; if(!isObj(x)){ delete r[k]; return; }
+    r[k] = { s:cleanNum(x.s, 6), due:cleanNum(x.due, 1e14), up:day(x.up) }; if(sk) Object.assign(r[k], { n:cleanNum(x.n), ok:cleanNum(x.ok) }); }));
+  ['rate','crea','seriesDone'].forEach(k=>{ if(k in p && !isObj(p[k])) delete p[k]; else if(p[k]) okKeys(p[k]); });
+  numVals(p.cards); numVals(p.treats); if(p.crea) numVals(p.crea); if(p.rate) Object.keys(p.rate).forEach(k=>{ p.rate[k] = cleanNum(p.rate[k], 3); });
+  // done marks are just true
+  [p.done, p.stickers, p.math.done, p.math.stickers, p.seriesDone].forEach(r=>r && Object.keys(r).forEach(k=>{ if(r[k]) r[k] = true; else delete r[k]; }));
+  ['teamBonus','shelfBonus','cardsV2'].forEach(k=>{ if(k in p) p[k] = !!p[k]; });
+  if('lastSubj' in p && p.lastSubj!=='ma' && p.lastSubj!=='en') delete p.lastSubj;
+  if('matchDay' in p && !day(p.matchDay)) delete p.matchDay;
+  p.created = cleanNum(p.created, 1e14) || Date.now();
+  // day records (drawn in the parents' zone): date keys and numbers only
+  const days = {};
+  Object.keys(p.days).forEach(k=>{ const r = p.days[k]; if(!/^\d{4}-\d\d-\d\d$/.test(k) || !isObj(r)) return;
+    const d = days[k] = { lessons:cleanNum(r.lessons), ms:cleanNum(r.ms, 1e12) };      // a lesson left open overnight can count more than a day
+    ['en','ma','q','ok','known'].forEach(f=>{ if(r[f] != null) d[f] = cleanNum(r[f]); });
+    if(isObj(r.m)){ d.m = {}; Object.keys(okKeys(r.m)).forEach(id=>{ const a = r.m[id]; d.m[id] = Array.isArray(a) ? [cleanNum(a[0]), cleanNum(a[1])] : [0,0]; }); } });
+  p.days = days;
+  if(!hasKey(COLORS, p.color)) p.color='blue'; if(!hasKey(HATS, p.hat)) p.hat='none'; if(!hasKey(FACES, p.face)) p.face='none';
+  fixLater(p);
   return p;
 }
+/* pets, favourites, the ship view and the slime shelf are checked against lists from rewards.js and slime.js, which load after
+   this file: here once they exist (imports, app start on Android), and at the end of those files for the first load */
+function fixLater(p){
+  if(typeof PETS !== 'undefined'){
+    const pet = x => isObj(x) && hasKey(PETS, x.type) ? { type:x.type, xp:cleanNum(x.xp), name:PETS[x.type][1] } : null;   // pet names are never typed in
+    p.pet = pet(p.pet);
+    const seen = new Set(p.pet ? [p.pet.type] : []);       // one pet of each kind, as in the shop
+    p.pets = (Array.isArray(p.pets) ? p.pets : []).filter(x=>isObj(x) && hasKey(PETS, x.type) && !seen.has(x.type) && seen.add(x.type)).map(pet);
+    if(p.fav !== undefined && !FAVS.some(f=>f.id===p.fav)) delete p.fav;
+    if(!hasKey(VIEWS, p.view)) p.view = 'earth';
+    p.owned.ship = p.owned.ship.filter(x=>SHIP.some(it=>it.id===x)); p.owned.view = p.owned.view.filter(x=>hasKey(VIEWS, x));
+    if(!p.owned.view.length) p.owned.view = ['earth'];
+  }
+  if(typeof SLIME !== 'undefined' && p.slime !== undefined) SLIME.state(p);
+}
+/* a saved player that cannot be checked is never dropped, and never shown as saved: the game gets a checked player with its id,
+   name, grade and stars, and the saved copy stays with it, as text that nothing shows (rawSave), for a by-hand recovery */
+function loadProfile(p){
+  try{ return fixProfile(p); }catch(e){}
+  const q = {}; let s = '';
+  ['id','name','gender','grade','stars','total','created'].forEach(k=>{ if(isObj(p) && hasKey(p, k) && (typeof p[k]==='string' || typeof p[k]==='number')) q[k] = p[k]; });
+  try{ s = JSON.stringify(p); }catch(e){}
+  return Object.assign(fixProfile(q), s ? {rawSave:s} : {});
+}
+/* a player that a later check (pets, slime) could not finish is checked again from a plain copy, and the current player follows it */
+function recheckProfile(p){
+  let q = {};
+  try{ q = JSON.parse(JSON.stringify(p), noProto); }catch(e){}
+  const n = loadProfile(q);
+  if(S === p) S = n;
+  return n;
+}
+let movedOld = false;      // the first version's progress was moved into the store just now: its copy goes once the store is saved
 function loadStore(){
+  movedOld = false;
   try{
     const raw = localStorage.getItem(KEY);
-    if(raw){ const o=JSON.parse(raw); o.profiles=(o.profiles||[]).map(fixProfile); return o; }
+    if(raw){ const o=JSON.parse(raw, noProto); o.profiles=(o.profiles||[]).map(loadProfile); return o; }
     const old = localStorage.getItem(OLD_KEY);
-    if(old){ const p = fixProfile(Object.assign(JSON.parse(old), {name:'שחקן 1', grade:2}));
+    if(old){ const p = fixProfile(Object.assign(JSON.parse(old, noProto), {name:'שחקן 1', grade:2}));
       p.settings.heAudio = false; delete p.heard; delete p.intro;
+      movedOld = true;
       return { profiles:[p], cur:p.id }; }
   }catch(e){}
   return { profiles:[], cur:null };
 }
 let STORE = loadStore();
 let S = STORE.profiles.find(p=>p.id===STORE.cur) || null;
-function save(){
-  const data = JSON.stringify(STORE);
-  try{ localStorage.setItem(KEY, data); }catch(e){}
+/* returns false when the device has no room left (a note shows once, unless quiet) */
+let fullWarned = false;
+function save(quiet){
+  const data = JSON.stringify(STORE); let ok = true;
+  try{ localStorage.setItem(KEY, data); if(movedOld){ localStorage.removeItem(OLD_KEY); movedOld = false; } }   // a first-version copy that could not be moved stays
+  catch(e){ if(/quota/i.test(e && e.name)){ ok = false; if(!quiet && !fullWarned){ fullWarned = true; setTimeout(()=>toastLite('אין מספיק מקום במכשיר, וההתקדמות לא נשמרת'), 0); } } }
   if(NATIVE && CP.Preferences) CP.Preferences.set({key:KEY, value:data}).catch(()=>{});   // survives Android storage clean-up
+  return ok;
 }
 /* ---------- drawn icons for the interface (content pictures stay emoji) ---------- */
 const ICON = {
@@ -153,7 +240,7 @@ function pickVoices(){
   heVoice = vs.find(v=>/^(he|iw)/i.test(v.lang)) || null;
 }
 if('speechSynthesis' in window){ pickVoices(); speechSynthesis.onvoiceschanged = pickVoices; }
-function speak(text, lang, rate){
+function deviceSpeak(text, lang, rate){
   if(NATIVE && CP.TextToSpeech){
     const tts = CP.TextToSpeech;
     const opts = { text, lang: lang==='he'?'he-IL':'en-US', rate: lang==='he' ? 1.0 : (rate || (S?S.settings.rate:0.8)), pitch: lang==='he'?1.0:1.08, volume:1.0, category:'ambient', queueStrategy:0 };
@@ -173,8 +260,68 @@ function speak(text, lang, rate){
     }catch(e){ res(); }
   });
 }
+/* ---------- the recorded voice ----------
+   Every English line of the game is recorded in advance with a natural voice (tools/voice): voice/n-*.mp3 normal
+   speed, voice/s-*.mp3 slow. So it sounds the same on every phone and tablet, and the short words come out clear
+   (device voices blur "hair"/"hand" and "B"/"P"). A line plays as its sentences with short pauses, split exactly as
+   tools/voice/synth.py split them. A line that isn't recorded, or a first download that is too slow, uses the
+   device's own speech engine instead. */
+const VOICE = { packs:{}, ready:{}, bufs:new Map(), seq:0, nodes:[], waited:{}, done:null };
+function voiceParts(text){
+  return String(text).replace(/\.\.\.\s*/g,'…|').replace(/([.!?])\s+/g,'$1|').split('|').map(x=>x.trim()).filter(Boolean)
+    .map(x=>({ k:x.replace(/…$/,'').trim(), long:/…$/.test(x) }));
+}
+const voiceSpeed = r => r < 0.72 ? 's' : 'n';
+function voicePack(sp){
+  const I = window.VOICE_INDEX; if(!I || !window.fetch) return Promise.reject(new Error('no voice'));
+  return VOICE.packs[sp] || (VOICE.packs[sp] = fetch('voice/' + I.files[sp]).then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(b=>{ VOICE.ready[sp] = true; return b; }, e=>{ delete VOICE.packs[sp]; throw e; }));
+}
+function voiceClip(sp, key){
+  const id = sp + '|' + key, have = VOICE.bufs.get(id);
+  if(have){ VOICE.bufs.delete(id); VOICE.bufs.set(id, have); return Promise.resolve(have); }
+  const row = window.VOICE_INDEX.lines[key], off = row[sp==='s' ? 2 : 0], len = row[sp==='s' ? 3 : 1];
+  return voicePack(sp).then(buf=>new Promise((res, rej)=>ac().decodeAudioData(buf.slice(off, off + len), res, rej))).then(b=>{
+    VOICE.bufs.set(id, b); if(VOICE.bufs.size > 80) VOICE.bufs.delete(VOICE.bufs.keys().next().value); return b; });
+}
+function voiceStop(){
+  VOICE.seq++;
+  VOICE.nodes.forEach(n=>{ try{ n.onended = null; n.stop(); }catch(e){} }); VOICE.nodes = [];
+  if(VOICE.done){ const d = VOICE.done; VOICE.done = null; d(); }
+}
+/* true when the line was played (or cut short by a newer line), false when the device voice should say it */
+async function playVoice(text, rate){
+  const I = window.VOICE_INDEX, parts = voiceParts(text);
+  if(!I || !parts.length || !parts.every(p=>I.lines[p.k])) return false;
+  const ctx = ac(); if(!ctx || !ctx.decodeAudioData) return false;
+  voiceStop(); const my = VOICE.seq, sp = voiceSpeed(rate), pr = rate > 0.9 ? 1.12 : 1;
+  if(!VOICE.ready[sp] && VOICE.waited[sp]){ voicePack(sp).catch(()=>{}); return false; }   // still downloading: don't keep the child waiting
+  VOICE.waited[sp] = true;                                    // each speed has its own file: wait once for each
+  let bufs = null;
+  try{ bufs = await Promise.race([ Promise.all(parts.map(p=>voiceClip(sp, p.k))), wait(2500).then(()=>null) ]); }catch(e){}
+  if(my !== VOICE.seq) return true;
+  if(!bufs) return false;
+  if(ctx.state === 'suspended'){ try{ await ctx.resume(); }catch(e){} }
+  if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel();
+  let t = ctx.currentTime + 0.03;
+  VOICE.nodes = bufs.map((b, i)=>{
+    const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = pr; s.connect(ctx.destination); s.start(t);
+    t += b.duration / pr + (i < bufs.length - 1 ? (parts[i].long ? .34 : .2) * (sp==='s' ? 1.2 : 1) / pr : 0);
+    return s; });
+  const last = VOICE.nodes[VOICE.nodes.length - 1];
+  await new Promise(res=>{
+    let over = false; const fin = ()=>{ if(over) return; over = true; if(VOICE.done === fin) VOICE.done = null; res(); };
+    VOICE.done = fin;
+    last.onended = fin; setTimeout(fin, (t - ctx.currentTime) * 1000 + 400);
+  });
+  return true;
+}
+function speak(text, lang, rate){
+  if(lang === 'he'){ voiceStop(); return deviceSpeak(text, lang, rate); }
+  return playVoice(text, rate || (S ? S.settings.rate : 0.8)).then(ok=>ok ? undefined : deviceSpeak(text, lang, rate), ()=>deviceSpeak(text, lang, rate));
+}
 const say = (t,r) => speak(t,'en',r);
-function hush(){ if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
+function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
 const cleanHe = t => String(t).replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/\s+/g,' ').trim();
 const sayHe = t => heVoice ? speak(cleanHe(t),'he') : Promise.resolve();
 /* Speak the exercise target. If the parent turned on Hebrew instructions, Robi first
@@ -187,7 +334,10 @@ async function cue(enText){
 
 let AC=null;
 document.addEventListener('pointerdown', ()=>{ try{ ac(); }catch(e){} }, {passive:true});   // wake sound on the first touch
-function ac(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; } } if(AC.state==='suspended') AC.resume(); return AC; }
+function ac(){
+  if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; }
+    try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){} }   // iPad: sound plays like a video app, also with the silent switch on
+  if(AC.state==='suspended') AC.resume(); return AC; }
 function tone(f, t0, dur, type, vol){
   const a=ac(); if(!a) return; const t=a.currentTime+t0;
   const o=a.createOscillator(), g=a.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f,t);
@@ -289,11 +439,11 @@ function clearFx(){ fx.innerHTML=''; }
 /* best 1–3 star rating of a map node (empty when never rated) */
 function nodeStars(id, inline){ const r = (S.rate||{})[id]; if(!r) return ''; const st = [1,2,3].map(i=>`<i class="${i<=r?'on':''}">★</i>`).join(''); return inline ? `<span class="nst">${st}</span>` : `<div class="nstars">${st}</div>`; }
 function toastLite(text){
-  const t = h('div','toast try show pad', `<span>${text}</span>`); app.appendChild(t);
+  const t = h('div','toast try show pad'), sp = document.createElement('span'); sp.textContent = text; t.appendChild(sp); app.appendChild(t);   // plain text, never HTML
   setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),400); }, 2200);
 }
 function topbar(title, back, extra){
-  const el = h('div','ptitle pad', `<button class="iconbtn" id="back" aria-label="חזרה">${ICON.back}</button><h2>${title}</h2>${extra||''}<div class="pill">${ICON.star}<span>${S.stars}</span></div>`);
+  const el = h('div','ptitle pad', `<button class="iconbtn" id="back" aria-label="חזרה">${ICON.back}</button><h2>${title}</h2>${extra||''}<div class="pill">${ICON.star}<span>${+S.stars||0}</span></div>`);
   el.querySelector('#back').onclick = ()=>{ SFX.tap(); back(); };
   return el;
 }
@@ -361,7 +511,7 @@ function renderPowers(){
   const P = S.power;
   bar.innerHTML = ['hint','half','double'].map(k=>{
     const on = k==='double' ? (P.double>0 && !L.double) : (P[k]>0 && !!L.pw[k]);
-    const lbl = k==='double' && L.double ? `✨×2 <b>${S.doubleLeft||1}</b>` : `${POWERS[k].e}<b>${P[k]||0}</b>`;
+    const lbl = k==='double' && L.double ? `✨×2 <b>${+S.doubleLeft||1}</b>` : `${POWERS[k].e}<b>${+P[k]||0}</b>`;
     return `<button class="pw ${k==='double'&&L.double?'active':''}" data-k="${k}" ${on?'':'disabled'} aria-label="${POWERS[k].name}">${lbl}</button>`;
   }).join('') + (L.retryNow ? '<span class="hearts">🔁</span>' : '');
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>usePower(b.dataset.k));
@@ -699,26 +849,58 @@ async function progressCode(){
   if(typeof CompressionStream === 'function'){ try{ return 'ROBI1z.' + b64(await viaStream(raw, new CompressionStream('gzip'))); }catch(e){} }
   return 'ROBI1.' + b64(raw);
 }
+/* limits for a pasted code: unpacked data up to ~2 MB (years of play for a whole family; the code itself is far shorter),
+   up to 60 players, of whom 12 move at a time */
+const XFER_RAW = 2e6, XFER_ALL = 60, XFER_MAX = 12, PID_OK = /^p[a-z0-9]{4,30}$/;
+/* the profile fields the game uses: anything else in a pasted code is dropped */
+const PKEYS = new Set(Object.keys(newProfile()).concat('pets','fav','slime','crea','lessonCount','doubleLeft','seriesDone','rate','visits','lastSubj','matchDay','teamBonus','shelfBonus','cardsV2'));
+async function unzipCapped(u8){        // stops as soon as the unpacked data passes the limit (a tiny code can unpack to gigabytes)
+  const rd = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(), parts = []; let n = 0;
+  for(;;){ const r = await rd.read(); if(r.done) break; n += r.value.length; if(n > XFER_RAW){ rd.cancel().catch(()=>{}); throw new Error('too big'); } parts.push(r.value); }
+  return new Uint8Array(await new Blob(parts).arrayBuffer());
+}
 async function readProgressCode(code){
-  const m = String(code||'').replace(/\s+/g,'').match(/ROBI1(z?)\.([A-Za-z0-9+/=]+)/);
+  const t = String(code||''); if(t.length > XFER_RAW * 1.4) throw new Error('too big');      // longer than an unpacked code of 2 MB
+  const m = t.replace(/\s+/g,'').match(/ROBI1(z?)\.([A-Za-z0-9+/=]+)/);
   if(!m) throw new Error('not a code');
   let u8 = unb64(m[2]);
-  if(m[1]) u8 = await viaStream(u8, new DecompressionStream('gzip'));
-  const o = JSON.parse(new TextDecoder().decode(u8));
-  if(!o || !Array.isArray(o.profiles) || !o.profiles.length) throw new Error('no players');
+  if(m[1]) u8 = await unzipCapped(u8);
+  if(u8.length > XFER_RAW) throw new Error('too big');
+  return checkProgress(JSON.parse(new TextDecoder().decode(u8), noProto));
+}
+/* the shape of a pasted code: plain-object players with safe, distinct ids, and nothing that could unlock paid content */
+function checkProgress(o){
+  if(!isObj(o) || !Array.isArray(o.profiles) || !o.profiles.length || !o.profiles.every(isObj)) throw new Error('no players');
+  if(o.profiles.length > XFER_ALL) throw new Error('too many');
+  const PAID = ['full','paid','ent','legacy'], seen = new Set();
+  PAID.forEach(k=>delete o[k]);
+  o.profiles.forEach(p=>{
+    Object.keys(p).forEach(k=>{ if(!PKEYS.has(k)) delete p[k]; });      // paid flags too: nothing in a code unlocks paid content
+    p.name = cleanText(p.name, NAME_MAX) || (p.gender==='f' ? 'שחקנית' : 'שחקן');    // the pick list shows the name it will import
+    if(typeof p.id !== 'string' || !PID_OK.test(p.id) || seen.has(p.id)){ const old = p.id; p.id = newId(); if(o.cur===old && !seen.has(old)) o.cur = p.id; }
+    seen.add(p.id);
+  });
+  if(!seen.has(o.cur)) o.cur = o.profiles[0].id;
   return o;
 }
-/* players from the code are added; a player with the same name here is replaced by the one from the code */
+/* players from the code are added (up to 12 at a time); a player here with the same id, or else the same name, is replaced by the one
+   from the code. Each player here is replaced at most once, so two players in one code never replace each other.
+   Nothing changes when the device has no room for them (throws 'no room'). */
 function mergeProgress(o, ids){
-  const incoming = o.profiles.filter(p=>!ids || ids.includes(p.id)).map(fixProfile);
+  checkProgress(o);
+  const incoming = o.profiles.filter(p=>!ids || ids.includes(p.id)).slice(0, XFER_MAX).map(fixProfile);
   incoming.forEach(p=>{ try{ migrateCards(p); }catch(e){} });
-  incoming.forEach(p=>{ const i = STORE.profiles.findIndex(x=>x.id===p.id || (x.name||'').trim()===(p.name||'').trim()); if(i>=0) STORE.profiles[i]=p; else STORE.profiles.push(p); });
-  const cur = incoming.find(p=>p.id===o.cur) || incoming[0]; STORE.cur = cur.id; S = cur; save();
+  const was = STORE.profiles, list = was.slice(), used = new Set(), nm = x => (x.name||'').trim();
+  incoming.forEach(p=>{ const x = was.find(x=>!used.has(x) && x.id===p.id) || was.find(x=>!used.has(x) && nm(x) && nm(x)===nm(p));
+    if(x){ used.add(x); list[list.indexOf(x)] = p; } else list.push(p); });
+  const before = [STORE.profiles, STORE.cur, S], cur = incoming.find(p=>p.id===o.cur) || incoming[0];
+  STORE.profiles = list; STORE.cur = cur.id; S = cur;
+  if(!save(true)){ [STORE.profiles, STORE.cur, S] = before; save(true); throw new Error('no room'); }
   return incoming;
 }
 /* the copy / paste box; withCopy=false shows only the paste part (on the first screen of a new device) */
 function transferBox(el, withCopy){
-  const pasteBox = `<textarea class="xcode" data-x="in" placeholder="כאן מדביקים את הקוד" aria-label="הדבקת קוד התקדמות"></textarea>
+  const pasteBox = `<p class="note">הדביקו רק קוד שהעתקתם בעצמכם.</p><textarea class="xcode" data-x="in" placeholder="כאן מדביקים את הקוד" aria-label="הדבקת קוד התקדמות"></textarea>
     <div class="row"><button class="btn btn-ghost" type="button" data-x="paste">הדבקה</button><button class="btn btn-go" type="button" data-x="get">קבלת ההתקדמות</button></div><div data-x="m2" aria-live="polite"></div>`;
   el.innerHTML = withCopy ? `<p class="xlead">מעבירים את כל השחקנים, הכוכבים, הקלפים והשלבים למכשיר אחר, בלי להתחיל מאפס. השחקנים כאן לא נמחקים.</p>
     <section class="xpart"><h4 class="xh">במכשיר הזה (הישן)</h4><ol class="xsteps">
@@ -758,16 +940,21 @@ function transferBox(el, withCopy){
   };
   q('get').onclick = async ()=>{
     const m = q('m2'); let o;
-    try{ o = await readProgressCode(q('in').value); }catch(e){ SFX.soft(); m.innerHTML = '<p class="note">זה לא נראה כמו קוד התקדמות. כדאי להעתיק אותו שוב, את כל הקוד.</p>'; return; }
-    const here = n => STORE.profiles.some(x=>(x.name||'').trim()===(n||'').trim());
-    m.innerHTML = `<p class="note">את מי להעביר לכאן? אפשר להוריד את הסימון ממי שלא צריך.</p>
-      <div class="xpick">${o.profiles.map(p=>`<label class="setrow"><span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[(p.grade||1)-1]||''} · ⭐ ${+p.stars||0}${here(p.name)?' · יחליף את מי שכבר כאן בשם הזה':''}</small></span><input type="checkbox" data-pid="${esc(p.id)}" checked></label>`).join('')}</div>
+    try{ o = await readProgressCode(q('in').value); }catch(e){ SFX.soft();
+      m.innerHTML = `<p class="note">${e.message==='too big' ? 'הקוד הזה גדול מדי, ואי אפשר להעביר אותו כאן. כתבו לנו ונעזור: <span class="en">robiteachesenglish@gmail.com</span>'
+        : e.message==='too many' ? `בקוד הזה יש יותר מ־${XFER_ALL} שחקנים, ואי אפשר להעביר אותו כאן. כתבו לנו ונעזור: <span class="en">robiteachesenglish@gmail.com</span>`
+        : 'זה לא נראה כמו קוד התקדמות. כדאי להעתיק אותו שוב, את כל הקוד.'}</p>`; return; }
+    const here = n => STORE.profiles.some(x=>(x.name||'').trim()===(n||'').trim()), many = o.profiles.length > XFER_MAX;
+    m.innerHTML = `<p class="note">את מי להעביר לכאן? אפשר להוריד את הסימון ממי שלא צריך.${many ? ` מעבירים עד ${XFER_MAX} שחקנים בכל פעם. את השאר מעבירים אחר כך עם אותו קוד.` : ''}</p>
+      <div class="xpick">${o.profiles.map((p,i)=>`<label class="setrow"><span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[(p.grade||1)-1]||''} · ⭐ ${+p.stars||0}${here(p.name)?' · יחליף את מי שכבר כאן בשם הזה':''}</small></span><input type="checkbox" data-pid="${esc(p.id)}" ${i<XFER_MAX?'checked':''}></label>`).join('')}</div>
       <div class="row"><button class="btn btn-go" type="button" data-x="yes">להעביר</button><button class="btn btn-ghost" type="button" data-x="no">ביטול</button></div>`;
     q('no').onclick = ()=>{ m.innerHTML = ''; };
     q('yes').onclick = ()=>{
       const ids = [...m.querySelectorAll('[data-pid]')].filter(c=>c.checked).map(c=>c.dataset.pid);
       if(!ids.length){ SFX.soft(); toastLite('לא סימנתם אף שחקן'); return; }
-      mergeProgress(o, ids); SFX.win(); confetti(40); toastLite('ההתקדמות הועברה!'); setTimeout(splash, 900); };
+      if(ids.length > XFER_MAX){ SFX.soft(); toastLite(`אפשר לסמן עד ${XFER_MAX} שחקנים בכל פעם`); return; }
+      try{ mergeProgress(o, ids); }catch(e){ SFX.soft(); toastLite(e.message==='no room' ? 'אין מספיק מקום במכשיר בשביל השחקנים האלה' : 'משהו השתבש. כדאי להעתיק את הקוד שוב.'); return; }
+      SFX.win(); confetti(40); toastLite('ההתקדמות הועברה!'); setTimeout(splash, 900); };
   };
 }
 function splash(){
@@ -781,7 +968,7 @@ function splash(){
   </div>`;
   const list = document.getElementById('plist');
   ps.forEach(p=>{
-    const b = h('button','pbtn', `${robiSVG('', p.color, p.hat, p.face)}<span><b>${p.name||'שחקן'}</b><small>כיתה ${GRADES[p.grade-1]} · ⭐ ${p.stars}</small></span>`);
+    const b = h('button','pbtn', `${robiSVG('', p.color, p.hat, p.face)}<span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[p.grade-1]||''} · ⭐ ${+p.stars||0}</small></span>`);
     b.onclick = ()=>enterProfile(p);
     list.appendChild(b);
   });
@@ -796,6 +983,7 @@ function splash(){
 function enterProfile(p){
   ac(); SFX.tap();
   S = p; STORE.cur = p.id; save(); clockTo(p.id);
+  voicePack(voiceSpeed(p.settings.rate)).catch(()=>{});      // start loading this child's voice
   Promise.race([say('Hello!'), wait(1500)]);
   hub();
 }
@@ -803,7 +991,7 @@ function profileForm(edit){
   const p = edit || null;
   const o = h('div','overlay pad', `<h2>${p?'עריכת פרופיל':'מי ישחק עם רובי?'}</h2>
     <form class="form pform" id="pf">
-      <label for="pname">שם</label><input id="pname" maxlength="16" autocomplete="off" value="${p?p.name:''}" placeholder="למשל: נועה">
+      <label for="pname">שם</label><input id="pname" maxlength="16" autocomplete="off" value="${p?esc(p.name):''}" placeholder="למשל: נועה">
       <label>בן או בת?</label><div class="seg" id="pg"><button type="button" data-v="m">בן</button><button type="button" data-v="f">בת</button></div>
       <label>כיתה</label><div class="seg" id="pgr">${GRADES.map((g,i)=>`<button type="button" data-v="${i+1}">${g}</button>`).join('')}</div>
       <label>מה הכי אוהבים?</label><div class="seg wrap" id="pfav">${FAVS.map(f=>`<button type="button" data-v="${f.id}">${f.e} ${f.name}</button>`).join('')}</div>
@@ -816,7 +1004,7 @@ function profileForm(edit){
   o.querySelector('#pcancel').onclick = ()=>o.remove();
   o.querySelector('#pf').onsubmit = e=>{
     e.preventDefault();
-    const name = o.querySelector('#pname').value.trim() || (gender==='f'?'שחקנית':'שחקן');
+    const name = cleanText(o.querySelector('#pname').value, NAME_MAX) || (gender==='f'?'שחקנית':'שחקן');   // same rule as a loaded name (typing stops at 16)
     if(p){ p.name=name; p.gender=gender; p.grade=grade; p.fav=fav; save(); o.remove(); if(typeof parents==='function' && document.querySelector('.parents')) parents(p.id); return; }
     const used = STORE.profiles.map(x=>x.color);
     const color = ['blue','green','pink','purple','yellow','red'].find(c=>!used.includes(c)) || 'blue';
@@ -827,10 +1015,10 @@ function profileForm(edit){
 function hud(){
   const lessons = Math.min(3, dayRec().lessons);
   return `<div class="hud pad">
-    <button class="me" id="b-prof" aria-label="החלפת שחקן"><i>${robiSVG('', S.color, S.hat, S.face)}</i><span>${S.name||''}</span></button>
+    <button class="me" id="b-prof" aria-label="החלפת שחקן"><i>${robiSVG('', S.color, S.hat, S.face)}</i><span>${esc(S.name||'')}</span></button>
     <div class="sp"></div>
     <button class="energy" id="b-energy" type="button" aria-label="${lessons} שיעורים מתוך 3 היום"><i class="nub"></i>${[0,1,2].map(i=>`<b class="${i<lessons?'on':''}"></b>`).join('')}</button>
-    <div class="pill">${ICON.star}<span>${S.stars}</span></div>
+    <div class="pill">${ICON.star}<span>${+S.stars||0}</span></div>
     <button class="parbtn" id="b-parent" aria-label="אזור הורים">${ICON.parents}<span>הורים</span></button>
   </div>`;
 }
@@ -868,19 +1056,19 @@ function hub(){
   const enDone = PATH.filter(n=>S.done[n.id]).length, mp = mathProgress(S.grade), nx = nextStep();
   S.visits = (S.visits||0) + 1; save();
   const nextTalk = nx ? (nx.subj==='en' && nx.node.kind==='learn' ? `נמשיך עם ${UNITS[nx.node.unit].name}?` : 'נמשיך במסע?') : 'מה נשחק היום?';
-  const greet = S.visits===1 ? `נעים להכיר, ${S.name}! אני רובי` : pick([`היי ${S.name}! ${nextTalk}`, `${G('מוכן','מוכנה')} למסע, ${S.name}?`, `איזה כיף שחזרת! ${nextTalk}`]);
+  const nm = esc(S.name), greet = S.visits===1 ? `נעים להכיר, ${nm}! אני רובי` : pick([`היי ${nm}! ${nextTalk}`, `${G('מוכן','מוכנה')} למסע, ${nm}?`, `איזה כיף שחזרת! ${nextTalk}`]);
   const shelf = [
     { id:'cards', name:'קלפים', sub:`${ownedCount()} מתוך ${CARDS.length}`, art:`<span class="fan">${cardFan()}</span>` },
     { id:'ship', name:'חללית', sub:`${S.owned.ship.length} מתוך ${SHIP.length}`, art:`<span class="port">${viewSVG(S.view)}</span>` },
     typeof slimeLab==='function' ? { id:'slime', name:'מעבדת סליים', sub:'למתוח ולערבב', art:'<span class="goo"><i></i></span>' } : null,
-    { id:'power', name:'עזרים', sub:'רמזים ו־50/50', art:`<span class="help"><em>${Object.values(S.power).reduce((a,b)=>a+(b||0),0)}</em>${ICON.bulb}</span>` },
+    { id:'power', name:'עזרים', sub:'רמזים ו־50/50', art:`<span class="help"><em>${Object.values(S.power).reduce((a,b)=>a+(+b||0),0)}</em>${ICON.bulb}</span>` },
   ].filter(Boolean);
   if(S.fav==='squish' && shelf[2] && shelf[2].id==='slime') shelf.unshift(shelf.splice(2,1)[0]);
   app.innerHTML = hud() + `<div class="panel pad hub">
     <div class="scene">
       <div class="planet"><i class="cr c1"></i><i class="cr c2"></i></div>
       <div class="say">${greet}</div>
-      <button class="who-pet" id="h-pet" aria-label="${S.pet?S.pet.name:'חיית מחמד'}">${S.pet ? petHTML(S.pet,'hubpet') : `<span class="egg">${ICON.plus}</span>`}<span class="tapme">${S.pet?'❤':ICON.plus}</span></button>
+      <button class="who-pet" id="h-pet" aria-label="${S.pet?esc(S.pet.name):'חיית מחמד'}">${S.pet ? petHTML(S.pet,'hubpet') : `<span class="egg">${ICON.plus}</span>`}<span class="tapme">${S.pet?'❤':ICON.plus}</span></button>
       <button class="who-robi" id="h-robi" aria-label="להלביש את רובי">${robiSVG('bob', S.color, S.hat, S.face)}<span class="tapme">${ICON.brush}</span></button>
     </div>
     ${nx ? `<button class="go" id="h-go"><span class="gt"><small>ממשיכים במסע · ${nx.sub}</small><b>${nx.title}</b><span class="gw">${nx.chips.map(c=>`<i>${c}</i>`).join('')}</span></span><span class="gp">${ICON.play}</span></button>` : ''}
@@ -906,7 +1094,7 @@ function hub(){
 }
 /* asked once (also part of a new profile): what does this child love most? */
 function favChooser(){
-  const o = h('div','overlay pad', `${robiSVG('bob')}<h2>${S.name}, מה ${G('אתה','את')} הכי ${G('אוהב','אוהבת')}?</h2><p>ככה רובי יידע אילו קלפים להראות לך קודם</p>
+  const o = h('div','overlay pad', `${robiSVG('bob')}<h2>${esc(S.name)}, מה ${G('אתה','את')} הכי ${G('אוהב','אוהבת')}?</h2><p>ככה רובי יידע אילו קלפים להראות לך קודם</p>
     <div class="favgrid">${FAVS.map(f=>`<button data-v="${f.id}"><span>${f.e}</span>${f.name}</button>`).join('')}</div>`);
   app.appendChild(o);
   o.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ S.fav=b.dataset.v; save(); SFX.win(); o.remove(); toastLite(`מעולה! ${FAVS.find(f=>f.id===S.fav).e} יחכה לך בקלפים`); });
@@ -927,14 +1115,14 @@ const PSECS = [['prog','התקדמות'],['set','הגדרות'],['move','עוב�
 let PSEC = 'prog';
 function parents(pid){
   const P = STORE.profiles.find(p=>p.id===pid) || S;
-  const st = P.settings;
+  const st = P.settings, PN = esc(P.name);
   app.innerHTML = ''; app.appendChild(topbar('אזור הורים', hub));
   app.insertAdjacentHTML('beforeend', `<div class="panel pad parents">
-    <div class="tabs">${STORE.profiles.map(p=>`<button data-p="${p.id}" class="${p.id===P.id?'on':''}">${p.name}</button>`).join('')}</div>
+    <div class="tabs">${STORE.profiles.map(p=>`<button data-p="${esc(p.id)}" class="${p.id===P.id?'on':''}">${esc(p.name)}</button>`).join('')}</div>
     <div class="psec" role="tablist" aria-label="אזור הורים">${PSECS.map(([k,l])=>`<button type="button" role="tab" data-sec="${k}" aria-selected="${k===PSEC?'true':'false'}">${l}</button>`).join('')}</div>
     <div data-s="prog"><section class="pd" id="pdash" aria-label="התקדמות"></section>
     ${mathReport(P)}</div>
-    <div data-s="set"><h3 class="psh">הגדרות של ${P.name}</h3><p class="note">לכל ילד הגדרות משלו. כדי לשנות לילד אחר, לוחצים על השם שלו למעלה.</p>
+    <div data-s="set"><h3 class="psh">הגדרות של ${PN}</h3><p class="note">לכל ילד הגדרות משלו. כדי לשנות לילד אחר, לוחצים על השם שלו למעלה.</p>
     <div class="row"><button class="btn btn-ghost" id="edit">✏️ שם, כיתה ומין</button><button class="btn btn-ghost" id="addp">➕ ילד/ה נוסף/ת</button></div>
     <form class="form" id="sf">
       <div class="setrow"><label for="s-he">המילה בעברית, בכרטיס של מילה חדשה<small>כשמופיעה מילה חדשה, למשל dog עם תמונה של כלב, כתוב מתחתיה גם "כלב". עוזר בהתחלה. כשהמילים כבר מוכרות, אפשר לכבות ולהשאיר רק תמונה ומילה באנגלית.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
@@ -942,10 +1130,10 @@ function parents(pid){
       <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור. מתאים לילדים שעוד לא קוראים. ${heVoice?'':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small></label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
       <div class="setrow"><label for="s-rate">מהירות הדיבור באנגלית</label><select id="s-rate"><option value="0.65">איטי</option><option value="0.8">רגיל לילדים</option><option value="0.95">מהיר</option></select></div>
       <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>סופרים לכל ילד בנפרד. רובי מציע לנוח, ולא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
-      ${NATIVE ? '' : `<div class="setrow"><label for="s-mic">תרגילי דיבור עם מיקרופון<small>באתגרי האנגלית. עובד רק בדפדפנים שתומכים בזיהוי דיבור.</small></label><input type="checkbox" id="s-mic" ${st.mic?'checked':''}></div>`}
+      ${NATIVE ? '' : `<div class="setrow"><label for="s-mic">תרגילי דיבור עם מיקרופון<small>באתגרי האנגלית. עובד רק בדפדפנים שתומכים בזיהוי דיבור. בחלק מהדפדפנים הקול נשלח לזיהוי בשרתים של יצרן הדפדפן.</small></label><input type="checkbox" id="s-mic" ${st.mic?'checked':''}></div>`}
       <button class="btn btn-ghost" type="button" id="test">🔊 בדיקת קול</button>
     </form>
-    <div id="rz" class="row"><button class="btn danger" type="button" id="reset">איפוס ההתקדמות של ${P.name}</button></div></div>
+    <div id="rz" class="row"><button class="btn danger" type="button" id="reset">איפוס ההתקדמות של ${PN}</button></div></div>
     <div data-s="move"><div id="xfer"><div class="xbox"></div></div></div>
     <div data-s="more">
     <div class="tips"><h3>💡 מה אומר המחקר</h3><ul>
@@ -958,11 +1146,20 @@ function parents(pid){
       <li><b>הכוכבים והקלפים</b> נקנים רק בכוכבים מהלמידה. אין במשחק קניות בכסף אמיתי ואין פרסומות.</li>
     </ul></div>
     <details class="report"><summary>🔒 פרטיות</summary>
-      <p class="note">רובי מלמד לא אוסף שום מידע אישי. אין פרסומות, אין הרשמה, אין כלי מעקב ואין שליחת נתונים לשרת. השמות, הכיתות וההתקדמות נשמרים רק במכשיר הזה, ומחיקת האפליקציה מוחקת אותם.</p>
+      <p class="note">רובי מלמד לא אוסף מידע אישי. אין פרסומות, אין הרשמה, אין כלי מעקב, ושום מידע על הילדים לא נשלח אלינו או לאף אחד אחר.</p>
+      <p class="note">נשמרים רק במכשיר, לכל ילד: הכינוי, בן או בת, הכיתה, מה הכי אוהבים (לסדר הקלפים), ההתקדמות, הכוכבים, הפרסים, ההגדרות, וזמן ותוצאות התרגול בכל יום. ${NATIVE
+        ? 'אם הגיבוי של Google מופעל בטלפון, Android עשויה לגבות את המידע לחשבון Google שלכם ולשחזר אותו בהתקנה מחדש או בהעברה לטלפון חדש. אין לנו גישה לגיבוי הזה.'
+        : 'באתר, המידע נשמר בדפדפן, וניקוי נתוני האתר מוחק אותו. שירות האחסון של האתר עשוי לרשום פרטים טכניים רגילים כמו כתובת IP, כמו בכל אתר.'}</p>
+      <p class="note">איפוס או מחיקת פרופיל בהגדרות מוחקים מהמכשיר מיד. ${NATIVE ? 'מחיקת האפליקציה מוחקת מהטלפון, אבל עותק עשוי להישאר בגיבוי של Android.' : ''}</p>
+      <p class="note">קוד ההעברה ב"עוברים מכשיר" מכיל את כל המידע שנשמר על כל ילד. הוא לא מוצפן, אז שומרים אותו כמו את המידע עצמו. האפליקציה לא שולחת אותו לשום מקום: הוא נמצא רק איפה שאתם מדביקים או שולחים אותו.</p>
+      <p class="note">${NATIVE
+        ? 'האנגלית מוקלטת מראש בתוך האפליקציה, ומשפט שלא הוקלט מוקרא במנוע ההקראה של המכשיר. הוראות בעברית מוקראות בקול כשמפעילים את זה בהגדרות, או כשהילד לוחץ על בועת ההוראה. מנוע ההקראה מקבל רק את הטקסט, ואף פעם לא את שם הילד.'
+        : 'ההקלטות של האנגלית נטענות מהאתר. ההקראה בקול (הוראות בעברית כשמפעילים את זה בהגדרות או כשהילד לוחץ על בועת ההוראה, ומשפט באנגלית שעוד לא נטען או לא הוקלט) משתמשת בקולות של הדפדפן. בחלק מהדפדפנים (למשל Chrome ו-Edge) אלה קולות מקוונים, והטקסט שמוקרא, בלי שם הילד, נשלח לשרתים של יצרן הדפדפן.'}</p>
+      ${NATIVE ? '' : '<p class="note">תרגיל הדיבור עם המיקרופון (רק באתר, כבוי מראש) משתמש בזיהוי הדיבור של הדפדפן. בחלק מהדפדפנים, למשל Chrome, הקול נשלח לזיהוי בשרתים של יצרן הדפדפן.</p>'}
       <p class="note">שאלות ופניות: <span class="en">robiteachesenglish@gmail.com</span></p>
-      <p class="note"><a class="plink" href="${PRIVACY_URL}">למדיניות הפרטיות המלאה ←</a></p>
     </details>
-    <p class="note">ההתקדמות נשמרת רק במכשיר הזה.</p>
+    <p class="note"><a class="plink" href="${PRIVACY_URL}">למדיניות הפרטיות המלאה ←</a> · <a class="plink" href="licenses.html">רישיונות וקרדיטים ←</a></p>
+    <p class="note">ההתקדמות נשמרת במכשיר הזה ולא נשלחת אלינו.</p>
     <p class="note" id="appver"></p></div>
   </div>`);
   // one part of the parents' zone at a time: progress, settings, moving devices, more
@@ -979,7 +1176,8 @@ function parents(pid){
   document.getElementById('s-rate').value = String(st.rate);
   document.getElementById('s-break').value = String(st.breakMin);
   const upd = ()=>{ st.he=document.getElementById('s-he').checked; st.tr=document.getElementById('s-tr').checked; const mic=document.getElementById('s-mic'); if(mic) st.mic=mic.checked;
-    st.heAudio=document.getElementById('s-heaudio').checked; st.rate=+document.getElementById('s-rate').value; st.breakMin=+document.getElementById('s-break').value; save(); };
+    st.heAudio=document.getElementById('s-heaudio').checked; st.rate=+document.getElementById('s-rate').value; st.breakMin=+document.getElementById('s-break').value; save();
+    voicePack(voiceSpeed(st.rate)).catch(()=>{}); };          // a new speed: start loading its recordings
   document.getElementById('sf').addEventListener('change', upd);
   document.getElementById('sf').addEventListener('submit', e=>e.preventDefault());
   document.getElementById('test').onclick = async ()=>{
@@ -993,7 +1191,7 @@ function parents(pid){
   document.getElementById('addp').onclick = ()=>profileForm();
   document.getElementById('reset').onclick = ()=>{
     const rz = document.getElementById('rz');
-    rz.innerHTML = `<div class="setrow" style="width:100%"><label>בטוחים? המילים, הכוכבים, הקלפים והחללית של ${P.name} יימחקו.</label></div>
+    rz.innerHTML = `<div class="setrow" style="width:100%"><label>בטוחים? המילים, הכוכבים, הקלפים והחללית של ${PN} יימחקו.</label></div>
       <button class="btn danger" type="button" id="yes">כן, לאפס</button><button class="btn danger" type="button" id="del">למחוק את הפרופיל</button><button class="btn btn-ghost" type="button" id="no">ביטול</button>`;
     document.getElementById('yes').onclick = ()=>{ const i=STORE.profiles.indexOf(P); const np=newProfile({id:P.id,name:P.name,grade:P.grade,gender:P.gender,color:P.color,owned:{color:[P.color,'blue'],hat:['none'],face:['none'],ship:[],view:['earth']}}); STORE.profiles[i]=np; if(S===P) S=np; save(); parents(np.id); };
     document.getElementById('del').onclick = ()=>{ STORE.profiles = STORE.profiles.filter(x=>x!==P); if(S===P){ S=null; STORE.cur=null; } save(); if(S) parents(S.id); else splash(); };

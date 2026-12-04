@@ -669,7 +669,7 @@ function mathMap(g){
   app.insertAdjacentHTML('beforeend', `<div class="gchips pad">${GRADES.map((x,i)=>`<button data-g="${i+1}" class="${i+1===g?'on':''}">${x}</button>`).join('')}</div><div class="map wmap" id="map"></div>`);
   app.querySelectorAll('.gchips button').forEach(b=>b.onclick=()=>{ SFX.tap(); mathMap(+b.dataset.g); });
   const map = document.getElementById('map');
-  if(g!==S.grade) map.appendChild(h('p','note gnote pad', `זו כיתה ${GRADES[g-1]}. הכיתה של ${S.name} היא ${GRADES[S.grade-1]}. אפשר לתרגל גם כאן.`));
+  if(g!==S.grade) map.appendChild(h('p','note gnote pad', `זו כיתה ${GRADES[g-1]}. הכיתה של ${esc(S.name)} היא ${GRADES[S.grade-1]}. אפשר לתרגל גם כאן.`));
   if(due.length>=2){
     const b = h('button','practice', `<span class="pic">${ICON.review}</span><div><b>תרגול מעורב</b><span>${due.length} נושאים מחכים לחזרה</span></div>`);
     b.onclick = ()=>runMath({id:'mix-'+g, kind:'mmix', grade:g, skills:due});
