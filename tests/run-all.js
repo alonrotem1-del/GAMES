@@ -4,6 +4,7 @@ const { execFileSync } = require('child_process');
 const path = require('path');
 const steps = [
   ['math-generators.js', /errors: 0\b/, 'every math exercise generator, 400 problems per level'],
+  ['col-steps.js',       /col steps ok/, 'column exercises solved digit by digit: carries, borrowing, mistakes, the solution, the layout'],
   ['full-flow.js',       /ERRORS: none/, 'a full play-through: profiles, English and math lessons, shop, cards'],
   ['transfer.js',       /no errors/,    'moving players to another device with the copy-and-paste code'],
   ['voice.js',          /voice ok/,     'every English line is recorded, and a line plays from the recording'],

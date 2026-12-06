@@ -542,6 +542,29 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .dock .fbox{height:60px}
 .dock .mfields.frac .fbox{height:50px}
 .dock .mfields.frac .fbox.whole{height:62px}
+/* column exercises (במאונך): a digit grid solved from the ones column; the active column is lit up by the band */
+.colcard{padding:10px 8px}
+.colg{--cw:clamp(36px,min(calc((min(100vw,520px) - 64px) / var(--n)),7.6vh),64px);--cg:3px;position:relative;display:grid;grid-template-columns:repeat(var(--n),var(--cw));column-gap:var(--cg);
+  justify-items:center;align-items:center;color:var(--ink);font-family:var(--display);font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
+.colg>span{position:relative;z-index:1}
+.colg .band{position:absolute;top:-6px;bottom:-6px;left:calc(var(--x,1) * (var(--cw) + var(--cg)));width:var(--cw);border-radius:var(--r-s);
+  background:color-mix(in srgb,var(--sun) 45%,var(--paper));box-shadow:inset 0 0 0 2px var(--sun);transition:left .25s ease}
+.colg .cs{height:calc(var(--cw) * .52);width:100%;display:flex;align-items:flex-end;justify-content:center;font-size:calc(var(--cw) * .44);color:var(--coral);font-weight:700}
+.colg .cd{height:var(--cw);width:100%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cw) * .8)}
+.colg .cd.x{color:var(--ink-soft);background:linear-gradient(to bottom right,transparent calc(50% - 2px),var(--coral) calc(50% - 2px) calc(50% + 2px),transparent calc(50% + 2px)) center / 72% 72% no-repeat}
+.colg .b1{font-style:normal;font-size:calc(var(--cw) * .42);color:var(--coral);font-weight:700}
+.colg .cd .b1{position:absolute;left:1px;top:3px}
+.colg .cop{font-size:calc(var(--cw) * .8);color:var(--coral)}
+.colg .crule{grid-column:1 / -1;justify-self:stretch;height:4px;border-radius:2px;background:var(--ink);margin:3px 0 7px}
+.colg .cbox{width:calc(var(--cw) - 4px);height:calc(var(--cw) * 1.1);border:3px solid var(--sky-line);border-radius:12px;background:var(--paper);display:flex;align-items:center;justify-content:center;font-size:calc(var(--cw) * .76)}
+.colg .cbox.on{border-color:var(--coral);box-shadow:0 0 0 4px color-mix(in srgb,var(--coral) 35%,transparent)}
+.colg .cbox.right{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 30%,var(--paper))}
+.colg .cbox.shown{border-color:var(--sun-deep);background:color-mix(in srgb,var(--sun) 35%,var(--paper))}
+.colg .cbox.bad{animation:shake .45s ease;background:var(--wrong-bg);color:var(--coral-deep)}
+.colg .pop{animation:cpop .45s ease}
+@keyframes cpop{from{transform:scale(.2);opacity:0}60%{transform:scale(1.35)}to{transform:none;opacity:1}}
+.excard .colcard{background:color-mix(in srgb,var(--cyan) 15%,var(--paper))}
+@media (max-height:620px){ .coldock .key{height:42px;font-size:26px} .colcard{padding:6px} .stage:has(.colcard) .mhint{font-size:15px;line-height:1.4;padding:8px 12px} }   /* small phones: room for the hint under the grid */
 .perfect{font-family:var(--display);font-size:20px;color:var(--mint)}
 
 /* football legend cards */

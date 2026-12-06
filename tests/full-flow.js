@@ -49,6 +49,13 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
       await page.evaluate(() => { const p=L.curP, svg=document.querySelector('.nlwrap svg'), r=svg.getBoundingClientRect(); const x = r.left + (16 + (p.ans-p.nl.min)/(p.nl.max-p.nl.min)*288)*r.width/320;
         svg.dispatchEvent(new PointerEvent('pointerdown',{clientX:x, clientY:r.top+r.height/2, bubbles:true})); });
       await page.click('.btn.check');
+    } else if(p.type==='col'){   // a column exercise: one digit at a time, from the ones column; each digit is checked at once
+      const ds = await page.evaluate(() => colSteps(L.curP.a, L.curP.b, L.curP.op).steps.map(s=>s.d));
+      const key = d => page.locator('.dock .key').filter({hasText: new RegExp('^'+d+'$')}).click();
+      if(wrongFirst){ await key((ds[0]+1)%10); await page.waitForTimeout(500); await shot('col-hint');
+        await key((ds[0]+2)%10); await page.waitForTimeout(700); await shot('col-solution');
+        await page.click('.stage .btn-go:not(.check)'); return true; }
+      for(const d of ds) await key(d);
     } else {
       const idx = p.type==='mc' ? p.ans : p.type==='cmp' ? ['<','=','>'].indexOf(p.ans) : (p.ans?0:1);
       const kicked = await page.evaluate(idx => { const t=[...document.querySelectorAll('.target')]; if(t.length){ t.find(b=>b._o.i===idx).click(); return true; } [...document.querySelectorAll('.mchoice')].find(b=>b._i===idx).click(); return false; }, idx);
@@ -89,6 +96,17 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
   for(let step=0; step<30; step++){ await page.waitForTimeout(300); if(await page.$('.celebrate')) break; const t = await page.evaluate(() => L && L.items[L.i] && L.items[L.i].t);
     if(t==='mexample'){ await page.click('.stage .btn-go'); continue; } if(t==='math'){ if(step===2) await shot('g3-rem'); await answerMath(false); await page.waitForTimeout(1300); } }
   await page.click('#cont'); await page.waitForTimeout(300);
+  // column exercises, digit by digit: grade 3 addition and subtraction (a wrong digit first: the hint, then the solution), grade 4 multiplication
+  for(const [g, sk] of [[3,'g3.col'], [4,'g4.vmul']]){
+    await page.evaluate(([g, sk])=>{ runMath(mathPath(g).find(n=>n.skill===sk)); }, [g, sk]); let first = sk==='g3.col';
+    for(let step=0; step<40; step++){ await page.waitForTimeout(300); if(await page.$('.celebrate')) break; const t = await page.evaluate(() => L && L.items[L.i] && L.items[L.i].t);
+      if(t==='mexample'){ if(step<2) await shot(sk+'-example'); await page.click('.stage .btn-go'); continue; }
+      if(t==='math'){ if(step===2) await shot(sk+'-q'); await answerMath(first); first=false; await page.waitForTimeout(1300); } }
+    console.log('math done', JSON.stringify(await page.evaluate(() => ({ node: L.node.id, stat: L.mstat }))));
+    await page.click('#cont'); await page.waitForTimeout(400);
+    if(await page.$('.overlay [data-s]')){ await page.locator('.overlay [data-s]').first().click(); await page.waitForTimeout(300); }
+    if(await page.$('.packov')){ for(let i=0;i<3;i++) await page.locator('.flipc').nth(i).click(); await page.click('#pok'); }
+  }
   // back to hub
   await page.click('#back'); await page.waitForSelector('.hub');
 
