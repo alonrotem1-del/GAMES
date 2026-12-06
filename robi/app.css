@@ -133,7 +133,7 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 @keyframes boing{30%{transform:scale(1.1)}60%{transform:scale(.96)}}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 @keyframes hintglow{0%,100%{box-shadow:0 7px 0 var(--paper-deep),0 0 0 0 var(--sun)}50%{box-shadow:0 7px 0 var(--paper-deep),0 0 0 8px var(--sun)}}
-.toast{position:absolute;left:12px;right:12px;bottom:14px;border-radius:var(--r-m);padding:14px 18px;font-size:21px;font-family:var(--display);font-weight:600;display:flex;align-items:center;gap:12px;transform:translateY(160%);transition:transform .3s cubic-bezier(.3,1.4,.6,1);z-index:20}
+.toast{position:absolute;left:12px;right:12px;bottom:14px;border-radius:var(--r-m);padding:14px 18px;font-size:21px;font-family:var(--display);font-weight:600;display:flex;align-items:center;gap:12px;transform:translateY(160%);transition:transform .3s cubic-bezier(.3,1.4,.6,1);z-index:20;pointer-events:none}   /* a toast never takes a tap: the keypad or button under it still works */
 .toast.show{transform:none}
 .toast.good{background:var(--mint);color:var(--on-mint)}
 .toast.try{background:var(--sun);color:var(--on-sun)}
@@ -469,6 +469,7 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .colv .qb{font-size:26px}
 .mhint{background:color-mix(in srgb,var(--sun) 25%,var(--paper));color:var(--ink);border-radius:var(--r-m);padding:12px 14px;font-size:17px;line-height:1.5}
 .mhint.sol{background:color-mix(in srgb,var(--mint) 22%,var(--paper))}
+.mhint.spent{visibility:hidden}   /* a step hint that is done keeps its room */
 .mhint .sl{font-size:22px;margin-top:4px}
 .mhint .sl.he{font-size:17px}
 .mhint .ans{margin-top:8px;font-family:var(--display);font-weight:700;font-size:22px}
@@ -544,7 +545,7 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .dock .mfields.frac .fbox.whole{height:62px}
 /* column exercises (במאונך): a digit grid solved from the ones column; the active column is lit up by the band */
 .colcard{padding:10px 8px}
-.colg{--cw:clamp(36px,min(calc((min(100vw,520px) - 64px) / var(--n)),7.6vh),64px);--cg:3px;position:relative;display:grid;grid-template-columns:repeat(var(--n),var(--cw));column-gap:var(--cg);
+.colg{--vh:7.6vh;--cw:clamp(36px,min(calc((min(100vw,520px) - 64px) / var(--n)),var(--vh)),64px);--cg:3px;position:relative;display:grid;grid-template-columns:repeat(var(--n),var(--cw));column-gap:var(--cg);
   justify-items:center;align-items:center;color:var(--ink);font-family:var(--display);font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
 .colg>span{position:relative;z-index:1}
 .colg .band{position:absolute;top:-6px;bottom:-6px;left:calc(var(--x,1) * (var(--cw) + var(--cg)));width:var(--cw);border-radius:var(--r-s);
@@ -555,6 +556,7 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .colg .b1{font-style:normal;font-size:calc(var(--cw) * .42);color:var(--coral);font-weight:700}
 .colg .cd .b1{position:absolute;left:1px;top:3px}
 .colg .cop{font-size:calc(var(--cw) * .8);color:var(--coral)}
+.colg.live .cd.mul{border-radius:var(--r-s);background:color-mix(in srgb,var(--sun) 45%,var(--paper));box-shadow:inset 0 0 0 2px var(--sun)}   /* × : the multiplier is in every step */
 .colg .crule{grid-column:1 / -1;justify-self:stretch;height:4px;border-radius:2px;background:var(--ink);margin:3px 0 7px}
 .colg .cbox{width:calc(var(--cw) - 4px);height:calc(var(--cw) * 1.1);border:3px solid var(--sky-line);border-radius:12px;background:var(--paper);display:flex;align-items:center;justify-content:center;font-size:calc(var(--cw) * .76)}
 .colg .cbox.on{border-color:var(--coral);box-shadow:0 0 0 4px color-mix(in srgb,var(--coral) 35%,transparent)}
@@ -564,7 +566,11 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .colg .pop{animation:cpop .45s ease}
 @keyframes cpop{from{transform:scale(.2);opacity:0}60%{transform:scale(1.35)}to{transform:none;opacity:1}}
 .excard .colcard{background:color-mix(in srgb,var(--cyan) 15%,var(--paper))}
-@media (max-height:620px){ .coldock .key{height:42px;font-size:26px} .colcard{padding:6px} .stage:has(.colcard) .mhint{font-size:15px;line-height:1.4;padding:8px 12px} }   /* small phones: room for the hint under the grid */
+.excard .colg{--cw:clamp(30px,min(calc((min(100vw,520px) - 100px) / var(--n)),var(--vh)),64px)}   /* the worked example: the card sits in a padded card */
+/* where the browser knows container units, the columns are sized from the card itself (nested cards and desktop scrollbars included) */
+@supports (width:1cqi){ .colcard{container-type:inline-size} .colg,.excard .colg{--cw:clamp(30px,min(calc((100cqi - (var(--n) - 1) * var(--cg)) / var(--n)),var(--vh)),64px)} }
+@media (max-height:700px){ .coldock .key{height:42px;font-size:26px} .coldock{padding-top:10px} .colcard{padding:6px} .colg{--vh:7vh} .colg .cs{height:calc(var(--cw) * .46)}
+  .stage:has(.colcard) .mhint{font-size:15px;line-height:1.4;padding:8px 12px} }   /* short phones: room for the question, the grid and the hint above the keypad */
 .perfect{font-family:var(--display);font-size:20px;color:var(--mint)}
 
 /* football legend cards */

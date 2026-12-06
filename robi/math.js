@@ -349,7 +349,7 @@ function colGridHTML(p, k, s, full){
   for(let c=k.W-1;c>=0;c--){
     r1 += `<span class="cs" data-c="${c}">${colSlot(s,c)}</span>`;
     r2 += `<span class="cd${s.x[c]?' x':''}" data-c="${c}">${colTop(k,s,c)}</span>`;
-    r3 += `<span class="cd">${k.B[c]==null ? '' : k.B[c]}</span>`;
+    r3 += `<span class="cd${p.op==='×' && c===0 ? ' mul' : ''}">${k.B[c]==null ? '' : k.B[c]}</span>`;
     r5 += c<k.n ? `<span class="cbox${full?' right':''}" data-c="${c}">${full?k.steps[c].d:''}</span>` : '<span></span>';
   }
   return `<div class="colg" dir="ltr" style="--n:${k.W+1}" role="group" aria-label="${p.a} ${p.op} ${p.b}"><i class="band" hidden></i>${r1}${r2}${r3}<span class="crule"></span>${r5}</div>`;
@@ -810,7 +810,10 @@ function ansHTML(p){
   return '';
 }
 EX.mexample = (st, it, done) => {
-  const sk = SK[it.skill], p = sk.gen(1);
+  const sk = SK[it.skill]; let p = sk.gen(1);
+  // a column exercise shows the method at work: an example with a carry or a borrow (level 1 of g3.col has none), at the level just missed if it had one
+  if(p.type==='col') for(let t=0;t<60;t++){ const q = sk.gen(it.lvl>1 && t<30 ? it.lvl : 2); if(q.type!=='col') continue; p = q;
+    if(colSteps(q.a, q.b, q.op).steps.some(s=>s.carry || (s.marks||[]).length)) break; }
   st.appendChild(prompt(it.again ? `בוא${S.gender==='f'?'י':''} נסתכל שוב על דוגמה פתורה 👀 זה עוזר!` : `נושא חדש: <b>${sk.name}</b>. קודם דוגמה פתורה 👀`, ''));
   const c = h('div','excard');
   c.innerHTML = `<div class="mq">${p.q}</div>${p.expr?`<div class="mexpr">${XP(p.expr)}</div>`:''}${p.vis?`<div class="mvis">${p.vis}</div>`:''}${p.type==='col'?`<div class="mvis colcard">${colSolved(p)}</div>`:''}
@@ -834,16 +837,20 @@ EX.math = (st, it, done) => {
   let wrong = 0, over = false;
   // keep the hint/solution in view above the docked keypad
   const reveal = () => { const sc = box.closest('.stage'); if(!sc) return;
-    // a column exercise keeps its grid in view: scroll only as far as the hint needs to clear the keypad
-    const pad = p.type==='col' && !box.classList.contains('sol') && sc.querySelector('.dock .numpad');
-    sc.scrollTo({top: pad ? sc.scrollTop + Math.max(0, box.getBoundingClientRect().bottom - pad.getBoundingClientRect().top + 10) : Math.max(0, box.offsetTop - 90), behavior: reduced?'auto':'smooth'}); };
+    // a column exercise keeps its grid in view: with a hint, scroll only as far as the hint needs to clear the keypad, never past the top of
+    // the grid (its carry row); with the solution, show the worked grid from its top, with the solution lines under it
+    const card = p.type==='col' && sc.querySelector('.colcard'), pad = card && !box.classList.contains('sol') && sc.querySelector('.dock .numpad');
+    const top = card && card.getBoundingClientRect().top - sc.getBoundingClientRect().top - 6;
+    const y = !card ? box.offsetTop - 90 : pad ? sc.scrollTop + Math.min(Math.max(0, box.getBoundingClientRect().bottom - pad.getBoundingClientRect().top + 10), top) : sc.scrollTop + top;
+    sc.scrollTo({top: Math.max(0, y), behavior: reduced?'auto':'smooth'}); };
   // an input can give a hint for the step the child is on (the column hint of a column exercise)
   const showHint = () => { box.hidden=false; box.className='mhint'; box.innerHTML = `<b>💡 רמז:</b> ${(input.hint && input.hint()) || p.hint || 'קוראים שוב את השאלה לאט.'}`; reveal(); };
   const finish = ok => { if(over) return; over = true; ms.n++; if(ok) ms.ok++;
     L.missRow = ok ? 0 : (L.missRow||0)+1;
-    if(L.missRow>=2){ L.missRow=0; L.items.splice(L.i+1, 0, {t:'mexample', skill:it.skill, noStar:true, again:true}); }
+    if(L.missRow>=2){ L.missRow=0; L.items.splice(L.i+1, 0, {t:'mexample', skill:it.skill, noStar:true, again:true, lvl}); }
     done(ok); };
   const showSolution = () => {
+    const t = document.getElementById('toast'); if(t) t.classList.remove('show');   // a "try again" toast must not sit over the solution or its button
     box.hidden=false; box.className='mhint sol';
     box.innerHTML = `<b>ככה פותרים:</b>${(p.sol||[]).map(solLine).join('')}<div class="ans">התשובה: ${ansHTML(p)}</div>`;
     input.reveal(); setPowers({});
@@ -854,14 +861,16 @@ EX.math = (st, it, done) => {
     ok: async el => { input.lock(); setPowers({}); await successHe(el, wrong ? pick(['יפה! הרמז עזר 💡','נכון! ככה לומדים 💪']) : null); finish(wrong===0); },
     bad: () => { wrong++; SFX.soft();
       if(strike()) return;
-      if(wrong===1){ toast('try', `<span class="big">💡</span><span>כמעט! הנה רמז</span>`, 1600); showHint(); if(L.pw.hint) setPowers(Object.assign({}, L.pw, {hint:null})); }
+      // (a column exercise needs no toast: the box shakes and the column hint opens, and the keypad stays free for the next digit)
+      if(wrong===1){ if(p.type!=='col') toast('try', `<span class="big">💡</span><span>כמעט! הנה רמז</span>`, 1600); showHint(); if(L.pw.hint) setPowers(Object.assign({}, L.pw, {hint:null})); }
       else showSolution(); },
     almost: msg => { SFX.soft(); toast('try', `<span class="big">🙂</span><span>${msg}</span>`, 2600); },
-    next: () => { if(!box.hidden && !box.classList.contains('sol')) box.hidden = true; }   // a step-by-step input moved on: its step hint is done
+    // a step-by-step input moved on: its step hint is done. It keeps its room, so the grid does not jump on a short screen when it goes
+    next: () => { if(!box.hidden && !box.classList.contains('sol')) box.classList.add('spent'); }
   };
   st.appendChild(box);                       // hint / solution sit above the keypad
   const input = MATH_INPUT[p.type](st, p, cb, it);
-  setPowers({ hint: ()=>{ if(!box.hidden) return false; showHint(); }, half: input.half||null });
+  setPowers({ hint: ()=>{ if(!box.hidden && !box.classList.contains('spent')) return false; showHint(); }, half: input.half||null });
   if(S.settings.heAudio && heVoice) setTimeout(()=>sayHe(p.q), 300);
 };
 
@@ -930,12 +939,18 @@ MATH_INPUT.frac = (st, p, cb) => numpad(st, Object.assign({}, p, {dec:false}), c
 /* column exercise: the digit grid with one box per digit of the answer. The child types one digit at a time, from the ones column
    leftwards, and each digit is checked at once: right = green, the carry goes up to the next column and the next column lights up;
    wrong = the box shakes and clears, and counts as one wrong answer (the first one brings the column hint, the second the solution).
-   Borrow marks are drawn as soon as the child answers that column (right or wrong) or asks for a hint, so the grid is right for the next column. */
+   Borrow marks are drawn as soon as the child answers that column (right or wrong) or asks for a hint, so the grid is right for the next column.
+   An accidental double tap is one press: the same key again within DTAP ms, or the same wrong digit again while it is still shown, does nothing. */
+const DTAP = 300;
+let colKeys = null;   // the column exercise on screen ({g, press}): a hardware keyboard types into it, through one listener for the whole app
+function colKeyboard(){ if(colKeyboard.on) return; colKeyboard.on = true;
+  document.addEventListener('keydown', e => { if(colKeys && !colKeys.g.isConnected) colKeys = null;
+    if(colKeys && /^[0-9]$/.test(e.key) && !e.repeat && !document.querySelector('.overlay')){ e.preventDefault(); colKeys.press(e.key); } }); }
 MATH_INPUT.col = (st, p, cb) => {
   const k = colSteps(p.a, p.b, p.op), s = {slot:{}, x:{}, cur:{}, b1:{}}, card = h('div','mvis colcard', colGridHTML(p, k, s));
   st.insertBefore(card, st.querySelector(':scope > .mhint'));   // the hint bubble comes between the grid and the keypad
   const g = card.firstChild, band = g.querySelector('.band'), q = (cls, c) => g.querySelector(`.${cls}[data-c="${c}"]`), drawn = new Set();
-  let i = 0, locked = false, over = false, tm = 0;
+  let i = 0, locked = false, over = false, tm = 0, last = {v:'', t:-1e9};
   const pop = el => { if(reduced) return; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); };
   const paint = c => { const sl = q('cs', c), tp = q('cd', c); sl.innerHTML = colSlot(s, c); if(tp){ tp.innerHTML = colTop(k, s, c); tp.classList.toggle('x', !!s.x[c]); } };
   const marks = (j, quiet) => { if(drawn.has(j)) return; drawn.add(j);
@@ -945,10 +960,13 @@ MATH_INPUT.col = (st, p, cb) => {
     const a = sl.getBoundingClientRect(), b = from.getBoundingClientRect();
     sl.animate([{transform:`translate(${b.left+b.width/2-a.left-a.width/2}px,${b.top+b.height/2-a.top-a.height/2}px) scale(1.6)`, opacity:.4},{transform:'none', opacity:1}], {duration:450, easing:'ease-out'}); };
   const focus = () => { const b = q('cbox', i); g.querySelectorAll('.cbox.on').forEach(x=>x.classList.remove('on'));
-    band.hidden = !b; if(b){ b.classList.add('on'); band.style.setProperty('--x', k.W - i); } };
+    band.hidden = !b; g.classList.toggle('live', !!b); if(b){ b.classList.add('on'); band.style.setProperty('--x', k.W - i); } };
   const press = v => {
-    if(locked) return; clearTimeout(tm);
-    const st = k.steps[i], b = q('cbox', i); b.classList.remove('bad'); b.textContent = v;
+    if(locked) return;
+    const now = performance.now(), b = q('cbox', i), dbl = v === last.v && now - last.t < DTAP; last = {v, t:now};
+    if(dbl || (b.classList.contains('bad') && b.textContent === v)) return;   // a double tap, or the wrong digit that is still on screen
+    clearTimeout(tm);
+    const st = k.steps[i]; b.classList.remove('bad'); b.textContent = v;
     if(+v === st.d){
       SFX.flip(); b.classList.add('right'); marks(i); carry(i); i++; focus(); if(cb.next) cb.next();
       if(i === k.steps.length){ locked = true; cb.ok(g); }
@@ -961,13 +979,11 @@ MATH_INPUT.col = (st, p, cb) => {
   const dock = h('div','dock coldock'), pad = h('div','numpad'); pad.setAttribute('dir','ltr');
   ['1','2','3','','4','5','6','0','7','8','9',''].forEach(v=>{ const b = h('button','key'+(v?'':' blank'), v); b.type='button'; if(v) b.onclick = ()=>press(v); else b.disabled = true; pad.appendChild(b); });
   dock.appendChild(pad); st.appendChild(dock);
-  const onKey = e => { if(!g.isConnected){ document.removeEventListener('keydown', onKey); return; }   // a hardware keyboard works too
-    if(/^[0-9]$/.test(e.key) && !e.repeat && !document.querySelector('.overlay')){ e.preventDefault(); press(e.key); } };
-  document.addEventListener('keydown', onKey);
+  const keys = colKeys = {g, press}, off = () => { if(colKeys === keys) colKeys = null; }; colKeyboard();
   focus();
   return {
-    lock(){ locked = true; },
-    reveal(){ locked = over = true; clearTimeout(tm); dock.hidden = true;   // the whole answer, with every carry and borrow mark
+    lock(){ locked = true; off(); },
+    reveal(){ locked = over = true; off(); clearTimeout(tm); dock.hidden = true;   // the whole answer, with every carry and borrow mark
       k.steps.forEach((st,j)=>{ marks(j, true); carry(j, true); const b = q('cbox', j); if(!b.classList.contains('right')){ b.classList.remove('bad'); b.classList.add('shown'); b.textContent = st.d; } });
       i = k.steps.length; focus(); },
     hint(){ if(i >= k.steps.length) return null; marks(i); return k.steps[i].hint; }

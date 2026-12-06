@@ -55,7 +55,7 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
       if(wrongFirst){ await key((ds[0]+1)%10); await page.waitForTimeout(500); await shot('col-hint');
         await key((ds[0]+2)%10); await page.waitForTimeout(700); await shot('col-solution');
         await page.click('.stage .btn-go:not(.check)'); return true; }
-      for(const d of ds) await key(d);
+      let prev = -1; for(const d of ds){ if(d===prev) await page.waitForTimeout(350); await key(d); prev = d; }   // the same key twice in a row within 300 ms is one (double) tap
     } else {
       const idx = p.type==='mc' ? p.ans : p.type==='cmp' ? ['<','=','>'].indexOf(p.ans) : (p.ans?0:1);
       const kicked = await page.evaluate(idx => { const t=[...document.querySelectorAll('.target')]; if(t.length){ t.find(b=>b._o.i===idx).click(); return true; } [...document.querySelectorAll('.mchoice')].find(b=>b._i===idx).click(); return false; }, idx);
