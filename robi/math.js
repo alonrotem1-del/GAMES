@@ -293,20 +293,20 @@ skill('g3.place','עד 10,000, פי 10 ופי 100','🧱', l=>{
 const COLS = ['אחדות','עשרות','מאות','אלפים','רבבות','מאות אלפים'], COLD = ['האחדות','העשרות','המאות','האלפים','הרבבות','מאות האלפים'];
 function colSteps(a, b, op){
   const A = [...String(a)].reverse().map(Number), B = [...String(b)].reverse().map(Number), steps = [];
-  const ans = op==='+' ? a+b : op==='−' ? a-b : a*b, n = String(ans).length, col = c => 'עמודת '+COLD[c], bc = c => 'ב'+COLD[c].replace(/^ה/,'');
+  const ans = op==='+' ? a+b : op==='−' ? a-b : a*b, n = String(ans).length, col = c => 'עמודת '+COLD[c];
   if(op==='−'){
     const top = A.slice();   // the top digits as they are after borrowing
     for(let c=0;c<n;c++){
       const t = top[c], y = B[c]||0, marks = [];
       if(t < y){   // borrowing: the nearest digit on the left that is not 0 gives 1, every 0 on the way becomes 9
         let j = c+1; while(!top[j]) j++;
-        const zeros = j-c-1, nz = zeros>1 ? 'כל 0 נהיה 9' : 'ה-0 נהיה 9';
+        const zeros = j-c-1, nz = zeros>1 ? 'כל 0 נהיה 9' : 'ה-0 נהיה 9', was = t!==A[c];   // was: this digit already lent 1 to its right
         marks.push({c:j, lend:true, cur:top[j]-1}); top[j]--;
         for(let z=c+1; z<j; z++){ marks.push({c:z, lend:true, cur:9}); top[z]=9; }
         marks.push({c, borrow:true});
-        const e = XP(`${t+10} − ${y} = ?`), from = zeros ? `${Array.from({length:zeros},(_,z)=>bc(c+1+z)).join(' ו')} יש 0, אז פורטים מ${COLD[j]}: ${A[j]} נהיה ${A[j]-1}, ${nz}, ו-${t} נהיה ${t+10}.` : `פורטים 1 מ${COLD[j]}, ו-${t} נהיה ${t+10}.`;
-        steps.push({c, d:t+10-y, marks, hint:`${col(c)}: ${t} קטן מ-${y}. ${from} ${e}`,
-          line:`${COLS[c]}: ${t} קטן מ-${y}, פורטים מ${COLD[j]}${zeros?` (${A[j]} נהיה ${A[j]-1}, ${nz})`:''}: ${XP(`${t+10} − ${y} = ${t+10-y}`)}`});
+        const e = XP(`${t+10} − ${y} = ?`), from = zeros ? `פורטים מה-${A[j]}: הוא נהיה ${A[j]-1}, ${nz}, ו-${t} נהיה ${t+10}.` : `פורטים 1 מ${COLD[j]}, ו-${t} נהיה ${t+10}.`;
+        steps.push({c, d:t+10-y, marks, hint:`${col(c)}: ${was?`אחרי הפריטה יש למעלה ${t}, וזה קטן מ-${y}.`:`${t} קטן מ-${y}.`} ${from} ${e}`,
+          line:`${COLS[c]}${was?' (אחרי הפריטה)':''}: ${t} קטן מ-${y}, פורטים מ${COLD[j]}${zeros?` (${A[j]} נהיה ${A[j]-1}, ${nz})`:''}: ${XP(`${t+10} − ${y} = ${t+10-y}`)}`});
       } else {
         const was = t!==A[c];
         steps.push({c, d:t-y, marks, hint:`${col(c)}: ${was?`אחרי הפריטה יש למעלה ${t}. `:''}${XP(`${t} − ${y} = ?`)}`, line:`${COLS[c]}${was?' (אחרי הפריטה)':''}: ${XP(`${t} − ${y} = ${t-y}`)}`});
@@ -319,7 +319,7 @@ function colSteps(a, b, op){
   for(let c=0;c<m;c++){
     const x = A[c]||0, s = op==='+' ? x+(B[c]||0)+cin : x*b+cin, carry = Math.floor(s/10);
     const e = op==='+' ? `${x} + ${B[c]||0}${cin?' + 1':''}` : `${x} × ${b}${cin?` + ${cin}`:''}`;
-    steps.push({c, d:s%10, carry, hint:`${col(c)}${cin?`, עם ה-${cin} שהעברנו`:''}: ${XP(e+' = ?')}${carry?` כשיוצא 10 או יותר, כותבים רק את ספרת האחדות ומעבירים ${op==='+'?'1':'את העשרות'} לעמודה הבאה.`:''}`,
+    steps.push({c, d:s%10, carry, hint:`${col(c)}${cin?`, עם ה-${cin} שהעברנו`:''}: ${XP(e+' = ?')}${carry?` רושמים למטה את הספרה הימנית, ומעבירים ${op==='+'?'1':'את השאר'} לעמודה הבאה.`:''}`,
       line:`${COLS[c]}: ${XP(`${e} = ${s}`)}${carry?`, רושמים ${s%10} ומעבירים ${carry}`:''}`});
     cin = carry;
   }
