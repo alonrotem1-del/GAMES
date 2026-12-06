@@ -196,13 +196,14 @@ function rollPack(series){
   return got;
 }
 /* free = a gift pack (lets the child choose the series first) */
+/* free: true, or 'gift' for Robi's gift pack (tour.js), which is marked as given only here, once its cards are in */
 function openPack(free, then, series){
-  if(free && series===undefined){ packChooser(s=>openPack(true, then, s)); return; }
+  if(free && series===undefined){ packChooser(s=>openPack(free, then, s)); return; }
   const cost = series ? PACK_COST : MIX_COST;
   if(!free){ if(S.stars < cost){ SFX.soft(); toastLite(`צריך עוד ${cost-S.stars} ⭐ בשביל חבילה`); return; } S.stars -= cost; }
   const got = rollPack(series); const dupFlags = []; let refund = 0;
   got.forEach(c=>{ const had = S.cards[c.id]||0; dupFlags.push(had>0); if(had>0) refund += DUP_REFUND; S.cards[c.id] = had+1; });
-  S.stars += refund; save();
+  S.stars += refund; if(free==='gift' && isObj(S.tips)) S.tips.gift = true; save();
   const sName = series ? SERIES.find(s=>s.id===series).name : 'חבילה מעורבת';
   const o = h('div','overlay pad packov', `<h2>${free?'🎁 חבילה במתנה!':'🃏 '+sName}</h2><p>${G('לחץ','לחצי')} על כל קלף כדי להפוך אותו</p>
     <div class="packrow">${got.map((c,i)=>`<button class="flipc" data-i="${i}"><div class="fin"><div class="ff fb">${cardHTML(c,{hidden:true})}</div><div class="ff ft">${cardHTML(c,{show:true})}</div></div></button>`).join('')}</div>
@@ -252,6 +253,7 @@ function teamScreen(){
   </div>`);
   app.querySelectorAll('.slot2.have').forEach(b=>b.onclick=()=>{ SFX.flip(); showCard(cardById(b.dataset.id)); });
   const m = document.getElementById('match'); if(m) m.onclick = ()=>friendlyMatch(owned);
+  if(typeof tourAt==='function') tourAt('team');
 }
 async function friendlyMatch(owned){
   S.matchDay = today(); save();
@@ -448,6 +450,7 @@ function shop(tab){
   app.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ SFX.tap(); shop(b.dataset.t); });
   const pn = document.getElementById('pn');
   ({robi:shopRobi, cards:shopCards, ship:shopShip, pet:shopPet, power:shopPower})[tab](pn);
+  if(typeof tourAt==='function') tourAt(tab);      // Robi's one-time tips (tour.js)
 }
 function buy(cost, onOk){
   if(S.stars>=cost){ S.stars-=cost; onOk(); save(); SFX.win(); confetti(30); return true; }

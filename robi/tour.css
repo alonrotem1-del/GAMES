@@ -1,0 +1,74 @@
+/* Robi's tour (tour.js): the whole screen dimmed, with lit places and Robi's card; one-time tips that do not block;
+   the "?" on the home screen, and the ⚽ badge on the cards when a match can be played today. Every class starts with tour-. */
+.tour [hidden],.tour-tip [hidden]{display:none!important}
+.tour{position:fixed;inset:0;z-index:45;touch-action:none;-webkit-user-select:none;user-select:none}
+.tour-dim{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tour-ring{position:absolute;border:4px solid var(--sun);background:transparent;padding:0;box-shadow:0 0 0 0 rgba(255,201,60,.55);animation:tour-ring 1.3s ease-in-out infinite}
+@keyframes tour-ring{50%{box-shadow:0 0 0 12px rgba(255,201,60,0)}}
+.tour-hand{position:absolute;width:46px;font-size:46px;line-height:52px;text-align:center;pointer-events:none;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35));animation:tour-up .9s ease-in-out infinite}
+.tour-hand.tour-dn{animation-name:tour-down}
+@keyframes tour-up{50%{transform:translateY(-9px)}}
+@keyframes tour-down{50%{transform:translateY(9px)}}
+/* the Android app draws under the status bar and gives its height in --safe-area-inset-top (env() can read 0 there): the layer is fixed, so html's padding does not move it */
+.tour-skip{position:absolute;top:calc(8px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)));left:10px;border:none;background:rgba(255,255,255,.16);color:var(--fg);font:600 17px var(--display);border-radius:99px;padding:8px 16px;min-height:44px;min-width:44px}
+.tour-skip.tour-r{left:auto;right:10px}
+/* Robi's card */
+.tour-card{position:absolute;top:0;left:12px;right:12px;max-width:440px;margin-inline:auto;background:var(--paper);color:var(--ink);border-radius:var(--r-l);padding:12px 14px 14px;
+  box-shadow:0 8px 0 var(--paper-deep),0 18px 40px rgba(0,0,0,.35);display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;transition:top .25s ease}
+.tour-card>.robi{width:56px;height:auto}
+.tour-line{font:600 20px/1.35 var(--display);text-wrap:balance;margin:0}
+.tour-pic{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;background:#f3e8d4;border-radius:18px;padding:8px 10px;font-size:30px;line-height:1}
+.tour-pic .bot{width:34px;height:auto}
+.tour-vs{font:700 22px var(--display);color:var(--ink-soft);margin-inline:4px}
+.tour-chips{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font:700 16px var(--display)}
+.tour-chips span{background:var(--paper);border-radius:99px;padding:4px 10px;white-space:nowrap}
+.tour-n{direction:ltr;unicode-bidi:isolate;font-weight:700}
+.tour-bar{grid-column:1/-1;display:flex;align-items:center;gap:10px}
+.tour-spk{flex:none;width:44px;height:44px;border-radius:50%;border:none;background:var(--sun);box-shadow:0 4px 0 var(--sun-deep);display:grid;place-items:center;padding:0}
+.tour-spk .ic{width:24px;height:24px}
+.tour-dots{display:flex;gap:5px;flex:none}
+.tour-dots i{width:9px;height:9px;border-radius:50%;background:var(--paper-deep)}
+.tour-dots i.on{background:var(--sun-deep)}
+.tour-next{flex:1;white-space:nowrap;font-size:24px;padding:12px 18px;min-height:56px}
+/* the team tip: five places, the players the child has are filled */
+.tour-slots{display:flex;gap:6px;justify-content:center}
+.tour-slots i{width:36px;height:36px;border-radius:50%;border:3px dashed var(--ink-soft);display:grid;place-items:center;font-size:22px;font-style:normal;line-height:1}
+.tour-slots i.on{border:3px solid var(--mint-deep);background:#fff}
+/* tips (and the offer to children who already play): Robi and his bubble docked at the bottom, or the top */
+.tour-tip{position:absolute;left:10px;right:10px;bottom:12px;z-index:25;max-width:500px;margin-inline:auto;display:flex;align-items:flex-end;gap:6px;animation:tour-in .35s cubic-bezier(.3,1.4,.6,1) both}
+.tour-tip.tour-top{bottom:auto;align-items:flex-start;animation-name:tour-in-top}
+@keyframes tour-in{from{transform:translateY(30px);opacity:0}}
+@keyframes tour-in-top{from{transform:translateY(-30px);opacity:0}}
+.tour-tip>.robi{width:56px;height:auto;flex:none;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
+.tour-tb{flex:1;min-width:0;background:var(--paper);color:var(--ink);border-radius:20px 20px 4px 20px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 3px var(--sun);display:flex;flex-direction:column;gap:10px}
+.tour-top .tour-tb{border-radius:20px 4px 20px 20px}
+.tour-tip .tour-line{font-size:19px;line-height:1.32}
+.tour-tip .tour-pic{padding:6px 8px}
+.tour-tip .tour-bar{flex-wrap:wrap;justify-content:flex-end}
+.tour-tip .tour-spk{margin-inline-end:auto}
+.tour-tip .btn{font-size:20px;padding:10px 16px;min-height:48px;white-space:nowrap}
+.tour-glow{outline:4px solid var(--sun);outline-offset:5px;animation:tour-glow 1.3s ease-in-out infinite}
+@keyframes tour-glow{50%{outline-offset:10px;outline-color:rgba(255,201,60,.4)}}
+/* the hub: "?" replays the tour; ⚽ on the cards when the team can play today */
+/* a long name's greeting stops above the "?" (the scene cuts it there anyway) */
+.scene .say{max-height:calc(100% - 64px);overflow:hidden}
+.scene .tour-q{left:10px;bottom:10px;width:44px;height:44px;border-radius:50%;background:var(--paper);color:var(--ink);font:700 24px/44px var(--display);text-align:center;box-shadow:0 4px 0 var(--paper-deep);z-index:2}
+.shelf .item{position:relative}
+.tour-dot{position:absolute;top:0;inset-inline-end:2px;width:26px;height:26px;border-radius:50%;background:var(--mint);box-shadow:0 2px 0 var(--mint-deep);display:grid;place-items:center;font-size:15px;line-height:1;z-index:1}
+/* parents' settings: show the tour again */
+.tour-row{flex-wrap:wrap}
+.tour-row label{flex:1 1 100%}
+.tour-row .btn{font-size:18px;padding:10px 16px;min-height:48px;max-width:100%;overflow-wrap:anywhere}
+@media (prefers-reduced-motion: reduce){ .tour-ring,.tour-hand,.tour-glow,.tour-tip{animation:none} .tour-card{transition:none} }
+@media (max-width:360px){
+  .tour-card{padding:10px 12px 12px;gap:8px} .tour-line{font-size:18px} .tour-card>.robi{width:44px}
+  .tour-pic{font-size:24px;padding:6px 8px;gap:4px} .tour-pic .bot{width:27px} .tour-chips{font-size:14px}
+  .tour-next{font-size:21px;min-height:52px;padding:10px 12px}
+  .tour-tip>.robi{width:44px} .tour-tip .tour-line{font-size:18px} .tour-tip .btn{font-size:18px;padding:10px 12px}
+}
+@media (max-height:599px){ .tour-chips{display:none} }
+/* a phone on its side: a smaller card with no picture, so it fits beside, above or below the lit place */
+@media (max-height:420px){
+  .tour-card{padding:8px 12px 10px;gap:6px} .tour-card>.robi{width:40px} .tour-card .tour-line{font-size:17px} .tour-card .tour-pic{display:none}
+  .tour-card .tour-next{font-size:20px;min-height:48px;padding:8px 12px}
+}
