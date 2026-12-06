@@ -9,7 +9,7 @@ Notation: **[S#]** = source, listed at the end. **[inf]** = my own inference, no
 - **Israel is partway through a curriculum switch.** The 2026-27 school year (תשפ"ז) is under way now.
   - Grades א׳–ג׳ follow the **new program**. Grades ד׳–ו׳ stay on the **2006 program** [S1][S2].
   - The rollout adds one grade per year (grade א׳ in 2024-25, ב׳ in 2025-26, ג׳ now) [S2][S3]. So grade ד׳ likely switches in 2027-28 and grade ה׳ in 2028-29 [inf].
-  - **What this means for your two kids:** the 2nd-grade boy is on the new program and will stay on it. The 5th-grade girl is on the 2006 program this year and will very likely finish grade 6 on it too [inf].
+  - **What this means for players:** a child now in grade ב׳ is on the new program and will stay on it. A child now in grade ה׳ is on the 2006 program this year and will very likely finish grade 6 on it too [inf].
 - **The best single content map** is the ministry's 2026-27 teaching-organization document (המלצות לארגון ההוראה תשפ"ז). It lists each grade's topics and marks what teachers may skip ("אפשר לא ללמד") [S1].
 - **Cross-grade rules from the 2026-27 circular** [S2]:
   - About 20% of weekly hours go to geometry and measurement, spread through the year rather than taught as one block.
@@ -37,7 +37,7 @@ The official documents give topics with suggested hours; they do not give a cale
 - **Time (5 hours):** analog clock (שעון מחוגים) in whole hours.
 - **Data (3 hours):** bar charts (דיאגרמת עמודות) and pictograms (פיקטוגרם).
 
-**Grade ב׳ (new; your son) [S5][S1]**
+**Grade ב׳ (new) [S5][S1]**
 - **Numbers to 1,000 (20 hours):**
   - place value (יחידות/עשרות/מאות)
   - digit vs. number (ספרה / מספר)
@@ -105,7 +105,7 @@ The official documents give topics with suggested hours; they do not give a cale
 - **Geometry:** parallel and perpendicular lines, diagonals, square and rectangle (area and perimeter formulas), angles and sides in a triangle, symmetry.
 - **Measurement:** box volume and surface area, calendar calculations.
 
-**Grade ה׳ (2006 program; your daughter) [S10][S1]**
+**Grade ה׳ (2006 program) [S10][S1]**
 - **Fractions and decimals (55 hours):**
   - fraction meanings, including fractions on the number line and fraction as a quotient
   - **fractions greater than 1 and mixed numbers (מספר מעורב)**
@@ -301,20 +301,20 @@ Format key: **NP** = number pad, **MC** = multiple choice, **CMP** = compare but
   - Tangible rewards undermine children's intrinsic motivation more than adults'. Positive competence feedback increases it (d ≈ 0.33) [S34].
   - Gamification's overall effect on learning is small (g ≈ 0.26) [S35].
   - **So:** reward mastery itself (skill meters, "I can now…" messages), not prizes.
-- **Your daughter (10–11, grade 5):**
+- **Older players (10–11, grade 5):**
   - Girls report more math anxiety than boys in more than 80% of PISA countries [S36]. In TIMSS, boys' math confidence leads even where achievement gaps are small (from the same search).
-  - Give her autonomy: she chooses the node order and the mini-game skin.
+  - Give them autonomy: they choose the node order and the mini-game skin.
   - Make mastery visible; offer an opt-in "challenge" mode.
   - Customization: avatar, room, and collections earned by mastering skills.
-  - The mascot should act like a witty sidekick, not a baby cartoon. Use flat or clean art, little narration, and text she can skip [inf].
+  - The mascot should act like a witty sidekick, not a baby cartoon. Use flat or clean art, little narration, and text they can skip [inf].
   - Use real contexts: shopping, sports stats, recipes (the curriculum itself stresses everyday and STEM contexts [S2]).
   - No public ranking. An *improvement-based* ranking raised effort and performance for low achievers in primary-school math, with larger gains for girls [S37].
-- **Your son (7–8, grade 2):**
+- **Younger players (7–8, grade 2):**
   - Concrete visuals, read-aloud instructions, and exaggerated immediate feedback (the NN/g kids' cognition article notes young children struggle with subtle feedback cues) [S38].
   - Action mini-games (kick, rocket), creature or card collections, very short loops, and one obvious next step.
   - No "lives lost" punishments [inf].
   - Middle-school data shows gender differences in Active / Strategic / Creative play preferences, with exploration appealing to all [S39].
-- **For both of them, avoid:**
+- **For all ages, avoid:**
   - Ads, in-app purchases, loot boxes, and members-only rewards.
   - Streak-shaming (offer a "streak freeze").
   - Unlimited play. NN/g notes children are vulnerable to compelling games, so build in natural stopping points and a parent dashboard [S38].

@@ -9,17 +9,17 @@ require('fs').mkdirSync(require('path').join(__dirname, 'out'), {recursive:true}
     const p = await ctx.newPage(); p.on('pageerror', e=>errs.push(e.message)); await p.goto('file://' + require('path').join(__dirname, '..', 'robi', 'index.html')); await p.waitForTimeout(300); return p; };
   const A = await mk();
   await A.evaluate(()=>{ localStorage.clear(); const mkp=(n,g,gr,st)=>{ const q=newProfile({name:n, gender:g, grade:gr, stars:st}); q.fav='ball'; q.visits=4; return q; };
-    const a=mkp('ליאו','m',2,410), r=mkp('רומי','f',1,95), y=mkp('יולי','f',5,30); STORE={profiles:[a,r,y],cur:a.id}; save(); });
+    const a=mkp('נועם','m',2,410), r=mkp('שירה','f',1,95), y=mkp('מאיה','f',5,30); STORE={profiles:[a,r,y],cur:a.id}; save(); });
   await A.reload(); await A.waitForTimeout(300); await A.click('.pbtn'); await A.waitForSelector('.hub');
   await A.evaluate(()=>parents()); await A.click('[data-sec="move"]'); await A.click('[data-x="copy"]'); await A.waitForTimeout(400);
   const code = await A.$eval('[data-x="out"]', t=>t.value);
   const B = await mk();
   await B.evaluate(()=>{ localStorage.clear(); STORE={profiles:[],cur:null}; save(); splash(); });
   await B.click('.linkbtn'); await B.fill('.overlay [data-x="in"]', code); await B.click('.overlay [data-x="get"]'); await B.waitForTimeout(300);
-  await B.locator('.overlay .xpick label', {hasText:'יולי'}).locator('input').uncheck();
+  await B.locator('.overlay .xpick label', {hasText:'מאיה'}).locator('input').uncheck();
   await B.screenshot({ path: require('path').join(__dirname, 'out', 'xfer-pick.png') });
   await B.click('.overlay [data-x="yes"]'); await B.waitForTimeout(1300);
-  const got = await B.evaluate(()=>STORE.profiles.map(p=>p.name+' '+p.stars).join(', ')); console.log('imported:', got); if(got !== 'ליאו 410, רומי 95') errs.push('wrong players moved: ' + got);
+  const got = await B.evaluate(()=>STORE.profiles.map(p=>p.name+' '+p.stars).join(', ')); console.log('imported:', got); if(got !== 'נועם 410, שירה 95') errs.push('wrong players moved: ' + got);
 
   // ---------- a crafted code must stay plain text: names, stars, pets and slime names never run script ----------
   // bypassCSP: an injected handler would really run here, so the check does not lean on the page's CSP
