@@ -133,8 +133,10 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 @keyframes boing{30%{transform:scale(1.1)}60%{transform:scale(.96)}}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 @keyframes hintglow{0%,100%{box-shadow:0 7px 0 var(--paper-deep),0 0 0 0 var(--sun)}50%{box-shadow:0 7px 0 var(--paper-deep),0 0 0 8px var(--sun)}}
-.toast{position:absolute;left:12px;right:12px;bottom:14px;border-radius:var(--r-m);padding:14px 18px;font-size:21px;font-family:var(--display);font-weight:600;display:flex;align-items:center;gap:12px;transform:translateY(160%);transition:transform .3s cubic-bezier(.3,1.4,.6,1);z-index:20;pointer-events:none}   /* a toast never takes a tap: the keypad or button under it still works */
-.toast.show{transform:none}
+.toast{position:absolute;left:12px;right:12px;bottom:14px;border-radius:var(--r-m);padding:14px 18px;font-size:21px;font-family:var(--display);font-weight:600;display:flex;align-items:center;gap:12px;transform:translateY(160%);transition:transform .3s cubic-bezier(.3,1.4,.6,1),visibility 0s .3s;visibility:hidden;z-index:20;pointer-events:none}   /* a toast never takes a tap: the keypad or button under it still works */
+.toast.show{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.3,1.4,.6,1)}
+#app:has(.coldock:not([hidden])) .toast{bottom:auto;top:8px;transform:translateY(-160%)}   /* over the top bar while a column exercise's keypad is on screen */
+#app:has(.coldock:not([hidden])) .toast.show{transform:none}
 .toast.good{background:var(--mint);color:var(--on-mint)}
 .toast.try{background:var(--sun);color:var(--on-sun)}
 .toast .big{font-size:34px}
@@ -469,7 +471,9 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .colv .qb{font-size:26px}
 .mhint{background:color-mix(in srgb,var(--sun) 25%,var(--paper));color:var(--ink);border-radius:var(--r-m);padding:12px 14px;font-size:17px;line-height:1.5}
 .mhint.sol{background:color-mix(in srgb,var(--mint) 22%,var(--paper))}
+.mhint .cin{color:var(--coral-deep)}   /* the carried number in a column hint, as in the grid */
 .mhint.spent{visibility:hidden}   /* a step hint that is done keeps its room */
+.stage:has(.colcard)>.mhint:not(.sol){font-size:16px;min-height:calc(3em + 24px)}   /* a column hint is two lines at most: its room is kept from the start */
 .mhint .sl{font-size:22px;margin-top:4px}
 .mhint .sl.he{font-size:17px}
 .mhint .ans{margin-top:8px;font-family:var(--display);font-weight:700;font-size:22px}
@@ -570,7 +574,9 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 /* where the browser knows container units, the columns are sized from the card itself (nested cards and desktop scrollbars included) */
 @supports (width:1cqi){ .colcard{container-type:inline-size} .colg,.excard .colg{--cw:clamp(30px,min(calc((100cqi - (var(--n) - 1) * var(--cg)) / var(--n)),var(--vh)),64px)} }
 @media (max-height:700px){ .coldock .key{height:42px;font-size:26px} .coldock{padding-top:10px} .colcard{padding:6px} .colg{--vh:7vh} .colg .cs{height:calc(var(--cw) * .46)}
-  .stage:has(.colcard) .mhint{font-size:15px;line-height:1.4;padding:8px 12px} }   /* short phones: room for the question, the grid and the hint above the keypad */
+  .stage:has(.colcard) .mhint{font-size:15px;line-height:1.4;padding:8px 12px} .stage:has(.colcard)>.mhint:not(.sol){font-size:15px;min-height:calc(2.8em + 16px)} }   /* short phones: room for the question, the grid and the hint above the keypad */
+@media (max-width:340px){ .stage:has(.colcard)>.mhint:not(.sol){padding-inline:8px} }   /* 320px: the column hints stay two lines */
+@media (max-height:600px){ .stage:has(.colcard){gap:8px} .stage:has(.colcard) .prompt .robi{width:36px} .coldock{padding-top:6px} .coldock .key{height:40px} }   /* the smallest phones (320x568): the question stays in view with a hint */
 .perfect{font-family:var(--display);font-size:20px;color:var(--mint)}
 
 /* football legend cards */

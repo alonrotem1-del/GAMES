@@ -51,11 +51,15 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
       await page.click('.btn.check');
     } else if(p.type==='col'){   // a column exercise: one digit at a time, from the ones column; each digit is checked at once
       const ds = await page.evaluate(() => colSteps(L.curP.a, L.curP.b, L.curP.op).steps.map(s=>s.d));
-      const key = d => page.locator('.dock .key').filter({hasText: new RegExp('^'+d+'$')}).click();
-      if(wrongFirst){ await key((ds[0]+1)%10); await page.waitForTimeout(500); await shot('col-hint');
-        await key((ds[0]+2)%10); await page.waitForTimeout(700); await shot('col-solution');
+      // (a key right after another one is a double tap and does nothing: the next digit comes a little later)
+      const key = async d => { await page.locator('.dock .key').filter({hasText: new RegExp('^'+d+'$')}).click(); await page.waitForTimeout(400); };
+      if(wrongFirst){ // two wrong digits in the ones: the column hint, then the column is filled in and the child goes on; the worked solution at the end
+        await key((ds[0]+1)%10); await page.waitForTimeout(300); await shot('col-hint');
+        await key((ds[0]+2)%10); await page.waitForTimeout(1300); await shot('col-filled');
+        for(const d of ds.slice(1)) await key(d);
+        await page.waitForSelector('.stage > .dock > .btn-go', {timeout:4000}); await shot('col-solution');
         await page.click('.stage .btn-go:not(.check)'); return true; }
-      let prev = -1; for(const d of ds){ if(d===prev) await page.waitForTimeout(350); await key(d); prev = d; }   // the same key twice in a row within 300 ms is one (double) tap
+      for(const d of ds) await key(d);
     } else {
       const idx = p.type==='mc' ? p.ans : p.type==='cmp' ? ['<','=','>'].indexOf(p.ans) : (p.ans?0:1);
       const kicked = await page.evaluate(idx => { const t=[...document.querySelectorAll('.target')]; if(t.length){ t.find(b=>b._o.i===idx).click(); return true; } [...document.querySelectorAll('.mchoice')].find(b=>b._i===idx).click(); return false; }, idx);

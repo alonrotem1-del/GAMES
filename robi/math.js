@@ -291,26 +291,26 @@ skill('g3.place','עד 10,000, פי 10 ופי 100','🧱', l=>{
    above it; {c, borrow} = a small 1 before the top digit), hint (the column hint, html), line (the worked solution) }.
    A subtraction stops where only leading zeros are left, so the child never types a 0 in front of a number. */
 const COLS = ['אחדות','עשרות','מאות','אלפים','רבבות','מאות אלפים'], COLD = ['האחדות','העשרות','המאות','האלפים','הרבבות','מאות האלפים'];
+/* a column hint is at most two short lines on a phone: the column's name (and "after borrowing" when its top digit is not the printed one),
+   the sum to work out, and what to do when it carries or borrows */
 function colSteps(a, b, op){
   const A = [...String(a)].reverse().map(Number), B = [...String(b)].reverse().map(Number), steps = [];
-  const ans = op==='+' ? a+b : op==='−' ? a-b : a*b, n = String(ans).length, col = c => 'עמודת '+COLD[c];
+  const ans = op==='+' ? a+b : op==='−' ? a-b : a*b, n = String(ans).length, hd = (c, was) => `<b>${COLS[c]}${was?', אחרי הפריטה':''}:</b>`;
   if(op==='−'){
     const top = A.slice();   // the top digits as they are after borrowing
     for(let c=0;c<n;c++){
-      const t = top[c], y = B[c]||0, marks = [];
+      const t = top[c], y = B[c]||0, marks = [], was = t!==A[c];   // was: this digit already lent 1 to the column on its right
       if(t < y){   // borrowing: the nearest digit on the left that is not 0 gives 1, every 0 on the way becomes 9
         let j = c+1; while(!top[j]) j++;
-        const zeros = j-c-1, nz = zeros>1 ? 'כל 0 נהיה 9' : 'ה-0 נהיה 9', was = t!==A[c];   // was: this digit already lent 1 to its right
+        const zeros = j-c-1, nz = zeros>1 ? 'כל 0 נהיה 9' : 'ה-0 נהיה 9';
         marks.push({c:j, lend:true, cur:top[j]-1}); top[j]--;
         for(let z=c+1; z<j; z++){ marks.push({c:z, lend:true, cur:9}); top[z]=9; }
         marks.push({c, borrow:true});
-        const e = XP(`${t+10} − ${y} = ?`), from = zeros ? `פורטים מה-${A[j]}: הוא נהיה ${A[j]-1}, ${nz}, ו-${t} נהיה ${t+10}.` : `פורטים 1 מ${COLD[j]}, ו-${t} נהיה ${t+10}.`;
-        steps.push({c, d:t+10-y, marks, hint:`${col(c)}: ${was?`אחרי הפריטה יש למעלה ${t}, וזה קטן מ-${y}.`:`${t} קטן מ-${y}.`} ${from} ${e}`,
+        // (a digit that already lent 1 and must borrow across a 0: the grid shows what the 0s become, the hint stays two lines)
+        const why = !zeros ? `${t} קטן מ-${y}, אז פורטים: ${t} נהיה ${t+10}.` : was ? `${t} קטן מ-${y}, אז פורטים מ${COLD[j]}.` : `${t} קטן מ-${y}. פורטים מ${COLD[j]}: ${A[j]} נהיה ${A[j]-1}, ${nz}.`;
+        steps.push({c, d:t+10-y, marks, hint:`${hd(c, was)} ${why} ${XP(`${t+10} − ${y} = ?`)}`,
           line:`${COLS[c]}${was?' (אחרי הפריטה)':''}: ${t} קטן מ-${y}, פורטים מ${COLD[j]}${zeros?` (${A[j]} נהיה ${A[j]-1}, ${nz})`:''}: ${XP(`${t+10} − ${y} = ${t+10-y}`)}`});
-      } else {
-        const was = t!==A[c];
-        steps.push({c, d:t-y, marks, hint:`${col(c)}: ${was?`אחרי הפריטה יש למעלה ${t}. `:''}${XP(`${t} − ${y} = ?`)}`, line:`${COLS[c]}${was?' (אחרי הפריטה)':''}: ${XP(`${t} − ${y} = ${t-y}`)}`});
-      }
+      } else steps.push({c, d:t-y, marks, hint:`${hd(c, was)} ${XP(`${t} − ${y} = ?`)}`, line:`${COLS[c]}${was?' (אחרי הפריטה)':''}: ${XP(`${t} − ${y} = ${t-y}`)}`});
     }
     return { A, B, ans, n, W:Math.max(A.length, B.length), steps, lead: n<A.length };
   }
@@ -319,8 +319,12 @@ function colSteps(a, b, op){
   for(let c=0;c<m;c++){
     const x = A[c]||0, s = op==='+' ? x+(B[c]||0)+cin : x*b+cin, carry = Math.floor(s/10);
     const e = op==='+' ? `${x} + ${B[c]||0}${cin?' + 1':''}` : `${x} × ${b}${cin?` + ${cin}`:''}`;
-    steps.push({c, d:s%10, carry, hint:`${col(c)}${cin?`, עם ה-${cin} שהעברנו`:''}: ${XP(e+' = ?')}${carry?` רושמים למטה את הספרה הימנית, ומעבירים ${op==='+'?'1':'את השאר'} לעמודה הבאה.`:''}`,
-      line:`${COLS[c]}: ${XP(`${e} = ${s}`)}${carry?`, רושמים ${s%10} ומעבירים ${carry}`:''}`});
+    // the carried number is in the carries' colour in the sum, and named after it (a Hebrew word inside the left-to-right sum would read in
+    // the wrong order); a column that carries says what to write and what to carry ("to the next column" the first time: two lines at most),
+    const q = `${x} ${op==='+' ? '+' : '×'} ${op==='+' ? B[c]||0 : b}${cin ? ` + <span class="cin">${cin}</span>` : ''} = ?`;
+    // (the hint teaches what to do with a sum of 10 or more, and never gives the digit: the child still works out the column)
+    steps.push({c, d:s%10, carry, hint:`${hd(c)} ${XP(q)}${cin?` (ה-${cin} שהעברנו)`:''}${carry?` ${op==='+' ? `כותבים את האחדות ומעבירים 1${cin?'':' לעמודה הבאה'}` : 'אחדות כותבים, עשרות מעבירים'}.`:''}`,
+      line:`${COLS[c]}: ${XP(`${e} = ${s}`)}${carry?`, כותבים ${s%10} ומעבירים ${carry}`:''}`});
     cin = carry;
   }
   if(cin) steps.push({c:m, d:cin, hint:`את ה-${cin} שהעברנו כותבים בצד שמאל.`, line:`את ה-${cin} שהעברנו כותבים בצד שמאל`});
@@ -843,33 +847,44 @@ EX.math = (st, it, done) => {
     const top = card && card.getBoundingClientRect().top - sc.getBoundingClientRect().top - 6;
     const y = !card ? box.offsetTop - 90 : pad ? sc.scrollTop + Math.min(Math.max(0, box.getBoundingClientRect().bottom - pad.getBoundingClientRect().top + 10), top) : sc.scrollTop + top;
     sc.scrollTo({top: Math.max(0, y), behavior: reduced?'auto':'smooth'}); };
-  // an input can give a hint for the step the child is on (the column hint of a column exercise)
-  const showHint = () => { box.hidden=false; box.className='mhint'; box.innerHTML = `<b>💡 רמז:</b> ${(input.hint && input.hint()) || p.hint || 'קוראים שוב את השאלה לאט.'}`; reveal(); };
+  // an input can give a hint for the step the child is on (the column hint of a column exercise, which starts with the column's name)
+  const showHint = () => { const t = input.hint && input.hint();
+    if(input.step && !box.hidden) box.style.minHeight = box.offsetHeight + 'px';   // the hint room of a column exercise never shrinks: the grid stays put
+    box.hidden=false; box.className='mhint';
+    box.innerHTML = t ? `💡 ${t}` : `<b>💡 רמז:</b> ${p.hint || 'קוראים שוב את השאלה לאט.'}`; reveal(); };
   const finish = ok => { if(over) return; over = true; ms.n++; if(ok) ms.ok++;
     L.missRow = ok ? 0 : (L.missRow||0)+1;
     if(L.missRow>=2){ L.missRow=0; L.items.splice(L.i+1, 0, {t:'mexample', skill:it.skill, noStar:true, again:true, lvl}); }
     done(ok); };
   const showSolution = () => {
     const t = document.getElementById('toast'); if(t) t.classList.remove('show');   // a "try again" toast must not sit over the solution or its button
-    box.hidden=false; box.className='mhint sol';
+    box.hidden=false; box.className='mhint sol'; box.style.minHeight='';
     box.innerHTML = `<b>ככה פותרים:</b>${(p.sol||[]).map(solLine).join('')}<div class="ans">התשובה: ${ansHTML(p)}</div>`;
     input.reveal(); setPowers({});
     const b = h('button','btn btn-go btn-wide','הבנתי, ממשיכים ⬅'); b.onclick=()=>{ SFX.tap(); finish(false); };
-    st.appendChild(b); reveal();
+    // a column exercise shows its grid from the top, so on a short phone its button stays pinned at the bottom, where the keypad was
+    if(input.step){ const d = h('div','dock'); d.appendChild(b); st.appendChild(d); } else st.appendChild(b);
+    reveal();
   };
+  /* A step-by-step input (a column exercise) is checked digit by digit. Its first wrong digit makes the exercise missed, as one wrong answer
+     does (no star, the correction round, the first-try stats: finish(false) once, at the end); every wrong digit brings that column's hint,
+     with no toast over the keypad. A column missed twice is filled in by the input, and the child goes on: no solution in the middle.
+     At the end: cb.ok (every digit typed by the child, praise as for a right second try) or cb.solve (a column was filled in: the worked solution). */
   const cb = {
     ok: async el => { input.lock(); setPowers({}); await successHe(el, wrong ? pick(['יפה! הרמז עזר 💡','נכון! ככה לומדים 💪']) : null); finish(wrong===0); },
     bad: () => { wrong++; SFX.soft();
       if(strike()) return;
-      // (a column exercise needs no toast: the box shakes and the column hint opens, and the keypad stays free for the next digit)
-      if(wrong===1){ if(p.type!=='col') toast('try', `<span class="big">💡</span><span>כמעט! הנה רמז</span>`, 1600); showHint(); if(L.pw.hint) setPowers(Object.assign({}, L.pw, {hint:null})); }
+      if(input.step){ showHint(); if(L.pw.hint) setPowers(Object.assign({}, L.pw, {hint:null})); return; }
+      if(wrong===1){ toast('try', `<span class="big">💡</span><span>כמעט! הנה רמז</span>`, 1600); showHint(); if(L.pw.hint) setPowers(Object.assign({}, L.pw, {hint:null})); }
       else showSolution(); },
+    solve: () => showSolution(),
     almost: msg => { SFX.soft(); toast('try', `<span class="big">🙂</span><span>${msg}</span>`, 2600); },
     // a step-by-step input moved on: its step hint is done. It keeps its room, so the grid does not jump on a short screen when it goes
     next: () => { if(!box.hidden && !box.classList.contains('sol')) box.classList.add('spent'); }
   };
   st.appendChild(box);                       // hint / solution sit above the keypad
   const input = MATH_INPUT[p.type](st, p, cb, it);
+  if(input.step){ box.hidden = false; box.classList.add('spent'); }   // the room for the column hints is kept from the start: the grid never jumps
   setPowers({ hint: ()=>{ if(!box.hidden && !box.classList.contains('spent')) return false; showHint(); }, half: input.half||null });
   if(S.settings.heAudio && heVoice) setTimeout(()=>sayHe(p.q), 300);
 };
@@ -938,19 +953,19 @@ MATH_INPUT.frac = (st, p, cb) => numpad(st, Object.assign({}, p, {dec:false}), c
   v=>checkFrac(p, {w:p.whole===false?'':v[0], n:v[1], d:v[2]}));
 /* column exercise: the digit grid with one box per digit of the answer. The child types one digit at a time, from the ones column
    leftwards, and each digit is checked at once: right = green, the carry goes up to the next column and the next column lights up;
-   wrong = the box shakes and clears, and counts as one wrong answer (the first one brings the column hint, the second the solution).
-   Borrow marks are drawn as soon as the child answers that column (right or wrong) or asks for a hint, so the grid is right for the next column.
-   An accidental double tap is one press: the same key again within DTAP ms, or the same wrong digit again while it is still shown, does nothing. */
-const DTAP = 300;
-let colKeys = null;   // the column exercise on screen ({g, press}): a hardware keyboard types into it, through one listener for the whole app
-function colKeyboard(){ if(colKeyboard.on) return; colKeyboard.on = true;
-  document.addEventListener('keydown', e => { if(colKeys && !colKeys.g.isConnected) colKeys = null;
-    if(colKeys && /^[0-9]$/.test(e.key) && !e.repeat && !document.querySelector('.overlay')){ e.preventDefault(); colKeys.press(e.key); } }); }
+   wrong = the box shakes and clears, and the column hint opens (cb.bad). A second wrong digit in the same column fills that column's
+   digit in yellow, with its carry or borrow marks, and the child goes on with the next column (cb.solve at the end shows the worked
+   solution). Borrow marks are drawn as soon as the child answers that column (right or wrong) or asks for a hint, so the grid is right
+   for the next column. A double tap is one press: taps do nothing for DTAP ms after a right digit, and no key works while a wrong digit
+   shakes and clears. */
+const DTAP = 350, CLEAR = 600, SHOWN = 900;
+let colKeys = null;   // the column exercise that a hardware keyboard types into: one listener at most, removed when the exercise ends or leaves the page
+const colKeydown = e => { if(colKeys && /^[0-9]$/.test(e.key) && !e.repeat && !document.querySelector('.overlay')){ e.preventDefault(); colKeys(e.key, true); } };
 MATH_INPUT.col = (st, p, cb) => {
   const k = colSteps(p.a, p.b, p.op), s = {slot:{}, x:{}, cur:{}, b1:{}}, card = h('div','mvis colcard', colGridHTML(p, k, s));
   st.insertBefore(card, st.querySelector(':scope > .mhint'));   // the hint bubble comes between the grid and the keypad
   const g = card.firstChild, band = g.querySelector('.band'), q = (cls, c) => g.querySelector(`.${cls}[data-c="${c}"]`), drawn = new Set();
-  let i = 0, locked = false, over = false, tm = 0, last = {v:'', t:-1e9};
+  let i = 0, locked = false, over = false, tm = 0, until = 0, tapOnly = false, miss = 0, filled = false;
   const pop = el => { if(reduced) return; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); };
   const paint = c => { const sl = q('cs', c), tp = q('cd', c); sl.innerHTML = colSlot(s, c); if(tp){ tp.innerHTML = colTop(k, s, c); tp.classList.toggle('x', !!s.x[c]); } };
   const marks = (j, quiet) => { if(drawn.has(j)) return; drawn.add(j);
@@ -961,27 +976,29 @@ MATH_INPUT.col = (st, p, cb) => {
     sl.animate([{transform:`translate(${b.left+b.width/2-a.left-a.width/2}px,${b.top+b.height/2-a.top-a.height/2}px) scale(1.6)`, opacity:.4},{transform:'none', opacity:1}], {duration:450, easing:'ease-out'}); };
   const focus = () => { const b = q('cbox', i); g.querySelectorAll('.cbox.on').forEach(x=>x.classList.remove('on'));
     band.hidden = !b; g.classList.toggle('live', !!b); if(b){ b.classList.add('on'); band.style.setProperty('--x', k.W - i); } };
-  const press = v => {
-    if(locked) return;
-    const now = performance.now(), b = q('cbox', i), dbl = v === last.v && now - last.t < DTAP; last = {v, t:now};
-    if(dbl || (b.classList.contains('bad') && b.textContent === v)) return;   // a double tap, or the wrong digit that is still on screen
-    clearTimeout(tm);
-    const st = k.steps[i]; b.classList.remove('bad'); b.textContent = v;
-    if(+v === st.d){
-      SFX.flip(); b.classList.add('right'); marks(i); carry(i); i++; focus(); if(cb.next) cb.next();
-      if(i === k.steps.length){ locked = true; cb.ok(g); }
-    } else {
-      void b.offsetWidth; b.classList.add('bad'); marks(i);
-      tm = setTimeout(()=>{ if(!over){ b.textContent = ''; b.classList.remove('bad'); } }, 650);
-      cb.bad();
-    }
+  // the column is done (typed right, or filled in yellow): its marks and carry, then the next column; after the last one the exercise ends
+  const next = () => { marks(i); carry(i); i++; miss = 0; focus(); if(cb.next) cb.next();
+    if(i === k.steps.length){ locked = true; off(); filled ? cb.solve() : cb.ok(g); } };
+  // a double tap, or a key while a wrong digit is still on screen, does nothing (a hardware key is never a double tap: a held key is one press)
+  const press = (v, kb) => {
+    if(locked || (performance.now() < until && !(kb && tapOnly))) return;
+    const st = k.steps[i], b = q('cbox', i); b.classList.remove('bad'); b.textContent = v;
+    if(+v === st.d){ SFX.flip(); b.classList.add('right'); until = performance.now() + DTAP; tapOnly = true; next(); return; }
+    miss++; void b.offsetWidth; b.classList.add('bad'); marks(i); until = performance.now() + CLEAR + (miss > 1 ? SHOWN : 0); tapOnly = false;
+    tm = setTimeout(()=>{ if(over) return; b.textContent = ''; b.classList.remove('bad');
+      if(miss > 1){ filled = true; b.classList.add('shown'); b.textContent = st.d; pop(b); tm = setTimeout(()=>{ if(!over) next(); }, SHOWN); } }, CLEAR);
+    cb.bad();
   };
   const dock = h('div','dock coldock'), pad = h('div','numpad'); pad.setAttribute('dir','ltr');
   ['1','2','3','','4','5','6','0','7','8','9',''].forEach(v=>{ const b = h('button','key'+(v?'':' blank'), v); b.type='button'; if(v) b.onclick = ()=>press(v); else b.disabled = true; pad.appendChild(b); });
   dock.appendChild(pad); st.appendChild(dock);
-  const keys = colKeys = {g, press}, off = () => { if(colKeys === keys) colKeys = null; }; colKeyboard();
+  // a hardware keyboard works too, while this grid is on screen
+  // (when the grid leaves the page, its timers stop too: nothing of it runs on a screen that is gone)
+  const mo = new MutationObserver(() => { if(!g.isConnected){ locked = over = true; clearTimeout(tm); off(); } }), off = () => { mo.disconnect(); if(colKeys === press){ colKeys = null; document.removeEventListener('keydown', colKeydown); } };
+  colKeys = press; document.addEventListener('keydown', colKeydown); mo.observe(app, {childList:true, subtree:true});
   focus();
   return {
+    step: true,   // checked digit by digit: EX.math gives each column's hint, and the input itself fills a column missed twice
     lock(){ locked = true; off(); },
     reveal(){ locked = over = true; off(); clearTimeout(tm); dock.hidden = true;   // the whole answer, with every carry and borrow mark
       k.steps.forEach((st,j)=>{ marks(j, true); carry(j, true); const b = q('cbox', j); if(!b.classList.contains('right')){ b.classList.remove('bad'); b.classList.add('shown'); b.textContent = st.d; } });
