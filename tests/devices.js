@@ -18,7 +18,14 @@ const SCREENS = {
   '12-parents':  async p => { await p.evaluate(()=>parents()); },
   '13-slime':    async p => { await p.evaluate(()=>slimeLab()); },
   '14-creatures': async p => { await p.evaluate(()=>creatureHome()); },
+  // Robi's tour, as the parents' "?" replays it (steps 1, 3 and 6), and the team tip
+  '15-tour1':    async p => { await p.evaluate(()=>{ hub(); tourRun('replay'); }); },
+  '16-tour3':    async p => { for(let i=0;i<2;i++){ await p.click('.tour-next'); await p.waitForTimeout(80); } },
+  '17-tour6':    async p => { for(let i=0;i<3;i++){ await p.click('.tour-next'); await p.waitForTimeout(80); } },
+  '18-team-tip': async p => { await p.evaluate(()=>{ tourClose(); delete S.tips.team; teamScreen(); }); },
 };
+/* every one-time mark of Robi's tour and tips: the screens are seen as a child who saw them all (the tour has its own screens above, and tests/tour.js) */
+const TIPS = { tour:true, gift:true, team:true, match5:true, slime:true, pet:true, crea:true };
 /* A name of 64 letters with no space (NAME_MAX: some keyboards pass the form's 16, and codes and old saves bring long names) and 4-digit stars,
    on every screen that shows the name: it wraps, or ends in … in the top bar, inside its own box. */
 const LONG = 'א'.repeat(64);
@@ -54,9 +61,9 @@ const spill = ([W, part]) => { const out = [], de = document.documentElement;
       const ss = window.speechSynthesis; if(ss){ ss.getVoices=()=>[]; ss.speak=u=>setTimeout(()=>u.onend&&u.onend(),10); ss.cancel=()=>{}; } });
     const page = await ctx.newPage(); page.on('pageerror', e=>issues.push(`${sz}: pageerror ${e.message}`));
     await page.goto(GAME); await page.waitForTimeout(300);
-    await page.evaluate(()=>{ localStorage.clear(); const p = newProfile({name:'נועה', gender:'f', grade:3, stars:240, pet:{type:'fox', xp:30, name:'שועלי'}});
+    await page.evaluate(tips=>{ localStorage.clear(); const p = newProfile({name:'נועה', gender:'f', grade:3, stars:240, pet:{type:'fox', xp:30, name:'שועלי'}, tips:{...tips}});
       p.fav='ball'; p.owned.ship = SHIP.slice(0,6).map(i=>i.id); LEGENDS.slice(0,7).forEach(l=>p.cards[l.id]=1); ['c10','c12','c21'].forEach(id=>p.cards[id]=1); p.cardsV2=true; p.visits=3;
-      for(let i=0;i<5;i++) p.done[PATH[i].id]=true; const q=newProfile({name:'אורי', gender:'m', grade:2}); q.fav='ball'; STORE={profiles:[p,q],cur:p.id}; save(); });
+      for(let i=0;i<5;i++) p.done[PATH[i].id]=true; const q=newProfile({name:'אורי', gender:'m', grade:2, tips:{...tips}}); q.fav='ball'; STORE={profiles:[p,q],cur:p.id}; save(); }, TIPS);
     await page.reload(); await page.waitForTimeout(400);
     for (const [name, go] of Object.entries(SCREENS)) {
       try { await go(page); } catch(e) { issues.push(`${sz} ${name}: ${e.message.split('\n')[0]}`); continue; }
@@ -69,8 +76,8 @@ const spill = ([W, part]) => { const out = [], de = document.documentElement;
       bad.forEach(b => issues.push(`${sz} ${name}: ${b}`));
       await page.screenshot({ path:`${OUT}/${sz}-${name}.png` });
     }
-    await page.evaluate(n=>{ localStorage.clear(); const p = newProfile({name:n, gender:'f', grade:3, stars:1234, visits:3}); p.fav='ball'; p.slime = {shelf:[{name:'קשת', color:'pink'}]};
-      const q = newProfile({name:'אורי', grade:2}); q.fav='ball'; STORE={profiles:[p,q],cur:p.id}; save(); }, LONG);
+    await page.evaluate(([n, tips])=>{ localStorage.clear(); const p = newProfile({name:n, gender:'f', grade:3, stars:1234, visits:3, tips:{...tips}}); p.fav='ball'; p.slime = {shelf:[{name:'קשת', color:'pink'}]};
+      const q = newProfile({name:'אורי', grade:2, tips:{...tips}}); q.fav='ball'; STORE={profiles:[p,q],cur:p.id}; save(); }, [LONG, TIPS]);
     await page.reload(); await page.waitForTimeout(400);
     for (const [name, go] of Object.entries(LONG_SCREENS)) {
       try { await go(page); } catch(e) { issues.push(`${sz} long name ${name}: ${e.message.split('\n')[0]}`); continue; }

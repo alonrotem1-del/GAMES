@@ -23,7 +23,7 @@ server.listen(0, async () => {
   await page.goto(`http://localhost:${server.address().port}/index.html`);
   await page.waitForTimeout(300);
   const r = await page.evaluate(async () => {
-    S = newProfile({ name:'x' });
+    S = newProfile({ name:'x', tips:{ tour:true, gift:true } });
     const out = {};
     for(const [t, rate] of [['dog', .8], ['bee... ball!', .8], ['No! It is a horse.', .65], ['Try again! hair', .95]]){
       const t0 = performance.now(); const ok = await playVoice(t, rate);

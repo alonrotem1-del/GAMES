@@ -23,6 +23,11 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
   await page.fill('#pname', 'נועה'); await page.click('#pg [data-v="f"]'); await page.click('#pgr [data-v="5"]');
   await shot('02-form');
   await page.click('#pf button[type=submit]'); await page.waitForSelector('.hub'); await shot('03-hub');
+  // ---------- Robi's tour (a new child): six steps, "מתחילים" starts the first lesson; this flow leaves it and plays on ----------
+  for(let k=1; k<=6; k++){ if(k===1||k===3||k===6) await shot('04-tour'+k); if(k<6){ await page.click('.tour-next'); await page.waitForTimeout(80); } }
+  await page.click('.tour-next'); await page.waitForTimeout(400);
+  if(!await page.evaluate(()=>!!L && !document.querySelector('.tour'))) errors.push('the tour did not start the first lesson');
+  await page.click('#x'); await page.click('#leave'); await page.waitForSelector('#map'); await page.click('#back'); await page.waitForSelector('.hub');
 
   // ---------- math lesson, grade 5 ----------
   async function answerMath(wrongFirst){
@@ -116,6 +121,9 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
 
   // ---------- rewards ----------
   await page.evaluate(()=>{ S.stars = 600; save(); hub(); });
+  // a one-time tip (the team is ready) may sit over the buttons: a tap on it closes it, as a child would do
+  if(await page.$('.tour-tip')){ await page.click('.tour-tip .tour-line'); await page.waitForTimeout(150);
+    if(await page.$('.tour-tip') || !await page.$('.hub') || await page.evaluate(()=>!!L)) errors.push('a tap on the home screen tip did not just close it'); }
   for(const t of ['robi','cards','ship','pet','power']){ await page.click(({robi:'#h-robi',pet:'#h-pet'})[t] || `.shelf [data-t="${t}"]`); await page.waitForTimeout(300); await shot('20-shop-'+t); await page.click('#back'); await page.waitForSelector('.hub'); }
   await page.click('.shelf [data-t="cards"]'); await page.click('.packbtn[data-s="ball"]'); await page.waitForSelector('.packov');
   for(let i=0;i<3;i++) await page.locator('.flipc').nth(i).click(); await shot('21-pack'); await page.click('#pok');

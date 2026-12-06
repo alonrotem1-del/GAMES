@@ -41,6 +41,9 @@ server.listen(0, async () => {
     await page.click('.plist .btn'); await page.waitForSelector('#pf');
     await page.fill('#pname', "ג'וני"); await page.click('#pf button[type=submit]'); await page.waitForSelector('.hub');
     if(!(await page.textContent('.hub')).includes("ג'וני")) fail('the name lost its geresh');
+    // Robi's tour opens for a new child (under the CSP too): one step, then skip it
+    if(!await page.$('.tour')) fail("Robi's tour did not open for a new child");
+    else { await page.click('.tour-next'); await page.click('.tour-skip'); }
     await page.click('#go-en'); await page.waitForSelector('#map'); await page.click('.wnode.cur');
     for(let step = 0; step < 60 && !await page.$('.celebrate'); step++){
       await page.waitForTimeout(250);
@@ -61,7 +64,7 @@ server.listen(0, async () => {
     const sw = await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise(r => setTimeout(() => r(false), 8000))]));
     if(!sw) throw new Error('the service worker did not install');
     await page.reload(); await page.waitForSelector('#app *');
-    const saved = await page.evaluate(async () => (await (await caches.open('robi-web-v3')).keys()).map(r => new URL(r.url).pathname));
+    const saved = await page.evaluate(async () => (await (await caches.open('robi-web-v4')).keys()).map(r => new URL(r.url).pathname));
     const notSaved = CORE.map(f => '/' + f.replace(/^\.\//, '')).filter(f => !saved.includes(f));
     if(notSaved.length) fail('not saved for offline: ' + notSaved.join(', '));
     broken.add('/app.css');
@@ -74,7 +77,7 @@ server.listen(0, async () => {
     const p2 = await ctx.newPage(); await p2.goto(base + 'icons');   // its own tab: the folder itself is a 404
     if(!p2.url().endsWith('/icons/')) fail(`a redirect was not followed (at ${p2.url()})`); await p2.close();
     // a new voice pack: the saved sound files of the old one are deleted, the current ones stay
-    const voice = await page.evaluate(async () => { const c = await caches.open('robi-web-v3');
+    const voice = await page.evaluate(async () => { const c = await caches.open('robi-web-v4');
       await c.put('/voice/n-00000000.mp3', new Response('old')); await c.put('/voice/s-00000000.mp3', new Response('old'));
       await fetch('voice/index.js', { cache:'no-store' }); await new Promise(r => setTimeout(r, 500));
       return (await c.keys()).map(r => new URL(r.url).pathname).filter(p => p.startsWith('/voice/')); });

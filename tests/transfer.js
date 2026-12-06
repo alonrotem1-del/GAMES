@@ -8,7 +8,7 @@ require('fs').mkdirSync(require('path').join(__dirname, 'out'), {recursive:true}
       const ss = window.speechSynthesis; if(ss){ ss.getVoices=()=>[]; ss.speak=u=>setTimeout(()=>u.onend&&u.onend(),10); ss.cancel=()=>{}; } });
     const p = await ctx.newPage(); p.on('pageerror', e=>errs.push(e.message)); await p.goto('file://' + require('path').join(__dirname, '..', 'robi', 'index.html')); await p.waitForTimeout(300); return p; };
   const A = await mk();
-  await A.evaluate(()=>{ localStorage.clear(); const mkp=(n,g,gr,st)=>{ const q=newProfile({name:n, gender:g, grade:gr, stars:st}); q.fav='ball'; q.visits=4; return q; };
+  await A.evaluate(()=>{ localStorage.clear(); const mkp=(n,g,gr,st)=>{ const q=newProfile({name:n, gender:g, grade:gr, stars:st, tips:{tour:true, gift:true}}); q.fav='ball'; q.visits=4; return q; };
     const a=mkp('נועם','m',2,410), r=mkp('שירה','f',1,95), y=mkp('מאיה','f',5,30); STORE={profiles:[a,r,y],cur:a.id}; save(); });
   await A.reload(); await A.waitForTimeout(300); await A.click('.pbtn'); await A.waitForSelector('.hub');
   await A.evaluate(()=>parents()); await A.click('[data-sec="move"]'); await A.click('[data-x="copy"]'); await A.waitForTimeout(400);

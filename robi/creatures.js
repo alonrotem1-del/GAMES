@@ -290,4 +290,5 @@ function creatureHome(){
     if(!S.cards[c.id]){ SFX.flip(); showCard(c, creatureHome); return; }
     creaSound(); b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop');
   });
+  if(typeof tourAt==='function') tourAt('crea');      // Robi's one-time tip (tour.js)
 }

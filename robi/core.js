@@ -63,6 +63,7 @@ const POWERS = {
    ========================================================= */
 const KEY = 'robi-app-v2', OLD_KEY = 'robi-english-v1';
 const newId = () => 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+/* tips (Robi's tour, tour.js) is never a default here: fixProfile and PKEYS are built from these defaults, so every old save would look new */
 function newProfile(o){
   return Object.assign({
     id:newId(), name:'', grade:2, gender:'m',
@@ -112,10 +113,10 @@ function fixProfile(o){
   const day = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : '';
   [p.words, p.math.skills].forEach((r, sk)=>Object.keys(r).forEach(k=>{ const x = r[k]; if(!isObj(x)){ delete r[k]; return; }
     r[k] = { s:cleanNum(x.s, 6), due:cleanNum(x.due, 1e14), up:day(x.up) }; if(sk) Object.assign(r[k], { n:cleanNum(x.n), ok:cleanNum(x.ok) }); }));
-  ['rate','crea','seriesDone'].forEach(k=>{ if(k in p && !isObj(p[k])) delete p[k]; else if(p[k]) okKeys(p[k]); });
+  ['rate','crea','seriesDone','tips'].forEach(k=>{ if(k in p && !isObj(p[k])) delete p[k]; else if(p[k]) okKeys(p[k]); });
   numVals(p.cards); numVals(p.treats); if(p.crea) numVals(p.crea); if(p.rate) Object.keys(p.rate).forEach(k=>{ p.rate[k] = cleanNum(p.rate[k], 3); });
-  // done marks are just true
-  [p.done, p.stickers, p.math.done, p.math.stickers, p.seriesDone].forEach(r=>r && Object.keys(r).forEach(k=>{ if(r[k]) r[k] = true; else delete r[k]; }));
+  // done marks are just true (tips: what Robi's tour and tips already showed this child, tour.js)
+  [p.done, p.stickers, p.math.done, p.math.stickers, p.seriesDone, p.tips].forEach(r=>r && Object.keys(r).forEach(k=>{ if(r[k]) r[k] = true; else delete r[k]; }));
   ['teamBonus','shelfBonus','cardsV2'].forEach(k=>{ if(k in p) p[k] = !!p[k]; });
   if('lastSubj' in p && p.lastSubj!=='ma' && p.lastSubj!=='en') delete p.lastSubj;
   if('matchDay' in p && !day(p.matchDay)) delete p.matchDay;
@@ -318,7 +319,9 @@ async function playVoice(text, rate){
 }
 function speak(text, lang, rate){
   if(lang === 'he'){ voiceStop(); return deviceSpeak(text, lang, rate); }
-  return playVoice(text, rate || (S ? S.settings.rate : 0.8)).then(ok=>ok ? undefined : deviceSpeak(text, lang, rate), ()=>deviceSpeak(text, lang, rate));
+  const p = playVoice(text, rate || (S ? S.settings.rate : 0.8)), my = VOICE.seq;      // playVoice has already stopped the line before it
+  const dev = ()=>my === VOICE.seq ? deviceSpeak(text, lang, rate) : undefined;          // a newer line (or hush) came first: don't cut it with this one
+  return p.then(ok=>ok ? undefined : dev(), dev);
 }
 const say = (t,r) => speak(t,'en',r);
 function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
@@ -800,6 +803,7 @@ function rewardLesson(bonus){
 /* opts: {stars, title (html), sticker, stickerSmall, chips (html), coplay, pack, onBind(o), back} */
 function celebrate(opts){
   SFX.win(); confetti(60);
+  const gift = !opts.pack && typeof tourGift==='function' && tourGift(), pack = opts.pack || gift;      // a new child's first lesson: a gift pack from Robi (tour.js)
   const o = h('div','overlay celebrate pad');
   const st = opts.sticker;
   o.innerHTML = `<div class="row" style="align-items:flex-end">${robiSVG('dance')}${petHTML(S.pet,'cele')}</div>
@@ -810,17 +814,17 @@ function celebrate(opts){
     <p>${pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
     ${CELEBRATE_EXTRA.map(f=>{ try{ return f()||''; }catch(e){ console.warn(e); return ''; } }).join('')}
     ${opts.chips||''}
-    ${opts.pack ? `<button class="btn btn-sun" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}
+    ${pack ? `<button class="btn btn-sun" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}
     ${opts.coplay ? `<div class="coplay"><strong>🤝 להורה: משחק ביחד</strong><br>${opts.coplay}</div>` : ''}
     <button class="btn btn-go" id="cont">ממשיכים ⬅</button>`;
   app.appendChild(o);
   if(opts.onBind) opts.onBind(o);
   const pk = o.querySelector('#pk');
-  if(pk) pk.onclick = ()=>{ pk.remove(); openPack(true, ()=>{}); };
+  if(pk) pk.onclick = ()=>{ pk.remove(); openPack(gift ? 'gift' : true, ()=>{}); };
   o.querySelector('#cont').onclick = ()=>{
     SFX.tap();
     const go = ()=>{ L=null; opts.back(); };
-    if(pk){ openPack(true, go); return; }                       // don't lose a gift pack
+    if(pk && pk.isConnected){ openPack(gift ? 'gift' : true, go); return; }     // don't lose a gift pack (one that was opened is gone)
     const clock = SITTING[S.id];
     if(clock && S.settings.breakMin>0 && playMinutes()>=S.settings.breakMin && !clock.shown){ clock.shown=true; breakTime(go); }
     else go();
@@ -853,7 +857,7 @@ async function progressCode(){
    up to 60 players, of whom 12 move at a time */
 const XFER_RAW = 2e6, XFER_ALL = 60, XFER_MAX = 12, PID_OK = /^p[a-z0-9]{4,30}$/;
 /* the profile fields the game uses: anything else in a pasted code is dropped */
-const PKEYS = new Set(Object.keys(newProfile()).concat('pets','fav','slime','crea','lessonCount','doubleLeft','seriesDone','rate','visits','lastSubj','matchDay','teamBonus','shelfBonus','cardsV2'));
+const PKEYS = new Set(Object.keys(newProfile()).concat('pets','fav','slime','crea','lessonCount','doubleLeft','seriesDone','rate','visits','lastSubj','matchDay','teamBonus','shelfBonus','cardsV2','tips'));
 async function unzipCapped(u8){        // stops as soon as the unpacked data passes the limit (a tiny code can unpack to gigabytes)
   const rd = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(), parts = []; let n = 0;
   for(;;){ const r = await rd.read(); if(r.done) break; n += r.value.length; if(n > XFER_RAW){ rd.cancel().catch(()=>{}); throw new Error('too big'); } parts.push(r.value); }
@@ -1008,7 +1012,7 @@ function profileForm(edit){
     if(p){ p.name=name; p.gender=gender; p.grade=grade; p.fav=fav; save(); o.remove(); if(typeof parents==='function' && document.querySelector('.parents')) parents(p.id); return; }
     const used = STORE.profiles.map(x=>x.color);
     const color = ['blue','green','pink','purple','yellow','red'].find(c=>!used.includes(c)) || 'blue';
-    const np = newProfile({ name, gender, grade, color, fav, owned:{ color:[color,'blue'], hat:['none'], face:['none'], ship:[], view:['earth'] } });
+    const np = newProfile({ name, gender, grade, color, fav, tips:{}, owned:{ color:[color,'blue'], hat:['none'], face:['none'], ship:[], view:['earth'] } });
     STORE.profiles.push(np); save(); o.remove(); enterProfile(np);
   };
 }
@@ -1058,7 +1062,7 @@ function hub(){
   const nextTalk = nx ? (nx.subj==='en' && nx.node.kind==='learn' ? `נמשיך עם ${UNITS[nx.node.unit].name}?` : 'נמשיך במסע?') : 'מה נשחק היום?';
   const nm = esc(S.name), greet = S.visits===1 ? `נעים להכיר, ${nm}! אני רובי` : pick([`היי ${nm}! ${nextTalk}`, `${G('מוכן','מוכנה')} למסע, ${nm}?`, `איזה כיף שחזרת! ${nextTalk}`]);
   const shelf = [
-    { id:'cards', name:'קלפים', sub:`${ownedCount()} מתוך ${CARDS.length}`, art:`<span class="fan">${cardFan()}</span>` },
+    { id:'cards', name:'קלפים', sub:`${ownedCount()} מתוך ${CARDS.length}`, art:`<span class="fan">${cardFan()}</span>`, badge: typeof matchReady==='function' && matchReady() },
     { id:'ship', name:'חללית', sub:`${S.owned.ship.length} מתוך ${SHIP.length}`, art:`<span class="port">${viewSVG(S.view)}</span>` },
     typeof slimeLab==='function' ? { id:'slime', name:'מעבדת סליים', sub:'למתוח ולערבב', art:'<span class="goo"><i></i></span>' } : null,
     { id:'power', name:'עזרים', sub:'רמזים ו־50/50', art:`<span class="help"><em>${Object.values(S.power).reduce((a,b)=>a+(+b||0),0)}</em>${ICON.bulb}</span>` },
@@ -1070,6 +1074,7 @@ function hub(){
       <div class="say">${greet}</div>
       <button class="who-pet" id="h-pet" aria-label="${S.pet?esc(S.pet.name):'חיית מחמד'}">${S.pet ? petHTML(S.pet,'hubpet') : `<span class="egg">${ICON.plus}</span>`}<span class="tapme">${S.pet?'❤':ICON.plus}</span></button>
       <button class="who-robi" id="h-robi" aria-label="להלביש את רובי">${robiSVG('bob', S.color, S.hat, S.face)}<span class="tapme">${ICON.brush}</span></button>
+      ${typeof tourRun==='function' ? '<button class="tour-q" id="h-tour" type="button" aria-label="סיור עם רובי">?</button>' : ''}
     </div>
     ${nx ? `<button class="go" id="h-go"><span class="gt"><small>ממשיכים במסע · ${nx.sub}</small><b>${nx.title}</b><span class="gw">${nx.chips.map(c=>`<i>${c}</i>`).join('')}</span></span><span class="gp">${ICON.play}</span></button>` : ''}
     <div class="doors">
@@ -1077,7 +1082,7 @@ function hub(){
       <button class="door d-ma" id="go-ma"><span class="dg en">123</span><b>חשבון</b><small>כיתה ${GRADES[S.grade-1]}</small>${ringSVG(mp.done, mp.total)}<span class="dn">${mp.done} מתוך ${mp.total}</span></button>
     </div>
     <section class="shelf"><h3>האוסף שלי</h3><div class="items" style="--n:${shelf.length}">
-      ${shelf.map(x=>`<button class="item" data-t="${x.id}"><span class="art">${x.art}</span><b>${x.name}</b><small>${x.sub}</small></button>`).join('')}
+      ${shelf.map(x=>`<button class="item" data-t="${x.id}"><span class="art">${x.art}</span><b>${x.name}</b><small>${x.sub}</small>${x.badge?'<span class="tour-dot" aria-hidden="true">⚽</span>':''}</button>`).join('')}
     </div></section>
   </div>`;
   document.getElementById('b-prof').onclick = ()=>{ SFX.tap(); splash(); };
@@ -1090,7 +1095,9 @@ function hub(){
   const go = document.getElementById('h-go');
   if(go) go.onclick = ()=>{ SFX.tap(); nx.subj==='en' ? runEnglish(nx.node) : runMath(nx.node); };
   app.querySelectorAll('.shelf .item').forEach(b=>b.onclick=()=>{ SFX.tap(); b.dataset.t==='slime' ? slimeLab(hub) : shop(b.dataset.t); });
-  if(!S.fav) favChooser();
+  const tb = document.getElementById('h-tour'); if(tb) tb.onclick = ()=>{ SFX.tap(); tourRun('replay'); };
+  // Robi's tour starts here, inside the tap that opened the hub (iOS speaks only then); a missing favourite is asked first, alone
+  if(!S.fav) favChooser(); else if(typeof tourHub==='function') tourHub();
 }
 /* asked once (also part of a new profile): what does this child love most? */
 function favChooser(){
@@ -1132,6 +1139,7 @@ function parents(pid){
       <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>סופרים לכל ילד בנפרד. רובי מציע לנוח, ולא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
       ${NATIVE ? '' : `<div class="setrow"><label for="s-mic">תרגילי דיבור עם מיקרופון<small>באתגרי האנגלית. עובד רק בדפדפנים שתומכים בזיהוי דיבור. בחלק מהדפדפנים הקול נשלח לזיהוי בשרתים של יצרן הדפדפן.</small></label><input type="checkbox" id="s-mic" ${st.mic?'checked':''}></div>`}
       <button class="btn btn-ghost" type="button" id="test">🔊 בדיקת קול</button>
+      ${typeof tourRun==='function' ? `<div class="setrow tour-row"><label for="tour-again">🧭 הסיור של רובי<small>רובי מראה שוב מה יש במשחק: הקלפים, הקבוצה, הסליים ועוד. הסיור מתחיל בכניסה הבאה למסך הבית.</small></label><button class="btn btn-ghost" type="button" id="tour-again">להראות שוב ל${PN}</button></div>` : ''}
     </form>
     <div id="rz" class="row"><button class="btn danger" type="button" id="reset">איפוס ההתקדמות של ${PN}</button></div></div>
     <div data-s="move"><div id="xfer"><div class="xbox"></div></div></div>
@@ -1153,8 +1161,8 @@ function parents(pid){
       <p class="note">איפוס או מחיקת פרופיל בהגדרות מוחקים מהמכשיר מיד. ${NATIVE ? 'מחיקת האפליקציה מוחקת מהטלפון, אבל עותק עשוי להישאר בגיבוי של Android.' : ''}</p>
       <p class="note">קוד ההעברה ב"עוברים מכשיר" מכיל את כל המידע שנשמר על כל ילד. הוא לא מוצפן, אז שומרים אותו כמו את המידע עצמו. האפליקציה לא שולחת אותו לשום מקום: הוא נמצא רק איפה שאתם מדביקים או שולחים אותו.</p>
       <p class="note">${NATIVE
-        ? 'האנגלית מוקלטת מראש בתוך האפליקציה, ומשפט שלא הוקלט מוקרא במנוע ההקראה של המכשיר. הוראות בעברית מוקראות בקול כשמפעילים את זה בהגדרות, או כשהילד לוחץ על בועת ההוראה. מנוע ההקראה מקבל רק את הטקסט, ואף פעם לא את שם הילד.'
-        : 'ההקלטות של האנגלית נטענות מהאתר. ההקראה בקול (הוראות בעברית כשמפעילים את זה בהגדרות או כשהילד לוחץ על בועת ההוראה, ומשפט באנגלית שעוד לא נטען או לא הוקלט) משתמשת בקולות של הדפדפן. בחלק מהדפדפנים (למשל Chrome ו-Edge) אלה קולות מקוונים, והטקסט שמוקרא, בלי שם הילד, נשלח לשרתים של יצרן הדפדפן.'}</p>
+        ? 'האנגלית מוקלטת מראש בתוך האפליקציה, ומשפט שלא הוקלט מוקרא במנוע ההקראה של המכשיר. הוראות בעברית מוקראות בקול כשמפעילים את זה בהגדרות, או כשהילד לוחץ על בועת ההוראה. גם הסיור של רובי בפעם הראשונה והטיפים שלו מוקראים בקול במנוע ההקראה של המכשיר (מעצמם בכיתות א׳–ג׳, ובלחיצה על הרמקול בשאר הכיתות). מנוע ההקראה מקבל רק את הטקסט, ואף פעם לא את שם הילד.'
+        : 'ההקלטות של האנגלית נטענות מהאתר. ההקראה בקול (הוראות בעברית כשמפעילים את זה בהגדרות או כשהילד לוחץ על בועת ההוראה, הסיור של רובי בפעם הראשונה והטיפים שלו, שמוקראים מעצמם בכיתות א׳–ג׳ ובלחיצה על הרמקול בשאר הכיתות, ומשפט באנגלית שעוד לא נטען או לא הוקלט) משתמשת בקולות של הדפדפן. בחלק מהדפדפנים (למשל Chrome ו-Edge) אלה קולות מקוונים, והטקסט שמוקרא, בלי שם הילד, נשלח לשרתים של יצרן הדפדפן.'}</p>
       ${NATIVE ? '' : '<p class="note">תרגיל הדיבור עם המיקרופון (רק באתר, כבוי מראש) משתמש בזיהוי הדיבור של הדפדפן. בחלק מהדפדפנים, למשל Chrome, הקול נשלח לזיהוי בשרתים של יצרן הדפדפן.</p>'}
       <p class="note">שאלות ופניות: <span class="en">robiteachesenglish@gmail.com</span></p>
     </details>
@@ -1187,13 +1195,15 @@ function parents(pid){
       document.getElementById('ttsinst').onclick = ()=>CP.TextToSpeech.openInstall().catch(()=>{});
     }
   };
+  const ta = document.getElementById('tour-again');
+  if(ta) ta.onclick = ()=>{ SFX.tap(); P.tips = P.tips || {gift:true}; ['tour','team','match5','slime','pet','crea'].forEach(k=>delete P.tips[k]); save(); toastLite('הסיור יופיע בכניסה הבאה למסך הבית'); };
   document.getElementById('edit').onclick = ()=>profileForm(P);
   document.getElementById('addp').onclick = ()=>profileForm();
   document.getElementById('reset').onclick = ()=>{
     const rz = document.getElementById('rz');
     rz.innerHTML = `<div class="setrow" style="width:100%"><label>בטוחים? המילים, הכוכבים, הקלפים והחללית של ${PN} יימחקו.</label></div>
       <button class="btn danger" type="button" id="yes">כן, לאפס</button><button class="btn danger" type="button" id="del">למחוק את הפרופיל</button><button class="btn btn-ghost" type="button" id="no">ביטול</button>`;
-    document.getElementById('yes').onclick = ()=>{ const i=STORE.profiles.indexOf(P); const np=newProfile({id:P.id,name:P.name,grade:P.grade,gender:P.gender,color:P.color,owned:{color:[P.color,'blue'],hat:['none'],face:['none'],ship:[],view:['earth']}}); STORE.profiles[i]=np; if(S===P) S=np; save(); parents(np.id); };
+    document.getElementById('yes').onclick = ()=>{ const i=STORE.profiles.indexOf(P); const np=newProfile({id:P.id,name:P.name,grade:P.grade,gender:P.gender,color:P.color,tips:P.tips,owned:{color:[P.color,'blue'],hat:['none'],face:['none'],ship:[],view:['earth']}}); STORE.profiles[i]=np; if(S===P) S=np; save(); parents(np.id); };
     document.getElementById('del').onclick = ()=>{ STORE.profiles = STORE.profiles.filter(x=>x!==P); if(S===P){ S=null; STORE.cur=null; } save(); if(S) parents(S.id); else splash(); };
     document.getElementById('no').onclick = ()=>parents(P.id);
   };
@@ -1209,6 +1219,7 @@ async function boot(){
     try{ if(CP.TextToSpeech){ const r = await CP.TextToSpeech.isLanguageSupported({lang:'he-IL'}); if(r && r.supported) heVoice = {native:true}; } }catch(e){}
     // Android back button: close a dialog, leave a lesson, or go one screen back
     if(CP.App) CP.App.addListener('backButton', ()=>{
+      if(typeof tourClose==='function' && tourClose()) return;       // Robi's tour or a tip
       const ov = app.querySelector('.overlay');
       if(ov && !ov.classList.contains('celebrate') && !ov.querySelector('#oh-again')){ ov.remove(); return; }
       if(ov) return;

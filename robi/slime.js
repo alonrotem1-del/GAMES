@@ -493,5 +493,5 @@ const SLIME = (() => {
   }
   return {open, state, COLORS, ADDS, CHARMS};
 })();
-function slimeLab(back){ SLIME.open(back); }
+function slimeLab(back){ SLIME.open(back); if(typeof tourAt==='function') tourAt('slime'); }
 STORE.profiles.forEach((p,i)=>{ try{ if(p.slime !== undefined) SLIME.state(p); }catch(e){ STORE.profiles[i] = recheckProfile(p); } });     // first load: check the saved shelves, each player on its own
