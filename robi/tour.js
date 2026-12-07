@@ -46,6 +46,7 @@ function tourLines(){
     match5Hub: 'הקבוצה מוכנה! יש מספיק שחקנים כדי לשחק נגד החייזרים. לוחצים על הקלפים, ואחר כך על הקבוצה.',
     slimeTip: `${G('משוך','משכי')} את הסליים עם האצבע! מה שקונים פה קונים פעם אחת, והוא נשאר לתמיד.`,
     petTip: `יש מספיק כוכבים לביצה! ${G('לחץ על הביצה שאתה רוצה','לחצי על הביצה שאת רוצה')}.`,
+    mtabs: `יש עכשיו ${heCount(2, 'מסלול', 'מסלולים')}: מספרים, וצורות ומדידות. לוחצים כאן למעלה כדי לעבור ביניהם.`,
     crea: `פה גרים היצורים! כל יצור גדל אחרי ${heCount(CREA_STEPS[0],'שיעור','שיעורים')}, ושוב אחרי ${heNum(CREA_STEPS[1])}.`,
   };
 }
@@ -356,6 +357,7 @@ function tourAt(where){
     if(where==='slime' && !T.slime){ T.slime = true; tipShow({ t:W.slimeTip, at:'.sl-mat' }); }
     else if(where==='pet' && !T.pet && !S.pet && S.stars >= PET_COST && document.querySelector('.petpick')){ T.pet = true; tipShow({ t:W.petTip, at:'.petpick' }); }    // only when an egg can be bought
     else if(where==='crea' && !T.crea){ T.crea = true; tipShow({ t:W.crea, at:'.crhome' }); }
+    else if(where==='mathmap' && !T.mtabs && document.querySelector('.mtabs')){ T.mtabs = true; tipShow({ t:W.mtabs, at:'.mtabs' }); }      // the two maths tracks: new to every child
   }catch(e){ tourFail(e); }
 }
 /* a tip: Robi's card docked at the bottom (or the top, when the lit place is low), no dim, a ring on the place.

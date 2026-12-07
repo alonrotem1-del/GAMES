@@ -155,6 +155,10 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
       if(!await p.$('.tour')) return fail(`(a/b) ${g}: no tour for a new child`);
       if(await p.evaluate(() => TOUR.list.length) !== 14) fail(`(a/b) ${g}: not fourteen steps: ` + await ids(p));
       await walk(p, STEPS(g), async k => { if(k === 4 && !await p.evaluate(() => S.tips.team === true)) fail(`(a/b) ${g}: step 5 did not mark the team tip`);
+        // the maths tabs tip waits for the map after the tour: a map drawn under the tour shows no tip and keeps its mark
+        if(k === 6){ const m = await p.evaluate(() => { const d = document.createElement('div'); d.className = 'mtabs'; app.appendChild(d); tourAt('mathmap');
+            const o = { tip:!!document.querySelector('.tour-tip'), mark:S.tips.mtabs }; d.remove(); return o; });
+          if(m.tip || m.mark) fail(`(a/b) ${g}: the maths tabs tip during the tour: ` + JSON.stringify(m)); }
         if(g === 'm' && [0, 2, 6, 7, 8, 12].includes(k)) await p.screenshot({ path:path.join(OUT, `boy-step${k + 1}.png`) }); });
       if(!(await p.textContent('.tour-next')).includes('מתחילים')) fail(`(a/b) ${g}: the last button is not "מתחילים"`);
       if((await he(p)).some(s => s.includes(name))) fail(`(a/b) ${g}: a line has the child's name`);

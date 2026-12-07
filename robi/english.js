@@ -90,9 +90,11 @@ const ALLWORDS = UNITS.flatMap((u,ui)=>u.words.map(w=>(w.unit=ui, w)));
    ========================================================= */
 const DAY = 864e5, INTERVAL = [0, DAY, 3*DAY, 7*DAY, 14*DAY, 30*DAY];
 function wrec(en){ return S.words[en] || (S.words[en]={s:0,due:0,up:''}); }
-function applyLessonResults(res){
+/* early: words practised before they were due ("תרגול עם רובי"). Right, they keep their schedule: practising early never makes a word come back later */
+function applyLessonResults(res, early){
   const now=Date.now(), t=today();
   Object.entries(res).forEach(([en,ok])=>{
+    if(ok && early && early.includes(en)) return;
     const r=wrec(en);
     if(ok){ if(r.s===0) r.s=1; else if(r.up!==t) r.s=Math.min(5,r.s+1); r.up=t; r.due=now+INTERVAL[r.s]; }
     else { r.s=1; r.up=t; r.due=now+4*36e5; }
@@ -100,6 +102,13 @@ function applyLessonResults(res){
 }
 function known(){ return ALLWORDS.filter(w=>S.words[w.en] && S.words[w.en].s>0); }
 function dueWords(){ const now=Date.now(); return known().filter(w=>S.words[w.en].due<=now).sort((a,b)=>S.words[a.en].s-S.words[b.en].s || S.words[a.en].due-S.words[b.en].due); }
+/* the words for "תרגול עם רובי": the due words (at most 6); if fewer than 3 are due, the weakest known words that are not due yet ("early"), up to 6 in all */
+function reviewWords(){
+  const due = dueWords(), now = Date.now();
+  const more = due.length>=3 ? [] : known().filter(w=>S.words[w.en].due>now)
+    .sort((a,b)=>S.words[a.en].s-S.words[b.en].s || S.words[a.en].due-S.words[b.en].due).slice(0, 6-due.length);
+  return { W: due.slice(0,6).concat(more), early: more.map(w=>w.en) };
+}
 
 /* =========================================================
    PATH (map nodes)
@@ -139,7 +148,7 @@ const micOK = () => !NATIVE && S.settings.mic && (window.SpeechRecognition || wi
 function buildItems(node){
   if(node.kind==='abc') return buildAbc(node);
   if(node.kind==='review'){
-    const W = dueWords().slice(0,6); const items=[];
+    const {W, early} = reviewWords(); node.early = early; const items=[];
     if(W.length>=3) items.push({t:'memory', words:shuffle(W).slice(0,Math.min(4,W.length))});
     W.forEach((w,i)=>items.push({t: i===0 ? 'kick' : pick(['listen4','picword','bubbles','kick']), w}));
     shuffle(W).slice(0,3).forEach(w=>items.push({t:pick(['listen4','picword']), w}));
@@ -218,8 +227,9 @@ function englishMap(){
   app.insertAdjacentHTML('beforeend', '<div class="map wmap" id="map"></div>');
   document.getElementById('b-album').onclick = ()=>{ SFX.tap(); album('stickers'); };
   const map = document.getElementById('map');
-  if(due.length>=3){
-    const b = h('button','practice', `<span class="pic">${ICON.review}</span><div><b>תרגול עם רובי</b><span>${due.length} מילים מחכות לחזרה</span></div>`);
+  if(known().length){      // always there once a word is known: with few words due, it strengthens words learnt already
+    const n = due.length, sub = n===0 ? 'מחזקים מילים שכבר למדת' : n===1 ? 'מילה אחת מחכה לחזרה' : `${n} מילים מחכות לחזרה`;
+    const b = h('button','practice', `<span class="pic">${ICON.review}</span><div><b>תרגול עם רובי</b><span>${sub}</span></div>`);
     b.onclick = ()=>runEnglish({id:'review', kind:'review'});
     map.appendChild(b);
   }
@@ -238,7 +248,7 @@ function englishMap(){
 }
 function englishFinish(L){
   const n = L.node;
-  applyLessonResults(L.res);
+  applyLessonResults(L.res, n.early);
   let bonus = 0, sticker = null, pack = false;
   const firstTime = !S.done[n.id];
   if(n.kind!=='review') S.done[n.id] = true;

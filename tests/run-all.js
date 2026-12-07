@@ -3,15 +3,17 @@
 const { execFileSync } = require('child_process');
 const path = require('path');
 const steps = [
-  ['math-generators.js', /errors: 0\b/, 'every math exercise generator, 400 problems per level'],
+  ['math-generators.js', /errors: 0\b/, 'every math exercise generator, 400 problems per level (2,000 for the new ones): Hebrew agreement, no answer in a hint, the warm-up, the two tracks and their locks'],
   ['col-steps.js',       /col steps ok/, 'column exercises solved digit by digit: carries, borrowing, mistakes, the solution, the layout'],
   ['full-flow.js',       /ERRORS: none/, 'a full play-through: profiles, English and math lessons, shop, cards'],
-  ['math-map.js',        /math map ok/,  'the math map locks like the English one: only done stages and the next one are open'],
+  ['math-map.js',        /math map ok/,  'the math map: the warm-up first, then two tracks (numbers; shapes and measures), each opening its next stage; old saves and their move to the new warm-up; spoken help'],
+  ['time.js',           /time ok/,      'learning and app minutes from taps (none in the parents\' zone or its gate), the update day, the break reminder by lesson minutes, the parents\' time tile'],
+  ['english-review.js', /english review ok/, 'English "תרגול עם רובי": always there once a word is known, early words keep their schedule'],
   ['transfer.js',       /no errors/,    'moving players to another device with the copy-and-paste code'],
   ['voice.js',          /voice ok/,     'every English line is recorded, and a line plays from the recording'],
   ['tour.js',           /tour ok/,      "Robi's tour across the real screens, first-time coaching for every exercise, the first celebration and gift (the stars line heard whole), short phones, Hebrew voice defaults, lines boy and girl, sizes, the store build"],
   ['web.js',            /web ok/,       'the web version over http: the CSP blocks nothing, nothing loads from outside, a lesson, the offline copy'],
-  ['devices.js',         /no issues/,    'every main screen on a small phone, a phone, a big phone and a tablet'],
+  ['devices.js',         /no issues/,    'every main screen on a small phone, a phone, a big phone and a tablet; the maths tabs, clocks and shapes at 320, 360 and 412 px'],
 ];
 let failed = 0;
 for (const [file, ok, what] of steps) {

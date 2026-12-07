@@ -1,25 +1,62 @@
-const fs=require('fs');
+/* Every maths generator, 400 problems per level (2,000 for the new and changed skills), with Hebrew wording checks, the meaning of the
+   clock and time items, the map's structure, the locking with tracks, the lesson levels, the migration of old saves, mixed practice, the
+   hub ring, the spoken times and the parents' activity families. Loads math.js alone (no STORE): this also proves the migration guard. */
+const fs=require('fs'), path=require('path'), ROBI = path.join(__dirname,'..','robi');
 const pre = `
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)); const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-const G=(m,f)=>m; let S={gender:'m',grade:5,math:{skills:{},done:{},stickers:{}}}; const EX={}; const GRADES=['א','ב','ג','ד','ה','ו'];
+let S={gender:'m',grade:5,math:{skills:{},done:{},stickers:{}}}; const G=(m,f)=>S&&S.gender==='f'?f:m; const EX={}; const GRADES=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳'];
 `;
-const code = pre + fs.readFileSync(require('path').join(__dirname,'..','robi','math.js'),'utf8') + '\n;return {SK, MUNITS, checkFrac, fmt, colSteps};';
-const {SK, MUNITS, checkFrac, fmt, colSteps} = new Function(code)();
+const code = pre + fs.readFileSync(path.join(ROBI,'math.js'),'utf8') + `\n;return {SK, MUNITS, WARMUP, OLD_WARMUP, TRACKS, WARM_GATE, TRACK_OPEN, MATH_V, mathPath, mathState, mathNext, mathMigrate,
+  mathProgress, buildMath, mathDue, checkFrac, fmt, colSteps, setS: v => { S = v; }};`;
+const O = new Function(code)(), {SK, MUNITS, checkFrac, fmt, colSteps} = O;
+// the real heTime (core.js) and PD_FAMILY / pdFamily (parents.js), taken from their files
+const coreSrc = fs.readFileSync(path.join(ROBI,'core.js'),'utf8'), parSrc = fs.readFileSync(path.join(ROBI,'parents.js'),'utf8');
+const heTime = new Function(coreSrc.match(/^const heTime = .*$/m)[0] + '\nreturn heTime;')();
+const pdFamily = new Function(parSrc.match(/^const PD_FAMILY = \[[\s\S]*?^\];/m)[0] + '\n' + parSrc.match(/^const pdFamily = .*$/m)[0] + '\nreturn pdFamily;')();
+
 let errors = 0, total = 0; const report = {};
-const bad = (id, l, msg, p) => { errors++; if((report[id]||0) < 3){ report[id]=(report[id]||0)+1; console.log('✗', id, 'L'+l, msg, JSON.stringify(p).slice(0,300)); } };
-const all = Object.values(MUNITS).flat().flatMap(u=>u.skills);
-for(const id of Object.keys(SK)) if(!all.includes(id)) console.log('skill not on any map:', id);
-for(const id of all) if(!SK[id]) console.log('missing skill:', id);
+const bad = (id, l, msg, p) => { errors++; const k = id+l+msg.slice(0,30); if((report[k]||0) < 2){ report[k]=(report[k]||0)+1; console.log('✗', id, l==null?'':'L'+l, msg, p ? JSON.stringify(p).slice(0,300) : ''); } };
+const strip = s => String(s == null ? '' : s).replace(/<svg[\s\S]*?<\/svg>/g,'[pic]').replace(/<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const words = p => strip([p.q, p.hint, ...(p.sol||[]), ...(p.opts||[]).filter(o=>!/<svg/.test(o))].join(' | '));
+const PLURAL = 'שעות|ימים|דקות|שבועות|קוביות|ריבועים|שנתות|חלקים|חודשים|מעלות|עשרות|אחדות|מאות|אלפים|תפוחים|כדורים|מדבקות|עפרונות|סוכריות|ציפורים|פרפרים|קודקודים|צלעות|משבצות' +
+  '|פעמים|שלמים|עשיריות|מאיות|ילדים|בנים|בנות|עוגיות|ממתקים|שקיות|פיצות|שקלים|מטרים|ליטרים|שיעורים|קבוצות|נקודות|ספרות|זוויות|צעדים|מקומות';
+const ONE_PL = new RegExp(`(^|[^\\d.,:/])1 (${PLURAL})(?![\\u0590-\\u05ff])`), TWO_PL = /(^|[^\d.,:])2 (שעות|ימים|שבועות|חודשים|שנים)/;
+/* an answer given away: the hint ends a sum on the answer ("… = 42", also at the end of a sentence: "= 10.") that the question does not already show, or names the right choice
+   (a computed one, with a number in it: a time, an amount) and no wrong one. A rule word in a hint ("זוגי", "ראשוני") is not an answer */
+const giveaway = p => { const h = strip(p.hint), q = strip([p.q, p.expr].join(' '));
+  if(p.type==='num'){ const a = fmt(p.ans), re = new RegExp(`= ${a.replace(/[.,]/g,'\\$&')}(?!\\d|[.,]\\d)`); return re.test(h) && !re.test(q); }
+  if(p.type==='mc' && !p.pics){ const o = p.opts.map(strip), has = (t, x) => new RegExp(`(^|[^\\d])${x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}(?![\\d])`).test(t);
+    return /\d/.test(o[p.ans]) && has(h, o[p.ans]) && !has(q, o[p.ans]) && !o.some((x,i)=>i!==p.ans && has(h, x)); }
+  if(p.type==='frac'){ return new RegExp(`(^|[^\\d])${p.an}/${p.ad}([^\\d]|$)`).test(h) && !q.includes(`${p.an}/${p.ad}`); }
+  return false; };
+
+/* ---------- 1. every skill on the map: the generator checks (2,000 per level for the new and changed skills) ---------- */
+const NEW = ['g1.len','g1.clock','g1.day','g1.place','g1.tens','g1.word','g1.add20','g2.len','g2.solid','g2.tri','g2.time','g2.dur','g2.place','g2.as100','g3.time','g3.dur','g4.comp','g4.box','g4.fracPart','g4.units','g4.cal','g5.deg','g5.quad'];
+const all = [...new Set(Object.values(MUNITS).flat().flatMap(u=>u.skills))], onTrack = Object.values(MUNITS).flat().filter(u=>!u.warm).flatMap(u=>u.skills);
+for(const id of Object.keys(SK)) if(!onTrack.includes(id)) bad(id, null, 'skill on no track');
+for(const id of all) if(!SK[id]) bad(id, null, 'missing skill');
+const twice = onTrack.filter((x,i)=>onTrack.indexOf(x)!==i); if(twice.length) bad('map', null, 'skill on two tracks: ' + twice.join());
+NEW.forEach(id=>{ if(!SK[id]) bad(id, null, 'new skill missing'); });
+const gave = {};
 for(const id of all){
-  for(let l=1;l<=3;l++) for(let k=0;k<400;k++){
+  for(let l=1;l<=3;l++) for(let k=0;k<(NEW.includes(id)?2000:400);k++){
     total++; let p;
-    try{ p = SK[id].gen(l); }catch(e){ bad(id,l,'THROW '+e.message,{}); continue; }
+    try{ p = SK[id].gen(l); }catch(e){ bad(id,l,'THROW '+e.message); continue; }
     const txt = [p.q,p.expr,p.hint,...(p.sol||[]),...(p.opts||[])].join(' | ');
     if(/undefined|NaN|Infinity|\[object/.test(txt)) bad(id,l,'bad text',p);
     if(!p.q) bad(id,l,'no q',p);
     if(!p.sol || !p.sol.length) bad(id,l,'no sol',p);
     if(!p.hint) bad(id,l,'no hint',p);
+    if(giveaway(p)) gave[id+' L'+l] = (gave[id+' L'+l]||0) + 1;
+    { const w = words(p); if(ONE_PL.test(w)) bad(id,l,'"1" with a plural noun', w); if(TWO_PL.test(w)) bad(id,l,'"2 שעות/ימים/שבועות" (Hebrew says שעתיים, יומיים, שבועיים)', w); }
+    if(NEW.includes(id)){
+      const w = words(p);
+      if(p.type==='num' && p.unit && p.ans===1) bad(id,l,'answer 1 with a plural unit: '+p.unit,p);
+      if(/ \+ 0 =|− 0 =/.test(w) || (id!=='g4.comp' && / × 1 =/.test(w))) bad(id,l,'empty step', w);
+      if(/(^|[^\d,.])0\d/.test(w.replace(/\d+:\d\d/g,''))) bad(id,l,'a leading zero', w);
+    }
+    if(/כופלים ב-1\.|מזיזים את הנקודה 1 /.test(words(p))) bad(id,l,'an empty step in words ("כופלים ב-1", "1 מקומות")', words(p));
     switch(p.type){
       case 'num': {
         if(typeof p.ans!=='number' || !isFinite(p.ans)) bad(id,l,'ans',p);
@@ -45,7 +82,10 @@ for(const id of all){
         break;
       case 'mc': if(!(p.opts.length>=2) || p.ans<0 || p.ans>=p.opts.length) bad(id,l,'mc',p);
         if(new Set(p.opts).size!==p.opts.length) bad(id,l,'dup opts',p); break;
-      case 'cmp': if(!['<','=','>'].includes(p.ans)) bad(id,l,'cmp',p); break;
+      case 'cmp': if(!['<','=','>'].includes(p.ans)) bad(id,l,'cmp',p);
+        // "4/5 ? 4/5": its hint does not apply. g1.cmp ("גדול, קטן או שווה") and g2.order L3 ask "9 ? 9" on purpose
+        if(p.expr && id!=='g1.cmp' && !(id==='g2.order' && l===3)){ const [lh, rh] = strip(p.expr).split(' ? '); if(lh===rh) bad(id,l,'the same on both sides',p); }
+        break;
       case 'yn': if(typeof p.ans!=='boolean') bad(id,l,'yn',p); break;
       case 'nl': { const n=p.nl; if(!(p.ans>=n.min-1e-9 && p.ans<=n.max+1e-9)) bad(id,l,'nl range',p);
         const snapped=Math.round(p.ans/n.snap)*n.snap; if(Math.abs(snapped-p.ans)>n.tol+1e-9) bad(id,l,'nl not reachable',p); break; }
@@ -62,4 +102,217 @@ for(const id of all){
     }
   }
 }
+// a hint that gives the answer away: none in the new and changed skills, nor in the warm-up skills
+Object.entries(gave).forEach(([k,n])=>{ const id = k.split(' ')[0]; if(NEW.includes(id) || Object.values(O.WARMUP).flat().some(x=>x[0]===id)) bad(k, null, `hint gives the answer away (${n} times)`); });
+const gaveOther = Object.entries(gave).filter(([k])=>!NEW.includes(k.split(' ')[0])).map(([k,n])=>`${k} ${n}`);
+if(gaveOther.length) console.log('hints that show a sum ending on the answer (older skills, for a look):', gaveOther.join(', '));
+
+/* ---------- 2. every warm-up skill at its warm-up levels: the same Hebrew checks (3,000 each) ---------- */
+for(const [g,list] of Object.entries(O.WARMUP)) for(const [id,lo,hi] of list) for(let l=lo;l<=hi;l++) for(let i=0;i<3000;i++){
+  total++; const p = SK[id].gen(l), w = words(p);
+  if(ONE_PL.test(w)) bad(`g${g}w ${id}`, l, '"1" with a plural', w);
+  if(TWO_PL.test(w)) bad(`g${g}w ${id}`, l, '"2 שעות/ימים/שבועות"', w);
+  if(p.type!=='col' && / \+ 0 =|− 0 =/.test(w)) bad(`g${g}w ${id}`, l, 'empty step', w);      // a column's own digit step (5 + 0 = 5) is the method
+}
+
+/* ---------- 3. the meaning of the new clock and time items (checked without the generators' own arithmetic) ---------- */
+const R = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const dayPart = H => H<12 ? 'בבוקר' : H<15 ? 'בצהריים' : H<18 ? 'אחר הצהריים' : H<22 ? 'בערב' : 'בלילה';
+const parse = t => { const m = String(t).match(/^(\d+):(\d\d)/); return m ? [+m[1], +m[2]] : null; };
+const WD = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+for(let k=0;k<3000;k++){
+  let p = SK['g1.clock'].gen(3), m = strip(p.q).match(/השעה עכשיו (\d+):00\. מה תהיה השעה בעוד (שעה|שעתיים|(\d) שעות)\?/);
+  if(!m) bad('g1.clock', 3, 'question', p); else { const h0=+m[1], kk = m[2]==='שעה'?1:m[2]==='שעתיים'?2:+m[3], e = parse(p.opts[p.ans]); if(h0+kk>12) bad('g1.clock', 3, 'past 12', p); if(!e || e[0]!==h0+kk) bad('g1.clock', 3, 'answer', p); }
+  p = SK['g1.clock'].gen(2); if(p.type!=='mc' || !p.pics) bad('g1.clock', 2, 'not the picture choice');
+  const HW = {'חצי שעה':30,'שעה':60,'שעה וחצי':90,'שעתיים':120,'שעתיים וחצי':150,'3 שעות':180,'4 שעות':240,'5 שעות':300,'6 שעות':360};
+  p = SK['g2.dur'].gen(1); m = strip(p.q).match(/^(\S+) התחיל ב-(\d+):00 ונגמר ב-(\d+):00/);
+  if(!m || HW[p.opts[p.ans]] !== (+m[3]-+m[2])*60 || +m[3]>12) bad('g2.dur', 1, 'hours', p);
+  else { const [lo,hi] = {'הסרט':[1,2],'החוג':[1,2],'המשחק':[1,2],'הטיול':[2,4]}[m[1]]; if(+m[3]-+m[2]<lo || +m[3]-+m[2]>hi) bad('g2.dur', 1, 'a duration that does not fit the activity', p); }
+  p = SK['g2.dur'].gen(2); { const q = strip(p.q), s0 = parse(q.match(/ב-(\d+:\d\d)/)[1]);
+    if(/ונמשך/.test(q)){ const said = q.match(/ונמשך (.+?)\. /)[1], add = HW[said], e = parse(p.opts[p.ans]);
+      if(add==null || !e || ((s0[0]*60+s0[1]+add) % 720 || 720) !== ((e[0]*60+e[1]) % 720 || 720)) bad('g2.dur', 2, 'end time', p);
+      if(!/וחצי|חצי שעה/.test(said) && /חצי/.test(p.hint)) bad('g2.dur', 2, 'a half-hour hint on whole hours', p); }
+    else { const e = parse(q.match(/ונגמר ב-(\d+:\d\d)/)[1]); if(HW[p.opts[p.ans]] !== e[0]*60+e[1]-s0[0]*60-s0[1]) bad('g2.dur', 2, 'duration', p); } }
+  p = SK['g2.dur'].gen(3); if(/בשעון מחוגים/.test(p.q)) bad('g2.dur', 3, 'asks for the part of the day "on a clock with hands"', p);
+  if(p.opts){ p.opts.forEach(o=>{ const mm = o.match(/^(\d+) (.+)$/); if(mm[2]!=='בבוקר' && mm[2]!==dayPart(+mm[1]+12)) bad('g2.dur', 3, 'an option whose part of the day does not fit its hour: '+o, p); }); }
+  p = SK['g3.time'].gen(3); if(/בשעון מחוגים/.test(p.q)) bad('g3.time', 3, 'asks for the part of the day "on a clock with hands"', p);
+  if(/איזו שעה זו/.test(p.q)) p.opts.forEach(o=>{ const mm = o.match(/^(\d+):\d\d (.+)$/); if(mm[2]!=='בבוקר' && mm[2]!==dayPart(+mm[1]+12)) bad('g3.time', 3, 'an option whose part of the day does not fit its hour: '+o, p); });
+  for(const l of [1,2]){ p = SK['g3.dur'].gen(l); if([...strip(p.q).matchAll(/(\d+):\d\d/g)].some(x=>+x[1]>12)) bad('g3.dur', l, 'a 24-hour time before level 3', p); }
+  p = SK['g3.dur'].gen(3); { const q = strip(p.q).match(/השעה (\d+):(\d+)\. .* בעוד (\d+)/); if(+q[2] + +q[3] < 60 && /משלימים/.test(p.hint)) bad('g3.dur', 3, '"complete to the whole hour" when the hour is not crossed', p); }
+  p = SK['g2.tri'].gen(3); { const q = strip(p.q).match(/כל שוק (\d+) ס״מ, והבסיס (\d+)/); if(q && q[1]===q[2]) bad('g2.tri', 3, 'an isosceles triangle with base = leg', p); }
+  p = SK['g2.solid'].gen(1); if(/^זה (קובייה|תיבה|פירמידה)|^זו (גליל|כדור|חרוט)/.test(strip(p.sol[0]))) bad('g2.solid', 1, 'זה/זו does not match the noun', p);
+  p = SK['g4.box'].gen(2); if(p.ans > 216) bad('g4.box', 2, 'an edge over 6 (the warm-up must stay easy)', p);
+  p = SK['g4.comp'].gen(2); if(!/^הצלע החסרה/.test(strip(p.sol[0]))) bad('g4.comp', 2, 'the solution does not start with the missing side', p);
+  p = SK['g5.deg'].gen(3); { const q = strip(p.q).match(/זווית של (\d+)° וזווית של (\d+)°/); if(q && +q[1] + +q[2] + p.ans !== 180) bad('g5.deg', 3, 'triangle angles', p); if(/המחוגים/.test(p.q)) bad('g5.deg', 3, 'clock-hands angle (enrichment) still asked', p); }
+  for(const l of [1,2,3]){ p = SK['g5.quad'].gen(l); const t = strip(p.q); const kind = /אלכסונים/.test(t) ? 3 : /^נכון או לא נכון\? כל /.test(t) ? 2 : 1; if(kind!==l) bad('g5.quad', l, 'a statement from another level', p); }
+  p = SK['g1.day'].gen(1); { const EV = ['קמים','ארוחת בוקר','בית הספר','ארוחת צהריים','ארוחת ערב','לישון'], ix = o => EV.findIndex(e=>o.includes(e));
+    const a = ix(p.opts[p.ans]), b = ix(p.opts[1-p.ans]); if(a<0 || b<0 || Math.abs(a-b)<2 || (/קודם/.test(p.q) ? a>b : a<b)) bad('g1.day', 1, 'order', p); }
+  for(const l of [2,3]){ p = SK['g1.day'].gen(l); const q = strip(p.q), i = WD.indexOf(q.match(/יום (\S+?)[?.]/)[1]);
+    const d = /אחרי|מחר/.test(q) ? 1 : 6, a = WD.indexOf(p.opts[p.ans].replace('יום ','')); if(i<0 || a!==(i+d)%7) bad('g1.day', l, 'weekday', p); }
+  p = SK['g3.dur'].gen(2); { const q = strip(p.q), t = [...q.matchAll(/(\d+):(\d\d)/g)].map(x=>+x[1]*60 + +x[2]); if(t[1]-t[0]!==p.ans) bad('g3.dur', 2, 'minutes', p); }
+  p = SK['g4.cal'].gen(2); { const q=strip(p.q), i=WD.indexOf(q.match(/היום יום (\S+)\./)[1]),
+    n = /יומיים/.test(q) ? 2 : +q.match(/בעוד (\d+)/)[1], a = WD.indexOf(p.opts[p.ans].replace('יום ','')); if(a!==(i+n)%7) bad('g4.cal', 2, 'weekday', p); }
+  p = SK['g4.comp'].gen(3); if(p.ans % 2) bad('g4.comp', 3, 'odd perimeter', p);
+  p = SK['g5.deg'].gen(2); { const q=strip(p.q), x=+q.match(/אחת מהן (\d+)°/)[1]; if(p.ans + x !== (/ישרה/.test(q)?90:180)) bad('g5.deg', 2, 'sum', p); }
+  // Appendix A: the small fixes in older skills
+  p = SK['g2.noCalc'].gen(R(1,2)); { const [lh, rh] = p.expr.split(' ? '); if(lh===rh) bad('g2.noCalc', null, 'the same exercise on both sides', p); }
+  p = SK['g2.noCalc'].gen(3); { const [lh, rh] = p.expr.split(' ? ').map(s=>s.split(' + ').reduce((a,b)=>a + +b, 0)); if(p.ans !== (lh===rh ? '=' : lh>rh ? '>' : '<')) bad('g2.noCalc', 3, 'sign', p); }
+  p = SK['g6.dmul'].gen(R(1,3)); if(/(^|[^\d.,])0\d/.test(p.sol[0])) bad('g6.dmul', null, 'a leading zero', p);
+  p = SK['g6.quot'].gen(2); if(!(p.an < p.ad)) bad('g6.quot', 2, 'level 2 is fewer pizzas than children', p);
+  p = SK['g5.fracNL'].gen(R(1,2)); if(/סופרים 1 חלקים/.test(p.hint)) bad('g5.fracNL', null, '"1 חלקים"', p);
+  for(const id of ['g1.nl','g2.nl']){ p = SK[id].gen(3); const n = p.ans, m2 = strip(p.sol[0]).match(/בין (\d+) ל-(\d+)/); if(m2 && (n===+m2[1] || n===+m2[2])) bad(id, 3, 'a round number "between" itself and the next', p); }
+}
+// g2.noCalc L3: "=" about half the time, "<" and ">" about a quarter each (a child who always taps "=" is not right two times in three)
+{ const c = {'<':0,'=':0,'>':0}, N = 8000; for(let k=0;k<N;k++) c[SK['g2.noCalc'].gen(3).ans]++;
+  if(c['='] < .4*N || c['='] > .6*N || c['<'] < .17*N || c['>'] < .17*N) bad('g2.noCalc', 3, 'the signs are not spread: ' + JSON.stringify(c)); }
+
+/* ---------- 4. the map's structure ---------- */
+const M = MUNITS, OLDIDS = 'g1a g1b g1c g2a g2b g2c g2d g3a g3b g3c g3d g4a g4b g4c g4d g5a g5b g5c g5d g6a g6b g6c g6d g2w g3w g4w g5w g6w'.split(' ');
+const ids = Object.values(M).flat().map(u=>u.id);
+OLDIDS.forEach(id=>{ if(!ids.includes(id)) bad('map', null, 'old world id gone: ' + id); });
+if(new Set(ids).size!==ids.length) bad('map', null, 'duplicate world id');
+for(const g of [1,2,3,4,5,6]){
+  const W = M[g].find(u=>u.warm);
+  if(g===1 ? W : !W) bad('map', null, 'warm-up in grade ' + g);
+  if(W){ if(W!==M[g][0]) bad('map', null, `grade ${g}: the warm-up is not the first world`);
+    if(W.skills.length<6 || W.skills.length>8) bad('map', null, `grade ${g} warm-up has ${W.skills.length} stages`);
+    W.skills.forEach(s=>{ const sg = +s[1]; if(!(sg===g-1 || sg===g-2)) bad('map', null, `grade ${g} warm-up: ${s} is from grade ${sg}`); if(!SK[s]) bad('map', null, 'no skill ' + s);
+      const [lo,hi] = W.lv[s]; if(!(lo>=1 && hi<=3 && lo<=hi)) bad('map', null, 'levels ' + s); });
+    if(!W.skills.some(s=>/clock|time|day|shape|len|tri|angle|area|rect|box|comp|deg|quad/.test(s))) bad('map', null, `grade ${g} warm-up has no geometry or measurement`);
+    O.OLD_WARMUP[g].forEach(s=>{ if(!W.skills.includes(s)) bad('map', null, `grade ${g}: old warm-up skill ${s} left the warm-up`); }); }
+  M[g].forEach(u=>{ if(u.skills.length>10) bad('map', null, u.id + ' has more than 10 skills (its challenge would skip some)'); u.skills.forEach(s=>{ if(!u.warm && +s[1]!==g) bad('map', null, `${s} sits in grade ${g}`); });
+    if(!u.warm && !O.TRACKS[u.track]) bad('map', null, u.id + ' has no track'); });
+  ['num','geo'].forEach(t=>{ if(!M[g].some(u=>u.track===t)) bad('map', null, `grade ${g} has no ${t} track`); });
+  const P = O.mathPath(g), pid = P.map(n=>n.id);
+  if(new Set(pid).size!==pid.length) bad('map', null, 'duplicate stage id in grade ' + g);
+  pid.forEach(id=>{ if(!/^[\w.-]{1,64}$/.test(id)) bad('map', null, 'stage id not KEY_OK: ' + id); });
+  // the clock world is the last world of the shapes track, with a gentle challenge (grades 1-2)
+  if(g<=2){ const geo = M[g].filter(u=>u.track==='geo'), c = geo[geo.length-1]; if(c.icon!=='⏰' || !c.chal || c.chal.filter(x=>x===3).length > 1) bad('map', null, `grade ${g}: the clock world is not last in shapes, or its challenge is not gentle`); }
+}
+if(O.WARM_GATE!==4 || O.TRACK_OPEN!==1) bad('map', null, `WARM_GATE ${O.WARM_GATE}, TRACK_OPEN ${O.TRACK_OPEN} (the owner chose 4 and 1)`);
+
+/* ---------- 5. locking with tracks (WARM_GATE and TRACK_OPEN as the code has them) ---------- */
+const GATE = O.WARM_GATE, TOPEN = O.TRACK_OPEN;
+const kid = (grade, done) => ({ grade, gender:'m', math:{ done:Object.fromEntries((done||[]).map(x=>[x,true])), skills:{}, stickers:{} } });
+const openIds = (g, P) => { O.setS(P); const st = O.mathState(g); return st.path.filter(st.open).map(n=>n.id); };
+const firstN = (list, n) => list.slice(0, n).map(x=>x.id);
+for(const g of [1,2,3,4,5,6]){
+  const P = kid(g), st = (O.setS(P), O.mathState(g)), o = openIds(g, P);
+  const want = g===1 ? firstN(st.T.num, TOPEN).concat(firstN(st.T.geo, TOPEN)) : [st.warm[0].id];
+  if(o.sort().join()!==want.sort().join()) bad('lock', null, `new child, grade ${g}: open ${o.join()} (want ${want.join()})`);
+  if(g===1 && O.mathNext(1).id!=='m-g1.count') bad('lock', null, 'grade 1: continue is not m-g1.count');
+  if(g>1){
+    const gate = Math.min(GATE, st.warm.length);
+    // one stage short of the gate: still only the warm-up's next stage is new
+    const P3 = kid(g, firstN(st.warm, gate-1)), o3 = openIds(g, P3);
+    if(o3.join()!==firstN(st.warm, gate).join()) bad('lock', null, `grade ${g}, ${gate-1} warm-up stages done: open ${o3.join()}`);
+    // the gate's stages done: both tracks open at their first stage, and the warm-up's next stage stays open as a review
+    const P4 = kid(g, firstN(st.warm, gate)), o4 = openIds(g, P4), s4 = O.mathState(g);
+    const want4 = firstN(st.warm, gate + 1).concat(firstN(s4.T.num, TOPEN), firstN(s4.T.geo, TOPEN));
+    if(s4.gate || o4.sort().join()!==want4.sort().join()) bad('lock', null, `grade ${g} after ${gate} warm-up stages: open ${o4.join()}`);
+    if(O.mathNext(g).id!==s4.T.num[0].id) bad('lock', null, `grade ${g}: continue after the gate is ${O.mathNext(g).id}, not the first numbers stage`);
+    // the whole warm-up done: both tracks open at their first stage, and nothing else new
+    const P2 = kid(g, st.warm.map(n=>n.id)), o2 = openIds(g, P2), st2 = O.mathState(g);
+    const want2 = st.warm.map(n=>n.id).concat(firstN(st2.T.num, TOPEN), firstN(st2.T.geo, TOPEN));
+    if(o2.sort().join()!==want2.sort().join()) bad('lock', null, `grade ${g} after the warm-up: open ${o2.join()}`);
+    if(O.mathNext(g).id!==st2.T.num[0].id) bad('lock', null, `grade ${g}: continue after the warm-up is not the first numbers stage`);
+  }
+}
+// a veteran: the grade-5 girl, stages done out of order on the old open map, nothing of the new warm-up
+{ const done = ['m-g5.equiv','m-g5.fracCmp','m-g5.decPV','m-g5.quad','m-g5.area','m-g5a-x'], P = kid(5, done), o = openIds(5, P), st = O.mathState(5);
+  if(st.gate || !st.vet) bad('vet', null, 'the warm-up holds a child who already played grade 5');
+  done.forEach(id=>{ if(!o.includes(id)) bad('vet', null, 'a done stage is locked: ' + id); });
+  const want = ['m-g5w.g4.fracPart','m-g5.fracNL','m-g5.deg']; want.forEach(id=>{ if(!o.includes(id)) bad('vet', null, 'not open: ' + id); });
+  if(TOPEN===1 && o.length!==done.length+want.length) bad('vet', null, 'open: ' + o.join());
+  if(O.mathNext(5).id!=='m-g5w.g4.fracPart') bad('vet', null, 'continue: ' + O.mathNext(5).id);
+  const seq = []; for(let i=0;i<8;i++){ const n = O.mathNext(5); seq.push(n.id.replace('m-','')); P.math.done[n.id] = true; }
+  console.log('continue, the grade-5 girl:', seq.join(' '));
+  if(!seq.some(x=>/^g5w/.test(x)) || !seq.some(x=>/^g5\./.test(x))) bad('vet', null, 'continue does not mix the review with the track: ' + seq.join()); }
+// only the old short warm-up done (with its challenge): the tracks are open, the new warm-up is a review
+{ const P = kid(5, ['m-g4.fracPart','m-g4.fracCmp','m-g4.fracAdd','m-g5w-x']); O.mathMigrate(P); const st = (O.setS(P), O.mathState(5));
+  if(st.gate) bad('vet', null, 'old warm-up + challenge done: the new warm-up still holds the tracks');
+  ['m-g5w.g4.fracPart','m-g5w.g4.fracCmp','m-g5w.g4.fracAdd'].forEach(id=>{ if(!P.math.done[id]) bad('migrate', null, 'not copied: ' + id); }); }
+// the old warm-up stages only (no challenge): they stay done, and the warm-up goes on from the first new stage
+{ const P = kid(2, ['m-g1.add20','m-g1.cmp']); P.rate = {'m-g1.add20':3}; O.mathMigrate(P);
+  const o = openIds(2, P), st = O.mathState(2);
+  if(!P.math.done['m-g2w.g1.add20'] || !P.math.done['m-g2w.g1.cmp'] || P.rate['m-g2w.g1.add20']!==3) bad('migrate', null, 'grade 2 old warm-up marks or stars not copied');
+  if(!st.gate) bad('migrate', null, 'a child with only old warm-up stages should do more of the warm-up');
+  if(o.join()!==['m-g2w.g1.cmp','m-g2w.g1.shape','m-g2w.g1.add20'].join()) bad('migrate', null, 'open after migration: ' + o.join());
+  if(P.math.v!==O.MATH_V) bad('migrate', null, 'math.v not set');
+  P.math.done['m-g1.tens'] = true; O.mathMigrate(P); if(P.math.done['m-g2w.g1.tens']) bad('migrate', null, 'ran twice'); }
+// the migration fills only the warm-ups of the child's own grade and below: next year's warm-up stays a real review
+{ const P = kid(1, ['m-g1.add20','m-g1.tens','m-g1.cmp']); O.mathMigrate(P); if(Object.keys(P.math.done).some(k=>/^m-g\dw\./.test(k))) bad('migrate', null, 'a grade-1 child got grade-2 warm-up marks');
+  const Q = kid(5, ['m-g5.equiv','m-g5.mixed','m-g4.fracPart']); O.mathMigrate(Q); if(Q.math.done['m-g6w.g5.equiv']) bad('migrate', null, 'a grade-5 child got grade-6 warm-up marks');
+  if(!Q.math.done['m-g5w.g4.fracPart']) bad('migrate', null, "the grade-5 child's own old warm-up mark was not copied");
+  const V = kid(5, ['m-g4.fracPart']); V.math.v = 2; O.mathMigrate(V); if(V.math.done['m-g5w.g4.fracPart']) bad('migrate', null, 'a profile already at v 2 was migrated'); }
+// the boys' old saves: stages that moved to a new world stay done and open; the old world challenges stay done
+{ const P = kid(1, ['m-g1.count','m-g1.cmp','m-g1.place','m-g1.shape','m-g1.clock','m-g1.coins','m-g1c-x','m-g1a-x']); O.mathMigrate(P); O.setS(P); const st = O.mathState(1);
+  Object.keys(P.math.done).filter(k=>!/^m-g\dw/.test(k)).forEach(id=>{ if(!st.path.some(n=>n.id===id)) bad('boys', null, 'a done stage left the grade-1 map: ' + id); else if(!st.open(st.path.find(n=>n.id===id))) bad('boys', null, 'a done stage is locked: ' + id); });
+  if(!st.next.geo || st.next.geo.id!=='m-g1.len') bad('boys', null, 'grade 1, shapes: next is ' + (st.next.geo && st.next.geo.id) + ' (want m-g1.len)');
+  const Q = kid(2, ['m-g1.add20','m-g2.place','m-g2.len','m-g2.time','m-g2d-x']); O.mathMigrate(Q); O.setS(Q); const s2 = O.mathState(2);
+  if(s2.gate) bad('boys', null, 'the grade-2 boy is held by the warm-up');
+  ['m-g2.len','m-g2.time','m-g2d-x','m-g2w.g1.add20'].forEach(id=>{ const n = s2.path.find(x=>x.id===id); if(!n || !s2.open(n)) bad('boys', null, 'grade 2: not open: ' + id); });
+  if(s2.next.geo.id!=='m-g2.solid') bad('boys', null, 'grade 2, shapes: next is ' + s2.next.geo.id); }
+// random saves: a done stage never locks; at most TRACK_OPEN new stages open per track and one in the warm-up; nothing new in a track
+// while the gate holds; open() answers by id, also for nodes from another mathPath call; "continue" is always an open new stage
+{ let n = 0; for(let k=0;k<20000;k++){ const g = 1 + k%6, all = O.mathPath(g), P = kid(g, all.filter(()=>Math.random() < [0,.1,.3,.6,.9][k%5]).map(x=>x.id));
+    O.setS(P); const st = O.mathState(g), other = O.mathPath(g), op = other.filter(st.open);
+    other.forEach(x=>{ if(P.math.done[x.id] && !st.open(x)) bad('random', null, 'a done stage is locked'); });
+    ['warm','num','geo'].forEach(t=>{ if(op.filter(x=>x.track===t && !P.math.done[x.id]).length > (t==='warm' ? 1 : TOPEN)) bad('random', null, 'too many new stages open in ' + t); });
+    if(st.gate && op.some(x=>x.track!=='warm' && !P.math.done[x.id])) bad('random', null, 'a track stage opens while the warm-up holds');
+    const nx = O.mathNext(g); if(nx && (!st.open(nx) || P.math.done[nx.id])) bad('random', null, 'continue is not an open new stage: ' + nx.id);
+    if(!nx && other.some(x=>!P.math.done[x.id] && st.open(x))) bad('random', null, 'no continue while a stage is open');
+    const r = (O.setS(P), O.mathProgress(g)); if(!(r.done>=0 && r.done<=r.total)) bad('random', null, 'ring ' + JSON.stringify(r)); n++; }
+  console.log('random saves checked:', n); }
+// the lesson levels: a warm-up stage never plays outside its range (ramp, partners, example, challenge, mixed practice); the drop after a
+// miss stops at lo; a late skill's level 3 never comes before s ≥ 3 nor in its world's challenge
+{ for(let k=0;k<3000;k++){ const g = 2 + k%5, P = kid(g); O.setS(P); const W = MUNITS[g][0];
+    W.skills.forEach(x=>{ if(Math.random()<.6) P.math.skills[x] = {s:R(0,6), n:R(0,9), ok:0, due:0, up:''}; });
+    const pth = O.mathPath(g).filter(x=>x.track==='warm');
+    pth.forEach(node=>{ O.buildMath(node).forEach(it=>{ const [lo,hi] = W.lv[it.skill];
+      if(it.t==='mexample'){ if(it.lo!==lo) bad('levels', null, 'example lo'); return; }
+      if(it.lvl<lo || it.lvl>hi) bad('levels', null, `${node.id}: ${it.skill} at level ${it.lvl}, range ${lo}-${hi}`);
+      if(it.lo!==lo) bad('levels', null, 'item lo'); const dropped = it.lvl > (it.lo||1) ? it.lvl-1 : it.lvl; if(dropped<lo) bad('levels', null, 'drop below lo'); }); });
+    const due = W.skills.filter(x=>P.math.skills[x] && P.math.skills[x].s>0);
+    if(due.length) O.buildMath({kind:'mmix', grade:g, skills:due}).forEach(it=>{ const [lo,hi] = W.lv[it.skill]; if(it.lvl<lo || it.lvl>hi || it.lo!==lo) bad('levels', null, 'mixed practice: ' + it.skill + ' L' + it.lvl); }); }
+  const u = MUNITS[2].find(x=>x.id==='g2d');
+  for(let k=0;k<3000;k++){ const P = kid(2); O.setS(P); P.math.skills['g2.time'] = {s:R(0,2), n:R(1,9), ok:0, due:0, up:''};
+    O.buildMath(O.mathPath(2).find(x=>x.id==='m-g2.time')).forEach(it=>{ if(it.skill==='g2.time' && it.lvl>2) bad('late', null, 'quarter hours before s ≥ 3'); });
+    P.math.skills['g2.time'].s = 6; O.buildMath(O.mathPath(2).find(x=>x.id==='m-g2d-x')).forEach(it=>{ if(it.skill==='g2.time' && it.lvl>2) bad('late', null, 'quarter hours in the clock challenge'); if(![1,2,3].includes(it.lvl)) bad('late', null, 'level'); }); }
+  { const P = kid(2); O.setS(P); P.math.skills['g2.time'] = {s:4, n:9, ok:9, due:0, up:''}; let q = 0;
+    for(let k=0;k<200;k++) O.buildMath(O.mathPath(2).find(x=>x.id==='m-g2.time')).forEach(it=>{ if(it.lvl===3) q++; });
+    if(!q) bad('late', null, 'a strong child (s ≥ 3) never meets the quarter hours'); }
+  if(!u.late || !u.chal) bad('late', null, 'g2d has no late/chal'); }
+// mixed practice: at most 8 skills, the most overdue first, from both tracks
+{ const P = kid(3); O.setS(P); MUNITS[3].flatMap(u=>u.skills).forEach((x,i)=>{ P.math.skills[x] = {s:2, n:3, ok:3, due:1000+i, up:''}; });
+  const d = O.mathDue(3); if(d.length!==8) bad('mix', null, 'not 8: ' + d.length); if(new Set(d).size!==d.length) bad('mix', null, 'a skill twice');
+  P.math.skills['g3.dur'].due = 1; if(O.mathDue(3)[0]!=='g3.dur') bad('mix', null, 'the most overdue skill is not first');
+  const Q = kid(5); O.setS(Q); MUNITS[5].flatMap(u=>u.skills).forEach(x=>{ Q.math.skills[x] = {s:2, n:3, ok:3, due:5, up:''}; });
+  if(new Set(O.mathDue(5)).size!==O.mathDue(5).length) bad('mix', null, 'grade 5: a skill twice (g3.angle and g3.table are warm-up skills)'); }
+// the hub ring never goes back when the optional review appears
+{ const done = ['m-g5.equiv','m-g5.fracCmp','m-g5.decPV','m-g5.quad','m-g5.area','m-g5a-x'], P = kid(5, done); O.setS(P); const r = O.mathProgress(5);
+  if(r.done!==done.length || r.total!==O.mathState(5).path.filter(n=>n.track!=='warm').length) bad('ring', null, JSON.stringify(r));
+  const Q = kid(5); O.setS(Q); const r0 = O.mathProgress(5); if(r0.done!==0 || r0.total!==O.mathPath(5).length) bad('ring', null, 'a new child: ' + JSON.stringify(r0)); }
+// spoken times (core.js heTime)
+{ const t = heTime('השעה עכשיו 4:00. מה תהיה השעה בעוד 4:30 או 12:15 או 7:05 או 17:45?');
+  if(t!=='השעה עכשיו 4. מה תהיה השעה בעוד 4 וחצי או 12 ורבע או 7 ו-5 דקות או 17 ו-45 דקות?') bad('say', null, t);
+  if(heTime('איזה שעון מראה את השעה 4:00?')!=='איזה שעון מראה את השעה 4?') bad('say', null, 'g1.clock L2 question');
+  if(heTime('1,234 ו-3.5')!=='1,234 ו-3.5') bad('say', null, 'numbers that are not times changed'); }
+// continue picks the track that is behind; numbers on a tie
+{ const g=3, P = kid(g); O.setS(P); const st = O.mathState(g); st.warm.forEach(n=>P.math.done[n.id]=true);
+  const seq = []; for(let i=0;i<12;i++){ const n = O.mathNext(g); seq.push(n.track); P.math.done[n.id] = true; }
+  if(seq.slice(0,4).join()!=='num,geo,num,geo') bad('next', null, 'order ' + seq.join()); console.log('continue order, grade 3:', seq.join(' ')); }
+// with the gate at 4: after 4 warm-up stages, continue mixes the rest of the warm-up in with the tracks
+{ const g=5, P = kid(g); O.setS(P); const seq = []; for(let i=0;i<14;i++){ const n = O.mathNext(g); seq.push(n.track); P.math.done[n.id] = true; }
+  console.log('continue, a new grade-5 child:', seq.join(' '));
+  if(seq.slice(0, Math.min(GATE, 9)).some(t=>t!=='warm')) bad('next', null, 'the gate does not come first: ' + seq.join());
+  if(GATE<9 && !(seq.slice(GATE).includes('warm') && seq.slice(GATE).includes('num') && seq.slice(GATE).includes('geo'))) bad('next', null, 'after the gate continue does not mix review and tracks: ' + seq.join()); }
+
+/* ---------- 6. parents' home-activity families for the new ids (parents.js) ---------- */
+const wantFam = {'g1.day':'measure','g1.len':'measure','g2.solid':'geo','g2.tri':'geo','g2.dur':'measure','g3.dur':'measure','g4.comp':'geo','g4.units':'measure','g4.cal':'measure','g5.deg':'geo'};
+Object.entries(wantFam).forEach(([id,f])=>{ if(pdFamily(id)!==f) bad('family', null, `${id} → ${pdFamily(id)} (want ${f})`); });
+const oldFam = {'g5.decCmp':'dec','g6.circle':'geo','g1.word':'add','g3.table':'mul','g2.len':'measure','g5.quad':'geo','g1.tens':'num'};
+Object.entries(oldFam).forEach(([id,f])=>{ if(pdFamily(id)!==f) bad('family', null, `${id} changed family: ${pdFamily(id)}`); });
+
+for(const g of [1,2,3,4,5,6]){ O.setS(kid(g)); const st = O.mathState(g); console.log(`grade ${g}: warm-up ${st.warm.length} · numbers ${st.T.num.length} · shapes ${st.T.geo.length} stages`); }
 console.log(`skills: ${all.length}, problems: ${total}, errors: ${errors}`);

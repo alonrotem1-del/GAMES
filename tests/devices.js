@@ -60,8 +60,58 @@ const spill = ([W, part]) => { const out = [], de = document.documentElement;
     if((!cut && el.scrollWidth > el.clientWidth + 2) || r.left < -1 || r.right > W + 1) out.push(`the name spills out of ${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`); }
   document.querySelectorAll('.hud > *').forEach(el=>{ const r = el.getBoundingClientRect(); if(r.left < -1 || r.right > W + 1) out.push(`the top bar does not fit: #${el.id || el.className} at ${Math.round(r.left)}..${Math.round(r.right)}`); });
   return [...new Set(out)]; };
+/* the maths tracks at 320, 360 and 412 px: the grade-ב׳ map on both tabs, the clock and shapes pictures, and the hub's "continue" line.
+   The child: grade ב׳, the warm-up done and one numbers stage, so "continue" goes to shapes */
+const MATH_SIZES = { w320:{width:320,height:568}, w360:{width:360,height:740}, w412:{width:412,height:915} };
+const item = (sk, lvl) => async p => { await p.evaluate(([sk, lvl])=>{ L=null; runLesson({ id:'t.'+sk, kind:'mlearn', grade:+sk[1], skill:sk, unit:MUNITS[+sk[1]][0] },
+  [{ t:'math', skill:sk, lvl, key:sk, lo:1 }], { finish:()=>hub(), back:()=>hub(), restart:()=>{} }); }, [sk, lvl]); };
+const MATH_SCREENS = {
+  'hub':      async p => { await p.evaluate(()=>{ L=null; S.lastSubj='ma'; hub(); }); },
+  'map-num':  async p => { await p.evaluate(()=>{ MTAB[S.id+':2']='num'; mathMap(2); }); },
+  'map-geo':  async p => { await p.evaluate(()=>{ MTAB[S.id+':2']='geo'; mathMap(2); }); },
+  'time2':    item('g2.time', 2),
+  'dur1':     item('g2.dur', 1),
+  'dur2':     item('g2.dur', 2),
+  'solid2':   item('g2.solid', 2),
+  'comp':     item('g4.comp', 1),
+};
+/* sideways overflow and clipped text on the screen shown */
+const overflow = () => { const W = innerWidth, out = []; const hasScrollParent = el => { for(let p=el.parentElement;p;p=p.parentElement){ const o=getComputedStyle(p).overflowX; if(o==='auto'||o==='scroll') return true; } return false; };
+  if(document.documentElement.scrollWidth > W + 1) out.push(`the page scrolls sideways by ${document.documentElement.scrollWidth - W}px`);
+  for (const el of document.querySelectorAll('#app *')) { const r = el.getBoundingClientRect(); if (!r.width || getComputedStyle(el).visibility==='hidden') continue;
+    if ((r.right > W + 1 || r.left < -1) && !el.closest('.pitch,.ship2,#fx,.ballfly') && !hasScrollParent(el)) out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} x:${Math.round(r.left)}..${Math.round(r.right)}`);
+    // (a name that ends in … on purpose, as in the top bar of a 320 px phone, is not clipped)
+    if (el.children.length===0 && el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow==='hidden' && getComputedStyle(el).textOverflow!=='ellipsis') out.push(`clipped ${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${el.textContent.slice(0,20)}"`); }
+  return [...new Set(out)].slice(0,6); };
+/* the lines a text takes: the distinct tops of its boxes */
+const lines = () => { const n = (el, from) => { const r = document.createRange(); if(from) r.selectNodeContents(el); else { r.setStart(el, 0); r.setEnd(el, el.length); }
+    return new Set([...r.getClientRects()].filter(x=>x.width).map(x=>Math.round(x.top))).size; };
+  const g = document.querySelector('#h-go small'), tabs = [...document.querySelectorAll('.mtabs button')];
+  return { tabs: tabs.map(b=>[b.firstChild.textContent.trim(), n(b.firstChild)]),
+    go: g && { text:g.textContent, lines:n(g, true), cut:g.scrollWidth > g.clientWidth + 1 || g.getBoundingClientRect().left < g.closest('button').getBoundingClientRect().left - 1 } }; };
 (async () => {
   const browser = await chromium.launch(); const issues = [];
+  for (const [sz, vp] of Object.entries(MATH_SIZES)) {
+    const ctx = await browser.newContext({ viewport:vp, deviceScaleFactor:1, isMobile:true, hasTouch:true });
+    await ctx.addInitScript(() => { window.SpeechSynthesisUtterance = class { constructor(t){ this.text=t; } };
+      const ss = window.speechSynthesis; if(ss){ ss.getVoices=()=>[]; ss.speak=u=>setTimeout(()=>u.onend&&u.onend(),10); ss.cancel=()=>{}; } });
+    const page = await ctx.newPage(); page.on('pageerror', e=>issues.push(`${sz}: pageerror ${e.message}`));
+    await page.goto(GAME); await page.waitForTimeout(300);
+    await page.evaluate(tips=>{ localStorage.clear(); const q = newProfile({name:'אורי', gender:'m', grade:2, stars:40, fav:'ball', tips:Object.assign({}, tips, coachMarks())});
+      mathPath(2).filter(n=>n.track==='warm').forEach(n=>q.math.done[n.id]=true); q.math.done[mathState(2, q).T.num[0].id] = true; q.lastSubj='ma';
+      STORE={profiles:[q],cur:q.id}; save(); }, TIPS);
+    await page.reload(); await page.waitForTimeout(400); await page.click('.pbtn'); await page.waitForSelector('.hub');
+    for (const [name, go] of Object.entries(MATH_SCREENS)) {
+      try { await go(page); } catch(e) { issues.push(`${sz} ${name}: ${e.message.split('\n')[0]}`); continue; }
+      await page.waitForTimeout(500);
+      (await page.evaluate(overflow)).forEach(b => issues.push(`${sz} ${name}: ${b}`));
+      const ln = await page.evaluate(lines);
+      ln.tabs.forEach(([t, n]) => { if(n !== 1) issues.push(`${sz} ${name}: the tab "${t}" takes ${n} lines`); });
+      if(name==='hub' && (!ln.go || ln.go.text !== 'ממשיכים במסע · חשבון · צורות ומדידות' || ln.go.lines !== 1 || ln.go.cut)) issues.push(`${sz} hub: the continue line ${JSON.stringify(ln.go)}`);
+      await page.screenshot({ path:`${OUT}/${sz}-math-${name}.png` });
+    }
+    await ctx.close();
+  }
   for (const [sz, vp] of Object.entries(SIZES)) {
     const ctx = await browser.newContext({ viewport:vp, deviceScaleFactor:1, isMobile:sz!=='tablet', hasTouch:true });
     await ctx.addInitScript(() => { window.SpeechSynthesisUtterance = class { constructor(t){ this.text=t; } };

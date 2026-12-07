@@ -34,6 +34,8 @@
 .pd-bars .col:focus-visible,.pd-cal .c:focus-visible,.pd-topic:focus-visible{outline:2px solid var(--pd-acc);outline-offset:-2px;border-radius:6px}
 .pd-bars .col i{display:block;width:min(70%,18px);background:var(--pd-acc);border-radius:4px 4px 0 0}
 .pd-bars .col.today i{background:repeating-linear-gradient(135deg,var(--pd-acc) 0 4px,#a69ee8 4px 7px)}
+.pd-bars .col i.old{opacity:.45}
+.pd-card .pd-tnote{font-size:13px;color:var(--pd-soft);margin:8px 0 0}
 .pd-bars .col em{position:absolute;font-style:normal;font-size:13px;font-family:var(--display);font-weight:600;transform:translateY(-100%);padding-bottom:2px}
 .pd-xax,.pd-wk{display:flex;margin:4px 28px 0 0}
 .pd-xax span{flex:1;text-align:center;font-size:12px;color:var(--pd-soft)}

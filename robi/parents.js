@@ -30,12 +30,15 @@ const pdEsc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','
 const pdKey = dt => dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0') + '-' + String(dt.getDate()).padStart(2,'0');
 const pdFmt = dt => `${dt.getDate()}.${dt.getMonth()+1}`;
 const pdSum = a => a.reduce((s, x) => s + x, 0);
-const pdPlayed = r => !!r && ((r.lessons || 0) > 0 || (r.ms || 0) > 0);
-const pdMin = r => pdPlayed(r) ? Math.max(1, Math.round((r.ms || 0) / 60000)) : 0;
+const pdPlayed = r => !!r && ((r.lessons || 0) > 0 || (r.ms || 0) > 0 || (r.lm || 0) > 0);      // a day with app time only (no lesson) is not a practice day
+/* learning minutes: time in lessons, each pause counted up to 30 s (core.js actTick). A day from before that has no lm: its lesson time (ms) */
+const pdMin = r => pdPlayed(r) ? Math.max(1, Math.round((r.lm != null ? r.lm : r.ms || 0) / 60000)) : 0;
+/* app minutes: all the time with Robi (games and slime too); never less than the learning minutes */
+const pdAppMin = r => r && r.app ? Math.max(pdMin(r), Math.round(r.app / 60000)) : 0;
 /* day records are checked when a save or a code is loaded; what is drawn here is made a number again, as it is drawn */
 const pdNum = v => Math.min(1e12, Math.max(0, +v || 0));
 const pdDay = r => !isObj(r) ? null : { lessons:pdNum(r.lessons), ms:pdNum(r.ms), en:pdNum(r.en), ma:pdNum(r.ma), q:pdNum(r.q), ok:pdNum(r.ok),
-  known: r.known == null ? null : pdNum(r.known), m: isObj(r.m) ? r.m : null };
+  known: r.known == null ? null : pdNum(r.known), m: isObj(r.m) ? r.m : null, lm: r.lm == null ? null : pdNum(r.lm), app: r.app == null ? null : pdNum(r.app) };
 /* a round step for chart lines (1, 2 or 5 times ten to a power, at least lo) that splits top into at most `parts`:
    a day with a lesson left open for days, or a huge word count, still draws a few lines */
 const pdStep = (top, lo, parts) => { for(let s = 1; s < 1e15; s *= 10) for(const f of [1, 2, 5]) if(s * f >= lo && s * f * parts >= top) return s * f; return Math.max(lo, top); };
@@ -45,10 +48,10 @@ const plMin = n => pl(n, 'דקה אחת', 'דקות'), plWord = n => pl(n, 'מי
 /* home activities by topic family (parents' plural voice, so no gendered verbs) */
 const PD_FAMILY = [
   ['frac',    /frac|mixed|equiv|quot|fmul|fdiv|part|ratio/],
-  ['measure', /clock|time|coins|len|units/],
+  ['measure', /clock|time|coins|len|units|dur|cal|day/],
   ['dec',     /dec|f2d|d10|dmul|ddiv|pct/],
   ['mul',     /mul|table|div|rem|^pi$|prime|vmul/],
-  ['geo',     /shape|angle|area|rect|quad|circle|box|vol/],
+  ['geo',     /shape|angle|area|rect|quad|circle|box|vol|solid|tri|comp|deg/],
   ['add',     /add|as100|col|word|noCalc|ops|mean/],
   ['num',     /count|cmp|place|nl|order|seq|parity|tens|big|round/],
 ];
@@ -130,7 +133,8 @@ function parentsDash(el, P){
   const dl = (n, unit) => n == null ? '' : n === 0 ? `<span class="d">כמו בשבוע שעבר</span>` : `<span class="d ${n > 0 ? 'up' : ''}">${n > 0 ? '▲' : '▼'} ${Math.abs(n)}${unit} מהשבוע שעבר</span>`;
   const tiles = [
     ['ימי תרגול השבוע', `${days}<small> מתוך 7</small>`, dl(days - pdays, '')],
-    ['דקות תרגול השבוע', `${mins}`, dl(mins - pmins, '')],
+    // out of the app minutes only when every practice day of the week has them (a day from before the update has no app time)
+    ['דקות למידה השבוע', `${mins}`, days && wk.every(x => !pdPlayed(x.r) || x.r.app != null) ? `<span class="d">מתוך ${plMin(pdSum(wk.map(x => pdAppMin(x.r))))} באפליקציה</span>` : dl(mins - pmins, '')],
     ['הצלחה בניסיון ראשון', acc == null ? '–' : `${acc}%`, acc == null ? `<span class="d">${days ? 'יוצג מהשיעור הבא' : 'אין שיעורים השבוע'}</span>` : dl(pacc == null ? null : acc - pacc, ' נק׳')],
     anyEn ? ['מילים באנגלית', `${wordsNow}`, newWk > 0 ? `<span class="d up">▲ ${newWk === 1 ? 'מילה חדשה' : newWk + ' חדשות'} השבוע</span>` : `<span class="d">${due === 1 ? 'אחת מחכה' : due + ' מחכות'} לחזרה</span>`]
           : ['נושאים בחשבון', `${Object.values(P.math.skills).filter(r => r.s > 0).length}`, `<span class="d">כיתה ${GRADES[P.grade-1]}</span>`]
@@ -143,7 +147,7 @@ function parentsDash(el, P){
   const bars = `<div class="pd-bars">${ticks.map(t => `<div class="gl" style="bottom:${pct(t)}%"><span>${t}</span></div>`).join('')}
       <div class="rec" style="bottom:${pct(10)}%;height:${pct(15) - pct(10)}%"></div>
       <div class="cols">${last14.map((x, i) => { const m = min(x), now = i === 13;
-        return `<div class="col${now ? ' today' : ''}" tabindex="0" data-v="${m ? plMin(m) + (x.r.lessons ? `, ${pl(x.r.lessons, 'שיעור אחד', 'שיעורים')}` : '') : 'בלי תרגול'}" data-l="${dayLbl(x)}${now ? ', היום עד עכשיו' : ''}">${m ? `<i style="height:${pct(m)}%"></i>` : ''}${now && m ? `<em style="bottom:${pct(m)}%">${m}</em>` : ''}</div>`; }).join('')}</div></div>
+        return `<div class="col${now ? ' today' : ''}" tabindex="0" data-v="${m ? plMin(m) + (x.r.lessons ? `, ${pl(x.r.lessons, 'שיעור אחד', 'שיעורים')}` : '') : 'בלי תרגול'}" data-l="${dayLbl(x)}${now ? ', היום עד עכשיו' : ''}">${m ? `<i${x.r.lm == null ? ' class="old"' : ''} style="height:${pct(m)}%"></i>` : ''}${now && m ? `<em style="bottom:${pct(m)}%">${m}</em>` : ''}</div>`; }).join('')}</div></div>
     <div class="pd-xax">${last14.map(x => `<span>${PD_DAYS[x.dt.getDay()].replace('׳','')}</span>`).join('')}</div>
     <div class="pd-wk"><span>שבוע שעבר</span><span>השבוע</span></div>`;
   const avg = days ? Math.round(mins / days) : 0;
@@ -224,6 +228,7 @@ function parentsDash(el, P){
         <p class="sub">${days ? `ממוצע ${avg === 1 ? 'של דקה אחת' : avg + ' דקות'} ביום תרגול השבוע.` : 'השבוע עוד לא היה תרגול.'} המחקר ממליץ על 10–15 דקות ביום.</p>
         ${bars}
         <div class="pd-legend"><span><i class="lg-rec"></i>טווח מומלץ: 10–15 דקות</span><span><i class="lg-now"></i>היום, עד עכשיו</span></div>
+        <p class="note pd-tnote">זמן למידה: רק בתוך שיעורים. הפסקה של יותר מחצי דקה נספרת כחצי דקה. זמן באפליקציה: כל הזמן עם רובי, גם משחק וסליים.${last14.some(x => pdPlayed(x.r) && x.r.lm == null) ? ' עמודה בהירה: יום מלפני העדכון, שבו נספר כל הזמן של השיעור.' : ''}</p>
         <p class="pd-read" aria-live="polite">נגיעה בעמודה מראה את הפרטים.</p>
         <details><summary>הצגה כטבלה</summary><div class="scroll"><table><tr><th>תאריך</th><th>יום</th><th>דקות</th><th>שיעורים</th></tr>${last14.map(x => `<tr><td>${pdFmt(x.dt)}</td><td>${PD_DAYS[x.dt.getDay()]}</td><td>${min(x)}</td><td>${(x.r && x.r.lessons) || 0}</td></tr>`).join('')}</table></div></details>
       </section>

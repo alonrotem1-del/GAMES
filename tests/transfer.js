@@ -217,6 +217,25 @@ require('fs').mkdirSync(require('path').join(__dirname, 'out'), {recursive:true}
   if(room.err !== 'no room' || !room.mem || !room.disk) errs.push('a full device lost or half-imported players: ' + JSON.stringify(room));
   }catch(e){ errs.push('odd code check stopped: ' + e.message.split('\n')[0]); }
 
+  // ---------- the maths version (math.v) and the day's learning and app minutes move; an old code (no math.v) gets the new warm-up ----------
+  try{
+  const M = await mk(), big = 12345678;
+  const r = await M.evaluate(async big=>{ localStorage.clear(); const k = today();
+    const a = newProfile({ name:'גל', grade:3, fav:'ball' }); a.math.done = {'m-g3.big':true}; a.days[k] = { lessons:2, ms:big, lm:big, app:big + 60000 };
+    // a code from before the tracks: a grade-ב׳ player with a grade-א׳ stage done (★3) and no math.v
+    const o = newProfile({ name:'רון', grade:2, fav:'ball' }); delete o.math.v; o.math.done = {'m-g1.add20':true}; o.rate = {'m-g1.add20':3};
+    STORE = { profiles:[a], cur:a.id }; save();
+    const code = await progressCode(), old = 'ROBI1.' + b64(new TextEncoder().encode(JSON.stringify({ profiles:[o], cur:o.id })));
+    STORE = { profiles:[], cur:null }; save();
+    mergeProgress(await readProgressCode(code)); mergeProgress(await readProgressCode(old));
+    const s = JSON.parse(localStorage.getItem(KEY)), A = s.profiles.find(p=>p.name==='גל'), R = s.profiles.find(p=>p.name==='רון');
+    return { v:A.math.v, day:A.days[k], done:Object.keys(A.math.done).join(), rv:R.math.v, warm:!!R.math.done['m-g2w.g1.add20'], rate:R.rate['m-g2w.g1.add20'], kept:!!R.math.done['m-g1.add20'] };
+  }, big);
+  if(r.v !== 2 || r.done !== 'm-g3.big' || !r.day || r.day.lm !== big || r.day.app !== big + 60000 || r.day.ms !== big) errs.push('math.v or the day minutes did not move: ' + JSON.stringify(r));
+  if(r.rv !== 2 || !r.warm || r.rate !== 3 || !r.kept) errs.push('an old code did not get the new warm-up: ' + JSON.stringify(r));
+  await M.context().close();
+  }catch(e){ errs.push('maths version check stopped: ' + e.message.split('\n')[0]); }
+
   // ---------- saved data from earlier versions loads as it was ----------
   try{
   const E = await mk(), long = 'אלכסנדרה-מרגריטה כהן';

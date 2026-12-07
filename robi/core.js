@@ -88,7 +88,7 @@ function newProfile(o){
     stars:0, total:0, done:{}, words:{}, stickers:{},
     owned:{ color:['blue'], hat:['none'], face:['none'], ship:[], view:['earth'] }, color:'blue', hat:'none', face:'none', view:'earth',
     cards:{}, pet:null, power:{hint:2, half:1, double:0}, treats:{},
-    math:{ done:{}, skills:{}, stickers:{} },
+    math:{ done:{}, skills:{}, stickers:{}, v:2 },      // v: MATH_V (math.js); a new profile has no old warm-up to copy
     settings:{ he:true, tr:true, heAudio:false, rate:0.8, mic:false, breakMin:15 }, days:{}, created:Date.now()
   }, o||{});
 }
@@ -123,7 +123,7 @@ function fixProfile(o){
   [['color', COLORS], ['hat', HATS], ['face', FACES]].forEach(([k, cat])=>{ p.owned[k] = p.owned[k].filter(x=>hasKey(cat, x)); if(!p.owned[k].length) p.owned[k] = own0[k]; });
   p.power = numVals(only(newProfile().power, o.power));
   if(isObj(o.power) && o.power.heart) p.stars += cleanNum(o.power.heart)*12;      // hearts were retired: refund them
-  p.math = only({done:{},skills:{},stickers:{}}, o.math);
+  p.math = only({done:{},skills:{},stickers:{},v:0}, o.math); p.math.v = cleanNum(p.math.v, 99);      // v: which math map the marks were made on (mathMigrate)
   ['done','skills','stickers'].forEach(k=>{ if(!isObj(p.math[k])) p.math[k]={}; });
   ['cards','treats','done','words','stickers','days'].forEach(k=>{ if(!isObj(p[k])) p[k]={}; });
   [p.cards, p.treats, p.done, p.words, p.stickers, p.math.done, p.math.skills, p.math.stickers].forEach(okKeys);
@@ -144,6 +144,7 @@ function fixProfile(o){
   Object.keys(p.days).forEach(k=>{ const r = p.days[k]; if(!/^\d{4}-\d\d-\d\d$/.test(k) || !isObj(r)) return;
     const d = days[k] = { lessons:cleanNum(r.lessons), ms:cleanNum(r.ms, 1e12) };      // a lesson left open overnight can count more than a day
     ['en','ma','q','ok','known'].forEach(f=>{ if(r[f] != null) d[f] = cleanNum(r[f]); });
+    ['lm','app'].forEach(f=>{ if(r[f] != null) d[f] = cleanNum(r[f], 864e5); });      // learning and app time (ms): up to a whole day
     if(isObj(r.m)){ d.m = {}; Object.keys(okKeys(r.m)).forEach(id=>{ const a = r.m[id]; d.m[id] = Array.isArray(a) ? [cleanNum(a[0]), cleanNum(a[1])] : [0,0]; }); } });
   p.days = days;
   if(!hasKey(COLORS, p.color)) p.color='blue'; if(!hasKey(HATS, p.hat)) p.hat='none'; if(!hasKey(FACES, p.face)) p.face='none';
@@ -164,6 +165,7 @@ function fixLater(p){
     if(!p.owned.view.length) p.owned.view = ['earth'];
   }
   if(typeof SLIME !== 'undefined' && p.slime !== undefined) SLIME.state(p);
+  if(typeof mathMigrate==='function') mathMigrate(p);      // an old save or transfer code: its warm-up marks move to the new warm-up (once, math.v)
 }
 /* a saved player that cannot be checked is never dropped, and never shown as saved: the game gets a checked player with its id,
    name, grade and stars, and the saved copy stays with it, as text that nothing shows (rawSave), for a by-hand recovery */
@@ -198,11 +200,12 @@ function loadStore(){
 }
 let STORE = loadStore();
 let S = STORE.profiles.find(p=>p.id===STORE.cur) || null;
+let SAVED = (()=>{ try{ return localStorage.getItem(KEY); }catch(e){ return null; } })();      // what is on the device as this page last read or wrote it
 /* returns false when the device has no room left (a note shows once, unless quiet) */
 let fullWarned = false;
 function save(quiet){
   const data = JSON.stringify(STORE); let ok = true;
-  try{ localStorage.setItem(KEY, data); if(movedOld){ localStorage.removeItem(OLD_KEY); movedOld = false; } }   // a first-version copy that could not be moved stays
+  try{ localStorage.setItem(KEY, data); SAVED = data; if(movedOld){ localStorage.removeItem(OLD_KEY); movedOld = false; } }   // a first-version copy that could not be moved stays
   catch(e){ if(/quota/i.test(e && e.name)){ ok = false; if(!quiet && !fullWarned){ fullWarned = true; setTimeout(()=>toastLite('אין מספיק מקום במכשיר, וההתקדמות לא נשמרת'), 0); } } }
   if(NATIVE && CP.Preferences) CP.Preferences.set({key:KEY, value:data}).catch(()=>{});   // survives Android storage clean-up
   return ok;
@@ -238,11 +241,29 @@ function clockTo(id){
   Object.values(SITTING).forEach(c=>{ if(c.on){ c.ms += now - c.since; c.on = false; c.left = now; } });
   if(!id) return;
   let c = SITTING[id];
-  if(!c || (c.left && now - c.left > 30*60000)) c = SITTING[id] = {ms:0, shown:false};
+  if(!c || (c.left && now - c.left > 30*60000)) c = SITTING[id] = {ms:0, lms:0, shown:false};
   c.since = now; c.on = true;
 }
 const playMinutes = () => { const c = S && SITTING[S.id]; return c ? (c.ms + (c.on ? Date.now() - c.since : 0)) / 60000 : 0; };
-addEventListener('visibilitychange', ()=>{ if(document.hidden) clockTo(null); else if(S && SITTING[S.id] && !SITTING[S.id].on) clockTo(S.id); });
+/* activity time: each tap or key adds the time since the last one, at most 30 s (a longer pause counts as 30 s: thinking time is kept, a
+   phone left on the table adds 30 s once). It goes to the day's app time, and during a lesson (until its stars) to the day's learning time
+   and the sitting's lesson time, which the break reminder uses. The parents' zone, its gate (the sum) and the profile list count for no child.
+   A day's first learning time starts from its lesson time (ms) so far: on the update day, the lessons played before it are kept */
+const ACT_CAP = 30000; let ACT = null;           // {id, t}: the child and the time of the last tap
+function actTick(){
+  if(!S) return;
+  if(document.querySelector('.parents, .splash, form.gate')){ ACT = null; return; }
+  const now = Date.now();
+  if(ACT && ACT.id===S.id){ const dt = Math.max(0, Math.min(ACT_CAP, now - ACT.t)), d = dayRec();
+    d.app = (d.app||0) + dt;
+    if(L && L.start && !L.end){ d.lm = (d.lm == null ? d.ms||0 : d.lm) + dt; const c = SITTING[S.id]; if(c) c.lms = (c.lms||0) + dt; } }
+  ACT = { id:S.id, t:now };
+}
+addEventListener('pointerdown', actTick, true); addEventListener('keydown', actTick, true);
+addEventListener('pointermove', ()=>{ if(ACT && Date.now() - ACT.t > 5000) actTick(); }, {capture:true, passive:true});   // a long drag (kneading slime) is play too
+const lessonMinutes = () => { const c = S && SITTING[S.id]; return c ? (c.lms||0) / 60000 : 0; };
+// hidden: the minutes so far are saved, unless another page (a second tab) saved since: its copy is never overwritten
+addEventListener('visibilitychange', ()=>{ if(document.hidden){ actTick(); ACT = null; try{ if(S && localStorage.getItem(KEY) === SAVED) save(true); }catch(e){} clockTo(null); } else if(S && SITTING[S.id] && !SITTING[S.id].on) clockTo(S.id); });
 
 /* =========================================================
    SPEECH & SOUND
@@ -345,6 +366,16 @@ const say = (t,r) => speak(t,'en',r);
 function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
 const cleanHe = t => String(t).replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/\s+/g,' ').trim();
 const sayHe = t => heVoice ? speak(cleanHe(t),'he') : Promise.resolve();
+/* a time read aloud. The device's Hebrew voice may read "4:00" as "ארבע אפס אפס": 4:00 → 4, 4:30 → 4 וחצי, 4:15 → 4 ורבע, 4:05 → 4 ו-5 דקות */
+const heTime = t => String(t).replace(/(\d{1,2}):(\d\d)(?!\d)/g, (_, h, m) => +m===0 ? h : +m===30 ? `${h} וחצי` : +m===15 ? `${h} ורבע` : `${h} ו-${+m} דקות`);
+/* maths read aloud (a question, a hint): a stacked fraction is "1 חלקי 6" (its two numbers would run together as 16), a mixed number
+   "2 ו-1 חלקי 3", a sign between spaces a word, and a "?" that stands for a number "כמה". Then the times (heTime) */
+const HE_SIGN = {'+':'ועוד', '−':'פחות', '×':'כפול', ':':'חלקי', '=':'שווה'};
+const heMath = html => { const d = document.createElement('div');
+  d.innerHTML = String(html).replace(/(?:<span class="mw">(\d+)<\/span>)?<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, (_, w, n, m) => ` ${w ? w + ' ו-' : ''}${n} חלקי ${m}`)
+    .replace(/<[^>]+>/g, ' ');      // no tag is left: the entities only are read back as text
+  return heTime(cleanHe(d.textContent)).replace(/(^|[\d+−×:=] )\?(?= |$)/g, '$1כמה').replace(/(^|\s)\?(?= [\d+−×:=])/g, '$1כמה')      // a "?" next to a number or a sign
+    .replace(/ ([+−×:=]) /g, (_, x) => ` ${HE_SIGN[x]} `); };
 /* Speak the exercise target. Robi first reads the Hebrew instruction when the parent turned on Hebrew instructions (only the first time each
    exercise type appears in a lesson), and always the first time ever that a child meets an exercise type (first-time coaching, tour.js).
    CUE: a cue that a newer exercise or card has replaced says nothing more. The coaching hand and glow are put on once per coaching line. */
@@ -363,7 +394,7 @@ function mathCue(p, c){
   const my = ++CUE; if(c && typeof coachMark==='function') coachMark(c);
   const readQ = !!S.settings.heAudio && (!p.expr || p.q !== L.saidQ); if(readQ) L.saidQ = p.q;
   setTimeout(async ()=>{ if(my !== CUE || !L) return; if(c) await sayHe(c.sp || c.t); if(my !== CUE || !L) return;
-    if(c && typeof coachShow==='function') coachShow(c); if(readQ) sayHe(p.q); }, 300);
+    if(c && typeof coachShow==='function') coachShow(c); if(readQ) sayHe(heMath(p.q)); }, 300);
 }
 
 let AC=null;
@@ -667,7 +698,7 @@ function landSVG(kind, w, h, c){
           nodes:[{face, cls, done, cur, lock, rate, label, aria, go, lockMsg}]} */
 function worldSection(o){
   const XS = [0, .26, 0, -.26], STEP = o.step || 112, [f, dk, wi, kind] = o.look || ['#53d3f5','#2a9dbd','#06324a','hills'];
-  const sec = h('section', 'world'+(o.locked?' locked':''));
+  const sec = h('section', 'world'+(o.locked?' locked':'')+(/^#ff(c93c|cf4a)$/i.test(f)?' sunny':''));      // sunny: a yellow world, where the current stage gets a white ring
   sec.style.cssText = `--f:${f};--wd:${dk};--wi:${wi}`;
   sec.innerHTML = `<svg class="land" aria-hidden="true"></svg><div class="whead"><span class="badge">${o.icon}</span><div><h2>${o.title}</h2><div class="wsub">${o.sub||''}</div></div><span class="wpr">${o.prog}</span></div><div class="trail" style="height:${o.nodes.length*STEP+24}px"><svg class="road" aria-hidden="true"></svg></div>`;
   sec.layout = () => {
@@ -678,11 +709,11 @@ function worldSection(o){
     sec.querySelector('.road').innerHTML = `<path d="${dd}" stroke="rgba(0,0,0,.16)" stroke-width="16" fill="none" stroke-linecap="round"/><path d="${dd}" stroke="rgba(255,255,255,.75)" stroke-width="5" stroke-dasharray="2 14" fill="none" stroke-linecap="round"/>`;
     o.nodes.forEach((n, k) => {
       const p = pts[k], b = h('button', 'wnode' + (n.cls?' '+n.cls:'') + (n.cur?' cur':'') + (n.lock?' lock':'') + (n.done?' done':''));
-      b.style.left = p.x+'px'; b.style.top = p.y+'px';
+      b.style.left = p.x+'px'; b.style.top = p.y+'px'; if(n.id) b.dataset.id = n.id;      // the stage id (maths): tests and tips find a stage by it
       const r = n.rate || (n.done?1:0), stars = `<span class="st">${[1,2,3].map(q=>`<i class="${q<=r?'on':''}">★</i>`).join('')}</span>`;
       b.innerHTML = n.lock ? ICON.lock : n.face + (n.done ? `<span class="tick">✓</span>${n.label?'':stars}` : '');
       b.setAttribute('aria-label', n.lock ? 'שלב נעול' : n.aria || '');
-      b.onclick = ()=>{ if(n.lock){ SFX.soft(); toastLite(n.lockMsg||''); return; } SFX.tap(); n.go(); };
+      b.onclick = ()=>{ if(n.lock){ SFX.soft(); toastLite(n.lockMsg||''); if(S && S.settings.heAudio && n.lockMsg) sayHe(n.lockMsg); return; } SFX.tap(); n.go(); };
       trail.appendChild(b);
       if(n.label){ const lb = h('div','wlabel'+(n.cur?' cur':''), n.label + (n.done ? ' '+stars : '')); lb.style.left = p.x+'px'; lb.style.top = (p.y + (n.cur?58:46))+'px'; trail.appendChild(lb); }
       if(n.cur){
@@ -831,6 +862,7 @@ function rewardLesson(bonus){
   let got = (L.stars + FINISH_BONUS + (L.rating===3?THREE_STAR_BONUS:0) + (bonus||0)) * (L.double ? 2 : 1);
   if(L.double) S.doubleLeft = Math.max(0, (S.doubleLeft||1) - 1);
   S.stars += got; S.total += got;
+  L.end = Date.now();      // the celebration is not lesson time (actTick)
   const d = dayRec(); d.lessons++; d.ms += Date.now()-L.start;
   if(S.pet) S.pet.xp += PET_LESSON_XP;
   AFTER_LESSON.forEach(f=>{ try{ f(L, d); }catch(e){ console.warn(e); } });
@@ -873,9 +905,10 @@ function celebrate(opts){
     const go = ()=>{ L=null; opts.back(); };
     if(pk && pk.isConnected){ openPack(gift ? 'gift' : true, go); return; }     // don't lose a gift pack (one that was opened is gone)
     const clock = SITTING[S.id];
-    if(clock && S.settings.breakMin>0 && playMinutes()>=S.settings.breakMin && !clock.shown){ clock.shown=true; breakTime(go); }
+    if(clock && S.settings.breakMin>0 && lessonMinutes()>=S.settings.breakMin && !clock.shown){ clock.shown=true; breakTime(go); }
     else go();
   };
+  return !!(cele || gift);      // Robi speaks a first-time line here: the caller adds no spoken line of its own
 }
 function breakTime(more){
   const o = h('div','overlay pad', `${robiSVG('bob')}<h2>🔋 רובי צריך להיטען</h2>
@@ -1033,6 +1066,7 @@ function splash(){
 }
 function enterProfile(p){
   ac(); SFX.tap();
+  actTick(); ACT = null;      // the last child's time ends here
   S = p; STORE.cur = p.id; save(); clockTo(p.id);
   voicePack(voiceSpeed(p.settings.rate)).catch(()=>{});      // start loading this child's voice
   Promise.race([say('Hello!'), wait(1500)]);
@@ -1078,7 +1112,7 @@ function hud(){
 /* the next lesson to suggest: the next new step in the subject the child played last */
 function nextStep(){
   const ci = currentIndex(), en = ci < PATH.length ? PATH[ci] : null;
-  const ma = mathPath(S.grade).find(n=>!S.math.done[n.id]) || null;
+  const ma = mathNext(S.grade);
   const first = S.lastSubj==='ma' ? [ma && 'ma', en && 'en'] : [en && 'en', ma && 'ma'];
   const k = first.find(Boolean);
   if(k==='en'){
@@ -1089,8 +1123,9 @@ function nextStep(){
     return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, chips:en.idx.slice(0,4).map(i=>u.words[i].e) };
   }
   if(k==='ma'){
-    if(ma.kind==='mchal') return { subj:'ma', node:ma, sub:'חשבון · כיתה '+GRADES[S.grade-1], title:'האתגר של '+ma.unit.name, chips:['🏆'] };
-    return { subj:'ma', node:ma, sub:'חשבון · כיתה '+GRADES[S.grade-1], title:SK[ma.skill].name, chips:[SK[ma.skill].icon] };
+    const sub = 'חשבון · ' + (ma.track==='warm' ? 'חימום' : TRACKS[ma.track].kid);      // always the child's own grade: no grade in the line
+    if(ma.kind==='mchal') return { subj:'ma', node:ma, sub, title: ma.unit.warm ? 'אתגר החימום' : 'האתגר של '+ma.unit.name, chips:['🏆'] };
+    return { subj:'ma', node:ma, sub, title:SK[ma.skill].name, chips:[SK[ma.skill].icon] };
   }
   return null;
 }
@@ -1186,9 +1221,9 @@ function parents(pid){
     <form class="form" id="sf">
       <div class="setrow"><label for="s-he">המילה בעברית, בכרטיס של מילה חדשה<small>כשמופיעה מילה חדשה, למשל dog עם תמונה של כלב, כתוב מתחתיה גם "כלב". עוזר בהתחלה. כשהמילים כבר מוכרות, אפשר לכבות ולהשאיר רק תמונה ומילה באנגלית.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
       <div class="setrow"><label for="s-tr">איך אומרים, באותיות עבריות<small>בכרטיס של מילה חדשה כתוב "אומרים: דוֹג", לילדים שעוד לא קוראים אנגלית.</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
-      <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור, ואת שאלות החשבון. מופעל מראש בפרופיל חדש של כיתות א׳–ב׳. את ההסבר בפעם הראשונה של כל סוג תרגיל רובי מקריא תמיד. ${heVoice?'':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small></label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
+      <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור, ואת שאלות החשבון. אחרי טעות בחשבון רובי מקריא גם את הרמז ואת התשובה, ובמפות גם למה שלב נעול. מופעל מראש בפרופיל חדש של כיתות א׳–ב׳. את ההסבר בפעם הראשונה של כל סוג תרגיל רובי מקריא תמיד. ${heVoice?'':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small></label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
       <div class="setrow"><label for="s-rate">מהירות הדיבור באנגלית</label><select id="s-rate"><option value="0.65">איטי</option><option value="0.8">רגיל לילדים</option><option value="0.95">מהיר</option></select></div>
-      <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>סופרים לכל ילד בנפרד. רובי מציע לנוח, ולא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
+      <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>סופרים רק זמן בתוך שיעורים, לכל ילד בנפרד. רובי מציע לנוח, ולא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
       ${NATIVE ? '' : `<div class="setrow"><label for="s-mic">תרגילי דיבור עם מיקרופון<small>באתגרי האנגלית. עובד רק בדפדפנים שתומכים בזיהוי דיבור. בחלק מהדפדפנים הקול נשלח לזיהוי בשרתים של יצרן הדפדפן.</small></label><input type="checkbox" id="s-mic" ${st.mic?'checked':''}></div>`}
       <button class="btn btn-ghost" type="button" id="test">🔊 בדיקת קול</button>
       ${typeof tourRun==='function' ? `<div class="setrow tour-row"><label for="tour-again">🧭 הסיור של רובי<small>רובי מראה שוב מה יש במשחק ומה קונים בכוכבים, ומסביר שוב כל סוג תרגיל בפעם הראשונה. הסיור מתחיל בכניסה הבאה למסך הבית.</small></label><button class="btn btn-ghost" type="button" id="tour-again">להראות שוב ל${PN}</button></div>` : ''}
@@ -1207,7 +1242,7 @@ function parents(pid){
     </ul></div>
     <details class="report"><summary>🔒 פרטיות</summary>
       <p class="note">רובי מלמד לא אוסף מידע אישי. אין פרסומות, אין הרשמה, אין כלי מעקב, ושום מידע על הילדים לא נשלח אלינו או לאף אחד אחר.</p>
-      <p class="note">נשמרים רק במכשיר, לכל ילד: הכינוי, בן או בת, הכיתה, מה הכי אוהבים (לסדר הקלפים), ההתקדמות, הכוכבים, הפרסים, ההגדרות, וזמן ותוצאות התרגול בכל יום. ${NATIVE
+      <p class="note">נשמרים רק במכשיר, לכל ילד: הכינוי, בן או בת, הכיתה, מה הכי אוהבים (לסדר הקלפים), ההתקדמות, הכוכבים, הפרסים, ההגדרות, וזמן הלמידה, הזמן באפליקציה ותוצאות התרגול בכל יום. ${NATIVE
         ? 'אם הגיבוי של Google מופעל בטלפון, Android עשויה לגבות את המידע לחשבון Google שלכם ולשחזר אותו בהתקנה מחדש או בהעברה לטלפון חדש. אין לנו גישה לגיבוי הזה.'
         : 'באתר, המידע נשמר בדפדפן, וניקוי נתוני האתר מוחק אותו. שירות האחסון של האתר עשוי לרשום פרטים טכניים רגילים כמו כתובת IP, כמו בכל אתר.'}</p>
       <p class="note">איפוס או מחיקת פרופיל בהגדרות מוחקים מהמכשיר מיד. ${NATIVE ? 'מחיקת האפליקציה מוחקת מהטלפון, אבל עותק עשוי להישאר בגיבוי של Android.' : ''}</p>

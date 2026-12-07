@@ -17,6 +17,7 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
   // under file:// Chromium refuses fetch() of the recorded voice (the game then uses the device voice): not a game error
   page.on('console', m => { if (m.type() === 'error' && !/^Fetch API cannot load file:.*\/voice\/[ns]-[0-9a-f]+\.mp3/.test(m.text())) errors.push('console: ' + m.text()); });
   const shot = async n => { await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${n}.png` }); };
+  for(const n of ['m-hint', 'm-solution']) fs.rmSync(`${OUT}/${n}.png`, { force:true });      // the wrong-answer path must write them again
   await page.goto(GAME); await page.waitForTimeout(500);
   await shot('01-splash');
   await page.click('.plist .btn'); await page.waitForSelector('#pf');
@@ -107,13 +108,21 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
   // the maths map locks like the English one: finishing the first stage opened the next one, and only it
   if(!await page.evaluate(()=>{ const n=document.querySelectorAll('#map .wnode'); return !n[0].classList.contains('lock') && n[1].classList.contains('cur') && !n[1].classList.contains('lock') && n[2].classList.contains('lock'); }))
     errors.push('finishing the first math stage did not open just the next one');
-  // the warm-up's other stages done: its challenge is now the marked stage
+  // the warm-up's other stages done: its challenge is open (the tracks opened after WARM_GATE stages, so "continue" marks a numbers stage)
   await page.evaluate(()=>{ mathPath(5).filter(n=>n.unit===MUNITS[5][0] && n.kind==='mlearn').forEach(n=>S.math.done[n.id]=true); save(); mathMap(5); });
-  await playMath('.wnode.boss.cur', 'g5x');
+  if(await page.evaluate(()=>document.querySelector('#map .wnode[data-id="m-g5w-x"]').classList.contains('lock'))) errors.push('the warm-up challenge is locked');
+  await playMath('#map .wnode[data-id="m-g5w-x"]', 'g5x');
   // switch to grade 2 chips and play
   await page.click('.gchips [data-g="2"]'); await page.waitForTimeout(300); await shot('11-map-g2');
   await playMath('.wnode.cur', 'g2');
   await page.click('.gchips [data-g="1"]'); await playMath('.wnode.cur', 'g1');
+  // the wrong-answer path on a number stage (grade ב׳ starts with a comparison now): a wrong answer and the hint, a second one and the
+  // worked solution, "הבנתי, ממשיכים"
+  await page.evaluate(()=>runMath(mathPath(2).find(n=>n.skill==='g2.as100')));
+  for(let step=0, first=true; step<40; step++){ await page.waitForTimeout(300); if(await page.$('.celebrate')) break; const t = await page.evaluate(() => L && L.items[L.i] && L.items[L.i].t);
+    if(t==='mexample'){ await page.click('.stage .btn-go'); continue; } if(t==='math'){ await answerMath(first); first=false; await page.waitForTimeout(1300); } }
+  for(const n of ['m-hint', 'm-solution']) if(!fs.existsSync(`${OUT}/${n}.png`)) errors.push(`the wrong-answer path did not run: no ${n}.png`);
+  await page.click('#cont'); await page.waitForSelector('#map');
   // grade 3 rem (fields) & clock etc: play a few nodes directly
   await page.click('.gchips [data-g="3"]');
   await page.evaluate(()=>{ const n = mathPath(3).find(n=>n.skill==='g3.rem'); runMath(n); }); await page.waitForTimeout(300);
