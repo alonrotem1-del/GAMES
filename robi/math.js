@@ -741,15 +741,16 @@ function mathMap(g){
     b.onclick = ()=>runMath({id:'mix-'+g, kind:'mmix', grade:g, skills:due});
     map.appendChild(b);
   }
-  // every unit is a world, like the English map; in maths every step stays open, the marked one is recommended
+  // every unit is a world, like the English map: a step is open when it is done (even out of order) or it is the marked one (the first not done); the rest wait
+  const shut = i => cur>=0 && i!==cur && !S.math.done[path[i].id];
   MUNITS[g].forEach(u => {
-    const nodes = path.map((n,i)=>({n,i})).filter(x=>x.n.unit===u), d = nodes.filter(x=>S.math.done[x.n.id]).length;
-    map.appendChild(worldSection({ look: MATH_LOOK[u.warm ? 'warm' : u.icon] || MATH_LOOK['🔢'], icon:u.icon, title:u.name, sub:'כיתה '+GRADES[g-1], prog:d+'/'+nodes.length, step:136,
+    const nodes = path.map((n,i)=>({n,i})).filter(x=>x.n.unit===u), d = nodes.filter(x=>S.math.done[x.n.id]).length, locked = nodes.every(x=>shut(x.i));
+    map.appendChild(worldSection({ look: MATH_LOOK[u.warm ? 'warm' : u.icon] || MATH_LOOK['🔢'], icon:u.icon, title:u.name, sub:'כיתה '+GRADES[g-1], prog: locked ? 'נפתח בהמשך' : d+'/'+nodes.length, locked, step:136,
       nodes: nodes.map(({n,i}) => ({
-        face: n.kind==='mchal' ? '🏆' : SK[n.skill].icon, cls: n.kind==='mchal' ? 'boss' : '', done: !!S.math.done[n.id], cur: i===cur, rate: (S.rate||{})[n.id],
-        label: n.kind==='mchal' ? 'אתגר' : SK[n.skill].name, aria: n.kind==='mchal' ? 'אתגר' : SK[n.skill].name, go: ()=>runMath(n) })) }));
+        face: n.kind==='mchal' ? '🏆' : SK[n.skill].icon, cls: n.kind==='mchal' ? 'boss' : '', done: !!S.math.done[n.id], cur: i===cur, lock: shut(i), rate: (S.rate||{})[n.id],
+        label: n.kind==='mchal' ? 'אתגר' : SK[n.skill].name, aria: n.kind==='mchal' ? 'אתגר' : SK[n.skill].name, go: ()=>runMath(n), lockMsg: 'קודם מסיימים את השלב המסומן' })) }));
   });
-  map.appendChild(h('div','mapend', cur<0 ? `סיימת את כל השלבים של כיתה ${GRADES[g-1]}! התרגול המעורב שומר על הכול חזק.` : 'אפשר לבחור כל שלב. רובי ממליץ על השלב המסומן.'));
+  map.appendChild(h('div','mapend', cur<0 ? `סיימת את כל השלבים של כיתה ${GRADES[g-1]}! התרגול המעורב שומר על הכול חזק.` : 'כל שלב שמסיימים פותח את השלב הבא.'));
   layoutWorlds(map);
 }
 /* the look of each maths world: field colour, darker colour, text colour, landscape */

@@ -92,8 +92,12 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
   }
   await page.click('#go-ma'); await page.waitForSelector('#map'); await shot('10-mathmap');
   await playMath('.wnode.cur', 'g5');
-  // challenge node of first unit (fractions)
-  await playMath('.wnode.boss', 'g5x');
+  // the maths map locks like the English one: finishing the first stage opened the next one, and only it
+  if(!await page.evaluate(()=>{ const n=document.querySelectorAll('#map .wnode'); return !n[0].classList.contains('lock') && n[1].classList.contains('cur') && !n[1].classList.contains('lock') && n[2].classList.contains('lock'); }))
+    errors.push('finishing the first math stage did not open just the next one');
+  // the warm-up's other stages done: its challenge is now the marked stage
+  await page.evaluate(()=>{ mathPath(5).filter(n=>n.unit===MUNITS[5][0] && n.kind==='mlearn').forEach(n=>S.math.done[n.id]=true); save(); mathMap(5); });
+  await playMath('.wnode.boss.cur', 'g5x');
   // switch to grade 2 chips and play
   await page.click('.gchips [data-g="2"]'); await page.waitForTimeout(300); await shot('11-map-g2');
   await playMath('.wnode.cur', 'g2');

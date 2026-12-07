@@ -6,6 +6,7 @@ const steps = [
   ['math-generators.js', /errors: 0\b/, 'every math exercise generator, 400 problems per level'],
   ['col-steps.js',       /col steps ok/, 'column exercises solved digit by digit: carries, borrowing, mistakes, the solution, the layout'],
   ['full-flow.js',       /ERRORS: none/, 'a full play-through: profiles, English and math lessons, shop, cards'],
+  ['math-map.js',        /math map ok/,  'the math map locks like the English one: only done stages and the next one are open'],
   ['transfer.js',       /no errors/,    'moving players to another device with the copy-and-paste code'],
   ['voice.js',          /voice ok/,     'every English line is recorded, and a line plays from the recording'],
   ['tour.js',           /tour ok/,      "Robi's first-time tour and tips: the lines, boy and girl, read aloud, the gift pack, players from before, every screen size, the store build"],
