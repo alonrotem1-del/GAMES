@@ -90,9 +90,11 @@ const ALLWORDS = UNITS.flatMap((u,ui)=>u.words.map(w=>(w.unit=ui, w)));
    ========================================================= */
 const DAY = 864e5, INTERVAL = [0, DAY, 3*DAY, 7*DAY, 14*DAY, 30*DAY];
 function wrec(en){ return S.words[en] || (S.words[en]={s:0,due:0,up:''}); }
-function applyLessonResults(res){
+/* early: words practised before they were due ("תרגול עם רובי"). Right, they keep their schedule: practising early never makes a word come back later */
+function applyLessonResults(res, early){
   const now=Date.now(), t=today();
   Object.entries(res).forEach(([en,ok])=>{
+    if(ok && early && early.includes(en)) return;
     const r=wrec(en);
     if(ok){ if(r.s===0) r.s=1; else if(r.up!==t) r.s=Math.min(5,r.s+1); r.up=t; r.due=now+INTERVAL[r.s]; }
     else { r.s=1; r.up=t; r.due=now+4*36e5; }
@@ -100,6 +102,13 @@ function applyLessonResults(res){
 }
 function known(){ return ALLWORDS.filter(w=>S.words[w.en] && S.words[w.en].s>0); }
 function dueWords(){ const now=Date.now(); return known().filter(w=>S.words[w.en].due<=now).sort((a,b)=>S.words[a.en].s-S.words[b.en].s || S.words[a.en].due-S.words[b.en].due); }
+/* the words for "תרגול עם רובי": the due words (at most 6); if fewer than 3 are due, the weakest known words that are not due yet ("early"), up to 6 in all */
+function reviewWords(){
+  const due = dueWords(), now = Date.now();
+  const more = due.length>=3 ? [] : known().filter(w=>S.words[w.en].due>now)
+    .sort((a,b)=>S.words[a.en].s-S.words[b.en].s || S.words[a.en].due-S.words[b.en].due).slice(0, 6-due.length);
+  return { W: due.slice(0,6).concat(more), early: more.map(w=>w.en) };
+}
 
 /* =========================================================
    PATH (map nodes)
@@ -139,7 +148,7 @@ const micOK = () => !NATIVE && S.settings.mic && (window.SpeechRecognition || wi
 function buildItems(node){
   if(node.kind==='abc') return buildAbc(node);
   if(node.kind==='review'){
-    const W = dueWords().slice(0,6); const items=[];
+    const {W, early} = reviewWords(); node.early = early; const items=[];
     if(W.length>=3) items.push({t:'memory', words:shuffle(W).slice(0,Math.min(4,W.length))});
     W.forEach((w,i)=>items.push({t: i===0 ? 'kick' : pick(['listen4','picword','bubbles','kick']), w}));
     shuffle(W).slice(0,3).forEach(w=>items.push({t:pick(['listen4','picword']), w}));
@@ -218,8 +227,9 @@ function englishMap(){
   app.insertAdjacentHTML('beforeend', '<div class="map wmap" id="map"></div>');
   document.getElementById('b-album').onclick = ()=>{ SFX.tap(); album('stickers'); };
   const map = document.getElementById('map');
-  if(due.length>=3){
-    const b = h('button','practice', `<span class="pic">${ICON.review}</span><div><b>תרגול עם רובי</b><span>${due.length} מילים מחכות לחזרה</span></div>`);
+  if(known().length){      // always there once a word is known: with few words due, it strengthens words learnt already
+    const n = due.length, sub = n===0 ? 'מחזקים מילים שכבר למדת' : n===1 ? 'מילה אחת מחכה לחזרה' : `${n} מילים מחכות לחזרה`;
+    const b = h('button','practice', `<span class="pic">${ICON.review}</span><div><b>תרגול עם רובי</b><span>${sub}</span></div>`);
     b.onclick = ()=>runEnglish({id:'review', kind:'review'});
     map.appendChild(b);
   }
@@ -238,7 +248,7 @@ function englishMap(){
 }
 function englishFinish(L){
   const n = L.node;
-  applyLessonResults(L.res);
+  applyLessonResults(L.res, n.early);
   let bonus = 0, sticker = null, pack = false;
   const firstTime = !S.done[n.id];
   if(n.kind!=='review') S.done[n.id] = true;
@@ -299,9 +309,9 @@ const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
 function introCards(st, it, done, list, render){
   let k = 0;
   const show = () => {
-    st.innerHTML='';
-    const {bubble, card, speech} = render(list[k], k);
-    st.appendChild(prompt(bubble, ''));
+    st.innerHTML=''; st.scrollTop=0;      // each card from its top (the first one may have scrolled to its green button)
+    const {bubble, card, speech, c} = render(list[k], k);
+    st.appendChild(prompt(bubble, '', c));
     st.appendChild(card);
     st.appendChild(h('div','dots', list.map((_,i)=>`<i class="${i<=k?'on':''}"></i>`).join('')));
     const last = k===list.length-1;
@@ -320,7 +330,7 @@ EX.intro = (st, it, done) => introCards(st, it, done, it.words, (w,k)=>{
     ${S.settings.tr ? `<div class="tr">אומרים: ${w.tr}</div>` : ''}`;
   c.appendChild(sayButton(w.en));
   c.querySelector('.pic').onclick = ()=>{ SFX.tap(); say(w.en); };
-  return { card:c, speech:w.en, bubble: k===0 ? G('מילים חדשות! הקשב ואמור איתי בקול 🗣️','מילים חדשות! הקשיבי ואמרי איתי בקול 🗣️') : G('עוד מילה! אמור אותה בקול','עוד מילה! אמרי אותה בקול') };
+  return { card:c, speech:w.en, c: k===0 ? coach('intro') : null, bubble: k===0 ? G('מילים חדשות! הקשב ואמור איתי בקול 🗣️','מילים חדשות! הקשיבי ואמרי איתי בקול 🗣️') : G('עוד מילה! אמור אותה בקול','עוד מילה! אמרי אותה בקול') };
 });
 EX.abcintro = (st, it, done) => introCards(st, it, done, it.letters, (Lt,k)=>{
   const [word, e, heName, sayName] = LETTERS[Lt];
@@ -334,12 +344,12 @@ EX.abcintro = (st, it, done) => introCards(st, it, done, it.letters, (Lt,k)=>{
   const sentence = `${sayName}... ${word}!`;
   c.appendChild(sayButton(sentence));
   c.querySelector('.pic').onclick = ()=>say(word);
-  return { card:c, speech:sentence, bubble: k===0 ? 'אותיות באנגלית! באנגלית קוראים משמאל לימין 👉' : 'עוד אות!' };
+  return { card:c, speech:sentence, c: k===0 ? coach('abcintro') : null, bubble: k===0 ? 'אותיות באנגלית! באנגלית קוראים משמאל לימין 👉' : 'עוד אות!' };
 });
 
 function listenGame(st, it, done, n){
   const w = it.w; const opts = shuffle([w, ...distractors(w, n-1, it.prefer)]);
-  st.appendChild(prompt(G('הקשב 👂 ובחר את התמונה הנכונה','הקשיבי 👂 ובחרי את התמונה הנכונה'), ''));
+  st.appendChild(prompt(G('הקשב 👂 ובחר את התמונה הנכונה','הקשיבי 👂 ובחרי את התמונה הנכונה'), '', coach('listen')));
   st.appendChild(sayButton(w.en));
   const grid = h('div', 'choices c'+opts.length); st.appendChild(grid);
   choices(grid, opts, w, o=>o.e, null, b=>success(b, null, {fly:flyE()}), ()=>tryAgain(w.en), done);
@@ -350,7 +360,7 @@ EX.listen4 = (st,it,done) => listenGame(st,it,done,4);
 
 EX.picword = (st, it, done) => {
   const w = it.w; const opts = shuffle([w, ...distractors(w, 2, it.prefer)]);
-  st.appendChild(prompt(G('איך אומרים את זה באנגלית? לחץ על המילה','איך אומרים את זה באנגלית? לחצי על המילה'), ''));
+  st.appendChild(prompt(G('איך אומרים את זה באנגלית? לחץ על המילה','איך אומרים את זה באנגלית? לחצי על המילה'), '', coach('picword')));
   st.appendChild(h('div','bigpic', w.e));
   const grid = h('div','choices words'); st.appendChild(grid);
   choices(grid, opts, w, o=>`<span class="en">${o.en}</span>`, o=>{ if(o!==w) say(o.en); },
@@ -362,7 +372,7 @@ EX.picword = (st, it, done) => {
 EX.kick = (st, it, done) => {
   const w = it.w; const opts = shuffle([w, ...distractors(w, 2, it.prefer)]);
   const A = arena();
-  st.appendChild(prompt(G(A.he[0], A.he[1]), ''));
+  st.appendChild(prompt(G(A.he[0], A.he[1]), '', coach('kick')));
   const sb = sayButton(w.en); sb.classList.add('mid'); st.appendChild(sb);
   kickGame(st, { items:opts, isRight:o=>o===w, render:o=>o.e,
     onGoal: async (b, wrong)=>{ await success(b, `${A.say} Great job!`, {noFly:true}); done(wrong===0); },
@@ -372,7 +382,7 @@ EX.kick = (st, it, done) => {
 
 EX.bubbles = (st, it, done) => {
   const w = it.w; const opts = shuffle([w, ...distractors(w, 3, it.prefer)]);
-  st.appendChild(prompt(G('פוצץ את הבועה הנכונה! 🫧','פוצצי את הבועה הנכונה! 🫧'), ''));
+  st.appendChild(prompt(G('פוצץ את הבועה הנכונה! 🫧','פוצצי את הבועה הנכונה! 🫧'), '', coach('bubbles')));
   const sb = sayButton(w.en); sb.classList.add('mid'); st.appendChild(sb);
   const pond = h('div','pond'); st.appendChild(pond);
   let wrong=0, locked=false; const els=[];
@@ -398,7 +408,7 @@ EX.yesno = (st, it, done) => {
   const w = it.w; const isYes = Math.random()<0.5;
   const shown = isYes ? w : distractors(w,1,UNITS[w.unit].words)[0];
   const q = qText(w);
-  st.appendChild(prompt('רובי שואל באנגלית. התשובה <span class="en">Yes</span> או <span class="en">No</span>?', q));
+  st.appendChild(prompt('רובי שואל באנגלית. התשובה <bdi class="en-in">Yes</bdi> או <bdi class="en-in">No</bdi>?', q, coach('yesno')));
   st.appendChild(h('div','bigpic', shown.e));
   const yn = h('div','yn');
   yn.innerHTML = `<button class="btn yes"><span class="e">👍</span><span class="en">Yes</span></button><button class="btn no"><span class="e">👎</span><span class="en">No</span></button>`;
@@ -420,7 +430,7 @@ EX.memory = (st, it, done) => {
   let pairs;
   if(it.letters) pairs = it.letters.map(Lt=>{ const [word,e,,sn]=LETTERS[Lt]; return {id:Lt, a:{html:`${Lt}${Lt.toLowerCase()}`, txt:true, say:sn}, b:{html:e, say:word}}; });
   else pairs = it.words.map(w=>({id:w.en, a:{html:w.e, say:w.en}, b:{html:w.en, txt:true, say:w.en}}));
-  st.appendChild(prompt(G('מצא את הזוגות! 🃏 תמונה ומילה','מצאי את הזוגות! 🃏 תמונה ומילה'), ''));
+  st.appendChild(prompt(G('מצא את הזוגות! 🃏 תמונה ומילה','מצאי את הזוגות! 🃏 תמונה ומילה'), '', coach('memory', it.letters ? 'abc' : '')));
   /* Only a real mistake counts: picking wrong when the matching card had already been seen,
      or turning over a card already seen that isn't the pair. Early blind flips are just luck. */
   const LIMIT = 3; let real = 0;
@@ -467,7 +477,7 @@ const CMD_HE_F = { eyes:'עצמי את העיניים!', nose:'געי באף!', 
   happy:'עשי פרצוף שמח!', sad:'עשי פרצוף עצוב!', angry:'עשי פרצוף כועס!', scared:'עשי פרצוף מפוחד!', hot:'חם לך! נפנפי על הפנים!', cold:'קר לך! רעדי!', funny:'עשי פרצוף מצחיק!', cool:'היי מגניבה!' };
 EX.robot = (st, it, done) => {
   const w = it.w; const cmd = w.cmd || `${cap(w.en)}!`;
-  st.appendChild(prompt(G('רובי אומר... עכשיו עשה את זה בגוף! 🤖','רובי אומר... עכשיו עשי את זה בגוף! 🤖'), ''));
+  st.appendChild(prompt(G('רובי אומר... עכשיו עשה את זה בגוף! 🤖','רובי אומר... עכשיו עשי את זה בגוף! 🤖'), '', coach('robot')));
   const cmdHe = (S.gender==='f' ? CMD_HE_F[w.en] : CMD_HE[w.en]) || w.he;
   st.appendChild(h('div','simon', `${robiSVG('dance')}<div class="cmd en">${cmd}</div><div class="pic">${w.e}</div><div>${cmdHe}</div>`));
   st.appendChild(sayButton(cmd));
@@ -479,7 +489,7 @@ EX.robot = (st, it, done) => {
 
 EX.speak = (st, it, done) => {
   const w = it.w; const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  st.appendChild(prompt(G('עכשיו תורך! לחץ על המיקרופון ואמור:','עכשיו תורך! לחצי על המיקרופון ואמרי:'), ''));
+  st.appendChild(prompt(G('עכשיו תורך! לחץ על המיקרופון ואמור:','עכשיו תורך! לחצי על המיקרופון ואמרי:'), '', coach('speak')));
   const c = h('div','card', `<div class="pic">${w.e}</div><div class="word en">${w.en}</div>`); c.appendChild(sayButton(w.en)); st.appendChild(c);
   const mic = h('button','mic','🎤'); mic.setAttribute('aria-label','מיקרופון'); st.appendChild(mic);
   const heard = h('div','heard',''); st.appendChild(heard);
@@ -517,7 +527,7 @@ function letterOpts(Lt, pool, n){
 }
 EX.letterListen = (st, it, done) => {
   const Lt = it.L, [word,,,sn] = LETTERS[Lt];
-  st.appendChild(prompt('איזו אות שמעת? 👂', ''));
+  st.appendChild(prompt('איזו אות שמעת? 👂', '', coach('letterListen')));
   st.appendChild(sayButton(sn));
   const opts = letterOpts(Lt, it.pool, 3);
   const grid = h('div','choices c3'); st.appendChild(grid);
@@ -528,7 +538,7 @@ EX.letterListen = (st, it, done) => {
 };
 EX.letterPic = (st, it, done) => {
   const Lt = it.L, [word,,,sn] = LETTERS[Lt];
-  st.appendChild(prompt(Lt==='X' ? 'באיזו מילה יש את האות הזאת?' : 'איזו תמונה מתחילה באות הזאת?', ''));
+  st.appendChild(prompt(Lt==='X' ? 'באיזו מילה יש את האות הזאת?' : 'איזו תמונה מתחילה באות הזאת?', '', coach('letterPic', Lt==='X' ? 'x' : '')));
   const big = h('button','bigpic letter', `<span class="en">${Lt}${Lt.toLowerCase()}</span>`); big.onclick=()=>say(sn); st.appendChild(big);
   const opts = letterOpts(Lt, it.pool, 3);
   const grid = h('div','choices c3'); st.appendChild(grid);

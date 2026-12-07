@@ -42,6 +42,23 @@ if(NATIVE){
 }
 let ttsError = null;
 const G = (m,f) => (S && S.gender==='f') ? f : m;      // Hebrew gendered wording
+/* Hebrew number words for lines read aloud, 0–999. f: feminine noun; c: right before the noun (2 → שני / שתי) */
+function heNum(n, f, c){
+  n = Math.floor(+n) || 0; if(n < 0 || n > 999) return String(n);
+  const M = ['אפס','אחד','שניים','שלושה','ארבעה','חמישה','שישה','שבעה','שמונה','תשעה','עשרה'],
+        F = ['אפס','אחת','שתיים','שלוש','ארבע','חמש','שש','שבע','שמונה','תשע','עשר'],
+        T = ['','','עשרים','שלושים','ארבעים','חמישים','שישים','שבעים','שמונים','תשעים'],
+        H = ['','מאה','מאתיים','שלוש מאות','ארבע מאות','חמש מאות','שש מאות','שבע מאות','שמונה מאות','תשע מאות'];
+  if(n === 2 && c) return f ? 'שתי' : 'שני';
+  if(n <= 10) return (f ? F : M)[n];
+  const p = [], hu = Math.floor(n / 100), r = n % 100;
+  if(hu) p.push(H[hu]);
+  if(r > 10 && r < 20) p.push(f ? `${r===12 ? 'שתים' : F[r-10]} עשרה` : `${r===12 ? 'שנים' : M[r-10]} עשר`);
+  else { if(r >= 20) p.push(T[Math.floor(r / 10)]); if(r % 10 || r === 10) p.push(r === 10 ? (f ? 'עשר' : 'עשרה') : (f ? F : M)[r % 10]); }
+  return p.map((x, i) => i && i === p.length - 1 ? 'ו' + x : x).join(' ');
+}
+/* a count right before its noun ("שלושה קלפים", "שחקן אחד", "שני שיעורים"): a constant of 1 or 2 still reads right */
+const heCount = (n, one, many, f) => n === 1 ? `${one} ${f ? 'אחת' : 'אחד'}` : `${heNum(n, f, true)} ${many}`;
 
 /* =========================================================
    CATALOG — Robi looks, power-ups, cards, spaceship, pets
@@ -52,10 +69,11 @@ const COLORS = { blue:['#53a8ff',0,'כחול'], red:['#ff6f61',20,'אדום'], g
 const HATS = { none:['',0,'בלי'], flower:['🌸',20,'פרח'], cap:['🧢',30,'כובע'], bow:['🎀',30,'פפיון'], tophat:['🎩',45,'צילינדר'],
   helmet:['⛑️',45,'קסדה'], headphones:['🎧',60,'אוזניות'], grad:['🎓',70,'בוגר'], rocket:['🚀',90,'טיל'], crown:['👑',120,'כתר'] };
 const FACES = { none:['',0,'בלי'], shades:['🕶️',40,'משקפי שמש'], goggles:['🥽',55,'משקפת'] };
+const DOUBLE_LESSONS = 3;      // double stars last this many lessons
 const POWERS = {
   hint:  { e:'💡', name:'רמז', cost:5,  info:'מעלים תשובה לא נכונה אחת, או מראה רמז בחשבון' },
   half:  { e:'✂️', name:'50/50', cost:8, info:'מעלים חצי מהתשובות הלא נכונות' },
-  double:{ e:'✨', name:'כוכבים כפולים', cost:25, info:'שלושה שיעורים ברצף שכל הכוכבים בהם שווים כפול' },
+  double:{ e:'✨', name:'כוכבים כפולים', cost:25, info:`${heCount(DOUBLE_LESSONS,'שיעור','שיעורים')} ברצף שכל הכוכבים בהם שווים כפול` },
 };
 
 /* =========================================================
@@ -70,7 +88,7 @@ function newProfile(o){
     stars:0, total:0, done:{}, words:{}, stickers:{},
     owned:{ color:['blue'], hat:['none'], face:['none'], ship:[], view:['earth'] }, color:'blue', hat:'none', face:'none', view:'earth',
     cards:{}, pet:null, power:{hint:2, half:1, double:0}, treats:{},
-    math:{ done:{}, skills:{}, stickers:{} },
+    math:{ done:{}, skills:{}, stickers:{}, v:2 },      // v: MATH_V (math.js); a new profile has no old warm-up to copy
     settings:{ he:true, tr:true, heAudio:false, rate:0.8, mic:false, breakMin:15 }, days:{}, created:Date.now()
   }, o||{});
 }
@@ -105,7 +123,7 @@ function fixProfile(o){
   [['color', COLORS], ['hat', HATS], ['face', FACES]].forEach(([k, cat])=>{ p.owned[k] = p.owned[k].filter(x=>hasKey(cat, x)); if(!p.owned[k].length) p.owned[k] = own0[k]; });
   p.power = numVals(only(newProfile().power, o.power));
   if(isObj(o.power) && o.power.heart) p.stars += cleanNum(o.power.heart)*12;      // hearts were retired: refund them
-  p.math = only({done:{},skills:{},stickers:{}}, o.math);
+  p.math = only({done:{},skills:{},stickers:{},v:0}, o.math); p.math.v = cleanNum(p.math.v, 99);      // v: which math map the marks were made on (mathMigrate)
   ['done','skills','stickers'].forEach(k=>{ if(!isObj(p.math[k])) p.math[k]={}; });
   ['cards','treats','done','words','stickers','days'].forEach(k=>{ if(!isObj(p[k])) p[k]={}; });
   [p.cards, p.treats, p.done, p.words, p.stickers, p.math.done, p.math.skills, p.math.stickers].forEach(okKeys);
@@ -126,6 +144,7 @@ function fixProfile(o){
   Object.keys(p.days).forEach(k=>{ const r = p.days[k]; if(!/^\d{4}-\d\d-\d\d$/.test(k) || !isObj(r)) return;
     const d = days[k] = { lessons:cleanNum(r.lessons), ms:cleanNum(r.ms, 1e12) };      // a lesson left open overnight can count more than a day
     ['en','ma','q','ok','known'].forEach(f=>{ if(r[f] != null) d[f] = cleanNum(r[f]); });
+    ['lm','app'].forEach(f=>{ if(r[f] != null) d[f] = cleanNum(r[f], 864e5); });      // learning and app time (ms): up to a whole day
     if(isObj(r.m)){ d.m = {}; Object.keys(okKeys(r.m)).forEach(id=>{ const a = r.m[id]; d.m[id] = Array.isArray(a) ? [cleanNum(a[0]), cleanNum(a[1])] : [0,0]; }); } });
   p.days = days;
   if(!hasKey(COLORS, p.color)) p.color='blue'; if(!hasKey(HATS, p.hat)) p.hat='none'; if(!hasKey(FACES, p.face)) p.face='none';
@@ -146,6 +165,7 @@ function fixLater(p){
     if(!p.owned.view.length) p.owned.view = ['earth'];
   }
   if(typeof SLIME !== 'undefined' && p.slime !== undefined) SLIME.state(p);
+  if(typeof mathMigrate==='function') mathMigrate(p);      // an old save or transfer code: its warm-up marks move to the new warm-up (once, math.v)
 }
 /* a saved player that cannot be checked is never dropped, and never shown as saved: the game gets a checked player with its id,
    name, grade and stars, and the saved copy stays with it, as text that nothing shows (rawSave), for a by-hand recovery */
@@ -180,11 +200,12 @@ function loadStore(){
 }
 let STORE = loadStore();
 let S = STORE.profiles.find(p=>p.id===STORE.cur) || null;
+let SAVED = (()=>{ try{ return localStorage.getItem(KEY); }catch(e){ return null; } })();      // what is on the device as this page last read or wrote it
 /* returns false when the device has no room left (a note shows once, unless quiet) */
 let fullWarned = false;
 function save(quiet){
   const data = JSON.stringify(STORE); let ok = true;
-  try{ localStorage.setItem(KEY, data); if(movedOld){ localStorage.removeItem(OLD_KEY); movedOld = false; } }   // a first-version copy that could not be moved stays
+  try{ localStorage.setItem(KEY, data); SAVED = data; if(movedOld){ localStorage.removeItem(OLD_KEY); movedOld = false; } }   // a first-version copy that could not be moved stays
   catch(e){ if(/quota/i.test(e && e.name)){ ok = false; if(!quiet && !fullWarned){ fullWarned = true; setTimeout(()=>toastLite('אין מספיק מקום במכשיר, וההתקדמות לא נשמרת'), 0); } } }
   if(NATIVE && CP.Preferences) CP.Preferences.set({key:KEY, value:data}).catch(()=>{});   // survives Android storage clean-up
   return ok;
@@ -220,11 +241,29 @@ function clockTo(id){
   Object.values(SITTING).forEach(c=>{ if(c.on){ c.ms += now - c.since; c.on = false; c.left = now; } });
   if(!id) return;
   let c = SITTING[id];
-  if(!c || (c.left && now - c.left > 30*60000)) c = SITTING[id] = {ms:0, shown:false};
+  if(!c || (c.left && now - c.left > 30*60000)) c = SITTING[id] = {ms:0, lms:0, shown:false};
   c.since = now; c.on = true;
 }
 const playMinutes = () => { const c = S && SITTING[S.id]; return c ? (c.ms + (c.on ? Date.now() - c.since : 0)) / 60000 : 0; };
-addEventListener('visibilitychange', ()=>{ if(document.hidden) clockTo(null); else if(S && SITTING[S.id] && !SITTING[S.id].on) clockTo(S.id); });
+/* activity time: each tap or key adds the time since the last one, at most 30 s (a longer pause counts as 30 s: thinking time is kept, a
+   phone left on the table adds 30 s once). It goes to the day's app time, and during a lesson (until its stars) to the day's learning time
+   and the sitting's lesson time, which the break reminder uses. The parents' zone, its gate (the sum) and the profile list count for no child.
+   A day's first learning time starts from its lesson time (ms) so far: on the update day, the lessons played before it are kept */
+const ACT_CAP = 30000; let ACT = null;           // {id, t}: the child and the time of the last tap
+function actTick(){
+  if(!S) return;
+  if(document.querySelector('.parents, .splash, form.gate')){ ACT = null; return; }
+  const now = Date.now();
+  if(ACT && ACT.id===S.id){ const dt = Math.max(0, Math.min(ACT_CAP, now - ACT.t)), d = dayRec();
+    d.app = (d.app||0) + dt;
+    if(L && L.start && !L.end){ d.lm = (d.lm == null ? d.ms||0 : d.lm) + dt; const c = SITTING[S.id]; if(c) c.lms = (c.lms||0) + dt; } }
+  ACT = { id:S.id, t:now };
+}
+addEventListener('pointerdown', actTick, true); addEventListener('keydown', actTick, true);
+addEventListener('pointermove', ()=>{ if(ACT && Date.now() - ACT.t > 5000) actTick(); }, {capture:true, passive:true});   // a long drag (kneading slime) is play too
+const lessonMinutes = () => { const c = S && SITTING[S.id]; return c ? (c.lms||0) / 60000 : 0; };
+// hidden: the minutes so far are saved, unless another page (a second tab) saved since: its copy is never overwritten
+addEventListener('visibilitychange', ()=>{ if(document.hidden){ actTick(); ACT = null; try{ if(S && localStorage.getItem(KEY) === SAVED) save(true); }catch(e){} clockTo(null); } else if(S && SITTING[S.id] && !SITTING[S.id].on) clockTo(S.id); });
 
 /* =========================================================
    SPEECH & SOUND
@@ -327,12 +366,35 @@ const say = (t,r) => speak(t,'en',r);
 function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
 const cleanHe = t => String(t).replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/\s+/g,' ').trim();
 const sayHe = t => heVoice ? speak(cleanHe(t),'he') : Promise.resolve();
-/* Speak the exercise target. If the parent turned on Hebrew instructions, Robi first
-   reads the Hebrew instruction — only the first time each exercise type appears in a lesson. */
+/* a time read aloud. The device's Hebrew voice may read "4:00" as "ארבע אפס אפס": 4:00 → 4, 4:30 → 4 וחצי, 4:15 → 4 ורבע, 4:05 → 4 ו-5 דקות */
+const heTime = t => String(t).replace(/(\d{1,2}):(\d\d)(?!\d)/g, (_, h, m) => +m===0 ? h : +m===30 ? `${h} וחצי` : +m===15 ? `${h} ורבע` : `${h} ו-${+m} דקות`);
+/* maths read aloud (a question, a hint): a stacked fraction is "1 חלקי 6" (its two numbers would run together as 16), a mixed number
+   "2 ו-1 חלקי 3", a sign between spaces a word, and a "?" that stands for a number "כמה". Then the times (heTime) */
+const HE_SIGN = {'+':'ועוד', '−':'פחות', '×':'כפול', ':':'חלקי', '=':'שווה'};
+const heMath = html => { const d = document.createElement('div');
+  d.innerHTML = String(html).replace(/(?:<span class="mw">(\d+)<\/span>)?<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, (_, w, n, m) => ` ${w ? w + ' ו-' : ''}${n} חלקי ${m}`)
+    .replace(/<[^>]+>/g, ' ');      // no tag is left: the entities only are read back as text
+  return heTime(cleanHe(d.textContent)).replace(/(^|[\d+−×:=] )\?(?= |$)/g, '$1כמה').replace(/(^|\s)\?(?= [\d+−×:=])/g, '$1כמה')      // a "?" next to a number or a sign
+    .replace(/ ([+−×:=]) /g, (_, x) => ` ${HE_SIGN[x]} `); };
+/* Speak the exercise target. Robi first reads the Hebrew instruction when the parent turned on Hebrew instructions (only the first time each
+   exercise type appears in a lesson), and always the first time ever that a child meets an exercise type (first-time coaching, tour.js).
+   CUE: a cue that a newer exercise or card has replaced says nothing more. The coaching hand and glow are put on once per coaching line. */
+let CUE = 0;
+const coach = (k, v) => typeof coachFor==='function' ? coachFor(k, v) : null;
 async function cue(enText){
-  await wait(380);
-  if(L && L.heCue){ L.heCue=false; const b=document.querySelector('.prompt .bubble'); if(b) await sayHe(b.dataset.he||b.textContent); }
-  if(enText) return say(enText);
+  const my = ++CUE, c = L && L.coach && !L.coach.on ? L.coach : null;
+  if(c && typeof coachMark==='function'){ c.on = true; coachMark(c); }
+  await wait(380); if(my !== CUE || !L) return;
+  if(L.heCue){ L.heCue=false; const b=document.querySelector('.prompt .bubble'); if(b) await sayHe(b.dataset.he||b.textContent); if(my !== CUE || !L) return; }
+  if(enText) await say(enText);
+  if(c && my === CUE && L && L.coach === c && typeof coachShow==='function') coachShow(c);      // a short phone: the button the line named comes into view
+}
+/* math: the first-time line, then the question when Hebrew instructions are on (a question in words every time; "כמה זה?" once a lesson) */
+function mathCue(p, c){
+  const my = ++CUE; if(c && typeof coachMark==='function') coachMark(c);
+  const readQ = !!S.settings.heAudio && (!p.expr || p.q !== L.saidQ); if(readQ) L.saidQ = p.q;
+  setTimeout(async ()=>{ if(my !== CUE || !L) return; if(c) await sayHe(c.sp || c.t); if(my !== CUE || !L) return;
+    if(c && typeof coachShow==='function') coachShow(c); if(readQ) sayHe(heMath(p.q)); }, 300);
 }
 
 let AC=null;
@@ -476,6 +538,7 @@ function setProgress(){
   document.getElementById('rk').style.setProperty('--p', p+'%');
 }
 function nextItem(){
+  CUE++; if(L.coach){ L.coach = null; hush(); }      // moving on: a first-time line still being read stops
   setProgress();
   if(L.i>=L.items.length){
     // correction round: every question that was missed comes back (up to twice) instead of starting over
@@ -485,7 +548,8 @@ function nextItem(){
     } else { L.hooks.finish(L); return; }
   }
   const it = L.items[L.i]; const st = document.getElementById('stage'); st.innerHTML=''; st.scrollTop=0;
-  L.heCue = S.settings.heAudio && !L.seen.has(it.t); L.seen.add(it.t);
+  const ty = it.t.replace(/4$/, '');      // listen4 is listen with four pictures: its instruction is read once a lesson with listen's (and not after listen's first-time line)
+  L.heCue = S.settings.heAudio && !L.seen.has(ty); L.seen.add(ty);
   L.pw = {}; L.struck = false; L.retryNow = !!it.retry; renderPowers();
   let finished = false;
   const done = ok => {
@@ -520,7 +584,7 @@ function renderPowers(){
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>usePower(b.dataset.k));
 }
 function usePower(k){
-  if(k==='double'){ if(S.power.double<1||L.double) return; S.power.double--; S.doubleLeft=3; L.double=true; save(); SFX.rare(1); toast('good','<span class="big">✨</span><span>3 שיעורים עם כוכבים כפולים — מתחיל עכשיו!</span>',2000); renderPowers(); return; }
+  if(k==='double'){ if(S.power.double<1||L.double) return; S.power.double--; S.doubleLeft=DOUBLE_LESSONS; L.double=true; save(); SFX.rare(1); toast('good',`<span class="big">✨</span><span>${DOUBLE_LESSONS} שיעורים עם כוכבים כפולים — מתחיל עכשיו!</span>`,2000); renderPowers(); return; }
   const fn = L.pw[k]; if(!fn || S.power[k]<1) return;
   if(fn()!==false){ S.power[k]--; save(); SFX.pop(); if(k==='hint') L.pw.hint=null; if(k==='half') L.pw.half=null; renderPowers(); }
 }
@@ -545,7 +609,7 @@ function toast(kind, html, ms){
 function robiHappy(){ const r = document.querySelector('.prompt .robi'); if(r){ r.classList.remove('happy'); void r.offsetWidth; r.classList.add('happy'); } }
 /* English success: one short spoken line (default: a praise phrase). opts: {gloss:[en,he], noFly, fly} */
 async function success(target, line, opts){
-  opts = opts||{};
+  opts = opts||{}; CUE++;          // CUE: an answer given while Robi still reads the instruction: the target word is not said after the praise
   SFX.good();
   if(!opts.noFly) flyTo(target, opts.fly || '⭐');
   const p = pick(PRAISE);
@@ -558,21 +622,24 @@ async function success(target, line, opts){
 }
 /* Hebrew success for math (no English speech) */
 async function successHe(target, msg){
-  SFX.good(); flyTo(target, '⭐'); robiHappy();
+  CUE++; SFX.good(); flyTo(target, '⭐'); robiHappy();
   toast('good', `<span class="big">🎉</span><span>${msg||pick(PRAISE_HE)}</span>`, 1500);
   await wait(1100);
 }
 async function tryAgain(replay){
-  SFX.soft();
+  CUE++; SFX.soft();
   if(strike()) return;
   toast('try', `<span class="big">💪</span><span><span class="en">Try again!</span>${G('כמעט! נסה שוב','כמעט! נסי שוב')}</span>`, 1800);
   await wait(300);
   await say(replay ? `Try again! ${replay}` : 'Try again!');
 }
-function prompt(heText, enText){
-  const p = h('div','prompt', robiSVG('') + `<button class="bubble">${heText}${enText?`<span class="en">${enText}</span>`:''}</button>`);
-  const b = p.querySelector('.bubble'); b.dataset.he = cleanHe(heText);
-  b.onclick = ()=>{ if(enText) say(cleanHe(enText)); else sayHe(heText); };
+/* c: Robi's first-time line for this kind of exercise (coach(), tour.js): it takes the place of the usual instruction, and is read before the English */
+function prompt(heText, enText, c){
+  const he = c ? (c.sp || c.t) : heText;
+  const p = h('div','prompt', robiSVG('') + `<button class="bubble${c?' coach':''}">${c ? (c.html || esc(c.t)) : heText}${enText?`<span class="en">${enText}</span>`:''}</button>`);
+  const b = p.querySelector('.bubble'); b.dataset.he = cleanHe(he);
+  b.onclick = ()=>{ if(enText) say(cleanHe(enText)); else sayHe(he); };
+  if(c && L){ L.heCue = true; L.coach = c; }
   return p;
 }
 function sayButton(text){
@@ -631,7 +698,7 @@ function landSVG(kind, w, h, c){
           nodes:[{face, cls, done, cur, lock, rate, label, aria, go, lockMsg}]} */
 function worldSection(o){
   const XS = [0, .26, 0, -.26], STEP = o.step || 112, [f, dk, wi, kind] = o.look || ['#53d3f5','#2a9dbd','#06324a','hills'];
-  const sec = h('section', 'world'+(o.locked?' locked':''));
+  const sec = h('section', 'world'+(o.locked?' locked':'')+(/^#ff(c93c|cf4a)$/i.test(f)?' sunny':''));      // sunny: a yellow world, where the current stage gets a white ring
   sec.style.cssText = `--f:${f};--wd:${dk};--wi:${wi}`;
   sec.innerHTML = `<svg class="land" aria-hidden="true"></svg><div class="whead"><span class="badge">${o.icon}</span><div><h2>${o.title}</h2><div class="wsub">${o.sub||''}</div></div><span class="wpr">${o.prog}</span></div><div class="trail" style="height:${o.nodes.length*STEP+24}px"><svg class="road" aria-hidden="true"></svg></div>`;
   sec.layout = () => {
@@ -642,11 +709,11 @@ function worldSection(o){
     sec.querySelector('.road').innerHTML = `<path d="${dd}" stroke="rgba(0,0,0,.16)" stroke-width="16" fill="none" stroke-linecap="round"/><path d="${dd}" stroke="rgba(255,255,255,.75)" stroke-width="5" stroke-dasharray="2 14" fill="none" stroke-linecap="round"/>`;
     o.nodes.forEach((n, k) => {
       const p = pts[k], b = h('button', 'wnode' + (n.cls?' '+n.cls:'') + (n.cur?' cur':'') + (n.lock?' lock':'') + (n.done?' done':''));
-      b.style.left = p.x+'px'; b.style.top = p.y+'px';
+      b.style.left = p.x+'px'; b.style.top = p.y+'px'; if(n.id) b.dataset.id = n.id;      // the stage id (maths): tests and tips find a stage by it
       const r = n.rate || (n.done?1:0), stars = `<span class="st">${[1,2,3].map(q=>`<i class="${q<=r?'on':''}">★</i>`).join('')}</span>`;
       b.innerHTML = n.lock ? ICON.lock : n.face + (n.done ? `<span class="tick">✓</span>${n.label?'':stars}` : '');
       b.setAttribute('aria-label', n.lock ? 'שלב נעול' : n.aria || '');
-      b.onclick = ()=>{ if(n.lock){ SFX.soft(); toastLite(n.lockMsg||''); return; } SFX.tap(); n.go(); };
+      b.onclick = ()=>{ if(n.lock){ SFX.soft(); toastLite(n.lockMsg||''); if(S && S.settings.heAudio && n.lockMsg) sayHe(n.lockMsg); return; } SFX.tap(); n.go(); };
       trail.appendChild(b);
       if(n.label){ const lb = h('div','wlabel'+(n.cur?' cur':''), n.label + (n.done ? ' '+stars : '')); lb.style.left = p.x+'px'; lb.style.top = (p.y + (n.cur?58:46))+'px'; trail.appendChild(lb); }
       if(n.cur){
@@ -795,40 +862,53 @@ function rewardLesson(bonus){
   let got = (L.stars + FINISH_BONUS + (L.rating===3?THREE_STAR_BONUS:0) + (bonus||0)) * (L.double ? 2 : 1);
   if(L.double) S.doubleLeft = Math.max(0, (S.doubleLeft||1) - 1);
   S.stars += got; S.total += got;
+  L.end = Date.now();      // the celebration is not lesson time (actTick)
   const d = dayRec(); d.lessons++; d.ms += Date.now()-L.start;
-  if(S.pet) S.pet.xp += 2;
+  if(S.pet) S.pet.xp += PET_LESSON_XP;
   AFTER_LESSON.forEach(f=>{ try{ f(L, d); }catch(e){ console.warn(e); } });
   save(); return got;
 }
 /* opts: {stars, title (html), sticker, stickerSmall, chips (html), coplay, pack, onBind(o), back} */
 function celebrate(opts){
-  SFX.win(); confetti(60);
-  const gift = !opts.pack && typeof tourGift==='function' && tourGift(), pack = opts.pack || gift;      // a new child's first lesson: a gift pack from Robi (tour.js)
+  CUE++; SFX.win(); confetti(60);      // CUE: a cue still waiting from the last exercise says nothing over the celebration
+  const safe = (f, d) => { try{ return f(); }catch(e){ console.warn(e); return d; } };      // an error in tour.js never takes the celebration away
+  const gift = !opts.pack && typeof tourGift==='function' && !!safe(tourGift, false), pack = opts.pack || gift;      // a new child's first lesson: a gift pack from Robi (tour.js)
+  const giftLine = gift && typeof tourLines==='function' ? safe(()=>tourLines().gift, '') : '';
+  const cele = L && L.rating ? coach('cele') : null;        // the first lesson ever to end: how stars grow (tour.js)
   const o = h('div','overlay celebrate pad');
   const st = opts.sticker;
   o.innerHTML = `<div class="row" style="align-items:flex-end">${robiSVG('dance')}${petHTML(S.pet,'cele')}</div>
     <h2>${opts.title}</h2>
     <div class="stars">⭐ +${opts.stars}${L&&L.double?' <small>(כפול!)</small>':''}</div>
     ${L&&L.rating ? `<div class="rating">${[1,2,3].map(i=>`<i class="${i<=L.rating?'on':''}">★</i>`).join('')}</div><div class="perfect">${L.firstOk} מתוך ${L.scored} נכונות כבר בפעם הראשונה${L.rating===3?` · בונוס +${THREE_STAR_BONUS}⭐`:''}</div>` : ''}
+    ${cele ? `<p class="note cele-tip">${esc(cele.t)}</p>` : ''}
     ${st ? `<div class="sticker ${opts.stickerSmall?'en small':''}">${st}</div><p>מדבקה חדשה לאלבום! 📒</p>` : ''}
     <p>${pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
     ${CELEBRATE_EXTRA.map(f=>{ try{ return f()||''; }catch(e){ console.warn(e); return ''; } }).join('')}
     ${opts.chips||''}
+    ${giftLine ? `<p class="note cele-tip gift-tip tour-wait">${esc(giftLine)}</p>` : ''}
     ${pack ? `<button class="btn btn-sun" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}
     ${opts.coplay ? `<div class="coplay"><strong>🤝 להורה: משחק ביחד</strong><br>${opts.coplay}</div>` : ''}
-    <button class="btn btn-go" id="cont">ממשיכים ⬅</button>`;
+    <button class="btn btn-go" id="cont" ${gift?'hidden':''}>ממשיכים ⬅</button>`;
   app.appendChild(o);
   if(opts.onBind) opts.onBind(o);
-  const pk = o.querySelector('#pk');
-  if(pk) pk.onclick = ()=>{ pk.remove(); openPack(gift ? 'gift' : true, ()=>{}); };
-  o.querySelector('#cont').onclick = ()=>{
-    SFX.tap();
+  const pk = o.querySelector('#pk'), cont = o.querySelector('#cont');
+  // Robi's gift: "ממשיכים" shows only once its cards are revealed (or the pack could not open), so the gift is never skipped by mistake
+  const showCont = ()=>{ if(!o.isConnected) return; cont.hidden = false; if(typeof tourScroll==='function') tourScroll(cont, 'nearest', true); };
+  // back from the cards: how stars grow again, if the pack was opened before that line was heard to its end (tour.js), then "ממשיכים"
+  const back = ()=>{ const t = o.celeBack ? safe(()=>o.celeBack(), null) : null; if(!gift) return; if(t) t.then(showCont, showCont); else showCont(); };
+  if(pk) pk.onclick = ()=>{ pk.remove(); const gt = o.querySelector('.gift-tip'); if(gt) gt.remove();
+    try{ openPack(gift ? 'gift' : true, back); }catch(e){ console.warn(e); showCont(); } };
+  if(typeof celeTalk==='function' && (cele || gift)) safe(()=>celeTalk(o, cele, gift));
+  cont.onclick = ()=>{
+    SFX.tap(); hush();
     const go = ()=>{ L=null; opts.back(); };
     if(pk && pk.isConnected){ openPack(gift ? 'gift' : true, go); return; }     // don't lose a gift pack (one that was opened is gone)
     const clock = SITTING[S.id];
-    if(clock && S.settings.breakMin>0 && playMinutes()>=S.settings.breakMin && !clock.shown){ clock.shown=true; breakTime(go); }
+    if(clock && S.settings.breakMin>0 && lessonMinutes()>=S.settings.breakMin && !clock.shown){ clock.shown=true; breakTime(go); }
     else go();
   };
+  return !!(cele || gift);      // Robi speaks a first-time line here: the caller adds no spoken line of its own
 }
 function breakTime(more){
   const o = h('div','overlay pad', `${robiSVG('bob')}<h2>🔋 רובי צריך להיטען</h2>
@@ -986,6 +1066,7 @@ function splash(){
 }
 function enterProfile(p){
   ac(); SFX.tap();
+  actTick(); ACT = null;      // the last child's time ends here
   S = p; STORE.cur = p.id; save(); clockTo(p.id);
   voicePack(voiceSpeed(p.settings.rate)).catch(()=>{});      // start loading this child's voice
   Promise.race([say('Hello!'), wait(1500)]);
@@ -1012,7 +1093,9 @@ function profileForm(edit){
     if(p){ p.name=name; p.gender=gender; p.grade=grade; p.fav=fav; save(); o.remove(); if(typeof parents==='function' && document.querySelector('.parents')) parents(p.id); return; }
     const used = STORE.profiles.map(x=>x.color);
     const color = ['blue','green','pink','purple','yellow','red'].find(c=>!used.includes(c)) || 'blue';
-    const np = newProfile({ name, gender, grade, color, fav, tips:{}, owned:{ color:[color,'blue'], hat:['none'], face:['none'], ship:[], view:['earth'] } });
+    // a new child gets Robi's tour and first-time explanations (tips, tour.js); grades 1–2 also hear the Hebrew instructions (a parent can turn it off)
+    const np = newProfile({ name, gender, grade, color, fav, tips:{v143:true}, settings:Object.assign(newProfile().settings, { heAudio: grade <= 2 }),
+      owned:{ color:[color,'blue'], hat:['none'], face:['none'], ship:[], view:['earth'] } });
     STORE.profiles.push(np); save(); o.remove(); enterProfile(np);
   };
 }
@@ -1029,7 +1112,7 @@ function hud(){
 /* the next lesson to suggest: the next new step in the subject the child played last */
 function nextStep(){
   const ci = currentIndex(), en = ci < PATH.length ? PATH[ci] : null;
-  const ma = mathPath(S.grade).find(n=>!S.math.done[n.id]) || null;
+  const ma = mathNext(S.grade);
   const first = S.lastSubj==='ma' ? [ma && 'ma', en && 'en'] : [en && 'en', ma && 'ma'];
   const k = first.find(Boolean);
   if(k==='en'){
@@ -1040,8 +1123,9 @@ function nextStep(){
     return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, chips:en.idx.slice(0,4).map(i=>u.words[i].e) };
   }
   if(k==='ma'){
-    if(ma.kind==='mchal') return { subj:'ma', node:ma, sub:'חשבון · כיתה '+GRADES[S.grade-1], title:'האתגר של '+ma.unit.name, chips:['🏆'] };
-    return { subj:'ma', node:ma, sub:'חשבון · כיתה '+GRADES[S.grade-1], title:SK[ma.skill].name, chips:[SK[ma.skill].icon] };
+    const sub = 'חשבון · ' + (ma.track==='warm' ? 'חימום' : TRACKS[ma.track].kid);      // always the child's own grade: no grade in the line
+    if(ma.kind==='mchal') return { subj:'ma', node:ma, sub, title: ma.unit.warm ? 'אתגר החימום' : 'האתגר של '+ma.unit.name, chips:['🏆'] };
+    return { subj:'ma', node:ma, sub, title:SK[ma.skill].name, chips:[SK[ma.skill].icon] };
   }
   return null;
 }
@@ -1055,10 +1139,11 @@ function cardFan(){
   const list = mine.length ? mine : [null,null,null];
   return list.map((c,i)=>`<span class="fc" style="--r:${c?R[c.r]:'#c9c6f5'};--a:${(i-(list.length-1)/2)*14}deg">${c?art(c):'<b>?</b>'}</span>`).join('');
 }
-function hub(){
+/* quiet === 'tour': Robi's tour walks back to the home screen (tour.js): not a new visit, and no tour, tip or question of its own */
+function hub(quiet){
   clearFx(); L=null;
   const enDone = PATH.filter(n=>S.done[n.id]).length, mp = mathProgress(S.grade), nx = nextStep();
-  S.visits = (S.visits||0) + 1; save();
+  if(quiet !== 'tour'){ S.visits = (S.visits||0) + 1; save(); }
   const nextTalk = nx ? (nx.subj==='en' && nx.node.kind==='learn' ? `נמשיך עם ${UNITS[nx.node.unit].name}?` : 'נמשיך במסע?') : 'מה נשחק היום?';
   const nm = esc(S.name), greet = S.visits===1 ? `נעים להכיר, ${nm}! אני רובי` : pick([`היי ${nm}! ${nextTalk}`, `${G('מוכן','מוכנה')} למסע, ${nm}?`, `איזה כיף שחזרת! ${nextTalk}`]);
   const shelf = [
@@ -1096,6 +1181,8 @@ function hub(){
   if(go) go.onclick = ()=>{ SFX.tap(); nx.subj==='en' ? runEnglish(nx.node) : runMath(nx.node); };
   app.querySelectorAll('.shelf .item').forEach(b=>b.onclick=()=>{ SFX.tap(); b.dataset.t==='slime' ? slimeLab(hub) : shop(b.dataset.t); });
   const tb = document.getElementById('h-tour'); if(tb) tb.onclick = ()=>{ SFX.tap(); tourRun('replay'); };
+  if(quiet === 'tour') return;
+  if(typeof tourMigrate==='function') tourMigrate();
   // Robi's tour starts here, inside the tap that opened the hub (iOS speaks only then); a missing favourite is asked first, alone
   if(!S.fav) favChooser(); else if(typeof tourHub==='function') tourHub();
 }
@@ -1134,12 +1221,12 @@ function parents(pid){
     <form class="form" id="sf">
       <div class="setrow"><label for="s-he">המילה בעברית, בכרטיס של מילה חדשה<small>כשמופיעה מילה חדשה, למשל dog עם תמונה של כלב, כתוב מתחתיה גם "כלב". עוזר בהתחלה. כשהמילים כבר מוכרות, אפשר לכבות ולהשאיר רק תמונה ומילה באנגלית.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
       <div class="setrow"><label for="s-tr">איך אומרים, באותיות עבריות<small>בכרטיס של מילה חדשה כתוב "אומרים: דוֹג", לילדים שעוד לא קוראים אנגלית.</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
-      <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור. מתאים לילדים שעוד לא קוראים. ${heVoice?'':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small></label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
+      <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור, ואת שאלות החשבון. אחרי טעות בחשבון רובי מקריא גם את הרמז ואת התשובה, ובמפות גם למה שלב נעול. מופעל מראש בפרופיל חדש של כיתות א׳–ב׳. את ההסבר בפעם הראשונה של כל סוג תרגיל רובי מקריא תמיד. ${heVoice?'':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small></label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
       <div class="setrow"><label for="s-rate">מהירות הדיבור באנגלית</label><select id="s-rate"><option value="0.65">איטי</option><option value="0.8">רגיל לילדים</option><option value="0.95">מהיר</option></select></div>
-      <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>סופרים לכל ילד בנפרד. רובי מציע לנוח, ולא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
+      <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>סופרים רק זמן בתוך שיעורים, לכל ילד בנפרד. רובי מציע לנוח, ולא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
       ${NATIVE ? '' : `<div class="setrow"><label for="s-mic">תרגילי דיבור עם מיקרופון<small>באתגרי האנגלית. עובד רק בדפדפנים שתומכים בזיהוי דיבור. בחלק מהדפדפנים הקול נשלח לזיהוי בשרתים של יצרן הדפדפן.</small></label><input type="checkbox" id="s-mic" ${st.mic?'checked':''}></div>`}
       <button class="btn btn-ghost" type="button" id="test">🔊 בדיקת קול</button>
-      ${typeof tourRun==='function' ? `<div class="setrow tour-row"><label for="tour-again">🧭 הסיור של רובי<small>רובי מראה שוב מה יש במשחק: הקלפים, הקבוצה, הסליים ועוד. הסיור מתחיל בכניסה הבאה למסך הבית.</small></label><button class="btn btn-ghost" type="button" id="tour-again">להראות שוב ל${PN}</button></div>` : ''}
+      ${typeof tourRun==='function' ? `<div class="setrow tour-row"><label for="tour-again">🧭 הסיור של רובי<small>רובי מראה שוב מה יש במשחק ומה קונים בכוכבים, ומסביר שוב כל סוג תרגיל בפעם הראשונה. הסיור מתחיל בכניסה הבאה למסך הבית.</small></label><button class="btn btn-ghost" type="button" id="tour-again">להראות שוב ל${PN}</button></div>` : ''}
     </form>
     <div id="rz" class="row"><button class="btn danger" type="button" id="reset">איפוס ההתקדמות של ${PN}</button></div></div>
     <div data-s="move"><div id="xfer"><div class="xbox"></div></div></div>
@@ -1155,14 +1242,14 @@ function parents(pid){
     </ul></div>
     <details class="report"><summary>🔒 פרטיות</summary>
       <p class="note">רובי מלמד לא אוסף מידע אישי. אין פרסומות, אין הרשמה, אין כלי מעקב, ושום מידע על הילדים לא נשלח אלינו או לאף אחד אחר.</p>
-      <p class="note">נשמרים רק במכשיר, לכל ילד: הכינוי, בן או בת, הכיתה, מה הכי אוהבים (לסדר הקלפים), ההתקדמות, הכוכבים, הפרסים, ההגדרות, וזמן ותוצאות התרגול בכל יום. ${NATIVE
+      <p class="note">נשמרים רק במכשיר, לכל ילד: הכינוי, בן או בת, הכיתה, מה הכי אוהבים (לסדר הקלפים), ההתקדמות, הכוכבים, הפרסים, ההגדרות, וזמן הלמידה, הזמן באפליקציה ותוצאות התרגול בכל יום. ${NATIVE
         ? 'אם הגיבוי של Google מופעל בטלפון, Android עשויה לגבות את המידע לחשבון Google שלכם ולשחזר אותו בהתקנה מחדש או בהעברה לטלפון חדש. אין לנו גישה לגיבוי הזה.'
         : 'באתר, המידע נשמר בדפדפן, וניקוי נתוני האתר מוחק אותו. שירות האחסון של האתר עשוי לרשום פרטים טכניים רגילים כמו כתובת IP, כמו בכל אתר.'}</p>
       <p class="note">איפוס או מחיקת פרופיל בהגדרות מוחקים מהמכשיר מיד. ${NATIVE ? 'מחיקת האפליקציה מוחקת מהטלפון, אבל עותק עשוי להישאר בגיבוי של Android.' : ''}</p>
       <p class="note">קוד ההעברה ב"עוברים מכשיר" מכיל את כל המידע שנשמר על כל ילד. הוא לא מוצפן, אז שומרים אותו כמו את המידע עצמו. האפליקציה לא שולחת אותו לשום מקום: הוא נמצא רק איפה שאתם מדביקים או שולחים אותו.</p>
       <p class="note">${NATIVE
-        ? 'האנגלית מוקלטת מראש בתוך האפליקציה, ומשפט שלא הוקלט מוקרא במנוע ההקראה של המכשיר. הוראות בעברית מוקראות בקול כשמפעילים את זה בהגדרות, או כשהילד לוחץ על בועת ההוראה. גם הסיור של רובי בפעם הראשונה והטיפים שלו מוקראים בקול במנוע ההקראה של המכשיר (מעצמם בכיתות א׳–ג׳, ובלחיצה על הרמקול בשאר הכיתות). מנוע ההקראה מקבל רק את הטקסט, ואף פעם לא את שם הילד.'
-        : 'ההקלטות של האנגלית נטענות מהאתר. ההקראה בקול (הוראות בעברית כשמפעילים את זה בהגדרות או כשהילד לוחץ על בועת ההוראה, הסיור של רובי בפעם הראשונה והטיפים שלו, שמוקראים מעצמם בכיתות א׳–ג׳ ובלחיצה על הרמקול בשאר הכיתות, ומשפט באנגלית שעוד לא נטען או לא הוקלט) משתמשת בקולות של הדפדפן. בחלק מהדפדפנים (למשל Chrome ו-Edge) אלה קולות מקוונים, והטקסט שמוקרא, בלי שם הילד, נשלח לשרתים של יצרן הדפדפן.'}</p>
+        ? 'האנגלית מוקלטת מראש בתוך האפליקציה, ומשפט שלא הוקלט מוקרא במנוע ההקראה של המכשיר. הוראות בעברית מוקראות בקול כשהן מופעלות בהגדרות (בפרופיל חדש של כיתות א׳–ב׳ הן מופעלות מראש, ואפשר לכבות), או כשהילד לוחץ על בועת ההוראה. בכל הכיתות, הסיור של רובי, הטיפים שלו וההסברים שלו בפעם הראשונה (לכל סוג תרגיל, לסוף השיעור ולחבילת הקלפים) מוקראים בקול במנוע ההקראה של המכשיר. מנוע ההקראה מקבל רק את הטקסט, ואף פעם לא את שם הילד.'
+        : 'ההקלטות של האנגלית נטענות מהאתר. ההקראה בקול (הוראות בעברית כשהן מופעלות בהגדרות, מראש בפרופיל חדש של כיתות א׳–ב׳, או כשהילד לוחץ על בועת ההוראה; הסיור של רובי, הטיפים שלו וההסברים שלו בפעם הראשונה, בכל הכיתות; ומשפט באנגלית שעוד לא נטען או לא הוקלט) משתמשת בקולות של הדפדפן. בחלק מהדפדפנים (למשל Chrome ו-Edge) אלה קולות מקוונים, והטקסט שמוקרא, בלי שם הילד, נשלח לשרתים של יצרן הדפדפן.'}</p>
       ${NATIVE ? '' : '<p class="note">תרגיל הדיבור עם המיקרופון (רק באתר, כבוי מראש) משתמש בזיהוי הדיבור של הדפדפן. בחלק מהדפדפנים, למשל Chrome, הקול נשלח לזיהוי בשרתים של יצרן הדפדפן.</p>'}
       <p class="note">שאלות ופניות: <span class="en">robiteachesenglish@gmail.com</span></p>
     </details>
@@ -1196,14 +1283,17 @@ function parents(pid){
     }
   };
   const ta = document.getElementById('tour-again');
-  if(ta) ta.onclick = ()=>{ SFX.tap(); P.tips = P.tips || {gift:true}; ['tour','team','match5','slime','pet','crea'].forEach(k=>delete P.tips[k]); save(); toastLite('הסיור יופיע בכניסה הבאה למסך הבית'); };
+  // the tour, the tips and every first-time explanation again (never a second gift); v143 always, so the next home screen does not mark them as seen
+  if(ta) ta.onclick = ()=>{ SFX.tap(); P.tips = P.tips || {gift:true, v143:true};
+    ['tour','team','match5','slime','pet','crea'].concat(typeof COACH_KEYS==='function' ? COACH_KEYS() : []).forEach(k=>delete P.tips[k]); P.tips.v143 = true;
+    save(); toastLite('הסיור יופיע בכניסה הבאה למסך הבית'); };
   document.getElementById('edit').onclick = ()=>profileForm(P);
   document.getElementById('addp').onclick = ()=>profileForm();
   document.getElementById('reset').onclick = ()=>{
     const rz = document.getElementById('rz');
     rz.innerHTML = `<div class="setrow" style="width:100%"><label>בטוחים? המילים, הכוכבים, הקלפים והחללית של ${PN} יימחקו.</label></div>
       <button class="btn danger" type="button" id="yes">כן, לאפס</button><button class="btn danger" type="button" id="del">למחוק את הפרופיל</button><button class="btn btn-ghost" type="button" id="no">ביטול</button>`;
-    document.getElementById('yes').onclick = ()=>{ const i=STORE.profiles.indexOf(P); const np=newProfile({id:P.id,name:P.name,grade:P.grade,gender:P.gender,color:P.color,tips:P.tips,owned:{color:[P.color,'blue'],hat:['none'],face:['none'],ship:[],view:['earth']}}); STORE.profiles[i]=np; if(S===P) S=np; save(); parents(np.id); };
+    document.getElementById('yes').onclick = ()=>{ const i=STORE.profiles.indexOf(P); const np=newProfile({id:P.id,name:P.name,grade:P.grade,gender:P.gender,color:P.color,tips:P.tips,settings:Object.assign(newProfile().settings,P.settings),owned:{color:[P.color,'blue'],hat:['none'],face:['none'],ship:[],view:['earth']}}); STORE.profiles[i]=np; if(S===P) S=np; save(); parents(np.id); };      // progress goes; the parent's settings (Hebrew instructions too) stay
     document.getElementById('del').onclick = ()=>{ STORE.profiles = STORE.profiles.filter(x=>x!==P); if(S===P){ S=null; STORE.cur=null; } save(); if(S) parents(S.id); else splash(); };
     document.getElementById('no').onclick = ()=>parents(P.id);
   };
