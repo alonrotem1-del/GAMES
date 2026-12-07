@@ -42,6 +42,23 @@ if(NATIVE){
 }
 let ttsError = null;
 const G = (m,f) => (S && S.gender==='f') ? f : m;      // Hebrew gendered wording
+/* Hebrew number words for lines read aloud, 0–999. f: feminine noun; c: right before the noun (2 → שני / שתי) */
+function heNum(n, f, c){
+  n = Math.floor(+n) || 0; if(n < 0 || n > 999) return String(n);
+  const M = ['אפס','אחד','שניים','שלושה','ארבעה','חמישה','שישה','שבעה','שמונה','תשעה','עשרה'],
+        F = ['אפס','אחת','שתיים','שלוש','ארבע','חמש','שש','שבע','שמונה','תשע','עשר'],
+        T = ['','','עשרים','שלושים','ארבעים','חמישים','שישים','שבעים','שמונים','תשעים'],
+        H = ['','מאה','מאתיים','שלוש מאות','ארבע מאות','חמש מאות','שש מאות','שבע מאות','שמונה מאות','תשע מאות'];
+  if(n === 2 && c) return f ? 'שתי' : 'שני';
+  if(n <= 10) return (f ? F : M)[n];
+  const p = [], hu = Math.floor(n / 100), r = n % 100;
+  if(hu) p.push(H[hu]);
+  if(r > 10 && r < 20) p.push(f ? `${r===12 ? 'שתים' : F[r-10]} עשרה` : `${r===12 ? 'שנים' : M[r-10]} עשר`);
+  else { if(r >= 20) p.push(T[Math.floor(r / 10)]); if(r % 10 || r === 10) p.push(r === 10 ? (f ? 'עשר' : 'עשרה') : (f ? F : M)[r % 10]); }
+  return p.map((x, i) => i && i === p.length - 1 ? 'ו' + x : x).join(' ');
+}
+/* a count right before its noun ("שלושה קלפים", "שחקן אחד", "שני שיעורים"): a constant of 1 or 2 still reads right */
+const heCount = (n, one, many, f) => n === 1 ? `${one} ${f ? 'אחת' : 'אחד'}` : `${heNum(n, f, true)} ${many}`;
 
 /* =========================================================
    CATALOG — Robi looks, power-ups, cards, spaceship, pets
@@ -52,10 +69,11 @@ const COLORS = { blue:['#53a8ff',0,'כחול'], red:['#ff6f61',20,'אדום'], g
 const HATS = { none:['',0,'בלי'], flower:['🌸',20,'פרח'], cap:['🧢',30,'כובע'], bow:['🎀',30,'פפיון'], tophat:['🎩',45,'צילינדר'],
   helmet:['⛑️',45,'קסדה'], headphones:['🎧',60,'אוזניות'], grad:['🎓',70,'בוגר'], rocket:['🚀',90,'טיל'], crown:['👑',120,'כתר'] };
 const FACES = { none:['',0,'בלי'], shades:['🕶️',40,'משקפי שמש'], goggles:['🥽',55,'משקפת'] };
+const DOUBLE_LESSONS = 3;      // double stars last this many lessons
 const POWERS = {
   hint:  { e:'💡', name:'רמז', cost:5,  info:'מעלים תשובה לא נכונה אחת, או מראה רמז בחשבון' },
   half:  { e:'✂️', name:'50/50', cost:8, info:'מעלים חצי מהתשובות הלא נכונות' },
-  double:{ e:'✨', name:'כוכבים כפולים', cost:25, info:'שלושה שיעורים ברצף שכל הכוכבים בהם שווים כפול' },
+  double:{ e:'✨', name:'כוכבים כפולים', cost:25, info:`${heCount(DOUBLE_LESSONS,'שיעור','שיעורים')} ברצף שכל הכוכבים בהם שווים כפול` },
 };
 
 /* =========================================================
@@ -327,12 +345,23 @@ const say = (t,r) => speak(t,'en',r);
 function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
 const cleanHe = t => String(t).replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/\s+/g,' ').trim();
 const sayHe = t => heVoice ? speak(cleanHe(t),'he') : Promise.resolve();
-/* Speak the exercise target. If the parent turned on Hebrew instructions, Robi first
-   reads the Hebrew instruction — only the first time each exercise type appears in a lesson. */
+/* Speak the exercise target. Robi first reads the Hebrew instruction when the parent turned on Hebrew instructions (only the first time each
+   exercise type appears in a lesson), and always the first time ever that a child meets an exercise type (first-time coaching, tour.js).
+   CUE: a cue that a newer exercise or card has replaced says nothing more. The coaching hand and glow are put on once per coaching line. */
+let CUE = 0;
+const coach = (k, v) => typeof coachFor==='function' ? coachFor(k, v) : null;
 async function cue(enText){
-  await wait(380);
-  if(L && L.heCue){ L.heCue=false; const b=document.querySelector('.prompt .bubble'); if(b) await sayHe(b.dataset.he||b.textContent); }
+  const my = ++CUE;
+  if(L && L.coach && !L.coach.on && typeof coachMark==='function'){ L.coach.on = true; coachMark(L.coach); }
+  await wait(380); if(my !== CUE || !L) return;
+  if(L.heCue){ L.heCue=false; const b=document.querySelector('.prompt .bubble'); if(b) await sayHe(b.dataset.he||b.textContent); if(my !== CUE || !L) return; }
   if(enText) return say(enText);
+}
+/* math: the first-time line, then the question when Hebrew instructions are on (a question in words every time; "כמה זה?" once a lesson) */
+function mathCue(p, c){
+  const my = ++CUE; if(c && typeof coachMark==='function') coachMark(c);
+  const readQ = !!S.settings.heAudio && (!p.expr || p.q !== L.saidQ); if(readQ) L.saidQ = p.q;
+  setTimeout(async ()=>{ if(my !== CUE || !L) return; if(c) await sayHe(c.sp || c.t); if(my !== CUE || !L) return; if(readQ) sayHe(p.q); }, 300);
 }
 
 let AC=null;
@@ -476,6 +505,7 @@ function setProgress(){
   document.getElementById('rk').style.setProperty('--p', p+'%');
 }
 function nextItem(){
+  CUE++; if(L.coach){ L.coach = null; hush(); }      // moving on: a first-time line still being read stops
   setProgress();
   if(L.i>=L.items.length){
     // correction round: every question that was missed comes back (up to twice) instead of starting over
@@ -520,7 +550,7 @@ function renderPowers(){
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>usePower(b.dataset.k));
 }
 function usePower(k){
-  if(k==='double'){ if(S.power.double<1||L.double) return; S.power.double--; S.doubleLeft=3; L.double=true; save(); SFX.rare(1); toast('good','<span class="big">✨</span><span>3 שיעורים עם כוכבים כפולים — מתחיל עכשיו!</span>',2000); renderPowers(); return; }
+  if(k==='double'){ if(S.power.double<1||L.double) return; S.power.double--; S.doubleLeft=DOUBLE_LESSONS; L.double=true; save(); SFX.rare(1); toast('good',`<span class="big">✨</span><span>${DOUBLE_LESSONS} שיעורים עם כוכבים כפולים — מתחיל עכשיו!</span>`,2000); renderPowers(); return; }
   const fn = L.pw[k]; if(!fn || S.power[k]<1) return;
   if(fn()!==false){ S.power[k]--; save(); SFX.pop(); if(k==='hint') L.pw.hint=null; if(k==='half') L.pw.half=null; renderPowers(); }
 }
@@ -569,10 +599,13 @@ async function tryAgain(replay){
   await wait(300);
   await say(replay ? `Try again! ${replay}` : 'Try again!');
 }
-function prompt(heText, enText){
-  const p = h('div','prompt', robiSVG('') + `<button class="bubble">${heText}${enText?`<span class="en">${enText}</span>`:''}</button>`);
-  const b = p.querySelector('.bubble'); b.dataset.he = cleanHe(heText);
-  b.onclick = ()=>{ if(enText) say(cleanHe(enText)); else sayHe(heText); };
+/* c: Robi's first-time line for this kind of exercise (coach(), tour.js): it takes the place of the usual instruction, and is read before the English */
+function prompt(heText, enText, c){
+  const he = c ? (c.sp || c.t) : heText;
+  const p = h('div','prompt', robiSVG('') + `<button class="bubble${c?' coach':''}">${c ? (c.html || esc(c.t)) : heText}${enText?`<span class="en">${enText}</span>`:''}</button>`);
+  const b = p.querySelector('.bubble'); b.dataset.he = cleanHe(he);
+  b.onclick = ()=>{ if(enText) say(cleanHe(enText)); else sayHe(he); };
+  if(c && L){ L.heCue = true; L.coach = c; }
   return p;
 }
 function sayButton(text){
@@ -796,7 +829,7 @@ function rewardLesson(bonus){
   if(L.double) S.doubleLeft = Math.max(0, (S.doubleLeft||1) - 1);
   S.stars += got; S.total += got;
   const d = dayRec(); d.lessons++; d.ms += Date.now()-L.start;
-  if(S.pet) S.pet.xp += 2;
+  if(S.pet) S.pet.xp += PET_LESSON_XP;
   AFTER_LESSON.forEach(f=>{ try{ f(L, d); }catch(e){ console.warn(e); } });
   save(); return got;
 }
@@ -804,25 +837,32 @@ function rewardLesson(bonus){
 function celebrate(opts){
   SFX.win(); confetti(60);
   const gift = !opts.pack && typeof tourGift==='function' && tourGift(), pack = opts.pack || gift;      // a new child's first lesson: a gift pack from Robi (tour.js)
+  const cele = L && L.rating ? coach('cele') : null;        // the first lesson ever to end: how stars grow (tour.js)
   const o = h('div','overlay celebrate pad');
   const st = opts.sticker;
   o.innerHTML = `<div class="row" style="align-items:flex-end">${robiSVG('dance')}${petHTML(S.pet,'cele')}</div>
     <h2>${opts.title}</h2>
     <div class="stars">⭐ +${opts.stars}${L&&L.double?' <small>(כפול!)</small>':''}</div>
     ${L&&L.rating ? `<div class="rating">${[1,2,3].map(i=>`<i class="${i<=L.rating?'on':''}">★</i>`).join('')}</div><div class="perfect">${L.firstOk} מתוך ${L.scored} נכונות כבר בפעם הראשונה${L.rating===3?` · בונוס +${THREE_STAR_BONUS}⭐`:''}</div>` : ''}
+    ${cele ? `<p class="note cele-tip">${esc(cele.t)}</p>` : ''}
     ${st ? `<div class="sticker ${opts.stickerSmall?'en small':''}">${st}</div><p>מדבקה חדשה לאלבום! 📒</p>` : ''}
     <p>${pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
     ${CELEBRATE_EXTRA.map(f=>{ try{ return f()||''; }catch(e){ console.warn(e); return ''; } }).join('')}
     ${opts.chips||''}
-    ${pack ? `<button class="btn btn-sun" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}
+    ${gift && typeof tourLines==='function' ? `<p class="note cele-tip gift-tip">${esc(tourLines().gift)}</p>` : ''}
+    ${pack ? `<button class="btn btn-sun${gift?' coach-pt coach-in':''}" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}
     ${opts.coplay ? `<div class="coplay"><strong>🤝 להורה: משחק ביחד</strong><br>${opts.coplay}</div>` : ''}
-    <button class="btn btn-go" id="cont">ממשיכים ⬅</button>`;
+    <button class="btn btn-go" id="cont" ${gift?'hidden':''}>ממשיכים ⬅</button>`;
   app.appendChild(o);
   if(opts.onBind) opts.onBind(o);
-  const pk = o.querySelector('#pk');
-  if(pk) pk.onclick = ()=>{ pk.remove(); openPack(gift ? 'gift' : true, ()=>{}); };
-  o.querySelector('#cont').onclick = ()=>{
-    SFX.tap();
+  const pk = o.querySelector('#pk'), cont = o.querySelector('#cont');
+  // Robi's gift: "ממשיכים" shows only once its cards are revealed (or the pack could not open), so the gift is never skipped by mistake
+  const showCont = ()=>{ if(!o.isConnected) return; cont.hidden = false; if(typeof tourScroll==='function') tourScroll(cont, 'nearest', true); };
+  if(pk) pk.onclick = ()=>{ pk.remove(); const gt = o.querySelector('.gift-tip'); if(gt) gt.remove();
+    try{ openPack(gift ? 'gift' : true, gift ? showCont : ()=>{}); }catch(e){ console.warn(e); showCont(); } };
+  if(typeof celeTalk==='function' && (cele || gift)) celeTalk(o, cele, gift);
+  cont.onclick = ()=>{
+    SFX.tap(); hush();
     const go = ()=>{ L=null; opts.back(); };
     if(pk && pk.isConnected){ openPack(gift ? 'gift' : true, go); return; }     // don't lose a gift pack (one that was opened is gone)
     const clock = SITTING[S.id];
@@ -1012,7 +1052,9 @@ function profileForm(edit){
     if(p){ p.name=name; p.gender=gender; p.grade=grade; p.fav=fav; save(); o.remove(); if(typeof parents==='function' && document.querySelector('.parents')) parents(p.id); return; }
     const used = STORE.profiles.map(x=>x.color);
     const color = ['blue','green','pink','purple','yellow','red'].find(c=>!used.includes(c)) || 'blue';
-    const np = newProfile({ name, gender, grade, color, fav, tips:{}, owned:{ color:[color,'blue'], hat:['none'], face:['none'], ship:[], view:['earth'] } });
+    // a new child gets Robi's tour and first-time explanations (tips, tour.js); grades 1–2 also hear the Hebrew instructions (a parent can turn it off)
+    const np = newProfile({ name, gender, grade, color, fav, tips:{v143:true}, settings:Object.assign(newProfile().settings, { heAudio: grade <= 2 }),
+      owned:{ color:[color,'blue'], hat:['none'], face:['none'], ship:[], view:['earth'] } });
     STORE.profiles.push(np); save(); o.remove(); enterProfile(np);
   };
 }
@@ -1055,10 +1097,11 @@ function cardFan(){
   const list = mine.length ? mine : [null,null,null];
   return list.map((c,i)=>`<span class="fc" style="--r:${c?R[c.r]:'#c9c6f5'};--a:${(i-(list.length-1)/2)*14}deg">${c?art(c):'<b>?</b>'}</span>`).join('');
 }
-function hub(){
+/* quiet === 'tour': Robi's tour walks back to the home screen (tour.js): not a new visit, and no tour, tip or question of its own */
+function hub(quiet){
   clearFx(); L=null;
   const enDone = PATH.filter(n=>S.done[n.id]).length, mp = mathProgress(S.grade), nx = nextStep();
-  S.visits = (S.visits||0) + 1; save();
+  if(quiet !== 'tour'){ S.visits = (S.visits||0) + 1; save(); }
   const nextTalk = nx ? (nx.subj==='en' && nx.node.kind==='learn' ? `נמשיך עם ${UNITS[nx.node.unit].name}?` : 'נמשיך במסע?') : 'מה נשחק היום?';
   const nm = esc(S.name), greet = S.visits===1 ? `נעים להכיר, ${nm}! אני רובי` : pick([`היי ${nm}! ${nextTalk}`, `${G('מוכן','מוכנה')} למסע, ${nm}?`, `איזה כיף שחזרת! ${nextTalk}`]);
   const shelf = [
@@ -1096,6 +1139,8 @@ function hub(){
   if(go) go.onclick = ()=>{ SFX.tap(); nx.subj==='en' ? runEnglish(nx.node) : runMath(nx.node); };
   app.querySelectorAll('.shelf .item').forEach(b=>b.onclick=()=>{ SFX.tap(); b.dataset.t==='slime' ? slimeLab(hub) : shop(b.dataset.t); });
   const tb = document.getElementById('h-tour'); if(tb) tb.onclick = ()=>{ SFX.tap(); tourRun('replay'); };
+  if(quiet === 'tour') return;
+  if(typeof tourMigrate==='function') tourMigrate();
   // Robi's tour starts here, inside the tap that opened the hub (iOS speaks only then); a missing favourite is asked first, alone
   if(!S.fav) favChooser(); else if(typeof tourHub==='function') tourHub();
 }
@@ -1134,12 +1179,12 @@ function parents(pid){
     <form class="form" id="sf">
       <div class="setrow"><label for="s-he">המילה בעברית, בכרטיס של מילה חדשה<small>כשמופיעה מילה חדשה, למשל dog עם תמונה של כלב, כתוב מתחתיה גם "כלב". עוזר בהתחלה. כשהמילים כבר מוכרות, אפשר לכבות ולהשאיר רק תמונה ומילה באנגלית.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
       <div class="setrow"><label for="s-tr">איך אומרים, באותיות עבריות<small>בכרטיס של מילה חדשה כתוב "אומרים: דוֹג", לילדים שעוד לא קוראים אנגלית.</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
-      <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור. מתאים לילדים שעוד לא קוראים. ${heVoice?'':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small></label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
+      <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור, ואת שאלות החשבון. מופעל מראש בפרופיל חדש של כיתות א׳–ב׳. את ההסבר בפעם הראשונה של כל סוג תרגיל רובי מקריא תמיד. ${heVoice?'':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small></label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
       <div class="setrow"><label for="s-rate">מהירות הדיבור באנגלית</label><select id="s-rate"><option value="0.65">איטי</option><option value="0.8">רגיל לילדים</option><option value="0.95">מהיר</option></select></div>
       <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>סופרים לכל ילד בנפרד. רובי מציע לנוח, ולא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
       ${NATIVE ? '' : `<div class="setrow"><label for="s-mic">תרגילי דיבור עם מיקרופון<small>באתגרי האנגלית. עובד רק בדפדפנים שתומכים בזיהוי דיבור. בחלק מהדפדפנים הקול נשלח לזיהוי בשרתים של יצרן הדפדפן.</small></label><input type="checkbox" id="s-mic" ${st.mic?'checked':''}></div>`}
       <button class="btn btn-ghost" type="button" id="test">🔊 בדיקת קול</button>
-      ${typeof tourRun==='function' ? `<div class="setrow tour-row"><label for="tour-again">🧭 הסיור של רובי<small>רובי מראה שוב מה יש במשחק: הקלפים, הקבוצה, הסליים ועוד. הסיור מתחיל בכניסה הבאה למסך הבית.</small></label><button class="btn btn-ghost" type="button" id="tour-again">להראות שוב ל${PN}</button></div>` : ''}
+      ${typeof tourRun==='function' ? `<div class="setrow tour-row"><label for="tour-again">🧭 הסיור של רובי<small>רובי מראה שוב מה יש במשחק ומה קונים בכוכבים, ומסביר שוב כל סוג תרגיל בפעם הראשונה. הסיור מתחיל בכניסה הבאה למסך הבית.</small></label><button class="btn btn-ghost" type="button" id="tour-again">להראות שוב ל${PN}</button></div>` : ''}
     </form>
     <div id="rz" class="row"><button class="btn danger" type="button" id="reset">איפוס ההתקדמות של ${PN}</button></div></div>
     <div data-s="move"><div id="xfer"><div class="xbox"></div></div></div>
@@ -1161,8 +1206,8 @@ function parents(pid){
       <p class="note">איפוס או מחיקת פרופיל בהגדרות מוחקים מהמכשיר מיד. ${NATIVE ? 'מחיקת האפליקציה מוחקת מהטלפון, אבל עותק עשוי להישאר בגיבוי של Android.' : ''}</p>
       <p class="note">קוד ההעברה ב"עוברים מכשיר" מכיל את כל המידע שנשמר על כל ילד. הוא לא מוצפן, אז שומרים אותו כמו את המידע עצמו. האפליקציה לא שולחת אותו לשום מקום: הוא נמצא רק איפה שאתם מדביקים או שולחים אותו.</p>
       <p class="note">${NATIVE
-        ? 'האנגלית מוקלטת מראש בתוך האפליקציה, ומשפט שלא הוקלט מוקרא במנוע ההקראה של המכשיר. הוראות בעברית מוקראות בקול כשמפעילים את זה בהגדרות, או כשהילד לוחץ על בועת ההוראה. גם הסיור של רובי בפעם הראשונה והטיפים שלו מוקראים בקול במנוע ההקראה של המכשיר (מעצמם בכיתות א׳–ג׳, ובלחיצה על הרמקול בשאר הכיתות). מנוע ההקראה מקבל רק את הטקסט, ואף פעם לא את שם הילד.'
-        : 'ההקלטות של האנגלית נטענות מהאתר. ההקראה בקול (הוראות בעברית כשמפעילים את זה בהגדרות או כשהילד לוחץ על בועת ההוראה, הסיור של רובי בפעם הראשונה והטיפים שלו, שמוקראים מעצמם בכיתות א׳–ג׳ ובלחיצה על הרמקול בשאר הכיתות, ומשפט באנגלית שעוד לא נטען או לא הוקלט) משתמשת בקולות של הדפדפן. בחלק מהדפדפנים (למשל Chrome ו-Edge) אלה קולות מקוונים, והטקסט שמוקרא, בלי שם הילד, נשלח לשרתים של יצרן הדפדפן.'}</p>
+        ? 'האנגלית מוקלטת מראש בתוך האפליקציה, ומשפט שלא הוקלט מוקרא במנוע ההקראה של המכשיר. הוראות בעברית מוקראות בקול כשהן מופעלות בהגדרות (בפרופיל חדש של כיתות א׳–ב׳ הן מופעלות מראש, ואפשר לכבות), או כשהילד לוחץ על בועת ההוראה. בכל הכיתות, הסיור של רובי, הטיפים שלו וההסברים שלו בפעם הראשונה (לכל סוג תרגיל, לסוף השיעור ולחבילת הקלפים) מוקראים בקול במנוע ההקראה של המכשיר. מנוע ההקראה מקבל רק את הטקסט, ואף פעם לא את שם הילד.'
+        : 'ההקלטות של האנגלית נטענות מהאתר. ההקראה בקול (הוראות בעברית כשהן מופעלות בהגדרות, מראש בפרופיל חדש של כיתות א׳–ב׳, או כשהילד לוחץ על בועת ההוראה; הסיור של רובי, הטיפים שלו וההסברים שלו בפעם הראשונה, בכל הכיתות; ומשפט באנגלית שעוד לא נטען או לא הוקלט) משתמשת בקולות של הדפדפן. בחלק מהדפדפנים (למשל Chrome ו-Edge) אלה קולות מקוונים, והטקסט שמוקרא, בלי שם הילד, נשלח לשרתים של יצרן הדפדפן.'}</p>
       ${NATIVE ? '' : '<p class="note">תרגיל הדיבור עם המיקרופון (רק באתר, כבוי מראש) משתמש בזיהוי הדיבור של הדפדפן. בחלק מהדפדפנים, למשל Chrome, הקול נשלח לזיהוי בשרתים של יצרן הדפדפן.</p>'}
       <p class="note">שאלות ופניות: <span class="en">robiteachesenglish@gmail.com</span></p>
     </details>
@@ -1196,7 +1241,10 @@ function parents(pid){
     }
   };
   const ta = document.getElementById('tour-again');
-  if(ta) ta.onclick = ()=>{ SFX.tap(); P.tips = P.tips || {gift:true}; ['tour','team','match5','slime','pet','crea'].forEach(k=>delete P.tips[k]); save(); toastLite('הסיור יופיע בכניסה הבאה למסך הבית'); };
+  // the tour, the tips and every first-time explanation again (never a second gift); v143 always, so the next home screen does not mark them as seen
+  if(ta) ta.onclick = ()=>{ SFX.tap(); P.tips = P.tips || {gift:true, v143:true};
+    ['tour','team','match5','slime','pet','crea'].concat(typeof COACH_KEYS==='function' ? COACH_KEYS() : []).forEach(k=>delete P.tips[k]); P.tips.v143 = true;
+    save(); toastLite('הסיור יופיע בכניסה הבאה למסך הבית'); };
   document.getElementById('edit').onclick = ()=>profileForm(P);
   document.getElementById('addp').onclick = ()=>profileForm();
   document.getElementById('reset').onclick = ()=>{
