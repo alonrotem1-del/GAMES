@@ -238,9 +238,11 @@ function packChooser(cb){
 }
 /* the first card flip ever (a pack or a bought card): Robi reads the overlay's own instruction, and a hand points at the first card until a card is flipped */
 function flipCoach(o, one){
-  if(typeof coachFor!=='function' || !coachFor('flip', one ? '1' : '')) return;
-  const f = o.querySelector('.flipc'); if(f) f.classList.add('coach-pt','coach-dn');
-  sayHe(o.querySelector('p').textContent);
+  try{      // a coaching problem must never leave the child on a pack that can't be flipped
+    if(typeof coachFor!=='function' || !coachFor('flip', one ? '1' : '')) return;
+    const f = o.querySelector('.flipc'); if(f) f.classList.add('coach-pt','coach-dn');
+    const p = o.querySelector('p'); if(p) sayHe(p.textContent);
+  }catch(e){ console.warn(e); }
 }
 const flipCoached = o => o.querySelectorAll('.coach-pt').forEach(x=>x.classList.remove('coach-pt','coach-dn'));
 function ownedCount(){ return CARDS.filter(c=>S.cards[c.id]).length; }
