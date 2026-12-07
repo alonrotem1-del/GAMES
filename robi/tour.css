@@ -75,6 +75,11 @@
 .cele-tip{margin:10px 0 0;font-size:17px;line-height:1.4;color:var(--fg);text-wrap:balance}
 .gift-tip{margin:12px 0 0}
 .mhint .coach{margin:0 0 8px}
+/* a short phone: the first-time line and Robi beside it are smaller, so the question stays in view above the docked keypad */
+@media (max-height:700px){
+  .prompt:has(.coach) .robi{width:34px}
+  .bubble.coach,.bubble .coach{font-size:15px;line-height:1.3} .bubble .coach{margin-bottom:3px}
+}
 @media (prefers-reduced-motion: reduce){ .tour-ring,.tour-hand,.tour-glow,.tour-tip,.coach-pt::after{animation:none} .tour-card{transition:none} }
 @media (max-width:360px){
   .tour-card{padding:10px 12px 12px;gap:8px} .tour-line{font-size:18px} .tour-card>.robi{width:44px}
@@ -83,8 +88,11 @@
   .tour-tip>.robi{width:44px} .tour-tip .tour-line{font-size:18px} .tour-tip .btn{font-size:18px;padding:10px 12px}
 }
 @media (max-height:599px){ .tour-chips{display:none} }
-/* a phone on its side: a smaller card with no picture, so it fits beside, above or below the lit place */
+/* a phone on its side: a smaller card with no picture, so it fits beside, above or below the lit place; during the tour the ship is drawn
+   smaller, at one side (the card goes beside it), and the eggs in one row, so each fits the screen with the card */
 @media (max-height:420px){
+  .tour-on .ship2{width:46%;margin-inline-start:0;margin-inline-end:auto}
+  .tour-on .petpick{grid-template-columns:repeat(6,1fr);gap:6px} .tour-on .petpick .pp b{font-size:14px}
   .tour-card{padding:8px 12px 10px;gap:6px} .tour-card>.robi{width:40px} .tour-card .tour-line{font-size:17px} .tour-card .tour-pic{display:none}
   .tour-card .tour-next{font-size:20px;min-height:48px;padding:8px 12px}
 }

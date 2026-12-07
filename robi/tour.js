@@ -62,6 +62,7 @@ function tourFail(e){
   const wasTour = !!TOUR;
   try{ tourClose(); }catch(x){}
   document.querySelectorAll('.tour,.tour-tip').forEach(x=>x.remove()); document.querySelectorAll('.tour-glow').forEach(x=>x.classList.remove('tour-glow'));
+  document.documentElement.classList.remove('tour-on');
   TOUR = TIP = null;
   if(S){ if(!isObj(S.tips)) S.tips = tourOld(); S.tips.tour = true; save(); }
   if(wasTour && S && !L && !document.querySelector('.hub')) try{ hub('tour'); }catch(x){ console.warn(x); }
@@ -79,7 +80,7 @@ function tourClose(){
 const TSEL = { stars:'.hud .pill', cards:'.shelf .item[data-t="cards"]', slime:'.shelf .item[data-t="slime"]', parent:'#b-parent', go:'#h-go', en:'#go-en',
   tCards:'.tabs [data-t="cards"]', tShip:'.tabs [data-t="ship"]', tPet:'.tabs [data-t="pet"]', tPower:'.tabs [data-t="power"]', tRobi:'.tabs [data-t="robi"]',
   pack:'.packbtn@0', price:'.packbtn .pc@0', mix:'.packbtn[data-s=""] .pc', team:'#team', album:'.cseries h3@0', card1:'.cseries .cbtn@0',
-  ship:'.ship2', petpick:'.petpick', petbox:'.petbox', aid0:'.prow@0', aid1:'.prow@1', aid2:'.prow@2', robi:'.shopbox' };
+  ship:'.ship2', petpick:'.petpick', petbox:'.petbox', aid0:'.prow@0', aid1:'.prow@1', aid2:'.prow@2', robi:'.shopbox .robi' };
 const tq = k => { const [s, n] = TSEL[k].split('@'); return n === undefined ? document.querySelector(s) : document.querySelectorAll(s)[+n] || null; };
 /* the screen on show: 'hub', or the shop's open tab */
 const tourScr = () => document.querySelector('.hub') ? 'hub' : ((app.querySelector('.tabs .on') || {}).dataset || {}).t || '';
@@ -155,6 +156,7 @@ function tourBuild(mode, list){
       <div class="tour-bar"><button class="tour-spk" type="button" aria-label="לשמוע שוב">${ICON.speaker}</button>
         <div class="tour-dots${list.length > 8 ? ' many' : ''}" aria-hidden="true">${list.map(()=>'<i></i>').join('')}</div><button class="btn btn-go tour-next" type="button"></button></div></div>`;
   document.body.appendChild(el);       // over every screen the tour walks to: a new screen does not take it away
+  document.documentElement.classList.add('tour-on');      // a phone on its side: the ship and the eggs are drawn smaller (tour.css)
   const $ = s => el.querySelector(s), card = $('.tour-card'), next = $('.tour-next'), hand = $('.tour-hand'), skip = $('.tour-skip');
   let i = 0, alive = true, lit = '', nudged = -1;
   const ro = typeof ResizeObserver==='function' ? new ResizeObserver(()=>place()) : null;
@@ -165,7 +167,7 @@ function tourBuild(mode, list){
     if(TOUR===T) TOUR = null;
     removeEventListener('resize', place); removeEventListener('keydown', key); if(ro) ro.disconnect();
     const was = el.isConnected, target = go && was && tq(list[i].at[0]);
-    el.remove(); if(was) hush(); unpad();
+    el.remove(); if(was) hush(); unpad(); document.documentElement.classList.remove('tour-on');
     if(target) target.click();
     else if(S && !L && tourScr() !== 'hub'){ try{ hub('tour'); }catch(e){ console.warn(e); } }
   }
