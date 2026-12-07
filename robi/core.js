@@ -867,7 +867,7 @@ function celebrate(opts){
   const back = ()=>{ const t = o.celeBack ? safe(()=>o.celeBack(), null) : null; if(!gift) return; if(t) t.then(showCont, showCont); else showCont(); };
   if(pk) pk.onclick = ()=>{ pk.remove(); const gt = o.querySelector('.gift-tip'); if(gt) gt.remove();
     try{ openPack(gift ? 'gift' : true, back); }catch(e){ console.warn(e); showCont(); } };
-  if(typeof celeTalk==='function' && (cele || gift)) celeTalk(o, cele, gift);
+  if(typeof celeTalk==='function' && (cele || gift)) safe(()=>celeTalk(o, cele, gift));
   cont.onclick = ()=>{
     SFX.tap(); hush();
     const go = ()=>{ L=null; opts.back(); };

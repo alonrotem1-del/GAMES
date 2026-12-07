@@ -926,8 +926,8 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     await p.waitForTimeout(200);
     const b2 = await p.evaluate(() => ({ tour:!!document.querySelector('.tour'), hub:!!document.querySelector('.hub'), T:!!TOUR, pad:[...document.querySelectorAll('.panel')].some(e => e.style.paddingTop || e.style.paddingBottom) }));
     if(b2.tour || !b2.hub || b2.T || b2.pad || await left()) fail('(w) an error while placing a step: ' + JSON.stringify(Object.assign(b2, { listeners:await left() })));
-    // an error in tour.js never takes the celebration away: tourLines or tourGift throwing still gives the celebration and a working "ממשיכים"
-    for(const fn of ['tourLines', 'tourGift']){
+    // an error in tour.js never takes the celebration away: tourLines, tourGift or celeTalk throwing still gives the celebration and a working "ממשיכים"
+    for(const fn of ['tourLines', 'tourGift', 'celeTalk']){
       const c = await p.evaluate(fn => { delete S.tips.gift; const keep = window[fn]; window[fn] = () => { throw new Error('test ' + fn); };
         try{ runEnglish(PATH[0]); L.hooks.finish(L); } finally { window[fn] = keep; }
         return { cele:!!document.querySelector('.celebrate'), pk:!!document.getElementById('pk'), cont:!document.getElementById('cont').hidden }; }, fn);
