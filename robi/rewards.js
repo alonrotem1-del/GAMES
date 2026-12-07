@@ -232,7 +232,8 @@ function packChooser(cb){
     <div class="col">${favSeries().map(s=>{ const cs=CARDS.filter(c=>c.s===s.id); return `<button class="btn btn-ghost" data-s="${s.id}">${s.e} ${s.name} <small>${cs.filter(c=>S.cards[c.id]).length}/${cs.length}</small></button>`; }).join('')}
     <button class="btn btn-ghost" data-s="">🎲 מעורבת</button></div>`);
   app.appendChild(o);
-  if(c){ o.querySelector('.col').classList.add('tour-glow'); sayHe(c.t); }
+  if(c){ o.querySelector('.col').classList.add('tour-glow');      // the line over, a short phone scrolls to the mixed pack it named (tour.js)
+    sayHe(c.t).then(()=>{ const m = o.querySelector('[data-s=""]'); if(heVoice && o.isConnected && m && typeof tourSeen==='function' && !tourSeen(m)) tourScroll(m, 'nearest', true); }); }
   o.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ SFX.tap(); if(c) hush(); o.remove(); cb(b.dataset.s||null); });
 }
 /* the first card flip ever (a pack or a bought card): Robi reads the overlay's own instruction, and a hand points at the first card until a card is flipped */

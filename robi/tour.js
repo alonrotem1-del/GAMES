@@ -161,13 +161,15 @@ function tourBuild(mode, list){
   let i = 0, alive = true, lit = '', nudged = -1;
   const ro = typeof ResizeObserver==='function' ? new ResizeObserver(()=>place()) : null;
   const key = e => { if(e.key==='Escape'){ SFX.tap(); end(); } };
+  /* the listeners and the panels' strips go with the tour, however it ends (an error too: tourFail then finds nothing left to close) */
+  const off = () => { removeEventListener('resize', place); removeEventListener('keydown', key); if(ro) ro.disconnect(); unpad(); };
   /* go: the last step's lit button runs (the first lesson starts). Any other end, away from home, lands on the home screen */
   function end(go){
     if(!alive) return; alive = false;
     if(TOUR===T) TOUR = null;
-    removeEventListener('resize', place); removeEventListener('keydown', key); if(ro) ro.disconnect();
+    off();
     const was = el.isConnected, target = go && was && tq(list[i].at[0]);
-    el.remove(); if(was) hush(); unpad(); document.documentElement.classList.remove('tour-on');
+    el.remove(); if(was) hush(); document.documentElement.classList.remove('tour-on');
     if(target) target.click();
     else if(S && !L && tourScr() !== 'hub'){ try{ hub('tour'); }catch(e){ console.warn(e); } }
   }
@@ -252,7 +254,7 @@ function tourBuild(mode, list){
       card.style.top = best.y + 'px';
       hand.textContent = best.o.dn ? '👇' : '👆'; hand.classList.toggle('tour-dn', best.o.dn); hand.hidden = !best.o.r || area(best.c, best.o.r) > 0;     // no hand peeking out from under the card
       if(best.o.r){ hand.style.left = best.o.r.x + 'px'; hand.style.top = best.o.r.y + 'px'; }
-    }catch(e){ alive = false; tourFail(e); }
+    }catch(e){ alive = false; off(); tourFail(e); }
   }
   /* the step's screen first (a place that is not there is skipped; the last step's missing button ends the tour), then its line, read aloud */
   function show(){
@@ -274,7 +276,7 @@ function tourBuild(mode, list){
     place();
     sayHe(s.sp || s.t);        // every grade hears it; a new line cuts the one before it
   }
-  function go(d){ try{ i += d; show(); }catch(e){ alive = false; tourFail(e); } }
+  function go(d){ try{ i += d; show(); }catch(e){ alive = false; off(); tourFail(e); } }
   next.onclick = ()=>{ SFX.tap(); if(list[i].last) end(mode==='first'); else go(1); };
   skip.onclick = ()=>{ SFX.tap(); end(); };
   $('.tour-spk').onclick = ()=>{ SFX.tap(); sayHe(list[i].sp || list[i].t); };
@@ -290,14 +292,24 @@ function tourBuild(mode, list){
    It is marked as given only when its cards are rolled (openPack 'gift'), so an app closed before that keeps it for the next lesson.
    Robi says it after the end-of-lesson line (celeTalk) */
 function tourGift(){ return !!S && isObj(S.tips) && !S.tips.gift; }
-/* the celebration's lines, after "You did it!" (english) or the win sound (math): how stars grow (the first time), then the gift.
-   A tap on "ממשיכים" stops them (hush), and nothing more is said once the screen is gone */
+/* the celebration's lines, after "You did it!" (english) or the win sound (math): how stars grow (the first time), then the gift. The gift's
+   line shows, and the hand comes onto its yellow button, only when Robi says it, so nothing asks for the pack while the stars line is read.
+   A pack opened before the stars line was heard to the end brings it back when the child returns from the cards (o.celeBack, called by
+   celebrate before "ממשיכים" shows). A tap on "ממשיכים" stops them (hush), and nothing more is said once the screen is gone */
 async function celeTalk(o, cele, gift){ try{
   const away = () => !o.isConnected || !!app.querySelector('.overlay:not(.celebrate)');      // the gift was opened: its chooser and cards speak for themselves
+  let heard = !cele || !heVoice;          // the stars line was read to its end (with no Hebrew voice, its text is all there is)
+  const tell = async () => { const p = sayHe(cele.sp || cele.t), my = VOICE.seq; await p; heard = heard || VOICE.seq === my; };      // nothing newer was said or stopped meanwhile
+  o.celeBack = () => heard || !o.isConnected ? null : (async () => {
+    await wait(700); for(let n = 0; n < 20 && (VOICE.done || (window.speechSynthesis && speechSynthesis.speaking)); n++) await wait(150);      // a card's own cheer (said just after its flip) ends first
+    if(!o.isConnected || app.querySelector('.overlay:not(.celebrate)')) return;
+    const t = o.querySelector('.cele-tip'); if(t && !tourSeen(t)) tourScroll(t, 'nearest', true);
+    await tell(); })();
   await wait(2200); if(away()) return;
-  if(cele){ await sayHe(cele.sp || cele.t); if(away()) return; }
+  if(cele){ await tell(); if(away()) return; }
   const pk = o.querySelector('#pk');
-  if(gift && pk){ if(!tourSeen(pk)) tourScroll(pk, 'center', true); sayHe(tourLines().gift); }
+  if(gift && pk){ pk.classList.add('coach-pt', 'coach-in'); const gt = o.querySelector('.gift-tip'); if(gt) gt.classList.remove('tour-wait');
+    if(!tourSeen(pk)) tourScroll(pk, 'center', true); sayHe(tourLines().gift); }
 }catch(e){ console.warn(e); } }
 /* hub(): a new child gets the tour, a child from before it gets one offer, the others maybe the "team is ready" tip */
 function tourHub(){
@@ -427,9 +439,10 @@ function coachLines(){
   Object.keys(ARENA).forEach(a=>{ o['kick.' + a] = `${lis} למילה באנגלית, ו${tap} על התמונה הנכונה. ${ARENA[a]}`; o['mkick.' + a] = 'לוחצים על התשובה הנכונה. ' + ARENA[a]; });
   return o;
 }
-/* where the hand and the glow go, per kind of exercise: [hand's target, 'side' (beside a round button) | 'in' (inside a wide button), glow] */
-const COACH_AT = { intro:['.btn-go','in'], abcintro:['.btn-go','in'], listen:['.saybig','side','.choices'], picword:[,,'.choices'], kick:['.saybig','side','.pitch'],
-  bubbles:['.saybig','side','.pond'], yesno:[,,'.yn'], memory:[,,'.mem'], robot:['.btn-go','in'], speak:['.mic','side'], letterListen:['.saybig','side','.choices'],
+/* where the hand and the glow go, per kind of exercise: [hand's target, 'side' (beside a round button) | 'in' (inside a wide button), glow].
+   The hand goes on the speaker only where the line asks for it (listen): kick, bubbles and letterListen only glow */
+const COACH_AT = { intro:['.btn-go','in'], abcintro:['.btn-go','in'], listen:['.saybig','side','.choices'], picword:[,,'.choices'], kick:[,,'.pitch'],
+  bubbles:[,,'.pond'], yesno:[,,'.yn'], memory:[,,'.mem'], robot:['.btn-go','in'], speak:['.mic','side'], letterListen:[,,'.choices'],
   letterPic:['.bigpic.letter','side','.choices'], mexample:['.btn-go','in'], num:['.btn.check','in','.numpad'], fields:['.btn.check','in','.mfields'],
   frac:['.btn.check','in','.mfields'], col:[], mc:[,,'.choices'], mkick:[,,'.pitch'], cmp:[,,'.choices'], yn:[,,'.choices'], nl:['.btn.check','in','.nlwrap'], msol:['.sol-go','in'] };
 const COACH_KEYS = () => Object.keys(COACH_AT).map(k=>'c.' + k).concat('cele', 'chooser', 'flip');
@@ -452,4 +465,11 @@ function coachMark(c, root){ try{
   const t = c.pt && root.querySelector(c.pt); if(!t) return;
   const side = c.at || 'side', fit = side !== 'side' || t.getBoundingClientRect().right + 50 <= innerWidth;
   t.classList.add('coach-pt', fit ? 'coach-' + side : 'coach-dn');
+}catch(e){ console.warn(e); } }
+/* the line is over (it was read aloud): the button it names comes into view if it is below the fold of its panel (a short phone).
+   Not before: the child first sees the card while Robi talks. With no Hebrew voice, the child reads and scrolls */
+function coachShow(c, root){ try{
+  if(!c || !c.pt || !heVoice) return;
+  const t = (root || document.getElementById('stage') || document).querySelector(c.pt);
+  if(t && t.isConnected && !tourSeen(t)) tourScroll(t, 'nearest', true);
 }catch(e){ console.warn(e); } }

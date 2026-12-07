@@ -299,7 +299,7 @@ const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
 function introCards(st, it, done, list, render){
   let k = 0;
   const show = () => {
-    st.innerHTML='';
+    st.innerHTML=''; st.scrollTop=0;      // each card from its top (the first one may have scrolled to its green button)
     const {bubble, card, speech, c} = render(list[k], k);
     st.appendChild(prompt(bubble, '', c));
     st.appendChild(card);

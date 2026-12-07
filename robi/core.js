@@ -351,17 +351,19 @@ const sayHe = t => heVoice ? speak(cleanHe(t),'he') : Promise.resolve();
 let CUE = 0;
 const coach = (k, v) => typeof coachFor==='function' ? coachFor(k, v) : null;
 async function cue(enText){
-  const my = ++CUE;
-  if(L && L.coach && !L.coach.on && typeof coachMark==='function'){ L.coach.on = true; coachMark(L.coach); }
+  const my = ++CUE, c = L && L.coach && !L.coach.on ? L.coach : null;
+  if(c && typeof coachMark==='function'){ c.on = true; coachMark(c); }
   await wait(380); if(my !== CUE || !L) return;
   if(L.heCue){ L.heCue=false; const b=document.querySelector('.prompt .bubble'); if(b) await sayHe(b.dataset.he||b.textContent); if(my !== CUE || !L) return; }
-  if(enText) return say(enText);
+  if(enText) await say(enText);
+  if(c && my === CUE && L && L.coach === c && typeof coachShow==='function') coachShow(c);      // a short phone: the button the line named comes into view
 }
 /* math: the first-time line, then the question when Hebrew instructions are on (a question in words every time; "כמה זה?" once a lesson) */
 function mathCue(p, c){
   const my = ++CUE; if(c && typeof coachMark==='function') coachMark(c);
   const readQ = !!S.settings.heAudio && (!p.expr || p.q !== L.saidQ); if(readQ) L.saidQ = p.q;
-  setTimeout(async ()=>{ if(my !== CUE || !L) return; if(c) await sayHe(c.sp || c.t); if(my !== CUE || !L) return; if(readQ) sayHe(p.q); }, 300);
+  setTimeout(async ()=>{ if(my !== CUE || !L) return; if(c) await sayHe(c.sp || c.t); if(my !== CUE || !L) return;
+    if(c && typeof coachShow==='function') coachShow(c); if(readQ) sayHe(p.q); }, 300);
 }
 
 let AC=null;
@@ -515,7 +517,8 @@ function nextItem(){
     } else { L.hooks.finish(L); return; }
   }
   const it = L.items[L.i]; const st = document.getElementById('stage'); st.innerHTML=''; st.scrollTop=0;
-  L.heCue = S.settings.heAudio && !L.seen.has(it.t); L.seen.add(it.t);
+  const ty = it.t.replace(/4$/, '');      // listen4 is listen with four pictures: its instruction is read once a lesson with listen's (and not after listen's first-time line)
+  L.heCue = S.settings.heAudio && !L.seen.has(ty); L.seen.add(ty);
   L.pw = {}; L.struck = false; L.retryNow = !!it.retry; renderPowers();
   let finished = false;
   const done = ok => {
@@ -575,7 +578,7 @@ function toast(kind, html, ms){
 function robiHappy(){ const r = document.querySelector('.prompt .robi'); if(r){ r.classList.remove('happy'); void r.offsetWidth; r.classList.add('happy'); } }
 /* English success: one short spoken line (default: a praise phrase). opts: {gloss:[en,he], noFly, fly} */
 async function success(target, line, opts){
-  opts = opts||{};
+  opts = opts||{}; CUE++;          // CUE: an answer given while Robi still reads the instruction: the target word is not said after the praise
   SFX.good();
   if(!opts.noFly) flyTo(target, opts.fly || '⭐');
   const p = pick(PRAISE);
@@ -588,12 +591,12 @@ async function success(target, line, opts){
 }
 /* Hebrew success for math (no English speech) */
 async function successHe(target, msg){
-  SFX.good(); flyTo(target, '⭐'); robiHappy();
+  CUE++; SFX.good(); flyTo(target, '⭐'); robiHappy();
   toast('good', `<span class="big">🎉</span><span>${msg||pick(PRAISE_HE)}</span>`, 1500);
   await wait(1100);
 }
 async function tryAgain(replay){
-  SFX.soft();
+  CUE++; SFX.soft();
   if(strike()) return;
   toast('try', `<span class="big">💪</span><span><span class="en">Try again!</span>${G('כמעט! נסה שוב','כמעט! נסי שוב')}</span>`, 1800);
   await wait(300);
@@ -836,7 +839,9 @@ function rewardLesson(bonus){
 /* opts: {stars, title (html), sticker, stickerSmall, chips (html), coplay, pack, onBind(o), back} */
 function celebrate(opts){
   CUE++; SFX.win(); confetti(60);      // CUE: a cue still waiting from the last exercise says nothing over the celebration
-  const gift = !opts.pack && typeof tourGift==='function' && tourGift(), pack = opts.pack || gift;      // a new child's first lesson: a gift pack from Robi (tour.js)
+  const safe = (f, d) => { try{ return f(); }catch(e){ console.warn(e); return d; } };      // an error in tour.js never takes the celebration away
+  const gift = !opts.pack && typeof tourGift==='function' && !!safe(tourGift, false), pack = opts.pack || gift;      // a new child's first lesson: a gift pack from Robi (tour.js)
+  const giftLine = gift && typeof tourLines==='function' ? safe(()=>tourLines().gift, '') : '';
   const cele = L && L.rating ? coach('cele') : null;        // the first lesson ever to end: how stars grow (tour.js)
   const o = h('div','overlay celebrate pad');
   const st = opts.sticker;
@@ -849,8 +854,8 @@ function celebrate(opts){
     <p>${pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
     ${CELEBRATE_EXTRA.map(f=>{ try{ return f()||''; }catch(e){ console.warn(e); return ''; } }).join('')}
     ${opts.chips||''}
-    ${gift && typeof tourLines==='function' ? `<p class="note cele-tip gift-tip">${esc(tourLines().gift)}</p>` : ''}
-    ${pack ? `<button class="btn btn-sun${gift?' coach-pt coach-in':''}" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}
+    ${giftLine ? `<p class="note cele-tip gift-tip tour-wait">${esc(giftLine)}</p>` : ''}
+    ${pack ? `<button class="btn btn-sun" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}
     ${opts.coplay ? `<div class="coplay"><strong>🤝 להורה: משחק ביחד</strong><br>${opts.coplay}</div>` : ''}
     <button class="btn btn-go" id="cont" ${gift?'hidden':''}>ממשיכים ⬅</button>`;
   app.appendChild(o);
@@ -858,8 +863,10 @@ function celebrate(opts){
   const pk = o.querySelector('#pk'), cont = o.querySelector('#cont');
   // Robi's gift: "ממשיכים" shows only once its cards are revealed (or the pack could not open), so the gift is never skipped by mistake
   const showCont = ()=>{ if(!o.isConnected) return; cont.hidden = false; if(typeof tourScroll==='function') tourScroll(cont, 'nearest', true); };
+  // back from the cards: how stars grow again, if the pack was opened before that line was heard to its end (tour.js), then "ממשיכים"
+  const back = ()=>{ const t = o.celeBack ? safe(()=>o.celeBack(), null) : null; if(!gift) return; if(t) t.then(showCont, showCont); else showCont(); };
   if(pk) pk.onclick = ()=>{ pk.remove(); const gt = o.querySelector('.gift-tip'); if(gt) gt.remove();
-    try{ openPack(gift ? 'gift' : true, gift ? showCont : ()=>{}); }catch(e){ console.warn(e); showCont(); } };
+    try{ openPack(gift ? 'gift' : true, back); }catch(e){ console.warn(e); showCont(); } };
   if(typeof celeTalk==='function' && (cele || gift)) celeTalk(o, cele, gift);
   cont.onclick = ()=>{
     SFX.tap(); hush();
@@ -1251,7 +1258,7 @@ function parents(pid){
     const rz = document.getElementById('rz');
     rz.innerHTML = `<div class="setrow" style="width:100%"><label>בטוחים? המילים, הכוכבים, הקלפים והחללית של ${PN} יימחקו.</label></div>
       <button class="btn danger" type="button" id="yes">כן, לאפס</button><button class="btn danger" type="button" id="del">למחוק את הפרופיל</button><button class="btn btn-ghost" type="button" id="no">ביטול</button>`;
-    document.getElementById('yes').onclick = ()=>{ const i=STORE.profiles.indexOf(P); const np=newProfile({id:P.id,name:P.name,grade:P.grade,gender:P.gender,color:P.color,tips:P.tips,owned:{color:[P.color,'blue'],hat:['none'],face:['none'],ship:[],view:['earth']}}); STORE.profiles[i]=np; if(S===P) S=np; save(); parents(np.id); };
+    document.getElementById('yes').onclick = ()=>{ const i=STORE.profiles.indexOf(P); const np=newProfile({id:P.id,name:P.name,grade:P.grade,gender:P.gender,color:P.color,tips:P.tips,settings:Object.assign(newProfile().settings,P.settings),owned:{color:[P.color,'blue'],hat:['none'],face:['none'],ship:[],view:['earth']}}); STORE.profiles[i]=np; if(S===P) S=np; save(); parents(np.id); };      // progress goes; the parent's settings (Hebrew instructions too) stay
     document.getElementById('del').onclick = ()=>{ STORE.profiles = STORE.profiles.filter(x=>x!==P); if(S===P){ S=null; STORE.cur=null; } save(); if(S) parents(S.id); else splash(); };
     document.getElementById('no').onclick = ()=>parents(P.id);
   };

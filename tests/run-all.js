@@ -9,7 +9,7 @@ const steps = [
   ['math-map.js',        /math map ok/,  'the math map locks like the English one: only done stages and the next one are open'],
   ['transfer.js',       /no errors/,    'moving players to another device with the copy-and-paste code'],
   ['voice.js',          /voice ok/,     'every English line is recorded, and a line plays from the recording'],
-  ['tour.js',           /tour ok/,      "Robi's tour across the real screens, first-time coaching for every exercise, the first celebration and gift, Hebrew voice defaults, lines boy and girl, sizes, the store build"],
+  ['tour.js',           /tour ok/,      "Robi's tour across the real screens, first-time coaching for every exercise, the first celebration and gift (the stars line heard whole), short phones, Hebrew voice defaults, lines boy and girl, sizes, the store build"],
   ['web.js',            /web ok/,       'the web version over http: the CSP blocks nothing, nothing loads from outside, a lesson, the offline copy'],
   ['devices.js',         /no issues/,    'every main screen on a small phone, a phone, a big phone and a tablet'],
 ];

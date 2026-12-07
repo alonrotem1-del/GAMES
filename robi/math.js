@@ -820,7 +820,8 @@ EX.mexample = (st, it, done) => {
   if(p.type==='col') for(let t=0;t<60;t++){ const q = sk.gen(it.lvl>1 && t<30 ? it.lvl : 2); if(q.type!=='col') continue; p = q;
     if(colSteps(q.a, q.b, q.op).steps.some(s=>s.carry || (s.marks||[]).length)) break; }
   const cc = it.again ? null : coach('mexample');      // the first worked example ever: what to do with it (tour.js)
-  st.appendChild(prompt(it.again ? `בוא${S.gender==='f'?'י':''} נסתכל שוב על דוגמה פתורה 👀 זה עוזר!` : cc ? `נושא חדש: <b>${sk.name}</b>. ${esc(cc.t)}` : `נושא חדש: <b>${sk.name}</b>. קודם דוגמה פתורה 👀`, ''));
+  const dot = /[?!.]$/.test(sk.name) ? '' : '.';       // "מה בא אחרי?" gets no "." after it
+  st.appendChild(prompt(it.again ? `בוא${S.gender==='f'?'י':''} נסתכל שוב על דוגמה פתורה 👀 זה עוזר!` : cc ? `נושא חדש: <b>${sk.name}</b>${dot} ${esc(cc.t)}` : `נושא חדש: <b>${sk.name}</b>${dot} קודם דוגמה פתורה 👀`, ''));
   const c = h('div','excard');
   c.innerHTML = `<div class="mq">${p.q}</div>${p.expr?`<div class="mexpr">${XP(p.expr)}</div>`:''}${p.vis?`<div class="mvis">${p.vis}</div>`:''}${p.type==='col'?`<div class="mvis colcard">${colSolved(p)}</div>`:''}
     <div class="mhint sol"><b>ככה פותרים:</b>${(p.sol||[]).map(solLine).join('')}<div class="ans">התשובה: ${ansHTML(p)}</div></div>
@@ -829,8 +830,14 @@ EX.mexample = (st, it, done) => {
   const b = h('button','btn btn-go btn-wide', G('הבנתי! עכשיו אני ⬅','הבנתי! עכשיו אני ⬅')); b.onclick=()=>{ SFX.tap(); done(true); };
   st.appendChild(b);
   if(cc) L.coach = cc;
-  const spoken = cc ? `נושא חדש: ${sk.name}. ${cc.t}` : S.settings.heAudio ? `נושא חדש: ${sk.name}` : '', my = ++CUE;
-  setTimeout(()=>{ if(my !== CUE || !L) return; if(cc && typeof coachMark==='function') coachMark(cc); if(spoken) sayHe(spoken); }, 300);
+  const spoken = cc ? `נושא חדש: ${sk.name}${dot} ${cc.t}` : S.settings.heAudio ? `נושא חדש: ${sk.name}` : '', my = ++CUE;
+  // Hebrew instructions on: a question in words is read too, with its answer (the rule of mathCue, which reads the questions after it)
+  const ans = /^(num|col|mc|yn)$/.test(p.type) ? cleanHe(ansHTML(p)) : '', ansOk = /^[\p{L}\d][\p{L}\d\s,.׳״'"-]*$/u.test(ans);      // a number or words only: no sign, picture or fraction to misread
+  const q = S.settings.heAudio && !p.expr && cleanHe(p.q) ? `${cleanHe(p.q)}${ansOk ? ' התשובה: ' + ans : ''}` : '';
+  setTimeout(async ()=>{ if(my !== CUE || !L) return; if(cc && typeof coachMark==='function') coachMark(cc);
+    if(spoken) await sayHe(spoken); if(my !== CUE || !L) return;
+    if(q) await sayHe(q); if(my !== CUE || !L) return;
+    if(cc && typeof coachShow==='function') coachShow(cc); }, 300);      // a short phone: the green button comes into view once Robi is done
 };
 EX.math = (st, it, done) => {
   const sk = SK[it.skill];
@@ -874,7 +881,8 @@ EX.math = (st, it, done) => {
     // a column exercise shows its grid from the top, so on a short phone its button stays pinned at the bottom, where the keypad was
     if(input.step){ const d = h('div','dock'); d.appendChild(b); st.appendChild(d); } else st.appendChild(b);
     reveal();
-    if(sc){ L.coach = sc; CUE++; if(typeof coachMark==='function') coachMark(sc, st); sayHe(sc.t); }      // CUE: the question is not read over it
+    if(sc){ L.coach = sc; const my = ++CUE; if(typeof coachMark==='function') coachMark(sc, st);      // CUE: the question is not read over it
+      sayHe(sc.t).then(()=>{ if(my === CUE && L && L.coach === sc && typeof coachShow==='function') coachShow(sc, st); }); }
   };
   /* A step-by-step input (a column exercise) is checked digit by digit. Its first wrong digit makes the exercise missed, as one wrong answer
      does (no star, the correction round, the first-try stats: finish(false) once, at the end); every wrong digit brings that column's hint,

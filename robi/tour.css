@@ -74,6 +74,7 @@
 .cele-tip,.packov .coach,.overlay .coach{font-weight:700}
 .cele-tip{margin:10px 0 0;font-size:17px;line-height:1.4;color:var(--fg);text-wrap:balance}
 .gift-tip{margin:12px 0 0}
+.gift-tip.tour-wait{visibility:hidden}      /* shown when Robi says it (celeTalk); its room is kept, so the yellow button does not jump */
 .mhint .coach{margin:0 0 8px}
 /* a short phone: the first-time line and Robi beside it are smaller, so the question stays in view above the docked keypad */
 @media (max-height:700px){
