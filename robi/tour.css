@@ -29,6 +29,7 @@
 .tour-dots{display:flex;gap:5px;flex:none}
 .tour-dots i{width:9px;height:9px;border-radius:50%;background:var(--paper-deep)}
 .tour-dots i.on{background:var(--sun-deep)}
+.tour-dots.many{gap:2px} .tour-dots.many i{width:5px;height:5px}      /* fourteen steps: the dots leave the button its room */
 .tour-next{flex:1;white-space:nowrap;font-size:24px;padding:12px 18px;min-height:56px}
 /* the team tip: five places, the players the child has are filled */
 .tour-slots{display:flex;gap:6px;justify-content:center}
@@ -59,7 +60,22 @@
 .tour-row{flex-wrap:wrap}
 .tour-row label{flex:1 1 100%}
 .tour-row .btn{font-size:18px;padding:10px 16px;min-height:48px;max-width:100%;overflow-wrap:anywhere}
-@media (prefers-reduced-motion: reduce){ .tour-ring,.tour-hand,.tour-glow,.tour-tip{animation:none} .tour-card{transition:none} }
+/* first-time explanations (coachFor): a hand beside a round button ("side"), inside a wide one ("in", its text kept clear), or under a card ("dn") */
+.coach-pt{position:relative}
+.coach-pt::after{content:'👈';position:absolute;pointer-events:none;font-size:40px;line-height:1;z-index:2;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
+.coach-side::after{left:calc(100% + 6px);top:50%;margin-top:-20px;animation:coach-x .9s ease-in-out infinite}
+.coach-in::after{right:12px;top:50%;margin-top:-20px;animation:coach-x .9s ease-in-out infinite}
+.coach-in{padding-right:60px!important}
+.coach-dn::after{content:'👆';left:50%;margin-left:-20px;top:calc(100% + 2px);animation:tour-up .9s ease-in-out infinite}
+@keyframes coach-x{50%{transform:translateX(-8px)}}
+.bubble.coach{font-weight:700}
+.bubble .coach{display:block;font-weight:700;margin-bottom:6px}
+.bubble .en-in{display:inline;font-size:1em;margin:0;font-weight:700;unicode-bidi:isolate}
+.cele-tip,.packov .coach,.overlay .coach{font-weight:700}
+.cele-tip{margin:10px 0 0;font-size:17px;line-height:1.4;color:var(--fg);text-wrap:balance}
+.gift-tip{margin:12px 0 0}
+.mhint .coach{margin:0 0 8px}
+@media (prefers-reduced-motion: reduce){ .tour-ring,.tour-hand,.tour-glow,.tour-tip,.coach-pt::after{animation:none} .tour-card{transition:none} }
 @media (max-width:360px){
   .tour-card{padding:10px 12px 12px;gap:8px} .tour-line{font-size:18px} .tour-card>.robi{width:44px}
   .tour-pic{font-size:24px;padding:6px 8px;gap:4px} .tour-pic .bot{width:27px} .tour-chips{font-size:14px}

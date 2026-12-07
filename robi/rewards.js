@@ -14,6 +14,7 @@ const FAVS = [ {id:'ball', e:'⚽', name:'כדורגל'}, {id:'squish', e:'🧁'
 const favSeries = () => { const f = S && S.fav; const order = f==='space' ? ['space','alien'] : f ? [f] : []; return SERIES.slice().sort((a,b)=>(order.includes(b.id)?1:0)-(order.includes(a.id)?1:0)); };
 const CARD_PRICE = [150, 300, 600, 1000];   // buy one specific card directly
 const PACK_COST = 30, MIX_COST = 25, DUP_REFUND = 5, TEAM_BONUS = 100, MATCH_PRIZE = [12, 6, 4];
+const PACK_SIZE = 3, MATCH_MIN = 5;      // cards in a pack; players the team needs for a match
 /* Family version: real players' names. Store build (window.ROBI_STORE, set by
    android-app/scripts/build-www.mjs --store): playful twisted names in `alt`. */
 const REAL_NAMES = !window.ROBI_STORE;
@@ -187,12 +188,12 @@ function weightedPick(pool){
   const tot = pool.reduce((s,c)=>s+RARITY[c.r].w,0); let x = Math.random()*tot;
   for(const c of pool){ x -= RARITY[c.r].w; if(x<=0) return c; } return pool[pool.length-1];
 }
-/* a pack of 3 from one series (or mixed); at least one new card while any are missing */
+/* a pack of PACK_SIZE from one series (or mixed); at least one new card while any are missing */
 function rollPack(series){
   const pool = series ? CARDS.filter(c=>c.s===series) : CARDS;
-  const got = [weightedPick(pool), weightedPick(pool), weightedPick(pool)];
+  const got = Array.from({length:PACK_SIZE}, ()=>weightedPick(pool));
   const missing = pool.filter(c=>!S.cards[c.id] && !got.includes(c));
-  if(missing.length && got.every(c=>S.cards[c.id])) got[2] = weightedPick(missing);
+  if(missing.length && got.every(c=>S.cards[c.id])) got[PACK_SIZE-1] = weightedPick(missing);
   return got;
 }
 /* free = a gift pack (lets the child choose the series first) */
@@ -209,26 +210,38 @@ function openPack(free, then, series){
     <div class="packrow">${got.map((c,i)=>`<button class="flipc" data-i="${i}"><div class="fin"><div class="ff fb">${cardHTML(c,{hidden:true})}</div><div class="ff ft">${cardHTML(c,{show:true})}</div></div></button>`).join('')}</div>
     <p id="pmsg" class="note"></p><button class="btn btn-go" id="pok" hidden>מעולה! ⬅</button>`);
   app.appendChild(o);
+  flipCoach(o);
   let flipped = 0;
   o.querySelectorAll('.flipc').forEach(b=>b.onclick=()=>{
     if(b.classList.contains('open')) return;
+    flipCoached(o);
     b.classList.add('open'); const c = got[+b.dataset.i]; flipped++;
     if(c.r>0){ SFX.rare(c.r); if(c.r>=2) confetti(30+c.r*15); } else SFX.flip();
     if(c.id==='fb-messi' && !dupFlags[+b.dataset.i]) setTimeout(()=>say(REAL_NAMES ? 'Wow! Messi!' : 'Wow! A legendary card!'), 500);
     if(c.id==='fb-yamal' && REAL_NAMES && !dupFlags[+b.dataset.i]) setTimeout(()=>say('Lamine Yamal!'), 500);
     b.insertAdjacentHTML('beforeend', dupFlags[+b.dataset.i] ? `<span class="dup">כפול! +${DUP_REFUND}⭐</span>` : `<span class="dup new">חדש!</span>`);
-    if(flipped===3){ o.querySelector('#pok').hidden=false; const s = seriesDone();
+    if(flipped===PACK_SIZE){ o.querySelector('#pok').hidden=false; const s = seriesDone();
       o.querySelector('#pmsg').innerHTML = s ? `🏆 השלמת את הסדרה "${s.name}"! +50⭐` : `יש לך ${ownedCount()} מתוך ${CARDS.length} קלפים`; }
   });
   o.querySelector('#pok').onclick = ()=>{ o.remove(); then(); };
 }
+/* the first time ever (tour.js): Robi says that you choose the kind of pack, and the choices glow */
 function packChooser(cb){
-  const o = h('div','overlay pad', `<h2>🎁 איזו חבילה ${G('תרצה','תרצי')}?</h2>
+  const c = typeof coachFor==='function' ? coachFor('chooser') : null;
+  const o = h('div','overlay pad', `<h2>🎁 איזו חבילה ${G('תרצה','תרצי')}?</h2>${c ? `<p class="coach">${esc(c.t)}</p>` : ''}
     <div class="col">${favSeries().map(s=>{ const cs=CARDS.filter(c=>c.s===s.id); return `<button class="btn btn-ghost" data-s="${s.id}">${s.e} ${s.name} <small>${cs.filter(c=>S.cards[c.id]).length}/${cs.length}</small></button>`; }).join('')}
     <button class="btn btn-ghost" data-s="">🎲 מעורבת</button></div>`);
   app.appendChild(o);
-  o.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ SFX.tap(); o.remove(); cb(b.dataset.s||null); });
+  if(c){ o.querySelector('.col').classList.add('tour-glow'); sayHe(c.t); }
+  o.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ SFX.tap(); if(c) hush(); o.remove(); cb(b.dataset.s||null); });
 }
+/* the first card flip ever (a pack or a bought card): Robi reads the overlay's own instruction, and a hand points at the first card until a card is flipped */
+function flipCoach(o, one){
+  if(typeof coachFor!=='function' || !coachFor('flip', one ? '1' : '')) return;
+  const f = o.querySelector('.flipc'); if(f) f.classList.add('coach-pt','coach-dn');
+  sayHe(o.querySelector('p').textContent);
+}
+const flipCoached = o => o.querySelectorAll('.coach-pt').forEach(x=>x.classList.remove('coach-pt','coach-dn'));
 function ownedCount(){ return CARDS.filter(c=>S.cards[c.id]).length; }
 function seriesDone(){
   S.seriesDone = S.seriesDone || {};
@@ -249,7 +262,7 @@ function teamScreen(){
     <div class="pitchbig">${LEGENDS.map(p=>`<button class="slot2 ${S.cards[p.id]?'have':''}" data-id="${p.id}" style="left:${p.x}%;top:${p.y}%">
        ${S.cards[p.id] ? botSVG(p,'mini') : '<span class="q">?</span>'}<small>${S.cards[p.id] ? (REAL_NAMES?p.n:p.alt) : p.pos}</small></button>`).join('')}</div>
     <p class="note">${owned.length<11 ? `${G('אסוף','אספי')} את כל 11 האגדות מחבילות "אגדות הכדורגל". קבוצה מלאה = בונוס ${TEAM_BONUS}⭐!` : '🏆 הקבוצה מלאה! אין עליכם!'}</p>
-    <button class="btn ${owned.length>=5&&!played?'btn-go':'btn-ghost'}" id="match" ${owned.length>=5&&!played?'':'disabled'}>⚽ משחק ידידות נגד החייזרים ${owned.length<5?'(צריך 5 שחקנים)':played?'(שיחקתם היום — מחר עוד משחק)':''}</button>
+    <button class="btn ${owned.length>=MATCH_MIN&&!played?'btn-go':'btn-ghost'}" id="match" ${owned.length>=MATCH_MIN&&!played?'':'disabled'}>⚽ משחק ידידות נגד החייזרים ${owned.length<MATCH_MIN?`(צריך ${MATCH_MIN} שחקנים)`:played?'(שיחקתם היום — מחר עוד משחק)':''}</button>
   </div>`);
   app.querySelectorAll('.slot2.have').forEach(b=>b.onclick=()=>{ SFX.flip(); showCard(cardById(b.dataset.id)); });
   const m = document.getElementById('match'); if(m) m.onclick = ()=>friendlyMatch(owned);
@@ -281,8 +294,10 @@ const PETS = { dragon:['🐉','דרקי'], dino:['🦖','דינו'], penguin:['�
 const PET_LOOK = { dragon:{c:'#4cc38a',b:'#dcf8c8',d:'#2c9a62'}, dino:{c:'#ff9f43',b:'#ffe4bd',d:'#e0761b'}, penguin:{c:'#34407a',b:'#ffffff',d:'#202a57'},
   fox:{c:'#ff7a3d',b:'#fff1e3',d:'#c9521d'}, cat:{c:'#a99bff',b:'#f2eeff',d:'#7f6fe0'}, unicorn:{c:'#fff3fa',b:'#ffe1f1',d:'#f3a6cf'} };
 const PET_COST = 40, TREAT_COST = 3, NEW_PET_COST = 120;   // first egg, a treat, every extra egg
-function petStage(p){ if(!p) return null; const x=p.xp; return x<3 ? {n:0, label:'ביצה', scale:.85} : x<10 ? {n:1,label:'תינוק',scale:.7} : x<25 ? {n:2,label:'גדל',scale:.86} : {n:3,label:'גיבור',scale:1}; }
-function petNext(p){ const x=p.xp; return x<3?3:x<10?10:x<25?25:null; }
+const PET_HATCH = 3, PET_LESSON_XP = 2;                     // the egg hatches at PET_HATCH points; every lesson gives PET_LESSON_XP (core.js rewardLesson)
+function petStage(p){ if(!p) return null; const x=p.xp; return x<PET_HATCH ? {n:0, label:'ביצה', scale:.85} : x<10 ? {n:1,label:'תינוק',scale:.7} : x<25 ? {n:2,label:'גדל',scale:.86} : {n:3,label:'גיבור',scale:1}; }
+function petNext(p){ const x=p.xp; return x<PET_HATCH?PET_HATCH:x<10?10:x<25?25:null; }
+const petHatchLessons = () => Math.ceil(PET_HATCH / PET_LESSON_XP);      // lessons until a new egg hatches
 function petSVG(type, st, xp){
   const k = PET_LOOK[type] || PET_LOOK.cat, ink='#22245e';
   if(st===0){
@@ -450,6 +465,9 @@ function shop(tab){
   app.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ SFX.tap(); shop(b.dataset.t); });
   const pn = document.getElementById('pn');
   ({robi:shopRobi, cards:shopCards, ship:shopShip, pet:shopPet, power:shopPower})[tab](pn);
+  // the open tab in view (the pet and aids tabs sit off a phone's screen); scrollBy, not scrollIntoView, which would also scroll the page
+  const row = app.querySelector('.tabs.scroll'), on = row && row.querySelector('.on');
+  if(on){ const r = on.getBoundingClientRect(), b = row.getBoundingClientRect(); if(r.left < b.left || r.right > b.right) row.scrollBy({ left:(r.left + r.right) / 2 - (b.left + b.right) / 2 }); }
   if(typeof tourAt==='function') tourAt(tab);      // Robi's one-time tips (tour.js)
 }
 function buy(cost, onOk){
@@ -490,7 +508,7 @@ function shopCards(pn){
     `<button class="packbtn" data-s=""><span class="pe">🎲</span><span class="pt"><b>חבילה מעורבת</b><small>מכל הסדרות</small></span><span class="pc">⭐${MIX_COST}</span></button>`;
   pn.appendChild(packs);
   packs.querySelectorAll('.packbtn').forEach(b=>b.onclick=()=>openPack(false, ()=>shop('cards'), b.dataset.s||null));
-  pn.appendChild(h('p','note',`בכל חבילה 3 קלפים מהסדרה שבחרת, ולפחות אחד חדש. קלף כפול מחזיר ${DUP_REFUND}⭐. אפשר גם לקנות קלף מסתורי: ${G('לחץ','לחצי')} על "?" באלבום. רואים רק כמה הוא נדיר, ומגלים מה יש בו רק אחרי הקנייה (רגיל ${CARD_PRICE[0]}⭐ · נדיר ${CARD_PRICE[1]}⭐ · אפי ${CARD_PRICE[2]}⭐ · אגדי ${CARD_PRICE[3]}⭐). השלמת סדרה = +50⭐, קבוצה או מדף מלאים = עוד ${TEAM_BONUS}⭐.`));
+  pn.appendChild(h('p','note',`בכל חבילה ${PACK_SIZE} קלפים מהסדרה שבחרת, ולפחות אחד חדש. קלף כפול מחזיר ${DUP_REFUND}⭐. אפשר גם לקנות קלף מסתורי: ${G('לחץ','לחצי')} על "?" באלבום. רואים רק כמה הוא נדיר, ומגלים מה יש בו רק אחרי הקנייה (רגיל ${CARD_PRICE[0]}⭐ · נדיר ${CARD_PRICE[1]}⭐ · אפי ${CARD_PRICE[2]}⭐ · אגדי ${CARD_PRICE[3]}⭐). השלמת סדרה = +50⭐, קבוצה או מדף מלאים = עוד ${TEAM_BONUS}⭐.`));
   favSeries().forEach(s=>{
     const cs = CARDS.filter(c=>c.s===s.id), have = cs.filter(c=>S.cards[c.id]).length;
     const sec = h('div','cseries', `<h3>${s.e} ${s.name} <small>${have}/${cs.length}</small></h3>`);
@@ -521,9 +539,10 @@ function revealCard(c, after){
     <div class="packrow"><button class="flipc one"><div class="fin"><div class="ff fb">${cardHTML(c,{hidden:true})}</div><div class="ff ft">${cardHTML(c,{show:true})}</div></div></button></div>
     <p id="pmsg" class="note"></p><button class="btn btn-go" id="pok" hidden>מעולה! ⬅</button>`);
   app.appendChild(o);
+  flipCoach(o, true);
   const b = o.querySelector('.flipc');
   b.onclick = ()=>{
-    if(b.classList.contains('open')) return; b.classList.add('open');
+    if(b.classList.contains('open')) return; flipCoached(o); b.classList.add('open');
     SFX.rare(c.r); confetti(30 + c.r*20);
     if(c.leg) setTimeout(()=>say(c.id==='fb-messi' && REAL_NAMES ? 'Wow! Messi!' : 'Wow!'), 400); else if(c.sq) squishSound(); else if(c.cr) setTimeout(()=>creaSound(), 300);
     const s = seriesDone();
@@ -569,7 +588,7 @@ function shopPet(pn){
       <button class="petbig" id="petme" aria-label="${pName}">${petHTML(p,'big')}</button></div>
     <h3>${pName} · ${st.label}</h3>
     <div class="xpbar"><i style="width:${nx?Math.round(100*p.xp/nx):100}%"></i></div>
-    <p class="note">${nx ? (st.n===0 ? `עוד ${nx-p.xp} נקודות והביצה תבקע! כל שיעור = 2 נקודות.` : `עוד ${nx-p.xp} נקודות לשלב הבא. כל שיעור = 2 נקודות.`) : `${pName} הגיע לשלב הגיבור! ✨`}</p>
+    <p class="note">${nx ? (st.n===0 ? `עוד ${nx-p.xp} נקודות והביצה תבקע! כל שיעור = ${PET_LESSON_XP} נקודות.` : `עוד ${nx-p.xp} נקודות לשלב הבא. כל שיעור = ${PET_LESSON_XP} נקודות.`) : `${pName} הגיע לשלב הגיבור! ✨`}</p>
     <div class="row"><button class="btn btn-ghost" id="pet-hug">🤗 ללטף</button><button class="btn btn-ghost" id="pet-play">🎾 לשחק</button>
       <button class="btn btn-sun" id="treat" ${treats>=3?'disabled':''}>🍪 פינוק · ${TREAT_COST}⭐</button></div>`);
   pn.appendChild(box);

@@ -819,7 +819,8 @@ EX.mexample = (st, it, done) => {
   // a column exercise shows the method at work: an example with a carry or a borrow (level 1 of g3.col has none), at the level just missed if it had one
   if(p.type==='col') for(let t=0;t<60;t++){ const q = sk.gen(it.lvl>1 && t<30 ? it.lvl : 2); if(q.type!=='col') continue; p = q;
     if(colSteps(q.a, q.b, q.op).steps.some(s=>s.carry || (s.marks||[]).length)) break; }
-  st.appendChild(prompt(it.again ? `בוא${S.gender==='f'?'י':''} נסתכל שוב על דוגמה פתורה 👀 זה עוזר!` : `נושא חדש: <b>${sk.name}</b>. קודם דוגמה פתורה 👀`, ''));
+  const cc = it.again ? null : coach('mexample');      // the first worked example ever: what to do with it (tour.js)
+  st.appendChild(prompt(it.again ? `בוא${S.gender==='f'?'י':''} נסתכל שוב על דוגמה פתורה 👀 זה עוזר!` : cc ? `נושא חדש: <b>${sk.name}</b>. ${esc(cc.t)}` : `נושא חדש: <b>${sk.name}</b>. קודם דוגמה פתורה 👀`, ''));
   const c = h('div','excard');
   c.innerHTML = `<div class="mq">${p.q}</div>${p.expr?`<div class="mexpr">${XP(p.expr)}</div>`:''}${p.vis?`<div class="mvis">${p.vis}</div>`:''}${p.type==='col'?`<div class="mvis colcard">${colSolved(p)}</div>`:''}
     <div class="mhint sol"><b>ככה פותרים:</b>${(p.sol||[]).map(solLine).join('')}<div class="ans">התשובה: ${ansHTML(p)}</div></div>
@@ -827,7 +828,9 @@ EX.mexample = (st, it, done) => {
   st.appendChild(c);
   const b = h('button','btn btn-go btn-wide', G('הבנתי! עכשיו אני ⬅','הבנתי! עכשיו אני ⬅')); b.onclick=()=>{ SFX.tap(); done(true); };
   st.appendChild(b);
-  if(S.settings.heAudio) setTimeout(()=>sayHe(`נושא חדש: ${sk.name}`), 300);
+  if(cc) L.coach = cc;
+  const spoken = cc ? `נושא חדש: ${sk.name}. ${cc.t}` : S.settings.heAudio ? `נושא חדש: ${sk.name}` : '', my = ++CUE;
+  setTimeout(()=>{ if(my !== CUE || !L) return; if(cc && typeof coachMark==='function') coachMark(cc); if(spoken) sayHe(spoken); }, 300);
 };
 EX.math = (st, it, done) => {
   const sk = SK[it.skill];
@@ -835,7 +838,11 @@ EX.math = (st, it, done) => {
   const p = sk.gen(lvl); L.curP = p;
   L.mstat = L.mstat || {};
   const ms = L.mstat[it.skill] || (L.mstat[it.skill]={n:0, ok:0});
-  st.appendChild(prompt(p.q, ''));
+  // the first time ever of each kind of answer (the keypad, choices, a fraction...): Robi says what to do and which button to press (tour.js)
+  const kind = it.kick && p.type==='mc' && p.opts.length===3 && !p.pics ? 'mkick' : p.type==='yn' && p.labels ? 'mc' : p.type;
+  const c = coach(kind, kind==='frac' && p.whole!==false ? 'w' : ''), pr = prompt(p.q, '');
+  if(c){ pr.querySelector('.bubble').insertAdjacentHTML('afterbegin', `<span class="coach">${esc(c.t)}</span>`); L.coach = c; }
+  st.appendChild(pr);
   if(p.expr) st.appendChild(h('div','mexpr', XP(p.expr)));
   if(p.vis) st.appendChild(h('div','mvis', p.vis));
   const box = h('div','mhint'); box.hidden = true;
@@ -860,12 +867,14 @@ EX.math = (st, it, done) => {
   const showSolution = () => {
     const t = document.getElementById('toast'); if(t) t.classList.remove('show');   // a "try again" toast must not sit over the solution or its button
     box.hidden=false; box.className='mhint sol'; box.style.minHeight='';
-    box.innerHTML = `<b>ככה פותרים:</b>${(p.sol||[]).map(solLine).join('')}<div class="ans">התשובה: ${ansHTML(p)}</div>`;
+    const sc = coach('msol');      // the first worked solution ever: read it, then the green button (tour.js)
+    box.innerHTML = `${sc ? `<p class="coach">${esc(sc.t)}</p>` : ''}<b>ככה פותרים:</b>${(p.sol||[]).map(solLine).join('')}<div class="ans">התשובה: ${ansHTML(p)}</div>`;
     input.reveal(); setPowers({});
-    const b = h('button','btn btn-go btn-wide','הבנתי, ממשיכים ⬅'); b.onclick=()=>{ SFX.tap(); finish(false); };
+    const b = h('button','btn btn-go btn-wide sol-go','הבנתי, ממשיכים ⬅'); b.onclick=()=>{ SFX.tap(); finish(false); };
     // a column exercise shows its grid from the top, so on a short phone its button stays pinned at the bottom, where the keypad was
     if(input.step){ const d = h('div','dock'); d.appendChild(b); st.appendChild(d); } else st.appendChild(b);
     reveal();
+    if(sc){ L.coach = sc; CUE++; if(typeof coachMark==='function') coachMark(sc, st); sayHe(sc.t); }      // CUE: the question is not read over it
   };
   /* A step-by-step input (a column exercise) is checked digit by digit. Its first wrong digit makes the exercise missed, as one wrong answer
      does (no star, the correction round, the first-try stats: finish(false) once, at the end); every wrong digit brings that column's hint,
@@ -887,7 +896,7 @@ EX.math = (st, it, done) => {
   const input = MATH_INPUT[p.type](st, p, cb, it);
   if(input.step){ box.hidden = false; box.classList.add('spent'); }   // the room for the column hints is kept from the start: the grid never jumps
   setPowers({ hint: ()=>{ if(!box.hidden && !box.classList.contains('spent')) return false; showHint(); }, half: input.half||null });
-  if(S.settings.heAudio && heVoice) setTimeout(()=>sayHe(p.q), 300);
+  mathCue(p, c);
 };
 
 /* ---------- answer inputs ---------- */
