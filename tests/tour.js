@@ -87,6 +87,7 @@ const AT = { intro:['.btn-go', 'in'], abcintro:['.btn-go', 'in'], listen:['.sayb
   fields:['.btn.check', 'in', '.mfields'], frac:['.btn.check', 'in', '.mfields'], col:[null, null, null], mc:[null, null, '.choices'], mkick:[null, null, '.pitch'],
   cmp:[null, null, '.choices'], yn:[null, null, '.choices'], nl:['.btn.check', 'in', '.nlwrap'], msol:['.sol-go', 'in'] };
 const BAD = [/₪/, /כסף/, /שקל/, /הורים/, /אמא/, /אבא/, /רק היום/, /(^|[^א-ת])מהר([^א-ת]|$)/, /(^|[^א-ת])(ש?לך)([^א-ת]|$)/, /דני|נועה/, /\p{Extended_Pictographic}/u, /\d/];
+const NAMED = (t, n) => n !== 'נסי' && new RegExp('(^|[^א-ת])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^א-ת]|$)').test(t);      // a name as a whole word, not inside one; the store name נסי is also "try" to a girl
 const BOYW = /(^|[\s,]ו?)(מוכן|בוא|משוך|לחץ|הקשב|אמור|הפוך|מצא|נסה|עשה)(?=[\s?!.,:]|$)/, GIRLW = /(^|[\s,]ו?)(מוכנה|בואי|משכי|לחצי|הקשיבי|אמרי|הפכי|מצאי|נסי|עשי)(?=[\s?!.,:]|$)/;
 const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '').replace(/\s+/g, ' ').trim()).filter(x => x.split(' ').length >= 3);
 
@@ -163,7 +164,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
       // the other gender's words never show in this child's lines
       const all = await p.evaluate(() => { const W = tourLines(), C = coachLines(); return Object.values(W).flatMap(v => typeof v === 'function' ? [1, 2, 3, 4].map(v) : [v])
         .concat(Object.values(C).map(v => typeof v === 'string' ? v : v.t)); });
-      const wrong = all.filter(t => (g === 'f' ? BOYW : GIRLW).test(t));
+      const wrong = all.filter(t => (g === 'f' ? BOYW : GIRLW).test(t.replace(/הקבוצה מוכנה/g, '')));      // the team is ready: הקבוצה is feminine for both
       if(wrong.length) fail(`(a/b) ${g}: the other gender's words: ` + wrong.join(' | '));
       await p.context().close();
     });
@@ -456,7 +457,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     await p.evaluate(() => { L = null; hub(); LEGENDS.slice(0, 6).forEach(l => S.cards[l.id] = 1); delete S.tips.team; teamScreen(); });
     seen.push(await p.textContent('.tour-tip'));
     await p.evaluate(() => { delete S.tips.match5; shop('cards'); }); seen.push(await p.textContent('.tour-tip'));
-    const hit = names.filter(n => seen.some(t => t.includes(n)));
+    const hit = names.filter(n => seen.some(t => NAMED(t, n)));
     if(hit.length) fail('(k) a player name in the tour, a tip or a first-time explanation: ' + hit.join(', '));
     await p.context().close();
   });
@@ -513,7 +514,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     L2.tour.forEach(t => { if(t.length > 140) fail(`(m) a long tour line (${t.length}): ${t}`); });
     L2.coach.forEach(t => { if(t.length > 90) fail(`(m) a long first-time line (${t.length}): ${t}`); });
     const legends = await p.evaluate(() => LEGENDS.flatMap(l => [l.n, l.alt]).filter(Boolean));
-    all.forEach(t => legends.forEach(n => { if(t.includes(n)) fail(`(m) a player name in "${t}"`); }));
+    all.forEach(t => legends.forEach(n => { if(NAMED(t, n)) fail(`(m) a player name in "${t}"`); }));
     if(all.length < 60) fail('(m) too few lines checked: ' + all.length);
     // number words are typed nowhere in tour.js but in the memory line's "two cards" (a rule of the game): they come from heNum / heCount
     const src = fs.readFileSync(path.join(ROBI, 'tour.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '').replace("} שני קלפים, ו$", '');

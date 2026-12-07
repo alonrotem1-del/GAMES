@@ -23,8 +23,9 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
   await page.fill('#pname', 'נועה'); await page.click('#pg [data-v="f"]'); await page.click('#pgr [data-v="5"]');
   await shot('02-form');
   await page.click('#pf button[type=submit]'); await page.waitForSelector('.hub'); await shot('03-hub');
-  // ---------- Robi's tour (a new child): six steps, "מתחילים" starts the first lesson; this flow leaves it and plays on ----------
-  for(let k=1; k<=6; k++){ if(k===1||k===3||k===6) await shot('04-tour'+k); if(k<6){ await page.click('.tour-next'); await page.waitForTimeout(80); } }
+  // ---------- Robi's tour (a new child): every step across the real screens, "מתחילים" starts the first lesson; this flow leaves it and plays on ----------
+  const steps = await page.evaluate(()=>TOUR.list.length);
+  for(let k=1; k<=steps; k++){ await page.waitForTimeout(120); if(k===1||k===3||k===steps) await shot('04-tour'+k); if(k<steps){ await page.click('.tour-next'); await page.waitForTimeout(80); } }
   await page.click('.tour-next'); await page.waitForTimeout(400);
   if(!await page.evaluate(()=>!!L && !document.querySelector('.tour'))) errors.push('the tour did not start the first lesson');
   await page.click('#x'); await page.click('#leave'); await page.waitForSelector('#map'); await page.click('#back'); await page.waitForSelector('.hub');
@@ -72,6 +73,16 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
     }
     return true;
   }
+  // a new child's first lesson ends with Robi's gift pack: "ממשיכים" shows once its cards are revealed
+  async function openGift(tag){
+    if(!await page.$('#pk') || await page.evaluate(()=>S.tips.gift)) return;      // (a lesson's own pack opens on "ממשיכים", below)
+    if(!await page.evaluate(()=>document.getElementById('cont').hidden)) errors.push('"ממשיכים" shows before the gift pack is opened');
+    await shot(tag+'-gift'); await page.click('#pk'); await page.waitForSelector('.packov, .overlay [data-s]');
+    if(await page.$('.overlay [data-s]')){ await shot(tag+'-giftchooser'); await page.locator('.overlay [data-s]').first().click(); await page.waitForSelector('.packov'); }
+    const n = await page.locator('.packov .flipc').count(); for(let i=0;i<n;i++) await page.locator('.packov .flipc').nth(i).click();
+    await page.waitForSelector('#pok:not([hidden])'); await shot(tag+'-giftpack'); await page.click('#pok'); await page.waitForSelector('#cont:not([hidden])');
+    if(await page.evaluate(()=>!S.tips.gift)) errors.push('the gift pack was not marked as given');
+  }
   async function playMath(selector, tag){
     await page.click(selector);
     let first = true;
@@ -85,6 +96,7 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
     const res = await page.evaluate(() => ({ node: L.node.id, stat: L.mstat }));
     console.log('math done', JSON.stringify(res));
     await shot(tag+'-celebrate');
+    await openGift(tag);
     await page.click('#cont'); await page.waitForTimeout(400);
     if(await page.$('.overlay [data-s]')){ await shot(tag+'-chooser'); await page.locator('.overlay [data-s]').first().click(); await page.waitForTimeout(300); }
     if(await page.$('.packov')){ await page.locator('.flipc').nth(0).click(); await page.locator('.flipc').nth(1).click(); await page.locator('.flipc').nth(2).click(); await shot(tag+'-pack'); await page.click('#pok'); }

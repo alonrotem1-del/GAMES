@@ -577,6 +577,7 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
   .stage:has(.colcard) .mhint{font-size:15px;line-height:1.4;padding:8px 12px} .stage:has(.colcard)>.mhint:not(.sol){font-size:15px;min-height:calc(2.8em + 16px)} }   /* short phones: room for the question, the grid and the hint above the keypad */
 @media (max-width:340px){ .stage:has(.colcard)>.mhint:not(.sol){padding-inline:8px} }   /* 320px: the column hints stay two lines */
 @media (max-height:600px){ .stage:has(.colcard){gap:8px} .stage:has(.colcard) .prompt .robi{width:36px} .coldock{padding-top:6px} .coldock .key{height:40px} }   /* the smallest phones (320x568): the question stays in view with a hint */
+@media (max-height:600px){ .pitch{height:min(47vh,400px)} }   /* 320x568: the whole pitch fits under the question and Robi's first-time line */
 .perfect{font-family:var(--display);font-size:20px;color:var(--mint)}
 
 /* football legend cards */

@@ -835,7 +835,7 @@ function rewardLesson(bonus){
 }
 /* opts: {stars, title (html), sticker, stickerSmall, chips (html), coplay, pack, onBind(o), back} */
 function celebrate(opts){
-  SFX.win(); confetti(60);
+  CUE++; SFX.win(); confetti(60);      // CUE: a cue still waiting from the last exercise says nothing over the celebration
   const gift = !opts.pack && typeof tourGift==='function' && tourGift(), pack = opts.pack || gift;      // a new child's first lesson: a gift pack from Robi (tour.js)
   const cele = L && L.rating ? coach('cele') : null;        // the first lesson ever to end: how stars grow (tour.js)
   const o = h('div','overlay celebrate pad');

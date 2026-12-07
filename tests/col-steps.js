@@ -393,6 +393,20 @@ const readGrid = () => { const g = document.querySelector('.colg'), top = {}, sl
       if(W === 360 && H === 740 && !again) await page.screenshot({path:`${OUT}/example-${sk}.png`});
     }
   }
+  // a new child's first column exercise: Robi's first-time line sits in the bubble; on the smallest phone the question, the boxes and the hint stay in view
+  await page.setViewportSize({width:320, height:568});
+  { await page.evaluate(() => { S.tips = {v143:true}; }); const tag = '320x568 first-time line';
+    const p = await start([5003,1237,'−'], 'g3.col', 2); await page.waitForTimeout(300); const r = await geo();
+    if(!await page.$('.stage .bubble .coach')) fail(`${tag}: no first-time line in the bubble`);
+    if(r.sw > 320) fail(`${tag}: the page scrolls sideways by ${r.sw - 320}px`);
+    if(r.row.some(b => b.b > r.pad.t + 1)) fail(`${tag}: the answer boxes go under the keypad`);
+    if(r.cs.t < r.stage.t - 1) fail(`${tag}: the carry row is under the top bar`);
+    if(r.bubble.t < r.stage.t - 1 || r.bubble.b > r.pad.t) fail(`${tag}: the question is out of view`);
+    await type((p.steps[0]+5)%10, 'tap'); await hintUp(); await still(); const r1 = await geo();
+    if(!r1.hint || r1.hint.b > r1.pad.t + 1) fail(`${tag}: the column hint is missing or under the keypad`);
+    if(r1.row.some(b => b.t < r1.stage.t - 1 || b.b > r1.pad.t + 1)) fail(`${tag}: the answer boxes leave the view with the hint`);
+    await page.screenshot({path:`${OUT}/320x568-coach.png`});
+    if(await page.evaluate(() => !S.tips['c.col'])) fail(`${tag}: the first-time line was not marked as seen`); }
   await browser.close();
   console.log(errors.length ? `${errors.length} error(s)` : 'col steps ok');
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

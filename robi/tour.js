@@ -180,8 +180,8 @@ function tourBuild(mode, list){
       if(!el.isConnected){ end(); return; }           // the layer was taken away
       const H = el.clientHeight, W = el.clientWidth, hs = getComputedStyle(document.documentElement), padT = parseFloat(hs.paddingTop) || 0, padB = parseFloat(hs.paddingBottom) || 0;
       const rects = () => list[i].at.map(tq).filter(Boolean).filter((e, k)=>!k || tourSeen(e)).map(e=>{       // a short screen lights only what is in view
-        const r = e.getBoundingClientRect(), rad = parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0;
-        return { x:r.left - 6, y:r.top - 6, w:r.width + 12, h:r.height + 12, rx:Math.min(rad + 6, (r.height + 12) / 2) }; });
+        const r = e.getBoundingClientRect(), rad = parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, w = Math.max(44, r.width + 12), hh = Math.max(44, r.height + 12);      // a ring is a button: at least 44px
+        return { x:r.left + r.width / 2 - w / 2, y:r.top + r.height / 2 - hh / 2, w, h:hh, rx:Math.min(rad + 6, hh / 2) }; });
       let rs = rects();
       if(!rs.length) return;          // the screen is being replaced: the next call places it
       const meet = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -293,10 +293,11 @@ function tourGift(){ return !!S && isObj(S.tips) && !S.tips.gift; }
 /* the celebration's lines, after "You did it!" (english) or the win sound (math): how stars grow (the first time), then the gift.
    A tap on "ממשיכים" stops them (hush), and nothing more is said once the screen is gone */
 async function celeTalk(o, cele, gift){ try{
-  await wait(2200); if(!o.isConnected) return;
-  if(cele){ await sayHe(cele.sp || cele.t); if(!o.isConnected) return; }
+  const away = () => !o.isConnected || !!app.querySelector('.overlay:not(.celebrate)');      // the gift was opened: its chooser and cards speak for themselves
+  await wait(2200); if(away()) return;
+  if(cele){ await sayHe(cele.sp || cele.t); if(away()) return; }
   const pk = o.querySelector('#pk');
-  if(gift && pk && !app.querySelector('.overlay:not(.celebrate)')){ if(!tourSeen(pk)) tourScroll(pk, 'center', true); sayHe(tourLines().gift); }
+  if(gift && pk){ if(!tourSeen(pk)) tourScroll(pk, 'center', true); sayHe(tourLines().gift); }
 }catch(e){ console.warn(e); } }
 /* hub(): a new child gets the tour, a child from before it gets one offer, the others maybe the "team is ready" tip */
 function tourHub(){

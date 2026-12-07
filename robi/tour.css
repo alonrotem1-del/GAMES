@@ -80,6 +80,7 @@
   .prompt:has(.coach) .robi{width:34px}
   .bubble.coach,.bubble .coach{font-size:15px;line-height:1.3} .bubble .coach{margin-bottom:3px}
 }
+@media (max-height:600px){ .stage:has(.prompt .coach){gap:8px} .stage:has(.prompt .coach) .mexpr{font-size:26px;padding:6px 14px} }   /* 320x568: the sum stays above the keypad */
 @media (prefers-reduced-motion: reduce){ .tour-ring,.tour-hand,.tour-glow,.tour-tip,.coach-pt::after{animation:none} .tour-card{transition:none} }
 @media (max-width:360px){
   .tour-card{padding:10px 12px 12px;gap:8px} .tour-line{font-size:18px} .tour-card>.robi{width:44px}
