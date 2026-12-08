@@ -515,6 +515,7 @@ function shopCards(pn){
   favSeries().forEach(s=>{
     const cs = CARDS.filter(c=>c.s===s.id), have = cs.filter(c=>S.cards[c.id]).length;
     const sec = h('div','cseries', `<h3>${s.e} ${s.name} <small>${have}/${cs.length}</small></h3>`);
+    sec.dataset.ser = s.id;
     const g = h('div','cgrid'+(s.id==='ball'||s.id==='squish'||s.id==='crea'?' fbgrid':''));
     cs.forEach(c=>{ const b = h('button','cbtn', cardHTML(c,{small:true})); b.onclick=()=>{ SFX.flip(); showCard(c, ()=>shop('cards')); }; g.appendChild(b); });
     sec.appendChild(g);

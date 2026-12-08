@@ -1,6 +1,6 @@
 /* Offline support for the web version (for example an iPad with "Add to Home Screen").
    Always tries the network first, so updates arrive by themselves; with no internet it uses the saved copy. */
-const CACHE = 'robi-web-v5';
+const CACHE = 'robi-web-v6';
 const FONTS = [500, 600, 700].flatMap(w => [`fredoka-hebrew-${w}`, `fredoka-latin-${w}`]).concat('varela-round-hebrew-400', 'varela-round-latin-400')
   .map(f => `fonts/${f}-normal.woff2`).concat('fonts/OFL-Fredoka.txt', 'fonts/OFL-VarelaRound.txt');
 const CORE = ['./', 'index.html', 'fonts.css', 'app.css', 'creatures.css', 'slime.css', 'parents.css', 'tour.css', 'core.js', 'rewards.js', 'creatures.js',
