@@ -1,10 +1,14 @@
-/* Robi's tour and first-time explanations (robi/tour.js): the tour across the real screens (the home screen, the shop's tabs, home again) and its
-   exact lines, boy and girl; skip, Escape, Back and the "?"; every grade hears it, nothing without a Hebrew voice; the first celebration (how stars
-   grow), the gift pack with the hand on its button, the pack chooser and the first flip; the one offer to children who already play and its short
-   tour; the one-time tips; the marks in S.tips through a transfer, junk, a reset, the parents' replay and the 1.4.3 migration; first-time coaching for
-   every kind of exercise (English and math, every arena and variant), its hand and glow, Hebrew before English and no stale line; Hebrew voice by
-   default in grades 1-2; the Hebrew number words; the tour's spoken time; sizes, and on short phones the button a line names coming into view once
-   the line is over; errors (no listener left, the celebration kept); the store build; and a check of every line.
+/* Robi's tour and first-time explanations (robi/tour.js): a new child's first tour (the stars, then "מתחילים" starts the first lesson), then after
+   that lesson the shop tour by the child's own taps (the pack really bought, the album scrolled by hand, the team screen, Robi's tab, the parents'
+   gate solved; its last tap starts the next lesson), and its other ways (too few stars, the album in view, a tap that opens nothing, Back from the
+   gate, ✕ while it stands aside); the 14-step replay ("?", the parents' row) across the real screens; exact lines, boy and girl, lit places, the card
+   off them; skip, Escape, Back; every grade hears it, nothing without a Hebrew voice; the first celebration (how stars grow, then Robi's gift of
+   stars up to a mixed pack, the hand on "ממשיכים", which leads home to the shop tour), a lesson's own pack, the pack chooser and the first flip; the
+   one offer to children who already play and its short tour; the one-time tips; the marks in S.tips through a transfer, junk, a reset, the parents'
+   replay and the 1.4.3 migration; first-time coaching for every kind of exercise (English and math, every arena and variant), its hand and glow,
+   Hebrew before English and no stale line; Hebrew voice by default in grades 1-2; the Hebrew number words; the tours' spoken time; sizes (the first
+   tour, the replay and the shop tour), and on short phones the button a line names coming into view once the line is over; errors (no listener
+   left, the celebration kept); the store build; and a check of every line.
    Usage: node tour.js   ("tour ok" at the end) */
 const path = require('path'), fs = require('fs'), os = require('os');
 const { execFileSync } = require('child_process');
@@ -34,6 +38,26 @@ const HELLO_AGAIN = g => `${G(g, 'בוא', 'בואי')} נעשה סיור! בכ�
 const SCR = ['hub', 'hub', 'cards', 'cards', 'cards', 'cards', 'ship', 'pet', 'power', 'power', 'robi', 'hub', 'hub', 'hub'];
 const LIT = [['.hud .pill'], ['.shelf .item[data-t="cards"]'], ['.packbtn'], ['.packbtn .pc'], ['#team'], ['.cseries h3'], ['.ship2'], ['.petpick'], ['.prow'], ['.prow', 2],
   ['.shopbox .robi'], ['.shelf .item[data-t="slime"]'], ['#b-parent'], ['#h-go']];
+/* a new child's first tour: the stars, then the first lesson */
+const FIRST = g => [STEPS(g)[0], STEPS(g)[13]], FIRST_SCR = ['hub', 'hub'], FIRST_LIT = [LIT[0], LIT[13]];
+/* the shop tour after the first lesson; the steps the child taps through (no Next button) */
+const SHOP_IDS = ['shopGo', 'buy', 'scroll', 'teamGo', 'teamIn', 'ship', 'pet', 'aids', 'double', 'robiGo', 'robiIn', 'slime', 'parentsGo', 'parentsIn', 'go'];
+const SHOP = [
+  'עכשיו יש מספיק כוכבים לחבילת קלפים! לוחצים על האוסף, ונלך לחנות.',
+  'פה קונים חבילות קלפים. בכל חבילה שלושה קלפים. חבילה מסדרה אחת עולה שלושים כוכבים, ומעורבת עשרים וחמישה. לוחצים על החבילה המעורבת!',
+  'הקלפים נכנסו לאלבום! גוללים למטה, עד אגדות הכדורגל.',
+  'שחקני הכדורגל משחקים בקבוצה. לוחצים למעלה, על הקבוצה שלי!',
+  STEPS('m')[4], STEPS('m')[6], STEPS('m')[7], STEPS('m')[8], STEPS('m')[9],
+  'ובלחיצה על רובי, מלבישים אותי! לוחצים פה.',
+  'פה בוחרים לי צבע, כובע ומשקפיים. גם את זה קונים בכוכבים!',
+  STEPS('m')[11],
+  'ולהורה: פה האזור של ההורה. לוחצים, פותרים תרגיל כפל, ונכנסים.',
+  'זה האזור של ההורה: רואים פה כמה זמן למדו, מה הולך טוב ומה קשה, ומשנים הגדרות. מפה אפשר גם להפעיל את הסיור שוב.',
+  'לוחצים פה וממשיכים במסע. יאללה!' ];
+const SHOP_SCR = ['hub', 'cards', 'cards', 'cards', 'team', 'ship', 'pet', 'power', 'power', 'power', 'robi', 'hub', 'hub', 'parents', 'hub'];
+const SHOP_LIT = [LIT[1], ['.packbtn[data-s=""]'], ['.cseries[data-ser="ball"] h3'], ['#team'], ['#match'], LIT[6], LIT[7], LIT[8], LIT[9], ['.tabs [data-t="robi"]'], LIT[10], LIT[11],
+  LIT[12], ['.parents .psec'], LIT[13]];
+const TAPS = ['shopGo', 'buy', 'teamGo', 'robiGo', 'parentsGo'];
 const READY = 'הכפתור הזה נדלק, והקבוצה משחקת נגד החייזרים!';
 const TEAM = {
   0: `זאת קבוצת הכדורגל. שחקנים מגיעים מחבילות הכדורגל. כשיש חמישה שחקנים, ${READY}`,
@@ -44,7 +68,8 @@ const TEAM = {
   played: 'היום הקבוצה כבר שיחקה. מחר הכפתור יידלק שוב!' };
 const MATCH5 = 'הקבוצה מוכנה! יש מספיק שחקנים כדי לשחק נגד החייזרים. לוחצים על הקבוצה!';
 const OFFER = 'יש לי משהו חדש להראות: איך הקבוצה משחקת נגד החייזרים, ועוד כמה דברים. זה קצר!';
-const GIFT = 'מתנה ממני: חבילת קלפים! לוחצים על הכפתור הצהוב כדי לפתוח.';
+const GIFT = n => `מתנה ממני: עוד ${n} כוכבים! עכשיו יש מספיק לחבילת קלפים. לוחצים על ממשיכים, ונלך לקנות!`, GIFT16 = GIFT('שישה עשר');
+const GIFT_READY = 'עכשיו יש מספיק כוכבים לחבילת קלפים! לוחצים על ממשיכים, ונלך לקנות!';
 const CELE = 'כל תשובה נכונה בפעם הראשונה נותנת כוכב, אז חושבים ולא מנחשים! על סיום השיעור יש עוד ארבעה, וכמעט בלי טעויות, עוד ארבעה בונוס!';
 const CHOOSER = 'בוחרים איזו חבילה רוצים: שלושה קלפים מסדרה אחת, או חבילה מעורבת, מכל הסדרות.';
 const FLIP = g => `${G(g, 'לחץ', 'לחצי')} על כל קלף כדי להפוך אותו`, FLIP1 = g => `${G(g, 'לחץ', 'לחצי')} על הקלף כדי לגלות מה יש בו`;
@@ -55,7 +80,7 @@ const ARENA = { ball:'ככה בועטים לשער!', squish:'ככה זורקי�
 const COACH = g => { const lis = G(g, 'הקשב', 'הקשיבי'), tap = G(g, 'לחץ', 'לחצי'), say = G(g, 'אמור', 'אמרי');
   const mem = pair => `זה משחק הזיכרון! ${G(g, 'הפוך', 'הפכי')} שני קלפים, ו${G(g, 'מצא', 'מצאי')} זוג: ${pair}. ${G(g, 'נסה', 'נסי')} לזכור איפה כל קלף.`;
   const o = {
-    intro: `מילים חדשות! ${lis}, ו${say} אחריי כל מילה בקול. אחר כך ${tap} על הכפתור הירוק.`,
+    intro: `מילים חדשות! ${lis} ו${G(g, 'חזור', 'חזרי')} אחריי בקול רם. אחר כך ${tap} על הכפתור הירוק.`,
     abcintro: `אותיות באנגלית! קוראים משמאל לימין. ${lis}, ${say} את האות בקול, ו${tap} על הכפתור הירוק.`,
     listen: `${lis} למילה באנגלית, ו${tap} על התמונה הנכונה. ${tap} על הרמקול כדי לשמוע שוב.`,
     picword: `איך אומרים את זה באנגלית? ${tap} על המילה הנכונה.`,
@@ -131,40 +156,111 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
   const flip3 = async p => { for(let i = 0; i < 3; i++) await p.locator('.packov .flipc').nth(i).click(); await p.click('#pok'); };
   /* one step of the tour: its screen, the layer on body, the lit place (the first hole holds it), the card off it, the line and its voice, no tip, the open tab in view */
   const STEP = ([sel, n]) => { const t = document.querySelectorAll(sel)[n || 0], o = { scr:tourScr(), body:(document.querySelector('.tour') || {}).parentElement === document.body,
-      line:document.querySelector('.tour-line').textContent, said:(window.__spoken.filter(s => s.startsWith('he')).slice(-1)[0] || '').slice(7), tip:!!document.querySelector('.tour-tip') };
+      line:document.querySelector('.tour-line').textContent, said:(window.__spoken.filter(s => s.startsWith('he')).slice(-1)[0] || '').slice(7), tip:!!document.querySelector('.tour-tip'),
+      nx:document.querySelector('.tour-next').hidden };
     if(!t){ o.bad = 'no lit place'; return o; }
     const r = t.getBoundingClientRect(), c = document.querySelector('.tour-card').getBoundingClientRect(), hole = document.querySelector('.tour-holes rect');
     const hx = hole ? ['x', 'y', 'width', 'height'].map(a => +hole.getAttribute(a)) : null;
     if(!hx || Math.abs(hx[0] - (r.left - 6)) > 8 || Math.abs(hx[1] - (r.top - 6)) > 8 || Math.abs(hx[0] + hx[2] - (r.right + 6)) > 8 || Math.abs(hx[1] + hx[3] - (r.bottom + 6)) > 8) o.bad = 'the first hole is not the lit place';
     if(r.bottom > c.top && r.top < c.bottom && r.right > c.left && r.left < c.right) o.bad = 'the card covers the lit place';
-    const tab = document.querySelector('.tabs .on'), row = document.querySelector('.tabs');
-    if(tab){ const a = tab.getBoundingClientRect(), b = row.getBoundingClientRect(); if(a.left < b.left - 1 || a.right > b.right + 1) o.bad = 'the open tab is out of view'; }
+    const tab = document.querySelector('.tabs .on'), row = document.querySelector('.tabs');      // (a lit tab, Robi's, is in view itself)
+    if(tab && !t.closest('.tabs')){ const a = tab.getBoundingClientRect(), b = row.getBoundingClientRect(); if(a.left < b.left - 1 || a.right > b.right + 1) o.bad = 'the open tab is out of view'; }
     return o; };
-  const walk = async (p, want, onStep) => {
+  const walk = async (p, want, onStep, scr = SCR, lit = LIT) => {
     for(let k = 0; k < want.length; k++){ await p.waitForTimeout(330);
-      const s = await p.evaluate(STEP, LIT[k]);
-      if(s.scr !== SCR[k] || !s.body || s.line !== want[k] || s.said !== want[k] || s.tip || s.bad) fail(`step ${k + 1}: ` + JSON.stringify(s));
+      const s = await p.evaluate(STEP, lit[k]);
+      if(s.scr !== scr[k] || !s.body || s.line !== want[k] || s.said !== want[k] || s.tip || s.bad || s.nx) fail(`step ${k + 1}: ` + JSON.stringify(s));
       if(onStep) await onStep(k);
       if(k < want.length - 1) await next(p); } };
+  const stepId = p => p.evaluate(() => TOUR && TOUR.el.isConnected ? TOUR.list[TOUR.step()].id : '');
+  const aside = () => { const t = document.querySelector('.tour'), shown = s => getComputedStyle(t.querySelector(s)).display !== 'none';
+    return { away:t.classList.contains('tour-away'), card:shown('.tour-card'), rings:shown('.tour-rings'), skip:shown('.tour-skip'), scr:tourScr() }; };
+  /* the first lesson, played to its end: stars set to s0 first, and 1 star in the lesson (9 with the bonuses at s0 = 0: Robi gives 16 more) */
+  const firstEnd = (p, s0 = 0) => p.evaluate(s0 => { S.stars = s0; L.stars = 1; L.hooks.finish(L); }, s0);
+  /* the shop tour after the first lesson, by the child's own taps: each step's screen, lit place, line and voice (STEP). A tap step has no Next button;
+     its ring taps the real place and the tour stands aside (only ✕) until what the tap opens is there: the mixed pack really bought (+3 cards, -25 stars,
+     the first flip's hand), the team screen, Robi's tab, the parents' gate solved. The album step: no dim and no ring while the child scrolls the panel
+     by hand (the wheel goes through the tour), on its own once the football legends are in view. o.ring: the last step by its ring (else Next);
+     o.each(k): more checks on a step that is lit */
+  const shopWalk = async (p, tag, o = {}) => {
+    for(let k = 0; k < SHOP.length; k++){
+      await p.waitForTimeout(400);
+      const id = await stepId(p);
+      if(id !== SHOP_IDS[k]) return fail(`${tag} shop step ${k + 1}: ${id || 'no tour'} instead of ${SHOP_IDS[k]}`);
+      if(await p.evaluate(() => document.querySelector('.tour').classList.contains('tour-free'))){
+        const f = await p.evaluate(() => { const t = document.querySelector('.tour'), c = t.querySelector('.tour-card').getBoundingClientRect(), sk = t.querySelector('.tour-skip').getBoundingClientRect();
+          return { line:t.querySelector('.tour-line').textContent, said:(window.__spoken.filter(s => s.startsWith('he')).slice(-1)[0] || '').slice(7), next:t.querySelector('.tour-next').hidden,
+            rings:t.querySelectorAll('.tour-ring').length, dim:getComputedStyle(t.querySelector('.tour-dim')).display, pe:getComputedStyle(t).pointerEvents, top:Math.round(c.top - sk.bottom) }; });
+        const said = await p.evaluate(() => !!heVoice);
+        if(f.line !== SHOP[k] || (said && f.said !== SHOP[k]) || !f.next || f.rings || f.dim !== 'none' || f.pe !== 'none' || f.top < 0 || f.top > 24) fail(`${tag} the album step, before the scroll: ` + JSON.stringify(f));
+        if(o.each) await o.each(k, true);
+        const w = await p.evaluate(() => { const pn = document.getElementById('pn').getBoundingClientRect(), c = document.querySelector('.tour-card').getBoundingClientRect(),
+          h = document.querySelector('.cseries[data-ser="ball"] h3').getBoundingClientRect();
+          return { x:Math.round(pn.left + pn.width / 2), y:Math.round((Math.max(pn.top, c.bottom) + pn.bottom) / 2), dy:Math.round(h.top - pn.top - pn.height / 3) }; });
+        await p.mouse.move(w.x, w.y); await p.mouse.wheel(0, w.dy); await p.waitForTimeout(150);
+        if(await stepId(p) !== 'scroll') fail(`${tag} the album step went on before the legends were in view`);
+        await p.waitForFunction(() => TOUR && TOUR.list[TOUR.step()].id !== 'scroll', null, { timeout:3000 })
+          .catch(() => fail(`${tag} the album step did not go on once the legends were scrolled into view`));
+        continue;
+      }
+      const s = await p.evaluate(STEP, SHOP_LIT[k]);
+      if(s.scr !== SHOP_SCR[k] || !s.body || s.line !== SHOP[k] || (s.said !== SHOP[k] && await p.evaluate(() => !!heVoice)) || s.tip || s.bad || s.nx !== TAPS.includes(id))
+        fail(`${tag} shop step ${k + 1} (${id}): ` + JSON.stringify(s));
+      if(o.each) await o.each(k);
+      if(k === SHOP.length - 1){ await p.click(o.ring ? '.tour-ring' : '.tour-next'); await p.waitForTimeout(400); break; }
+      if(!TAPS.includes(id)){ await next(p); continue; }
+      const b = await p.evaluate(() => ({ stars:S.stars, keys:Object.keys(S.cards).length, copies:Object.values(S.cards).reduce((a, c) => a + c, 0) }));
+      await p.click('.tour-ring'); await p.waitForTimeout(120);
+      if(id === 'buy'){ await p.waitForSelector('.packov');
+        const a = await p.evaluate(aside), hand = await p.$('.packov .flipc.coach-pt.coach-dn');
+        if(!a.away || a.card || a.rings || !a.skip || await stepId(p) !== 'buy') fail(`${tag} the tour over the open pack: ` + JSON.stringify(a));
+        if(o.flip && !hand) fail(`${tag} the bought pack has no first-flip hand`);
+        await flip3(p);
+        const n = await p.evaluate(() => ({ stars:S.stars, keys:Object.keys(S.cards).length, copies:Object.values(S.cards).reduce((a, c) => a + c, 0), dup:DUP_REFUND, cost:MIX_COST }));
+        if(n.copies !== b.copies + 3 || n.stars !== b.stars - n.cost + n.dup * (3 - (n.keys - b.keys))) fail(`${tag} the mixed pack was not bought: ` + JSON.stringify({ b, n }));
+      }
+      else if(id === 'parentsGo'){ await p.waitForSelector('#gf');
+        const a = await p.evaluate(aside);
+        if(!a.away || a.card || !a.skip || a.scr !== 'gate') fail(`${tag} the tour over the parents' gate: ` + JSON.stringify(a));
+        const [x, y] = (await p.textContent('#gf p[dir=ltr]')).match(/\d+/g).map(Number);
+        await p.fill('#ga', String(x * y)); await p.click('#gf button[type=submit]');
+      }
+      else { const a = await p.evaluate(aside); if(!a.away || a.card || !a.skip) fail(`${tag} the tour does not stand aside after the tap on ${id}: ` + JSON.stringify(a)); }
+      await p.waitForFunction(k => TOUR && TOUR.step() > k, k, { timeout:5000 }).catch(() => fail(`${tag} ${id}: the tour did not go on after the tap`));
+    }
+    const e = await p.evaluate(() => ({ L:!!L, tour:!!document.querySelector('.tour'), shop:S.tips.shop, on:document.documentElement.classList.contains('tour-on') }));
+    if(!e.L || e.tour || e.shop !== true || e.on) fail(`${tag} the shop tour's last ${o.ring ? 'tap' : 'button'} did not start the next lesson: ` + JSON.stringify(e)); };
 
-  // (a) a boy and (b) a girl in grade 1, made in the form: fourteen steps across the screens, read aloud, then the first lesson; never again after a reload
-  for(const [g, name] of [['m', 'דני'], ['f', 'נועה']]){
+  // (a) a boy and (b) a girl in grade 1, made in the form: the first tour (the stars, then "מתחילים" starts the first lesson; not again after a reload
+  // mid-lesson); the lesson's end with Robi's gift (16 more stars for the boy, who has 9; enough already for the girl, who has 25 or more); "ממשיכים"
+  // leads home, where the shop tour walks the real screens by the child's own taps; its last tap (the girl) or button (the boy) starts the next lesson
+  for(const [g, name, s0, gift] of [['m', 'דני', 0, GIFT16], ['f', 'נועה', 30, GIFT_READY]]){
     await check(`(a/b) new ${g}`, async () => {
       const p = await mk();
       await form(p, { name, gender:g, grade:1 });
       if(!await p.$('.tour')) return fail(`(a/b) ${g}: no tour for a new child`);
-      if(await p.evaluate(() => TOUR.list.length) !== 14) fail(`(a/b) ${g}: not fourteen steps: ` + await ids(p));
-      await walk(p, STEPS(g), async k => { if(k === 4 && !await p.evaluate(() => S.tips.team === true)) fail(`(a/b) ${g}: step 5 did not mark the team tip`);
-        // the maths tabs tip waits for the map after the tour: a map drawn under the tour shows no tip and keeps its mark
-        if(k === 6){ const m = await p.evaluate(() => { const d = document.createElement('div'); d.className = 'mtabs'; app.appendChild(d); tourAt('mathmap');
-            const o = { tip:!!document.querySelector('.tour-tip'), mark:S.tips.mtabs }; d.remove(); return o; });
-          if(m.tip || m.mark) fail(`(a/b) ${g}: the maths tabs tip during the tour: ` + JSON.stringify(m)); }
-        if(g === 'm' && [0, 2, 6, 7, 8, 12].includes(k)) await p.screenshot({ path:path.join(OUT, `boy-step${k + 1}.png`) }); });
-      if(!(await p.textContent('.tour-next')).includes('מתחילים')) fail(`(a/b) ${g}: the last button is not "מתחילים"`);
-      if((await he(p)).some(s => s.includes(name))) fail(`(a/b) ${g}: a line has the child's name`);
+      if(await ids(p) !== 'hello,go') fail(`(a/b) ${g}: the first tour is not the stars and the lesson: ` + await ids(p));
+      await walk(p, FIRST(g), async k => { if(g === 'm') await p.screenshot({ path:path.join(OUT, `boy-first${k + 1}.png`) }); }, FIRST_SCR, FIRST_LIT);
+      if((await p.textContent('.tour-next')).trim() !== 'מתחילים! ▶') fail(`(a/b) ${g}: the last button is not "מתחילים! ▶"`);
       await p.click('.tour-next'); await p.waitForTimeout(400);
       const st = await p.evaluate(() => ({ L:!!L, tour:S.tips.tour, gone:!document.querySelector('.tour') }));
       if(!st.L || st.tour !== true || !st.gone) fail(`(a/b) ${g}: "מתחילים" did not close the tour and start the first lesson: ` + JSON.stringify(st));
+      await p.reload(); await p.waitForTimeout(250); await p.click('.pbtn'); await p.waitForSelector('.hub'); await p.waitForTimeout(300);
+      if(await p.$('.tour')) fail(`(a/b) ${g}: a tour came back after a reload in the first lesson`);
+      await p.click('#h-go'); await p.waitForTimeout(400);
+      await firstEnd(p, s0); await p.waitForSelector('.celebrate'); await p.waitForTimeout(2600);
+      const c = await p.evaluate(() => ({ gift:(document.querySelector('.gift-tip') || {}).textContent, stars:S.stars, got:+document.querySelector('.celebrate .stars').textContent.match(/\d+/)[0] }));
+      if(c.gift !== gift || c.stars !== (s0 ? s0 + c.got : 25)) fail(`(a/b) ${g}: Robi's gift: ` + JSON.stringify(c));
+      await p.click('#cont'); await p.waitForSelector('.tour');
+      if(await ids(p) !== SHOP_IDS.join()) fail(`(a/b) ${g}: the shop tour's steps: ` + await ids(p));
+      await shopWalk(p, `(a/b) ${g}`, { ring:g === 'f', flip:true, each:async k => {
+        if(k === 4 && !await p.evaluate(() => S.tips.team === true)) fail(`(a/b) ${g}: the team step did not mark the team tip`);
+        // the maths tabs tip waits for the map after the tour: a map drawn under the tour shows no tip and keeps its mark
+        if(k === 5){ const m = await p.evaluate(() => { const d = document.createElement('div'); d.className = 'mtabs'; app.appendChild(d); tourAt('mathmap');
+            const o = { tip:!!document.querySelector('.tour-tip'), mark:S.tips.mtabs }; d.remove(); return o; });
+          if(m.tip || m.mark) fail(`(a/b) ${g}: the maths tabs tip during the tour: ` + JSON.stringify(m)); }
+        if(g === 'm' && [0, 1, 2, 4, 9, 13].includes(k)) await p.screenshot({ path:path.join(OUT, `boy-shop${k + 1}-${SHOP_IDS[k]}.png`) }); } });
+      if((await he(p)).some(s => s.includes(name))) fail(`(a/b) ${g}: a line has the child's name`);
       await p.reload(); await p.waitForTimeout(250); await p.click('.pbtn'); await p.waitForSelector('.hub'); await p.waitForTimeout(300);
       if(await p.$('.tour')) fail(`(a/b) ${g}: the tour came back after a reload`);
       // the other gender's words never show in this child's lines
@@ -176,10 +272,68 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     });
   }
 
-  // (c) ✕, Escape and Back (tourClose) on a shop step: each lands on the home screen; then the "?" plays the replay to "הבנתי"
+  // (g) the shop tour's other ways: too few stars for the mixed pack (the cards and prices told, with Next), the album already in view (a plain step),
+  // a tap on a place that opens nothing (after 2.5 s the same step, now with Next), Back from the parents' gate (the same step with Next; the parents'
+  // step is then skipped), and ✕ while the tour stands aside on another screen (home, and it never comes back)
+  await check('(g) the shop tour\'s other ways', async () => {
+    const p = await mk({ voice:false });
+    await saved(p, { name:'גל', grade:2, fav:'ball', total:9, stars:5, visits:3, done:{'hello-0':true}, tips:{ v143:true, tour:true, gift:true, shopDue:true } });
+    if(await stepId(p) !== 'shopGo') return fail('(g) no shop tour: ' + await ids(p));
+    const plain = async (id, lit, line) => { await p.waitForTimeout(350); const s = await p.evaluate(STEP, lit), now = await stepId(p);
+      if(now !== id || s.line !== line || s.nx || s.bad || await p.evaluate(() => document.querySelector('.tour').className) !== 'tour') fail(`(g) ${id}: ` + JSON.stringify(Object.assign(s, { now }))); };
+    await p.evaluate(() => { document.querySelector('.shelf .item[data-t="cards"]').onclick = () => {}; });
+    await p.click('.tour-ring'); await p.waitForTimeout(1500);
+    if(!(await p.evaluate(aside)).away) fail('(g) the tour did not stand aside after the tap');
+    await p.waitForTimeout(1600);
+    await plain('shopGo', LIT[1], SHOP[0]);
+    await next(p);
+    await plain('buy', LIT[2], STEPS('m')[2] + ' ' + STEPS('m')[3]);
+    if(await p.evaluate(() => S.stars) !== 5) fail('(g) the info step bought something');
+    await p.evaluate(() => { const h = document.querySelector('.cseries[data-ser="ball"] h3'), pn = document.getElementById('pn');
+      pn.scrollTop += h.getBoundingClientRect().top - pn.getBoundingClientRect().top - pn.clientHeight / 2; });
+    await next(p);
+    await plain('scroll', SHOP_LIT[2], SHOP[2]);
+    await next(p); await p.waitForTimeout(350);
+    if(await stepId(p) !== 'teamGo') fail('(g) Next on the album step did not go on');
+    await p.click('.tour-ring'); await p.waitForFunction(() => TOUR.list[TOUR.step()].id === 'teamIn');
+    for(let k = 0; k < 5; k++) await next(p);
+    await p.waitForTimeout(300); await p.click('.tour-ring'); await p.waitForFunction(() => TOUR.list[TOUR.step()].id === 'robiIn');
+    await next(p); await next(p);
+    await p.waitForTimeout(300);
+    if(await stepId(p) !== 'parentsGo') return fail('(g) not on the parents\' step: ' + await stepId(p));
+    await p.click('.tour-ring'); await p.waitForSelector('#gf'); await p.waitForTimeout(400); await p.click('#back'); await p.waitForTimeout(600);
+    await plain('parentsGo', LIT[12], SHOP[12]);
+    await next(p);
+    await plain('go', LIT[13], SHOP[14]);
+    // a fling past the album: on all the same (the legends went up and out of view)
+    await p.evaluate(() => { tourClose(); delete S.tips.shop; S.stars = 99; hub(); }); await p.waitForTimeout(300);
+    await p.click('.tour-ring'); await p.waitForFunction(() => TOUR.list[TOUR.step()].id === 'buy'); await p.waitForTimeout(300);
+    await p.click('.tour-ring'); await p.waitForSelector('.packov'); await flip3(p); await p.waitForFunction(() => TOUR.list[TOUR.step()].id === 'scroll');
+    if(!await p.evaluate(() => document.querySelector('.tour').classList.contains('tour-free'))) fail('(g) the album step is not free at 390x844');
+    await p.evaluate(() => { const pn = document.getElementById('pn'); pn.scrollTop = pn.scrollHeight; });
+    await p.waitForFunction(() => TOUR.list[TOUR.step()].id === 'teamGo', null, { timeout:3000 }).catch(() => fail('(g) a fling past the album left the tour waiting'));
+    // ✕ while the tour stands aside, on another screen: home
+    await p.evaluate(() => { tourClose(); delete S.tips.shop; hub(); });
+    await p.waitForTimeout(300); await p.evaluate(() => { document.querySelector('.shelf .item[data-t="cards"]').onclick = () => parentGate(); });
+    await p.click('.tour-ring'); await p.waitForSelector('#gf');
+    const a = await p.evaluate(aside);
+    if(!a.away || !a.skip || a.card) fail('(g) the tour over the gate: ' + JSON.stringify(a));
+    await p.click('.tour-skip'); await p.waitForTimeout(300);
+    const h = await p.evaluate(() => ({ tour:!!document.querySelector('.tour'), hub:!!document.querySelector('.hub'), T:!!TOUR, on:document.documentElement.classList.contains('tour-on'), shop:S.tips.shop }));
+    if(h.tour || !h.hub || h.T || h.on || h.shop !== true) fail('(g) ✕ while the tour stood aside: ' + JSON.stringify(h));
+    await p.evaluate(() => hub()); await p.waitForTimeout(200);
+    if(await p.$('.tour')) fail('(g) the shop tour came back after ✕');
+    await p.context().close();
+  });
+
+  // (c) ✕ on the first tour; ✕, Escape and Back (tourClose) on a shop step of the replay: each lands on the home screen; then the "?" plays the
+  // whole replay (fourteen steps with Next) to "הבנתי"
   await check('(c) skip, Escape, Back, the "?"', async () => {
     const p = await mk();
     await form(p, { grade:3 });
+    await p.click('.tour-skip'); await p.waitForTimeout(150);
+    if(await p.evaluate(() => !!document.querySelector('.tour') || !!L || !document.querySelector('.hub'))) fail('(c) ✕ on the first tour did not just close it');
+    await p.click('#h-tour'); await p.waitForSelector('.tour');
     const to4 = async () => { for(let k = 1; k < 4; k++) await next(p); if(await p.evaluate(() => tourScr()) !== 'cards') fail('(c) step 4 is not on the cards tab'); };
     const home = async what => { await p.waitForTimeout(150);
       const s = await p.evaluate(() => ({ tour:!!document.querySelector('.tour'), hub:!!document.querySelector('.hub'), mark:S.tips.tour, L:!!L, on:document.documentElement.classList.contains('tour-on') }));
@@ -203,7 +357,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     await p.context().close();
   });
 
-  // (d) grade 5 hears the tour by itself; with no Hebrew voice, no 🔊, and fourteen taps still reach the lesson
+  // (d) grade 5 hears the tour by itself; with no Hebrew voice, no 🔊, and two taps still reach the lesson
   await check('(d) grade 5, no voice', async () => {
     let p = await mk();
     await form(p, { grade:5 }); await p.waitForTimeout(300);
@@ -212,7 +366,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     p = await mk({ voice:false });
     await form(p, { grade:1 });
     if(await p.isVisible('.tour-spk')) fail('(d) 🔊 shows with no Hebrew voice');
-    for(let k = 1; k <= 14; k++) await next(p);
+    for(let k = 1; k <= 2; k++) await next(p);
     if(!await p.evaluate(() => !!L)) fail('(d) with no voice, the tour did not reach the first lesson');
     await p.context().close();
   });
@@ -244,10 +398,10 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     await short('S.cards = {}; delete S.matchDay; delete S.pet; S.owned.ship = [];', 'shopIn,cards,price,team,album,ship,pet,robi,slime,go');
     await short('S.cards = {c10:1}; S.matchDay = "2026-01-02"; S.pet = {type:"fox", xp:1, name:"x"}; S.owned.ship = ["plant"]; S.owned.hat = ["none", "cap"]; S.slime = {};', 'team,go');
     await p.context().close();
-    // a player from before with nothing played: as a new child (the whole tour, in its first-time words)
+    // a player from before with nothing played: as a new child (the first tour, in its first-time words)
     p = await mk();
     await saved(p, { name:'טל', grade:1, fav:'squish', visits:2 });
-    if(await ids(p) !== 'hello,shopIn,cards,price,team,album,ship,pet,aids,double,robi,slime,parents,go') fail('(e) a player with nothing played did not get the whole tour: ' + await ids(p));
+    if(await ids(p) !== 'hello,go') fail('(e) a player with nothing played did not get the first tour: ' + await ids(p));
     if((await p.textContent('.tour-line')) !== STEPS('m')[0]) fail('(e) ... in its first-time words');
     if(JSON.stringify(await p.evaluate(() => S.tips)) !== '{"v143":true,"tour":true}') fail('(e) its marks: ' + JSON.stringify(await p.evaluate(() => S.tips)));
     await p.context().close();
@@ -265,50 +419,124 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     await p.context().close();
   });
 
-  // (h) the first celebration and the gift: how stars grow, the gift line and the hand on the yellow button, "ממשיכים" only once the cards are revealed;
-  // the chooser and the first flip explained; nothing of it in the second lesson; a tap on "ממשיכים" stops a line
+  // (h) the first celebration: how stars grow, then Robi's gift of stars up to a mixed pack (9 lesson stars: 16 more; 25 or more: none, "giftReady"),
+  // the gift line and the hand on "ממשיכים" only once Robi says it, "ממשיכים" there from the start and leading home (no break reminder), where the
+  // shop tour starts; a tap on it before Robi speaks; the gift kept when the app closes on the celebration; with no voice, the lines as text; a small
+  // phone brings "ממשיכים" into view; a lesson's own pack (the chooser and the first flip explained, how stars grow said again after it if the pack
+  // came first); nothing of it in the second lesson; a tap on "ממשיכים" stops a line
   await check('(h) celebration and gift', async () => {
     let p = await mk();
-    await form(p, { grade:1 });
-    for(let k = 1; k <= 14; k++) await next(p);
-    await p.evaluate(() => { window.__spoken.length = 0; L.hooks.finish(L); }); await p.waitForSelector('.celebrate');
-    // at first: the stars line shows, no hand on the yellow button and its line not yet shown (nothing asks for the pack while the stars line is read)
-    const GIFTSTATE = () => { const pk = document.getElementById('pk'), cont = document.getElementById('cont'), gt = document.querySelector('.gift-tip');
-      return { hand:!!pk && pk.classList.contains('coach-pt') && pk.classList.contains('coach-in'), pad:pk ? parseFloat(getComputedStyle(pk).paddingRight) : 0, cont:cont.hidden,
-        cele:(document.querySelector('.cele-tip:not(.gift-tip)') || {}).textContent, gift:gt && gt.textContent, shown:!!gt && getComputedStyle(gt).visibility === 'visible', above:!!gt && gt.nextElementSibling === pk }; };
+    await form(p, { grade:1 }); await next(p); await next(p);
+    const clock = await p.evaluate(() => { window.__spoken.length = 0; S.settings.breakMin = 10; const c = SITTING[S.id]; if(c){ c.lms = 60 * 60000; c.shown = false; } return !!c; });
+    if(!clock) fail('(h) no lesson clock: the break check below means nothing');
+    await firstEnd(p); await p.waitForSelector('.celebrate');
+    const GIFTSTATE = () => { const cont = document.getElementById('cont'), gt = document.querySelector('.gift-tip');
+      return { hand:cont.classList.contains('coach-pt') && cont.classList.contains('coach-in'), pad:parseFloat(getComputedStyle(cont).paddingRight), cont:!cont.hidden && cont.offsetHeight > 0,
+        pk:!!document.getElementById('pk'), cele:(document.querySelector('.cele-tip:not(.gift-tip)') || {}).textContent, gift:gt && gt.textContent,
+        shown:!!gt && getComputedStyle(gt).visibility === 'visible', above:!!gt && !!(gt.compareDocumentPosition(cont) & Node.DOCUMENT_POSITION_FOLLOWING), stars:S.stars, marks:[S.tips.gift, S.tips.shopDue] }; };
+    // at first: the stars line shows, the gift line not yet and no hand (nothing about the gift while the stars line is read), "ממשיכים" already there
     const c0 = await p.evaluate(GIFTSTATE);
-    if(c0.hand || c0.shown || !c0.cont || c0.cele !== CELE || c0.gift !== GIFT || !c0.above) fail('(h) the first celebration, before Robi speaks: ' + JSON.stringify(c0));
+    if(c0.hand || c0.shown || !c0.cont || c0.pk || c0.cele !== CELE || c0.gift !== GIFT16 || !c0.above || c0.stars !== 25 || c0.marks.join() !== 'true,true')
+      fail('(h) the first celebration, before Robi speaks: ' + JSON.stringify(c0));
     await p.waitForTimeout(2500);
     const c0b = await p.evaluate(GIFTSTATE);
     if(!c0b.hand || c0b.pad < 56 || !c0b.shown || !c0b.cont) fail('(h) the hand and the gift line once Robi says it: ' + JSON.stringify(c0b));
     const order = await p.evaluate(() => window.__spoken.filter(s => /^(he|en)/.test(s)));
-    const iy = order.indexOf('en-US: You did it!'), ic = order.indexOf('he-IL: ' + CELE), ig = order.indexOf('he-IL: ' + GIFT);
+    const iy = order.indexOf('en-US: You did it!'), ic = order.indexOf('he-IL: ' + CELE), ig = order.indexOf('he-IL: ' + GIFT16);
     if(!(iy >= 0 && ic > iy && ig > ic)) fail('(h) not "You did it!", then how stars grow, then the gift: ' + JSON.stringify(order));
     await p.screenshot({ path:path.join(OUT, 'cele-gift.png') });
+    await p.click('#cont'); await p.waitForSelector('.hub'); await p.waitForTimeout(300);
+    const h1 = await p.evaluate(() => ({ L:!!L, brk:!!document.getElementById('bye'), mode:TOUR && TOUR.mode, line:(document.querySelector('.tour-line') || {}).textContent, cele:!!document.querySelector('.celebrate') }));
+    if(h1.L || h1.brk || h1.mode !== 'shop' || h1.line !== SHOP[0] || h1.cele) fail('(h) "ממשיכים" after the gift: not home with the shop tour (and no break): ' + JSON.stringify(h1));
+    await p.context().close();
+    // 25 stars or more: no stars added, "giftReady"; a tap on "ממשיכים" before Robi speaks: home and the shop tour, and nothing more is said
+    p = await mk();
+    await form(p, { grade:1 }); await p.click('.tour-skip');
+    await p.evaluate(() => { runEnglish(PATH[0]); window.__spoken.length = 0; }); await firstEnd(p, 30); await p.waitForSelector('.celebrate');
+    const r = await p.evaluate(() => ({ gift:(document.querySelector('.gift-tip') || {}).textContent, stars:S.stars, got:+document.querySelector('.celebrate .stars').textContent.match(/\d+/)[0] }));
+    if(r.gift !== GIFT_READY || r.stars !== 30 + r.got) fail('(h) with 25 stars or more: ' + JSON.stringify(r));
+    await p.click('#cont'); await p.waitForTimeout(2600);
+    const r2 = await p.evaluate(() => ({ he:window.__spoken.filter(s => s.startsWith('he')).map(s => s.slice(7)), mode:TOUR && TOUR.mode, hub:!!document.querySelector('.hub'), cele:!!document.querySelector('.celebrate') }));
+    if(r2.he.some(t => t === CELE || t === GIFT_READY) || r2.mode !== 'shop' || !r2.hub || r2.cele) fail('(h) "ממשיכים" before Robi spoke: ' + JSON.stringify(r2));
+    await p.context().close();
+    // the app closed on the celebration: the stars stay, the shop tour comes on the next home screen, and the next lesson gives no gift
+    p = await mk({ voice:false });
+    await form(p, { grade:2 }); await p.click('.tour-skip');
+    await p.evaluate(() => runEnglish(PATH[0])); await firstEnd(p); await p.waitForSelector('.celebrate');
+    await p.reload(); await p.waitForTimeout(250); await p.click('.pbtn'); await p.waitForSelector('.hub'); await p.waitForTimeout(200);
+    const k1 = await p.evaluate(() => ({ stars:S.stars, mode:TOUR && TOUR.mode }));
+    if(k1.stars !== 25 || k1.mode !== 'shop') fail('(h) the app closed on the celebration: ' + JSON.stringify(k1));
+    await p.evaluate(() => { tourClose(); runEnglish(PATH[1]); }); await firstEnd(p); await p.waitForSelector('.celebrate');
+    const k2 = await p.evaluate(() => ({ tip:!!document.querySelector('.gift-tip'), stars:S.stars, got:+document.querySelector('.celebrate .stars').textContent.match(/\d+/)[0] }));
+    if(k2.tip || k2.stars !== k2.got) fail('(h) a second gift: ' + JSON.stringify(k2));
+    await p.context().close();
+    // no Hebrew voice: the two lines are still there as text, and the hand comes on "ממשיכים"
+    p = await mk({ voice:false });
+    await form(p, { grade:2 }); await p.click('.tour-skip');
+    await p.evaluate(() => runEnglish(PATH[0])); await firstEnd(p); await p.waitForSelector('.celebrate');
+    await p.waitForTimeout(2500);
+    const nv = await p.evaluate(GIFTSTATE);
+    if(nv.cele !== CELE || nv.gift !== GIFT16 || !nv.shown || !nv.hand || !nv.cont) fail('(h) with no voice, the lines are not shown: ' + JSON.stringify(nv));
+    // a lesson's own pack: "ממשיכים" opens it, and no gift line
+    const k = await p.evaluate(() => { document.querySelector('.celebrate').remove(); celebrate({ stars:8, title:'x', pack:true, back:hub });
+      return { pk:!!document.getElementById('pk'), cont:!document.getElementById('cont').hidden, tip:!!document.querySelector('.gift-tip') }; });
+    if(!k.pk || !k.cont || k.tip) fail('(h) a lesson pack: ' + JSON.stringify(k));
+    await p.click('#cont'); await p.waitForTimeout(300);
+    if(!await p.$('.overlay [data-s]')) fail('(h) "ממשיכים" did not open the lesson pack');
+    await p.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove()));
+    // openPack failing: "ממשיכים" still there, and it leads on
+    const th = await p.evaluate(() => { const op = openPack; window.openPack = () => { throw new Error('test'); };
+      celebrate({ stars:4, title:'y', pack:true, back:hub }); try{ document.getElementById('pk').click(); } finally { window.openPack = op; } return { cont:!document.getElementById('cont').hidden }; });
+    await p.click('#cont'); await p.waitForTimeout(300);
+    if(!th.cont || await p.$('.celebrate') || !await p.$('.hub')) fail('(h) with openPack failing, "ממשיכים" did not lead on: ' + JSON.stringify(th));
+    await p.context().close();
+    // a small phone: "ממשיכים" comes into view when Robi says to tap it
+    for(const vp of [{ width:320, height:568 }, { width:360, height:640 }]){
+      p = await mk({ vp });
+      await form(p, { grade:1 }); await p.click('.tour-skip');
+      await p.evaluate(() => runEnglish(PATH[0])); await firstEnd(p); await p.waitForSelector('.celebrate');
+      await p.waitForTimeout(3400);
+      const b = await p.evaluate(() => { const r = document.getElementById('cont').getBoundingClientRect(); return { top:Math.round(r.top), bottom:Math.round(r.bottom), H:innerHeight }; });
+      if(!(await he(p)).includes(GIFT16)) fail(`(h) ${vp.width}x${vp.height}: no gift line`);
+      if(b.top < 0 || b.bottom > b.H) fail(`(h) ${vp.width}x${vp.height}: "ממשיכים" is not in view when Robi says to tap it: ` + JSON.stringify(b));
+      if(vp.width === 320) await p.screenshot({ path:path.join(OUT, 'gift-320.png') });
+      await p.context().close();
+    }
+    // a lesson's own pack in the first celebration (Robi's gift already given), opened at once: the chooser and the first flip explained;
+    // back from the cards, how stars grow is said whole, once. Hebrew lines take 1.2 s here
+    p = await mk();
+    await form(p, { grade:1 }); await p.click('.tour-skip');
+    const PACKCELE = () => { S.tips.gift = true; window.__slow = 1200; window.__spoken.length = 0; runEnglish(PATH[0]); L.rating = 3; celebrate({ stars:8, title:'x', pack:true, back:() => { L = null; hub(); } }); };
+    await p.evaluate(PACKCELE); await p.waitForSelector('#pk');
     await p.click('#pk'); await p.waitForSelector('.overlay [data-s]');
-    const ch = await p.evaluate(() => ({ line:(document.querySelector('.overlay .coach') || {}).textContent, glow:!!document.querySelector('.overlay .col.tour-glow'), said:window.__spoken.slice(-1)[0], tip:!!document.querySelector('.gift-tip') }));
-    if(ch.line !== CHOOSER || !ch.glow || ch.said !== 'he-IL: ' + CHOOSER || ch.tip) fail('(h) the chooser: ' + JSON.stringify(ch));
+    const ch = await p.evaluate(() => ({ line:(document.querySelector('.overlay .coach') || {}).textContent, glow:!!document.querySelector('.overlay .col.tour-glow'), said:window.__spoken.slice(-1)[0] }));
+    if(ch.line !== CHOOSER || !ch.glow || ch.said !== 'he-IL: ' + CHOOSER) fail('(h) the chooser: ' + JSON.stringify(ch));
     await p.screenshot({ path:path.join(OUT, 'chooser.png') });
-    await p.click('.overlay [data-s="ball"]'); await p.waitForSelector('.packov');
+    await p.waitForTimeout(1400); await p.click('.overlay [data-s="ball"]'); await p.waitForSelector('.packov');
     const f0 = await p.evaluate(() => ({ dn:document.querySelector('.packov .flipc').classList.contains('coach-dn'), said:window.__spoken.slice(-1)[0] }));
     if(!f0.dn || f0.said !== 'he-IL: ' + FLIP('m')) fail('(h) the first flip: ' + JSON.stringify(f0));
     await p.screenshot({ path:path.join(OUT, 'flip.png') });
-    await p.locator('.packov .flipc').nth(0).click();
+    await p.waitForTimeout(1300); await p.locator('.packov .flipc').nth(0).click();
     if(await p.$('.packov .coach-pt')) fail('(h) the hand stayed after the first flip');
     for(let i = 1; i < 3; i++) await p.locator('.packov .flipc').nth(i).click();
-    await p.click('#pok'); await p.waitForTimeout(300);
-    const c1 = await p.evaluate(() => { const b = document.getElementById('cont').getBoundingClientRect(); return { hidden:document.getElementById('cont').hidden, inView:b.top >= 0 && b.bottom <= innerHeight }; });
-    if(c1.hidden || !c1.inView) fail('(h) "ממשיכים" after the cards: ' + JSON.stringify(c1));
-    await p.click('#cont'); await p.waitForSelector('#map');
-    const n1 = await p.evaluate(() => ({ cards:Object.values(S.cards).reduce((a, b) => a + b, 0), gift:S.tips.gift, cele:S.tips.cele, chooser:S.tips.chooser, flip:S.tips.flip }));
-    if(n1.cards !== 3 || n1.gift !== true || !n1.cele || !n1.chooser || !n1.flip) fail('(h) after the gift: ' + JSON.stringify(n1));
+    await p.evaluate(() => { window.__back = window.__spoken.length; }); await p.click('#pok'); await p.waitForTimeout(3000);
+    const bk = await p.evaluate(() => window.__spoken.slice(window.__back));
+    if(bk.filter(x => x === 'he-IL: ' + CELE).length !== 1) fail('(h) back from a pack opened at once, how stars grow was not said once: ' + JSON.stringify(bk));
+    await p.click('#cont'); await p.waitForSelector('.hub');
+    const n1 = await p.evaluate(() => ({ cards:Object.values(S.cards).reduce((a, b) => a + b, 0), cele:S.tips.cele, chooser:S.tips.chooser, flip:S.tips.flip, L:!!L }));
+    if(n1.cards !== 3 || !n1.cele || !n1.chooser || !n1.flip || n1.L) fail('(h) after the lesson pack: ' + JSON.stringify(n1));
+    // heard whole before the pack: not said again after it
+    await p.evaluate(() => { delete S.tips.cele; window.__slow = 0; }); await p.evaluate(PACKCELE); await p.evaluate(() => { window.__slow = 0; }); await p.waitForSelector('#pk'); await p.waitForTimeout(3600);
+    await p.click('#pk'); await p.click('.overlay [data-s="ball"]'); await flip3(p); await p.waitForTimeout(1500);
+    if(await p.evaluate(CELE => window.__spoken.filter(s => s === 'he-IL: ' + CELE).length, CELE) !== 1) fail('(h) the stars line, heard whole, came again after the pack');
+    await p.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove()));
     // a bought mystery card: its own first-flip line, once
     const one = await p.evaluate(() => { delete S.tips.flip; window.__spoken.length = 0; revealCard(CARDS.find(c => !S.cards[c.id]), () => {}); const f = document.querySelector('.packov .flipc');
       return { dn:!!f && f.classList.contains('coach-dn'), said:window.__spoken.slice(-1)[0] }; });
     if(!one.dn || one.said !== 'he-IL: ' + FLIP1('m')) fail('(h) the first flip of a single card: ' + JSON.stringify(one));
     await p.evaluate(() => document.querySelectorAll('.packov').forEach(o => o.remove()));
-    // the second lesson: no gift, no line, "ממשיכים" at once
-    await p.evaluate(() => { window.__spoken.length = 0; runEnglish(PATH[1]); L.hooks.finish(L); }); await p.waitForSelector('.celebrate'); await p.waitForTimeout(2600);
+    // the second lesson: no gift, no line
+    await p.evaluate(() => { window.__spoken.length = 0; hub('tour'); runEnglish(PATH[1]); L.hooks.finish(L); }); await p.waitForSelector('.celebrate'); await p.waitForTimeout(2600);
     const s2 = await p.evaluate(() => ({ pk:!!document.getElementById('pk'), tip:!!document.querySelector('.cele-tip'), cont:!document.getElementById('cont').hidden, he:window.__spoken.filter(s => s.startsWith('he')) }));
     if(s2.pk || s2.tip || !s2.cont || s2.he.length) fail('(h) the second lesson: ' + JSON.stringify(s2));
     // a tap on "ממשיכים" while the line is read stops it (hush), and nothing more is said
@@ -320,88 +548,6 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     if(!s3.stops || !s3.cut.includes('he-IL: ' + CELE) || s3.after.length) fail('(h) "ממשיכים" did not stop the line: ' + JSON.stringify(s3));
     await p.evaluate(() => { window.__slow = 0; });
     await p.context().close();
-    // the pack opened before the stars line was heard to its end (at once, or in the middle of it): back from the cards, Robi says it whole,
-    // and only then "ממשיכים" shows. Hebrew lines take 1.2 s here
-    for(const [when, ms] of [['at once', 0], ['mid-line', 2900]]){
-      p = await mk();
-      await form(p, { grade:1 }); await p.click('.tour-skip');
-      await p.evaluate(() => { window.__slow = 1200; runEnglish(PATH[0]); L.hooks.finish(L); }); await p.waitForSelector('#pk'); await p.waitForTimeout(ms);
-      const at = await p.evaluate(() => ({ hand:document.getElementById('pk').classList.contains('coach-pt'), said:window.__spoken.filter(s => s.startsWith('he')).map(s => s.slice(7)) }));
-      if(at.hand) fail(`(h) gift ${when}: the hand was on the yellow button while the stars line was read`);
-      if(ms && !at.said.includes(CELE)) fail(`(h) gift ${when}: the stars line had not started`);
-      await p.click('#pk'); await p.waitForSelector('.overlay [data-s]'); await p.waitForTimeout(1400); await p.click('.overlay [data-s="ball"]'); await p.waitForSelector('.packov');
-      await p.waitForTimeout(1300); for(let i = 0; i < 3; i++) await p.locator('.packov .flipc').nth(i).click();
-      await p.evaluate(() => { window.__back = window.__spoken.length; }); await p.click('#pok');      // "מעולה" at once: a card's cheer may still come
-      const b0 = await p.evaluate(() => ({ cont:document.getElementById('cont').hidden })); await p.waitForTimeout(1000);
-      const b1 = await p.evaluate(() => ({ cont:document.getElementById('cont').hidden, said:window.__spoken.slice(window.__back) }));
-      await p.waitForTimeout(1800);
-      const b2 = await p.evaluate(() => { const c = document.getElementById('cont'), r = c.getBoundingClientRect();
-        return { cont:c.hidden, inView:r.top >= 0 && r.bottom <= innerHeight, said:window.__spoken.slice(window.__back), cut:window.__cut.slice() }; });
-      if(!b0.cont || !b1.cont) fail(`(h) gift ${when}: "ממשיכים" showed before Robi said how stars grow`);
-      if(!b1.said.includes('he-IL: ' + CELE)) fail(`(h) gift ${when}: back from the cards, the stars line was not said again: ` + JSON.stringify(b1.said));
-      if(b2.cont || !b2.inView) fail(`(h) gift ${when}: "ממשיכים" after the stars line: ` + JSON.stringify(b2));
-      if(b2.said.filter(x => x === 'he-IL: ' + CELE).length !== 1 || b2.cut.filter(x => x === 'he-IL: ' + CELE).length !== (ms ? 1 : 0)) fail(`(h) gift ${when}: the stars line was not heard whole once: ` + JSON.stringify(b2));
-      if(when === 'mid-line') await p.screenshot({ path:path.join(OUT, 'gift-back.png') });
-      await p.context().close();
-    }
-    // heard whole before the pack: not said again after it
-    p = await mk();
-    await form(p, { grade:1 }); await p.click('.tour-skip');
-    await p.evaluate(() => { runEnglish(PATH[0]); L.hooks.finish(L); }); await p.waitForSelector('#pk'); await p.waitForTimeout(2600);
-    await p.click('#pk'); await p.click('.overlay [data-s="ball"]'); await flip3(p); await p.waitForTimeout(300);
-    const nb = await p.evaluate(CELE => ({ n:window.__spoken.filter(s => s === 'he-IL: ' + CELE).length, cont:!document.getElementById('cont').hidden }), CELE);
-    if(nb.n !== 1 || !nb.cont) fail('(h) the stars line, heard whole, came again after the pack: ' + JSON.stringify(nb));
-    await p.context().close();
-    // the pack opened before Robi speaks: he never asks for the yellow button
-    p = await mk();
-    await form(p, { grade:1 }); await p.click('.tour-skip');
-    await p.evaluate(() => { runEnglish(PATH[0]); L.hooks.finish(L); }); await p.waitForSelector('#pk');
-    await p.click('#pk'); await p.waitForSelector('.overlay [data-s]'); await p.waitForTimeout(2500);
-    if((await he(p)).includes(GIFT)) fail('(h) Robi asked for the yellow button over the open pack');
-    await p.context().close();
-    // no Hebrew voice: the two lines are still there as text
-    p = await mk({ voice:false });
-    await form(p, { grade:2 }); await p.click('.tour-skip');
-    await p.evaluate(() => { runEnglish(PATH[0]); L.hooks.finish(L); }); await p.waitForSelector('#pk');
-    await p.waitForTimeout(2500);
-    const nv = await p.evaluate(() => { const gt = document.querySelector('.gift-tip');
-      return { cele:(document.querySelector('.cele-tip:not(.gift-tip)') || {}).textContent, gift:gt && gt.textContent, shown:!!gt && getComputedStyle(gt).visibility === 'visible', hand:document.getElementById('pk').classList.contains('coach-pt') }; });
-    if(nv.cele !== CELE || nv.gift !== GIFT || !nv.shown || !nv.hand) fail('(h) with no voice, the lines are not shown: ' + JSON.stringify(nv));
-    // a challenge's own pack: "ממשיכים" shows and opens it; the gift is marked only once its cards are rolled
-    const k = await p.evaluate(() => { document.querySelector('.celebrate').remove(); celebrate({ stars:8, title:'x', pack:true, back:hub });
-      return { pk:!!document.getElementById('pk'), cont:!document.getElementById('cont').hidden, gift:!!S.tips.gift }; });
-    if(!k.pk || !k.cont || k.gift) fail('(h) a challenge pack: ' + JSON.stringify(k));
-    await p.click('#cont'); await p.waitForTimeout(300);
-    if(!await p.$('.overlay [data-s]')) fail('(h) "ממשיכים" did not open the challenge pack');
-    await p.evaluate(() => document.querySelectorAll('.overlay').forEach(o => o.remove()));
-    // openPack failing: "ממשיכים" still shows
-    const th = await p.evaluate(() => { const op = openPack; window.openPack = () => { throw new Error('test'); }; delete S.tips.gift;
-      celebrate({ stars:4, title:'y', back:hub }); const c = document.getElementById('cont'), before = c.hidden; document.getElementById('pk').click(); window.openPack = op; return { before, after:c.hidden }; });
-    if(!th.before || th.after) fail('(h) with openPack failing, "ממשיכים" did not show: ' + JSON.stringify(th));
-    await p.context().close();
-    // the app closed on the pack chooser: the gift waits for the next lesson
-    p = await mk({ voice:false });
-    await form(p, { grade:2 }); await p.click('.tour-skip');
-    await p.evaluate(() => { runEnglish(PATH[0]); L.hooks.finish(L); }); await p.waitForSelector('#pk');
-    await p.click('#pk'); await p.waitForSelector('.overlay [data-s]');
-    await p.reload(); await p.waitForTimeout(250); await p.click('.pbtn'); await p.waitForSelector('.hub');
-    await p.evaluate(() => { runEnglish(PATH[1]); L.hooks.finish(L); }); await p.waitForSelector('.celebrate');
-    if(!await p.$('#pk')) fail('(h) the gift was lost when the app closed on the chooser');
-    else { await p.click('#pk'); await p.click('.overlay [data-s="squish"]'); await flip3(p);
-      if(await cards(p) !== 3 || !await p.evaluate(() => S.tips.gift === true)) fail('(h) the kept gift'); }
-    await p.context().close();
-    // a small phone: the yellow button comes into view before Robi says to tap it
-    for(const vp of [{ width:320, height:568 }, { width:360, height:640 }]){
-      p = await mk({ vp });
-      await form(p, { grade:1 }); await p.click('.tour-skip');
-      await p.evaluate(() => { runEnglish(PATH[0]); L.hooks.finish(L); }); await p.waitForSelector('#pk');
-      await p.waitForTimeout(3400);
-      const r = await p.evaluate(() => { const b = document.getElementById('pk').getBoundingClientRect(); return { top:Math.round(b.top), bottom:Math.round(b.bottom), H:innerHeight }; });
-      if(!(await he(p)).includes(GIFT)) fail(`(h) ${vp.width}x${vp.height}: no gift line`);
-      if(r.top < 0 || r.bottom > r.H) fail(`(h) ${vp.width}x${vp.height}: the gift button is not in view when Robi says to tap it: ` + JSON.stringify(r));
-      if(vp.width === 320) await p.screenshot({ path:path.join(OUT, 'gift-320.png') });
-      await p.context().close();
-    }
   });
 
   // (i) the tips: the team (0..5 players, played), the "ready" tip, slime, pet egg, creatures, the ⚽ badge; no tip repeats a tour line; none during the tour
@@ -456,11 +602,13 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     const dt = await p.evaluate(() => { const a = { scr:tourScr(), tip:!!document.querySelector('.tour-tip') }; shop('pet'); a.again = !!document.querySelector('.tour-tip'); return a; });
     if(dt.scr !== 'pet' || dt.tip || dt.again) fail('(i) a tip during the tour: ' + JSON.stringify(dt));
     await p.evaluate(() => tourClose());
-    // no tip, overlay or first-time line says again a sentence of the tour
+    // no tip, overlay or first-time line says again a sentence of the tours. Not the gift's "giftReady": it leads into the shop tour, whose first
+    // line ("shopGo") starts with the same sentence on purpose
     const lines = await p.evaluate(() => { const out = { steps:[], others:[] };
       for(const g of ['m', 'f']){ S.gender = g; const W = tourLines(), C = coachLines();
-        ['hello', 'helloAgain', 'shopIn', 'cards', 'price', 'team', 'album', 'ship', 'pet', 'petHave', 'aids', 'double', 'robi', 'slime', 'parents', 'go', 'goOn'].forEach(k => out.steps.push(W[k]));
-        ['team0', 'team5', 'played', 'match5', 'match5Hub', 'slimeTip', 'petTip', 'crea', 'offer', 'gift'].forEach(k => out.others.push(W[k])); [1, 2, 3, 4].forEach(n => out.others.push(W.teamN(n)));
+        ['hello', 'helloAgain', 'shopIn', 'cards', 'price', 'team', 'album', 'ship', 'pet', 'petHave', 'aids', 'double', 'robi', 'slime', 'parents', 'go', 'goOn',
+          'shopGo', 'buy', 'scroll', 'teamGo', 'robiGo', 'robiIn', 'parentsGo', 'parentsIn'].forEach(k => out.steps.push(W[k]));
+        ['team0', 'team5', 'played', 'match5', 'match5Hub', 'slimeTip', 'petTip', 'crea', 'offer'].forEach(k => out.others.push(W[k])); [1, 2, 3, 4].forEach(n => out.others.push(W.teamN(n), W.giftStars(n)));
         Object.values(C).forEach(v => out.others.push(typeof v === 'string' ? v : v.t)); }
       return out; });
     const st = lines.steps.map(s => sentences(s).join(' | '));
@@ -494,9 +642,12 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     await form(p, { grade:1 });
     const names = await p.evaluate(() => LEGENDS.flatMap(l => [l.n, l.alt]).filter(Boolean));
     const seen = [];
-    for(let k = 1; k <= 14; k++){ seen.push(await p.textContent('.tour')); if(k === 5) seen.push(await p.evaluate(() => document.querySelector('.tour').innerHTML)); if(k < 14) await next(p); }
+    for(let k = 1; k <= 2; k++){ seen.push(await p.evaluate(() => document.querySelector('.tour').innerHTML)); if(k < 2) await next(p); }
     await p.click('.tour-next'); await p.waitForTimeout(900);
     seen.push(await p.evaluate(() => document.getElementById('stage').innerHTML));
+    await firstEnd(p); await p.waitForSelector('.celebrate'); await p.waitForTimeout(2500);
+    seen.push(await p.textContent('.gift-tip')); await p.click('#cont'); await p.waitForSelector('.tour');
+    await shopWalk(p, '(k)', { each:async () => { seen.push(await p.evaluate(() => document.querySelector('.tour').innerHTML)); } });
     seen.push(await p.evaluate(() => { const out = []; for(const g of ['m', 'f']){ S.gender = g; out.push(JSON.stringify(tourLines()), JSON.stringify(coachLines()), [1, 2, 3, 4].map(tourLines().teamN).join()); } return out.join(); }));
     await p.evaluate(() => { L = null; hub(); LEGENDS.slice(0, 6).forEach(l => S.cards[l.id] = 1); delete S.tips.team; teamScreen(); });
     seen.push(await p.textContent('.tour-tip'));
@@ -538,7 +689,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     const r2 = await p.evaluate(() => JSON.stringify(S.tips));
     if(r2 !== '{"gift":true,"v143":true}') fail('(l) the parents\' replay of a 1.4.3 profile: ' + r2);
     await p.evaluate(() => hub()); await p.waitForTimeout(150);
-    if(!await p.$('.tour') || await p.evaluate(() => TOUR.mode) !== 'first') fail('(l) the parents\' replay did not bring the tour back');
+    if(!await p.$('.tour') || await p.evaluate(() => TOUR.mode + TOUR.list.length) !== 'replay14') fail('(l) the parents\' replay did not bring the whole tour back: ' + await ids(p));
     await p.evaluate(() => { tourClose(); runEnglish(PATH[0]); }); await p.waitForTimeout(500);
     if(!await p.$('.prompt .bubble.coach') || await p.evaluate(() => S.tips['c.intro'] !== true)) fail('(l) after the replay, the next lesson does not explain again');
     await p.evaluate(() => { L = null; hub('tour'); delete S.tips; PSEC = 'set'; parents(S.id); }); await p.click('#tour-again');
@@ -626,7 +777,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     }
   });
 
-  // (q) Hebrew number words; (r) the tour's spoken time (0.12 s a Hebrew letter + 1 s a step) is at most 135 s for boy and girl
+  // (q) Hebrew number words; (r) the replay's and the shop tour's spoken time (0.12 s a Hebrew letter + 1 s a step) is at most 135 s for boy and girl
   await check('(q) heNum, (r) time', async () => {
     const p = await mk({ voice:false });
     const r = await p.evaluate(() => { const w = []; for(const [n, f, c] of [[0], [1], [1, 1], [2], [2, 1], [2, 0, 1], [2, 1, 1], [3], [3, 1], [10], [10, 1], [11], [11, 1], [12], [12, 1], [19], [19, 1], [21], [22], [25], [25, 1],
@@ -636,8 +787,8 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
       'עשרים וחמישה', 'עשרים וחמש', 'שלושים', 'ארבעים', 'תשעים ותשעה', 'מאה', 'מאה ואחד', 'מאה ואחד עשר', 'מאה ועשרים', 'מאתיים', 'שלוש מאות', 'תשע מאות תשעים ותשעה'];
     r.w.forEach((x, i) => { if(x !== want[i]) fail(`(q) heNum #${i}: ${x} instead of ${want[i]}`); });
     if(r.c.join('|') !== 'שחקן אחד|שני שחקנים|חמישה שחקנים|פעם אחת|שתי פעמים') fail('(q) heCount: ' + r.c.join('|'));
-    for(const g of ['m', 'f']){ const s = STEPS(g), t = 0.12 * s.join('').replace(/[^א-ת]/g, '').length + s.length;
-      if(t > 135) fail(`(r) the tour takes about ${Math.round(t)} s to hear (${g}), more than 135`); }
+    for(const g of ['m', 'f']) for(const [tour, s] of [['replay', STEPS(g)], ['shop', SHOP]]){ const t = 0.12 * s.join('').replace(/[^א-ת]/g, '').length + s.length;
+      if(t > 135) fail(`(r) the ${tour} tour takes about ${Math.round(t)} s to hear (${g}), more than 135`); }
     await p.context().close();
   });
 
@@ -817,8 +968,8 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     await p.context().close();
   });
 
-  // (v) sizes: every step of the first tour at five sizes (one a phone on its side): its first place in view, not under the card, the button not cut,
-  // the dots on one row, no sideways scroll, buttons at least 44px; first-time coaching at 320x568 in view, not under the dock
+  // (v) sizes: every step of the first tour, the replay and the shop tour at five sizes (one a phone on its side): its first place in view, not under the
+  // card, the button not cut, the dots on one row, no sideways scroll, buttons at least 44px; first-time coaching at 320x568 in view, not under the dock
   const MEASURE = () => {
     const box = e => e.getBoundingClientRect(), W = innerWidth, H = innerHeight, out = [];
     const c = box(document.querySelector('.tour .tour-card')), lit = [...document.querySelectorAll('.tour .tour-ring')].map(box);
@@ -836,11 +987,18 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     await check(`(v) ${name}`, async () => {
       const p = await mk({ vp });
       await form(p, { grade:2, gender:name==='p360' ? 'f' : 'm' });
-      for(let k = 1; k <= 14; k++){ await p.waitForTimeout(350);         // the card slides for .25s
-        (await p.evaluate(MEASURE)).forEach(b => fail(`(v) ${name} step ${k}: ${b}`));
-        const s = await p.evaluate(STEP, LIT[k - 1]); if(s.bad) fail(`(v) ${name} step ${k}: ${s.bad}`);
-        if([1, 3, 8, 13].includes(k)) await p.screenshot({ path:path.join(OUT, `${name}-step${k}.png`) });
-        if(k < 14) await next(p); }
+      const size = async (tag, lit, shot) => { await p.waitForTimeout(350);         // the card slides for .25s
+        (await p.evaluate(MEASURE)).forEach(b => fail(`(v) ${name} ${tag}: ${b}`));
+        const s = await p.evaluate(STEP, lit); if(s.bad) fail(`(v) ${name} ${tag}: ${s.bad}`);
+        if(shot) await p.screenshot({ path:path.join(OUT, `${name}-${tag.replace(/ /g, '-')}.png`) }); };
+      for(let k = 1; k <= 2; k++){ await size(`first step ${k}`, FIRST_LIT[k - 1], k === 2); if(k < 2) await next(p); }
+      await p.click('.tour-skip'); await p.click('#h-tour'); await p.waitForSelector('.tour');
+      for(let k = 1; k <= 14; k++){ await size(`replay step ${k}`, LIT[k - 1], [1, 3, 8, 13].includes(k)); if(k < 14) await next(p); }
+      await next(p);
+      await p.evaluate(() => runEnglish(PATH[0])); await firstEnd(p); await p.waitForSelector('.celebrate'); await p.click('#cont'); await p.waitForSelector('.tour');
+      await shopWalk(p, `(v) ${name}`, { each:async (k, free) => { if(free){ await p.screenshot({ path:path.join(OUT, `${name}-shop-scroll.png`) }); return; }
+        await p.waitForTimeout(100); (await p.evaluate(MEASURE)).forEach(b => fail(`(v) ${name} shop step ${k + 1}: ${b}`));
+        if([1, 4, 13].includes(k)) await p.screenshot({ path:path.join(OUT, `${name}-shop${k + 1}.png`) }); } });
       await p.context().close();
     });
   }
@@ -934,12 +1092,11 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     for(const fn of ['tourLines', 'tourGift', 'celeTalk']){
       const c = await p.evaluate(fn => { delete S.tips.gift; const keep = window[fn]; window[fn] = () => { throw new Error('test ' + fn); };
         try{ runEnglish(PATH[0]); L.hooks.finish(L); } finally { window[fn] = keep; }
-        return { cele:!!document.querySelector('.celebrate'), pk:!!document.getElementById('pk'), cont:!document.getElementById('cont').hidden }; }, fn);
-      if(!c.cele || (!c.cont && !c.pk)) fail(`(w) ${fn} throwing took the celebration away: ` + JSON.stringify(c));
-      if(c.pk){ await p.click('#pk'); await p.click('.overlay [data-s="ball"]'); await flip3(p); await p.waitForTimeout(200); }
+        return { cele:!!document.querySelector('.celebrate'), cont:!document.getElementById('cont').hidden && document.getElementById('cont').offsetHeight > 0 }; }, fn);
+      if(!c.cele || !c.cont) fail(`(w) ${fn} throwing took the celebration away: ` + JSON.stringify(c));
       await p.click('#cont'); await p.waitForTimeout(300);
-      if(await p.$('.celebrate') || !await p.$('#map')) fail(`(w) ${fn} throwing: "ממשיכים" did not lead on`);
-      await p.evaluate(() => { L = null; hub('tour'); });
+      if(await p.$('.celebrate') || !await p.$('#map, .hub') || await p.evaluate(() => !!L)) fail(`(w) ${fn} throwing: "ממשיכים" did not lead on`);      // the gift leads home, else to the map
+      await p.evaluate(() => { tourClose(); L = null; hub('tour'); });
     }
     await p.evaluate(() => { tourRun('replay'); for(let k = 1; k < 6; k++) document.querySelector('.tour-next').click(); });
     await p.reload(); await p.waitForTimeout(250); await p.click('.pbtn'); await p.waitForSelector('.hub'); await p.waitForTimeout(300);

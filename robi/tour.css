@@ -95,6 +95,7 @@
 @media (max-height:420px){
   .tour-on .ship2{width:46%;margin-inline-start:0;margin-inline-end:auto}
   .tour-on .petpick{grid-template-columns:repeat(6,1fr);gap:6px} .tour-on .petpick .pp b{font-size:14px}
+  .tour-on .packbtn{display:grid}      /* one row (app.css's own layout, which the parents' [data-s] rule overrides), so the mixed pack fits with the card */
   .tour-card{padding:8px 12px 10px;gap:6px} .tour-card>.robi{width:40px} .tour-card .tour-line{font-size:17px} .tour-card .tour-pic{display:none}
   .tour-card .tour-next{font-size:20px;min-height:48px;padding:8px 12px}
 }

@@ -5,7 +5,7 @@
    for the slime lab and the parents' zone. The screen is dimmed, the place Robi talks about is lit, and Robi's card says what is there,
    shown and read aloud in every grade. Its last tap starts the first lesson. Skip, Back, Escape or an error always end it on the home screen.
    The tips: a card that does not block, once per child, the first time a child reaches a ready team, the slime lab, the pet tab once an
-   egg can be bought, and the creature home. A new child also gets one card pack as a gift after the first lesson.
+   egg can be bought, and the creature home. A new child's first lesson ends with enough stars for a pack, and the shop tour follows.
    First-time explanations (coachFor): the first time a child meets each kind of exercise, the end of a lesson, the pack chooser and a card
    flip, Robi says (and shows) what to do and which button to press.
    Marks live in S.tips (per child): tour, gift, team, match5, slime, pet, crea; c.<kind> for each kind of exercise, cele, chooser, flip;
@@ -91,7 +91,7 @@ function tourClose(){
 const TSEL = { stars:'.hud .pill', cards:'.shelf .item[data-t="cards"]', slime:'.shelf .item[data-t="slime"]', parent:'#b-parent', go:'#h-go', en:'#go-en',
   tCards:'.tabs [data-t="cards"]', tShip:'.tabs [data-t="ship"]', tPet:'.tabs [data-t="pet"]', tPower:'.tabs [data-t="power"]', tRobi:'.tabs [data-t="robi"]',
   pack:'.packbtn@0', price:'.packbtn .pc@0', mix:'.packbtn[data-s=""] .pc', team:'#team', album:'.cseries h3@0', card1:'.cseries .cbtn@0',
-  mixbtn:'.packbtn[data-s=""]', ball:'.cseries[data-s="ball"] h3', match:'#match', psec:'.parents .psec',
+  mixbtn:'.packbtn[data-s=""]', ball:'.cseries[data-ser="ball"] h3', match:'#match', psec:'.parents .psec',
   ship:'.ship2', petpick:'.petpick', petbox:'.petbox', aid0:'.prow@0', aid1:'.prow@1', aid2:'.prow@2', robi:'.shopbox .robi' };
 const tq = k => { const [s, n] = TSEL[k].split('@'); return n === undefined ? document.querySelector(s) : document.querySelectorAll(s)[+n] || null; };
 /* the screen on show: 'hub', or the shop's open tab */
@@ -325,7 +325,7 @@ function tourBuild(mode, list){
   function act(){
     const s = list[i], t = tq(s.at[0]), my = i, t0 = Date.now(); let left = false;
     if(!t){ go(1); return; }
-    hush(); el.classList.add('tour-away'); t.click();
+    hush(); el.classList.add('tour-away'); skip.classList.remove('tour-r'); t.click();      // ✕ back in its corner, off the Back button of what opens
     const tick = () => { try{
       if(!alive || TOUR !== T || i !== my) return;
       if(!el.isConnected){ end(); return; }
@@ -343,7 +343,8 @@ function tourBuild(mode, list){
     const tick = () => { try{
       if(!alive || TOUR !== T || i !== my) return;
       const t = tq(s.at[0]); if(!t){ go(1); return; }
-      if(tourSeen(t)){ setTimeout(()=>{ if(alive && i === my) go(1); }, 700); return; }
+      const pn = tourPanel(t), past = !!pn && t.getBoundingClientRect().bottom <= pn.getBoundingClientRect().top;      // a fling went past it: on too
+      if(tourSeen(t) || past){ setTimeout(()=>{ if(alive && i === my) go(1); }, 700); return; }
       setTimeout(tick, 250);
     }catch(e){ alive = false; off(); tourFail(e); } };
     setTimeout(tick, 400);
@@ -389,7 +390,7 @@ function tourHub(){
       if(tourFresh()){ S.tips = {v143:true}; save(); tourRun('first'); return; }     // nothing played yet: just like a new child
       tourOffer(); return;
     }
-    if(!S.tips.tour){ tourRun('first'); return; }
+    if(!S.tips.tour){ tourRun(S.tips.gift ? 'replay' : 'first'); return; }      // after the first lesson, the parents' "tour again": the whole tour
     if(S.tips.shopDue && !S.tips.shop && tourRun('shop')) return;      // the first lesson is over: now the shop, by the child's own taps
     tourAt('hub');
   }catch(e){ tourFail(e); }
