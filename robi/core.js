@@ -268,7 +268,7 @@ addEventListener('visibilitychange', ()=>{ if(document.hidden){ actTick(); ACT =
 /* =========================================================
    SPEECH & SOUND
    ========================================================= */
-let voice=null, heVoice=null;
+let voice=null, heVoice=null, heTag='he-IL';
 function pickVoices(){
   if(!('speechSynthesis' in window)) return;
   const vs = speechSynthesis.getVoices(); if(!vs.length) return;
@@ -283,7 +283,7 @@ if('speechSynthesis' in window){ pickVoices(); speechSynthesis.onvoiceschanged =
 function deviceSpeak(text, lang, rate){
   if(NATIVE && CP.TextToSpeech){
     const tts = CP.TextToSpeech;
-    const opts = { text, lang: lang==='he'?'he-IL':'en-US', rate: lang==='he' ? 1.0 : (rate || (S?S.settings.rate:0.8)), pitch: lang==='he'?1.0:1.08, volume:1.0, category:'ambient', queueStrategy:0 };
+    const opts = { text, lang: lang==='he'?heTag:'en-US', rate: lang==='he' ? 1.0 : (rate || (S?S.settings.rate:0.8)), pitch: lang==='he'?1.0:1.08, volume:1.0, category:'ambient', queueStrategy:0 };
     return Promise.race([ tts.stop().catch(()=>{}).then(()=>tts.speak(opts)).then(()=>{ ttsError=null; }).catch(e=>{ ttsError = (e && e.message) || 'tts'; }), wait(2500 + text.length*110) ]);
   }
   if(!('speechSynthesis' in window)) return Promise.resolve();
@@ -365,7 +365,16 @@ function speak(text, lang, rate){
 const say = (t,r) => speak(t,'en',r);
 function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
 const cleanHe = t => String(t).replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/\s+/g,' ').trim();
-const sayHe = t => heVoice ? speak(cleanHe(t),'he') : Promise.resolve();
+/* the phone's Hebrew voice. Asked at start the speech engine may not be ready yet (it says "no Hebrew"), so a phone asks again before a
+   Hebrew line until it finds one; the engine may also know Hebrew by its old code "iw" */
+let heAsk = null;
+function heCheck(){
+  if(heVoice || !NATIVE || !CP.TextToSpeech) return Promise.resolve(!!heVoice);
+  return heAsk || (heAsk = (async ()=>{
+    for(const t of ['he-IL','iw-IL','he','iw']){ try{ const r = await CP.TextToSpeech.isLanguageSupported({lang:t}); if(r && r.supported){ heTag = t; heVoice = {native:true}; break; } }catch(e){} }
+    heAsk = null; return !!heVoice; })());
+}
+const sayHe = t => heVoice ? speak(cleanHe(t),'he') : NATIVE ? heCheck().then(ok=>ok ? speak(cleanHe(t),'he') : undefined) : Promise.resolve();
 /* a time read aloud. The device's Hebrew voice may read "4:00" as "ארבע אפס אפס": 4:00 → 4, 4:30 → 4 וחצי, 4:15 → 4 ורבע, 4:05 → 4 ו-5 דקות */
 const heTime = t => String(t).replace(/(\d{1,2}):(\d\d)(?!\d)/g, (_, h, m) => +m===0 ? h : +m===30 ? `${h} וחצי` : +m===15 ? `${h} ורבע` : `${h} ו-${+m} דקות`);
 /* maths read aloud (a question, a hint): a stacked fraction is "1 חלקי 6" (its two numbers would run together as 16), a mixed number
@@ -872,8 +881,11 @@ function rewardLesson(bonus){
 function celebrate(opts){
   CUE++; SFX.win(); confetti(60);      // CUE: a cue still waiting from the last exercise says nothing over the celebration
   const safe = (f, d) => { try{ return f(); }catch(e){ console.warn(e); return d; } };      // an error in tour.js never takes the celebration away
-  const gift = !opts.pack && typeof tourGift==='function' && !!safe(tourGift, false), pack = opts.pack || gift;      // a new child's first lesson: a gift pack from Robi (tour.js)
-  const giftLine = gift && typeof tourLines==='function' ? safe(()=>tourLines().gift, '') : '';
+  // a new child's first lesson: Robi tops the stars up to a mixed pack, and "ממשיכים" goes home to the shop tour (tour.js)
+  const gift = typeof tourGift==='function' && !!safe(tourGift, false), pack = opts.pack;
+  let giftLine = '';
+  if(gift){ const n = Math.max(0, MIX_COST - S.stars); S.stars += n; S.tips.gift = true; S.tips.shopDue = true; save();
+    giftLine = typeof tourLines==='function' ? safe(()=>n ? tourLines().giftStars(n) : tourLines().giftReady, '') : ''; }
   const cele = L && L.rating ? coach('cele') : null;        // the first lesson ever to end: how stars grow (tour.js)
   const o = h('div','overlay celebrate pad');
   const st = opts.sticker;
@@ -889,23 +901,20 @@ function celebrate(opts){
     ${giftLine ? `<p class="note cele-tip gift-tip tour-wait">${esc(giftLine)}</p>` : ''}
     ${pack ? `<button class="btn btn-sun" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}
     ${opts.coplay ? `<div class="coplay"><strong>🤝 להורה: משחק ביחד</strong><br>${opts.coplay}</div>` : ''}
-    <button class="btn btn-go" id="cont" ${gift?'hidden':''}>ממשיכים ⬅</button>`;
+    <button class="btn btn-go" id="cont">ממשיכים ⬅</button>`;
   app.appendChild(o);
   if(opts.onBind) opts.onBind(o);
   const pk = o.querySelector('#pk'), cont = o.querySelector('#cont');
-  // Robi's gift: "ממשיכים" shows only once its cards are revealed (or the pack could not open), so the gift is never skipped by mistake
-  const showCont = ()=>{ if(!o.isConnected) return; cont.hidden = false; if(typeof tourScroll==='function') tourScroll(cont, 'nearest', true); };
-  // back from the cards: how stars grow again, if the pack was opened before that line was heard to its end (tour.js), then "ממשיכים"
-  const back = ()=>{ const t = o.celeBack ? safe(()=>o.celeBack(), null) : null; if(!gift) return; if(t) t.then(showCont, showCont); else showCont(); };
-  if(pk) pk.onclick = ()=>{ pk.remove(); const gt = o.querySelector('.gift-tip'); if(gt) gt.remove();
-    try{ openPack(gift ? 'gift' : true, back); }catch(e){ console.warn(e); showCont(); } };
-  if(typeof celeTalk==='function' && (cele || gift)) safe(()=>celeTalk(o, cele, gift));
+  // back from the cards: how stars grow again, if the pack was opened before that line was heard to its end (tour.js)
+  const back = ()=>{ if(o.celeBack) safe(()=>o.celeBack(), null); };
+  if(pk) pk.onclick = ()=>{ pk.remove(); try{ openPack(true, back); }catch(e){ console.warn(e); } };
+  if(typeof celeTalk==='function' && (cele || gift)) safe(()=>celeTalk(o, cele, giftLine));
   cont.onclick = ()=>{
     SFX.tap(); hush();
-    const go = ()=>{ L=null; opts.back(); };
-    if(pk && pk.isConnected){ openPack(gift ? 'gift' : true, go); return; }     // don't lose a gift pack (one that was opened is gone)
+    const go = gift ? ()=>{ L=null; hub(); } : ()=>{ L=null; opts.back(); };      // the first lesson: home, where the shop tour starts
+    if(pk && pk.isConnected){ openPack(true, go); return; }     // don't lose a gift pack (one that was opened is gone)
     const clock = SITTING[S.id];
-    if(clock && S.settings.breakMin>0 && lessonMinutes()>=S.settings.breakMin && !clock.shown){ clock.shown=true; breakTime(go); }
+    if(!gift && clock && S.settings.breakMin>0 && lessonMinutes()>=S.settings.breakMin && !clock.shown){ clock.shown=true; breakTime(go); }
     else go();
   };
   return !!(cele || gift);      // Robi speaks a first-time line here: the caller adds no spoken line of its own
@@ -1221,7 +1230,7 @@ function parents(pid){
     <form class="form" id="sf">
       <div class="setrow"><label for="s-he">המילה בעברית, בכרטיס של מילה חדשה<small>כשמופיעה מילה חדשה, למשל dog עם תמונה של כלב, כתוב מתחתיה גם "כלב". עוזר בהתחלה. כשהמילים כבר מוכרות, אפשר לכבות ולהשאיר רק תמונה ומילה באנגלית.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
       <div class="setrow"><label for="s-tr">איך אומרים, באותיות עבריות<small>בכרטיס של מילה חדשה כתוב "אומרים: דוֹג", לילדים שעוד לא קוראים אנגלית.</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
-      <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור, ואת שאלות החשבון. אחרי טעות בחשבון רובי מקריא גם את הרמז ואת התשובה, ובמפות גם למה שלב נעול. מופעל מראש בפרופיל חדש של כיתות א׳–ב׳. את ההסבר בפעם הראשונה של כל סוג תרגיל רובי מקריא תמיד. ${heVoice?'':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small></label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
+      <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור, ואת שאלות החשבון. אחרי טעות בחשבון רובי מקריא גם את הרמז ואת התשובה, ובמפות גם למה שלב נעול. מופעל מראש בפרופיל חדש של כיתות א׳–ב׳. את ההסבר בפעם הראשונה של כל סוג תרגיל רובי מקריא תמיד. ${heVoice?'':NATIVE?'⚠️ לא נמצא קול עברי בטלפון הזה. אפשר להתקין: הגדרות ← "המרת טקסט לדיבור" ← מנוע של Google ← עברית.':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small>${!heVoice && NATIVE && CP.TextToSpeech ? '<button class="btn btn-ghost" type="button" id="heinst">התקנת קול עברי</button>' : ''}</label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
       <div class="setrow"><label for="s-rate">מהירות הדיבור באנגלית</label><select id="s-rate"><option value="0.65">איטי</option><option value="0.8">רגיל לילדים</option><option value="0.95">מהיר</option></select></div>
       <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>סופרים רק זמן בתוך שיעורים, לכל ילד בנפרד. רובי מציע לנוח, ולא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
       ${NATIVE ? '' : `<div class="setrow"><label for="s-mic">תרגילי דיבור עם מיקרופון<small>באתגרי האנגלית. עובד רק בדפדפנים שתומכים בזיהוי דיבור. בחלק מהדפדפנים הקול נשלח לזיהוי בשרתים של יצרן הדפדפן.</small></label><input type="checkbox" id="s-mic" ${st.mic?'checked':''}></div>`}
@@ -1275,8 +1284,9 @@ function parents(pid){
     voicePack(voiceSpeed(st.rate)).catch(()=>{}); };          // a new speed: start loading its recordings
   document.getElementById('sf').addEventListener('change', upd);
   document.getElementById('sf').addEventListener('submit', e=>e.preventDefault());
+  const hi = document.getElementById('heinst'); if(hi) hi.onclick = e=>{ e.preventDefault(); CP.TextToSpeech.openInstall().catch(()=>{}); };
   document.getElementById('test').onclick = async ()=>{
-    SFX.good(); await say('Hello! I am Robi.'); if(heVoice) await sayHe('שלום! אני רובי.');
+    SFX.good(); await say('Hello! I am Robi.'); await sayHe('שלום! אני רובי.');
     if(NATIVE && ttsError && CP.TextToSpeech){
       const t = document.getElementById('test'); t.insertAdjacentHTML('afterend', `<p class="note">לא הצלחתי לדבר באנגלית בטלפון הזה. כדאי לבדוק בהגדרות: "המרת טקסט לדיבור" ← מנוע של Google ← להתקין אנגלית.</p><button class="btn btn-ghost" type="button" id="ttsinst">פתיחת התקנת קולות</button>`);
       document.getElementById('ttsinst').onclick = ()=>CP.TextToSpeech.openInstall().catch(()=>{});
@@ -1306,7 +1316,7 @@ async function boot(){
   if(NATIVE){
     // progress saved natively wins over a cleared WebView storage
     try{ if(CP.Preferences){ const r = await CP.Preferences.get({key:KEY}); if(r && r.value && !localStorage.getItem(KEY)){ localStorage.setItem(KEY, r.value); STORE = loadStore(); S = STORE.profiles.find(p=>p.id===STORE.cur) || null; } } }catch(e){}
-    try{ if(CP.TextToSpeech){ const r = await CP.TextToSpeech.isLanguageSupported({lang:'he-IL'}); if(r && r.supported) heVoice = {native:true}; } }catch(e){}
+    try{ if(CP.TextToSpeech){ await heCheck(); [1000, 3000, 7000].forEach(ms=>setTimeout(heCheck, ms)); } }catch(e){}      // the speech engine may still be starting
     // Android back button: close a dialog, leave a lesson, or go one screen back
     if(CP.App) CP.App.addListener('backButton', ()=>{
       if(typeof tourClose==='function' && tourClose()) return;       // Robi's tour or a tip

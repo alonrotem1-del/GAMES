@@ -98,3 +98,9 @@
   .tour-card{padding:8px 12px 10px;gap:6px} .tour-card>.robi{width:40px} .tour-card .tour-line{font-size:17px} .tour-card .tour-pic{display:none}
   .tour-card .tour-next{font-size:20px;min-height:48px;padding:8px 12px}
 }
+/* a tap step: the child is on what the tap opened, only the skip pill stays. A scroll step: the screen scrolls under the card */
+.tour.tour-away{pointer-events:none}
+.tour.tour-away>:not(.tour-skip){display:none!important}
+.tour.tour-away .tour-skip,.tour.tour-free .tour-card,.tour.tour-free .tour-skip{pointer-events:auto}
+.tour.tour-free{pointer-events:none;touch-action:auto}
+.tour.tour-free .tour-dim,.tour.tour-free .tour-rings,.tour.tour-free .tour-hand{display:none}

@@ -47,6 +47,16 @@ function tourLines(){
     slimeTip: `${G('משוך','משכי')} את הסליים עם האצבע! מה שקונים פה קונים פעם אחת, והוא נשאר לתמיד.`,
     petTip: `יש מספיק כוכבים לביצה! ${G('לחץ על הביצה שאתה רוצה','לחצי על הביצה שאת רוצה')}.`,
     mtabs: `יש עכשיו ${heCount(2, 'מסלול', 'מסלולים')}: מספרים, וצורות ומדידות. לוחצים כאן למעלה כדי לעבור ביניהם.`,
+    shopGo: 'עכשיו יש מספיק כוכבים לחבילת קלפים! לוחצים על האוסף, ונלך לחנות.',
+    buy: `פה קונים חבילות קלפים. בכל חבילה ${heCount(PACK_SIZE,'קלף','קלפים')}. חבילה מסדרה אחת עולה ${heCount(PACK_COST,'כוכב','כוכבים')}, ומעורבת ${heNum(MIX_COST)}. לוחצים על החבילה המעורבת!`,
+    scroll: 'הקלפים נכנסו לאלבום! גוללים למטה, עד אגדות הכדורגל.',
+    teamGo: 'שחקני הכדורגל משחקים בקבוצה. לוחצים למעלה, על הקבוצה שלי!',
+    robiGo: 'ובלחיצה על רובי, מלבישים אותי! לוחצים פה.',
+    robiIn: 'פה בוחרים לי צבע, כובע ומשקפיים. גם את זה קונים בכוכבים!',
+    parentsGo: 'ולהורה: פה האזור של ההורה. לוחצים, פותרים תרגיל כפל, ונכנסים.',
+    parentsIn: 'זה האזור של ההורה: רואים פה כמה זמן למדו, מה הולך טוב ומה קשה, ומשנים הגדרות. מפה אפשר גם להפעיל את הסיור שוב.',
+    giftStars: n => `מתנה ממני: עוד ${heCount(n,'כוכב','כוכבים')}! עכשיו יש מספיק לחבילת קלפים. לוחצים על ממשיכים, ונלך לקנות!`,
+    giftReady: 'עכשיו יש מספיק כוכבים לחבילת קלפים! לוחצים על ממשיכים, ונלך לקנות!',
     crea: `פה גרים היצורים! כל יצור גדל אחרי ${heCount(CREA_STEPS[0],'שיעור','שיעורים')}, ושוב אחרי ${heNum(CREA_STEPS[1])}.`,
   };
 }
@@ -81,11 +91,14 @@ function tourClose(){
 const TSEL = { stars:'.hud .pill', cards:'.shelf .item[data-t="cards"]', slime:'.shelf .item[data-t="slime"]', parent:'#b-parent', go:'#h-go', en:'#go-en',
   tCards:'.tabs [data-t="cards"]', tShip:'.tabs [data-t="ship"]', tPet:'.tabs [data-t="pet"]', tPower:'.tabs [data-t="power"]', tRobi:'.tabs [data-t="robi"]',
   pack:'.packbtn@0', price:'.packbtn .pc@0', mix:'.packbtn[data-s=""] .pc', team:'#team', album:'.cseries h3@0', card1:'.cseries .cbtn@0',
+  mixbtn:'.packbtn[data-s=""]', ball:'.cseries[data-s="ball"] h3', match:'#match', psec:'.parents .psec',
   ship:'.ship2', petpick:'.petpick', petbox:'.petbox', aid0:'.prow@0', aid1:'.prow@1', aid2:'.prow@2', robi:'.shopbox .robi' };
 const tq = k => { const [s, n] = TSEL[k].split('@'); return n === undefined ? document.querySelector(s) : document.querySelectorAll(s)[+n] || null; };
 /* the screen on show: 'hub', or the shop's open tab */
-const tourScr = () => document.querySelector('.hub') ? 'hub' : ((app.querySelector('.tabs .on') || {}).dataset || {}).t || '';
-function tourGo(scr){ if(tourScr() !== scr){ if(scr === 'hub') hub('tour'); else shop(scr); } }
+const tourScr = () => document.querySelector('.hub') ? 'hub' : document.querySelector('.parents') ? 'parents' : document.getElementById('match') ? 'team'
+  : document.querySelector('.gate') ? 'gate' : ((app.querySelector('.tabs .on') || {}).dataset || {}).t || '';
+/* the parents' zone is reached only through its gate, by a tap: a step there is skipped when it is not on show */
+function tourGo(scr){ if(tourScr() !== scr){ if(scr === 'hub') hub('tour'); else if(scr === 'team') teamScreen(); else if(scr !== 'parents') shop(scr); } }
 /* the panel a place scrolls in (not a box that only hides its overflow, like the hub scene) */
 const tourPanel = e => { for(let p = e.parentElement; p && p !== app; p = p.parentElement){ const o = getComputedStyle(p).overflowY; if(o==='auto' || o==='scroll') return p; } return null; };
 /* fully in view: on the screen, and inside the part of its panel that shows */
@@ -100,11 +113,18 @@ function tourScroll(e, block, smooth){
   const calm = !smooth || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   if(d) p.scrollTo({ top:p.scrollTop + d, behavior:calm ? 'instant' : 'smooth' });
 }
-/* the steps in order. mode: 'first' (a new child; the last tap starts the lesson), 'replay' (the "?" on the hub, the parents' row),
-   'short' (the offer to a child from before the tour: only places never used, in the same order, no aids and no parents' step) */
+/* the steps in order. mode: 'first' (a new child: hello, then the first lesson right away), 'shop' (after that first lesson: the child buys a
+   pack, scrolls to the album, opens the team, the ship, the pet, the aids, dresses Robi, the slime lab and the parents' zone; its last tap
+   starts the next lesson), 'replay' (the "?" on the hub, the parents' row), 'short' (the offer to a child from before the tour: only places
+   never used, in the same order, no aids and no parents' step).
+   A step with tap waits for the child's own tap on the lit place (no Next button), and for what the tap opens (tap() is true there);
+   a step with scroll waits for the child to scroll the lit place into view */
 const TOUR_ORDER = ['hello', 'shopIn', 'cards', 'price', 'team', 'album', 'ship', 'pet', 'aids', 'double', 'robi', 'slime', 'parents', 'go'];
+const TOUR_FIRST = ['hello', 'go'];
+const TOUR_SHOP = ['shopGo', 'buy', 'scroll', 'teamGo', 'teamIn', 'ship', 'pet', 'aids', 'double', 'robiGo', 'robiIn', 'slime', 'parentsGo', 'parentsIn', 'go'];
+const tourCopies = () => Object.values(S.cards || {}).reduce((a, b)=>a + (+b || 0), 0);
 function tourSteps(mode){
-  const W = tourLines(), noLesson = !Object.keys(S.done).length && !Object.keys(S.math.done).length, fs = favSeries();
+  const c0 = tourCopies(), W = tourLines(), noLesson = !Object.keys(S.done).length && !Object.keys(S.math.done).length, fs = favSeries();
   const chips = MATCH_PRIZE.map((n, i)=>`<span>${['🏆','🤝','💪'][i]} <b class="tour-n">+${n}</b>⭐</span>`).join('');
   const all = {
     hello:  { scr:'hub', at:['stars'], t: mode==='first' && tourFresh() ? W.hello : W.helloAgain, pic:'⭐ ⭐ ⭐' },
@@ -122,8 +142,20 @@ function tourSteps(mode){
     slime:  { scr:'hub', at:['slime'], t:W.slime },
     parents:{ scr:'hub', at:['parent'], t:W.parents },
     go:     { scr:'hub', at:[tq('go') ? 'go' : 'en'], t: noLesson ? W.go : W.goOn, last:true },
+    shopGo: { scr:'hub', at:['cards'], t:W.shopGo, tap:()=>tourScr()==='cards' },
+    buy:    S.stars >= MIX_COST ? { scr:'cards', at:['mixbtn'], t:W.buy, tap:()=>tourCopies() > c0 && !app.querySelector('.overlay') && tourScr()==='cards',
+              pic:`<span>${fs[0].e} <b class="tour-n">${PACK_COST}</b>⭐</span><span>🎲 <b class="tour-n">${MIX_COST}</b>⭐</span>` }
+            : { scr:'cards', at:['pack', 'tCards'], t:W.cards + ' ' + W.price },
+    scroll: { scr:'cards', at:['ball'], t:W.scroll, scroll:true, pic:'👇 ⚽' },
+    teamGo: { scr:'cards', at:['team'], t:W.teamGo, tap:()=>tourScr()==='team' },
+    teamIn: { scr:'team', at:['match'], t:W.team, mark:'team',
+              pic:`${LEGENDS.slice(0, MATCH_MIN).map(p=>botSVG(p, 'tiny')).join('')}<span class="tour-vs">🆚</span>👽<span class="tour-chips">${chips}</span>` },
+    robiGo: { scr:'power', at:['tRobi'], t:W.robiGo, tap:()=>tourScr()==='robi' },
+    robiIn: { scr:'robi', at:['robi'], t:W.robiIn },
+    parentsGo: { scr:'hub', at:['parent'], t:W.parentsGo, tap:()=>tourScr()==='parents' },
+    parentsIn: { scr:'parents', at:['psec'], t:W.parentsIn },
   };
-  let ids = TOUR_ORDER;
+  let ids = mode==='first' ? TOUR_FIRST : mode==='shop' ? TOUR_SHOP : TOUR_ORDER;
   if(mode==='short'){
     const none = !ownedCount(), use = { shopIn:none, cards:none, price:none, album:none, team:!S.matchDay, ship:!S.owned.ship.length, pet:!S.pet,
       robi:S.owned.hat.length <= 1 && S.owned.face.length <= 1, slime:S.slime===undefined };
@@ -138,7 +170,7 @@ function tourRun(mode){
     tourClose();
     if(!S || L || !document.querySelector('.hub')) return false;
     if(!isObj(S.tips)) S.tips = tourFresh() ? {v143:true} : tourOld();
-    S.tips.tour = true; save();          // marked at once: a skip, Back, a closed app or an error never brings it back by itself
+    S.tips.tour = true; if(mode==='shop') S.tips.shop = true; save();          // marked at once: a skip, Back, a closed app or an error never brings it back by itself
     const list = tourSteps(mode);
     if(!list.length) return false;
     tourBuild(mode, list);
@@ -146,11 +178,11 @@ function tourRun(mode){
   }catch(e){ tourFail(e); return false; }
 }
 function tourBuild(mode, list){
-  const lastLabel = mode==='first' ? 'מתחילים! ▶' : 'הבנתי 👍';
+  const lesson = mode==='first' || mode==='shop', lastLabel = mode==='first' ? 'מתחילים! ▶' : mode==='shop' ? 'יאללה! ▶' : 'הבנתי 👍';
   const el = h('div', 'tour');
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'סיור עם רובי');
   el.innerHTML = `<svg class="tour-dim" aria-hidden="true"><defs><mask id="tour-mask"><rect width="100%" height="100%" fill="#fff"/><g class="tour-holes"></g></mask></defs>
-      <rect width="100%" height="100%" fill="rgba(8,10,36,.74)" mask="url(#tour-mask)"/></svg>
+      <rect width="100%" height="100%" fill="rgba(8,10,36,.62)" mask="url(#tour-mask)"/></svg>
     <div class="tour-rings"></div><div class="tour-hand" aria-hidden="true">👆</div>
     <button class="tour-skip" type="button">דילוג ✕</button>
     <div class="tour-card">${robiSVG('bob')}<p class="tour-line" aria-live="polite"></p><div class="tour-pic" aria-hidden="true" hidden></div>
@@ -181,7 +213,12 @@ function tourBuild(mode, list){
     try{
       if(!alive) return;
       if(!el.isConnected){ end(); return; }           // the layer was taken away
+      if(el.classList.contains('tour-away')) return;      // the child is on what a tap opened
       const H = el.clientHeight, W = el.clientWidth, hs = getComputedStyle(document.documentElement), padT = parseFloat(hs.paddingTop) || 0, padB = parseFloat(hs.paddingBottom) || 0;
+      if(el.classList.contains('tour-free')){          // the child scrolls: no dim and no ring, the card at the top
+        $('.tour-holes').innerHTML = ''; $('.tour-rings').innerHTML = ''; lit = ''; hand.hidden = true;
+        Object.assign(card.style, { left:'', right:'', width:'', marginInline:'' });
+        const sb = skip.getBoundingClientRect(); card.style.top = Math.round(sb.bottom + 8) + 'px'; return; }
       const rects = () => list[i].at.map(tq).filter(Boolean).filter((e, k)=>!k || tourSeen(e)).map(e=>{       // a short screen lights only what is in view
         const r = e.getBoundingClientRect(), rad = parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, w = Math.max(44, r.width + 12), hh = Math.max(44, r.height + 12);      // a ring is a button: at least 44px
         return { x:r.left + r.width / 2 - w / 2, y:r.top + r.height / 2 - hh / 2, w, h:hh, rx:Math.min(rad + 6, hh / 2) }; });
@@ -250,7 +287,7 @@ function tourBuild(mode, list){
         const rings = $('.tour-rings'); rings.innerHTML = '';
         rs.forEach(r=>{ const b = h('button', 'tour-ring'); b.type = 'button'; b.setAttribute('aria-label', list[i].last ? next.textContent : 'הבא');
           Object.assign(b.style, { left:r.x + 'px', top:r.y + 'px', width:r.w + 'px', height:r.h + 'px', borderRadius:r.rx + 'px' });
-          b.onclick = ()=>{ SFX.tap(); if(list[i].last) end(true); else go(1); };
+          b.onclick = ()=>{ SFX.tap(); if(list[i].tap) act(); else if(list[i].last) end(true); else go(1); };
           rings.appendChild(b); }); }
       card.style.top = best.y + 'px';
       hand.textContent = best.o.dn ? '👇' : '👆'; hand.classList.toggle('tour-dn', best.o.dn); hand.hidden = !best.o.r || area(best.c, best.o.r) > 0;     // no hand peeking out from under the card
@@ -266,8 +303,12 @@ function tourBuild(mode, list){
       if(list[i].last || n >= list.length){ end(); return; }
       i++;
     }
-    const s = list[i];
-    tourScroll(tq(s.at[0]), 'center');
+    const s = list[i], free = !!s.scroll && !tourSeen(tq(s.at[0]));
+    if(!s.scroll) tourScroll(tq(s.at[0]), 'center');
+    const row = tq(s.at[0]).closest('.tabs.scroll');       // a shop tab off the side of a phone's tab row (Robi's, seen from the aids)
+    if(row){ const r = tq(s.at[0]).getBoundingClientRect(), b = row.getBoundingClientRect(); if(r.left < b.left || r.right > b.right) row.scrollBy({ left:(r.left + r.right) / 2 - (b.left + b.right) / 2 }); }
+    el.classList.remove('tour-away'); el.classList.toggle('tour-free', free);
+    next.hidden = !!s.tap || free;
     if(s.mark && isObj(S.tips) && !S.tips[s.mark]){ S.tips[s.mark] = true; save(); }
     $('.tour-line').textContent = s.t;
     const pic = $('.tour-pic'); pic.hidden = !s.pic; pic.innerHTML = s.pic || '';
@@ -276,9 +317,38 @@ function tourBuild(mode, list){
     $('.tour-spk').hidden = !heVoice;
     place();
     sayHe(s.sp || s.t);        // every grade hears it; a new line cuts the one before it
+    if(free) watch();
   }
   function go(d){ try{ i += d; show(); }catch(e){ alive = false; off(); tourFail(e); } }
-  next.onclick = ()=>{ SFX.tap(); if(list[i].last) end(mode==='first'); else go(1); };
+  /* a tap step: the lit place gets the child's tap, the tour steps aside (only its skip pill stays) until what the tap opens is there.
+     Back where it was (Back, a gate not solved) or nothing opened: the same step again, now with a Next button */
+  function act(){
+    const s = list[i], t = tq(s.at[0]), my = i, t0 = Date.now(); let left = false;
+    if(!t){ go(1); return; }
+    hush(); el.classList.add('tour-away'); t.click();
+    const tick = () => { try{
+      if(!alive || TOUR !== T || i !== my) return;
+      if(!el.isConnected){ end(); return; }
+      if(s.tap()){ setTimeout(()=>{ if(alive && i === my) go(1); }, 350); return; }
+      const away = tourScr() !== s.scr || !!app.querySelector('.overlay');
+      if(away) left = true;
+      else if(left || Date.now() - t0 > 2500){ s.tap = null; show(); return; }
+      setTimeout(tick, 250);
+    }catch(e){ alive = false; off(); tourFail(e); } };
+    setTimeout(tick, 250);
+  }
+  /* a scroll step: on once the lit place is in view */
+  function watch(){
+    const my = i, s = list[i];
+    const tick = () => { try{
+      if(!alive || TOUR !== T || i !== my) return;
+      const t = tq(s.at[0]); if(!t){ go(1); return; }
+      if(tourSeen(t)){ setTimeout(()=>{ if(alive && i === my) go(1); }, 700); return; }
+      setTimeout(tick, 250);
+    }catch(e){ alive = false; off(); tourFail(e); } };
+    setTimeout(tick, 400);
+  }
+  next.onclick = ()=>{ SFX.tap(); if(list[i].last) end(lesson); else go(1); };
   skip.onclick = ()=>{ SFX.tap(); end(); };
   $('.tour-spk').onclick = ()=>{ SFX.tap(); sayHe(list[i].sp || list[i].t); };
   addEventListener('resize', place); addEventListener('keydown', key);
@@ -289,9 +359,8 @@ function tourBuild(mode, list){
 }
 
 /* ---------------- after the tour: the gift, the offer and the tips ---------------- */
-/* the first lesson of a new child ends with a free card pack (celebrate: a lesson that already gives one keeps the gift for later).
-   It is marked as given only when its cards are rolled (openPack 'gift'), so an app closed before that keeps it for the next lesson.
-   Robi says it after the end-of-lesson line (celeTalk) */
+/* the first lesson of a new child ends with enough stars for a mixed pack: Robi adds what is missing (celebrate), and "ממשיכים" goes home,
+   where the shop tour has the child buy it. Robi says it after the end-of-lesson line (celeTalk) */
 function tourGift(){ return !!S && isObj(S.tips) && !S.tips.gift; }
 /* the celebration's lines, after "You did it!" (english) or the win sound (math): how stars grow (the first time), then the gift. The gift's
    line shows, and the hand comes onto its yellow button, only when Robi says it, so nothing asks for the pack while the stars line is read.
@@ -308,9 +377,9 @@ async function celeTalk(o, cele, gift){ try{
     await tell(); })();
   await wait(2200); if(away()) return;
   if(cele){ await tell(); if(away()) return; }
-  const pk = o.querySelector('#pk');
-  if(gift && pk){ pk.classList.add('coach-pt', 'coach-in'); const gt = o.querySelector('.gift-tip'); if(gt) gt.classList.remove('tour-wait');
-    if(!tourSeen(pk)) tourScroll(pk, 'center', true); sayHe(tourLines().gift); }
+  const cont = o.querySelector('#cont');
+  if(gift && cont){ cont.classList.add('coach-pt', 'coach-in'); const gt = o.querySelector('.gift-tip'); if(gt) gt.classList.remove('tour-wait');
+    if(!tourSeen(cont)) tourScroll(cont, 'center', true); sayHe(gift); }
 }catch(e){ console.warn(e); } }
 /* hub(): a new child gets the tour, a child from before it gets one offer, the others maybe the "team is ready" tip */
 function tourHub(){
@@ -321,6 +390,7 @@ function tourHub(){
       tourOffer(); return;
     }
     if(!S.tips.tour){ tourRun('first'); return; }
+    if(S.tips.shopDue && !S.tips.shop && tourRun('shop')) return;      // the first lesson is over: now the shop, by the child's own taps
     tourAt('hub');
   }catch(e){ tourFail(e); }
 }
@@ -411,7 +481,7 @@ function coachLines(){
   const mem = pair => `זה משחק הזיכרון! ${G('הפוך','הפכי')} שני קלפים, ו${G('מצא','מצאי')} זוג: ${pair}. ${G('נסה','נסי')} לזכור איפה כל קלף.`;
   const yn = (y, n) => `רובי שואל באנגלית. מתאים לתמונה? ${tap} על ${y}. לא מתאים? ${tap} על ${n}.`;
   const o = {
-    intro: `מילים חדשות! ${lis}, ו${G('אמור','אמרי')} אחריי כל מילה בקול. אחר כך ${tap} על הכפתור הירוק.`,
+    intro: `מילים חדשות! ${lis} ו${G('חזור','חזרי')} אחריי בקול רם. אחר כך ${tap} על הכפתור הירוק.`,
     abcintro: `אותיות באנגלית! קוראים משמאל לימין. ${lis}, ${G('אמור','אמרי')} את האות בקול, ו${tap} על הכפתור הירוק.`,
     listen: `${lis} למילה באנגלית, ו${tap} על התמונה הנכונה. ${tap} על הרמקול כדי לשמוע שוב.`,
     picword: `איך אומרים את זה באנגלית? ${tap} על המילה הנכונה.`,

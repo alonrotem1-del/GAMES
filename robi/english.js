@@ -330,7 +330,7 @@ EX.intro = (st, it, done) => introCards(st, it, done, it.words, (w,k)=>{
     ${S.settings.tr ? `<div class="tr">אומרים: ${w.tr}</div>` : ''}`;
   c.appendChild(sayButton(w.en));
   c.querySelector('.pic').onclick = ()=>{ SFX.tap(); say(w.en); };
-  return { card:c, speech:w.en, c: k===0 ? coach('intro') : null, bubble: k===0 ? G('מילים חדשות! הקשב ואמור איתי בקול 🗣️','מילים חדשות! הקשיבי ואמרי איתי בקול 🗣️') : G('עוד מילה! אמור אותה בקול','עוד מילה! אמרי אותה בקול') };
+  return { card:c, speech:w.en, c: k===0 ? coach('intro') : null, bubble: k===0 ? G('מילים חדשות! הקשב וחזור אחריי בקול רם 🗣️','מילים חדשות! הקשיבי וחזרי אחריי בקול רם 🗣️') : G('עוד מילה! אמור אותה בקול','עוד מילה! אמרי אותה בקול') };
 });
 EX.abcintro = (st, it, done) => introCards(st, it, done, it.letters, (Lt,k)=>{
   const [word, e, heName, sayName] = LETTERS[Lt];
