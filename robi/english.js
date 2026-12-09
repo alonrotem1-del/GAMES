@@ -360,7 +360,7 @@ EX.listen4 = (st,it,done) => listenGame(st,it,done,4);
 
 EX.picword = (st, it, done) => {
   const w = it.w; const opts = shuffle([w, ...distractors(w, 2, it.prefer)]);
-  st.appendChild(prompt(G('איך אומרים את זה באנגלית? לחץ על המילה','איך אומרים את זה באנגלית? לחצי על המילה'), '', coach('picword')));
+  st.appendChild(prompt(G('איך כותבים את זה באנגלית? לחץ על המילה','איך כותבים את זה באנגלית? לחצי על המילה'), '', coach('picword')));
   st.appendChild(h('div','bigpic', w.e));
   const grid = h('div','choices words'); st.appendChild(grid);
   choices(grid, opts, w, o=>`<span class="en">${o.en}</span>`, o=>{ if(o!==w) say(o.en); },
