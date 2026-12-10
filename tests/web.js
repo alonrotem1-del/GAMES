@@ -64,7 +64,7 @@ server.listen(0, async () => {
     const sw = await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise(r => setTimeout(() => r(false), 8000))]));
     if(!sw) throw new Error('the service worker did not install');
     await page.reload(); await page.waitForSelector('#app *');
-    const saved = await page.evaluate(async () => (await (await caches.open('robi-web-v7')).keys()).map(r => new URL(r.url).pathname));
+    const saved = await page.evaluate(async () => (await (await caches.open('robi-web-v8')).keys()).map(r => new URL(r.url).pathname));
     const notSaved = CORE.map(f => '/' + f.replace(/^\.\//, '')).filter(f => !saved.includes(f));
     if(notSaved.length) fail('not saved for offline: ' + notSaved.join(', '));
     broken.add('/app.css');
@@ -77,7 +77,7 @@ server.listen(0, async () => {
     const p2 = await ctx.newPage(); await p2.goto(base + 'icons');   // its own tab: the folder itself is a 404
     if(!p2.url().endsWith('/icons/')) fail(`a redirect was not followed (at ${p2.url()})`); await p2.close();
     // a new voice pack: the saved sound files of the old one are deleted, the current ones stay
-    const voice = await page.evaluate(async () => { const c = await caches.open('robi-web-v7');
+    const voice = await page.evaluate(async () => { const c = await caches.open('robi-web-v8');
       await c.put('/voice/n-00000000.mp3', new Response('old')); await c.put('/voice/s-00000000.mp3', new Response('old'));
       await fetch('voice/index.js', { cache:'no-store' }); await new Promise(r => setTimeout(r, 500));
       return (await c.keys()).map(r => new URL(r.url).pathname).filter(p => p.startsWith('/voice/')); });

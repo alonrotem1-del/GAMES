@@ -3,7 +3,7 @@
 ## מה כבר מוכן
 | מה | איפה |
 |---|---|
-| קובץ ההעלאה (AAB חתום), גרסה 1.4.5 (versionCode 26) | `robi-lomed-1.4.5.aab` (נשלח בצ׳אט) |
+| קובץ ההעלאה (AAB חתום), גרסה 1.4.6 (versionCode 27) | `robi-lomed-1.4.6.aab` (נשלח בצ׳אט) |
 | מפתח ההעלאה וסיסמתו | `robi-upload.jks` ו-`robi-upload-password.txt` (נשלחו בצ׳אט, **לא** נשמרים בגיט) |
 | אייקון 512×512, תמונה ראשית 1024×500 ו-8 צילומי מסך 1080×1920 | `android-app/store-listing/` |
 | מדיניות פרטיות (עברית ואנגלית) | מפורסמת ב-`https://sites.google.com/view/robi-lomed/home` (המקור: `robi/privacy.html`, והטקסט המקוצר להדבקה: `docs/privacy-google-sites.md`) |
@@ -59,9 +59,9 @@
 ## שלב 5: בדיקה סגורה (Closed testing), 14 יום
 1. **Testing → Closed testing → Create track**.
 2. **Testers**: יוצרים רשימת אימיילים (Gmail) של **לפחות 12 אנשים**. כדאי יותר, 15–20, כי מי שיוצא מהבדיקה מאפס את הספירה.
-3. **Create new release → Upload**: מעלים את `robi-lomed-1.4.5.aab`.
+3. **Create new release → Upload**: מעלים את `robi-lomed-1.4.6.aab`.
    - כשנשאלים על **Play App Signing**, מאשרים את ברירת המחדל. Google ישמרו את מפתח החתימה, והקובץ שלנו הוא רק "מפתח העלאה".
-4. **Release name:** `1.4.5`. **Release notes (iw-IL):**
+4. **Release name:** `1.4.6`. **Release notes (iw-IL):**
    ```
    גרסה ראשונה! אנגלית מאפס, חשבון לכיתות א׳–ו׳, יצורי כוכבים, מעבדת סליים, חללית, חיות מחמד ואזור הורים.
    ```
