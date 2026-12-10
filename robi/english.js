@@ -233,13 +233,14 @@ function englishMap(){
     b.onclick = ()=>runEnglish({id:'review', kind:'review'});
     map.appendChild(b);
   }
+  const gm = goldMarks(PATH.map(n=>({id:n.id, done:!!S.done[n.id]})));      // gold stages (core.js)
   UNITS.forEach((u, ui) => {
     const nodes = PATH.map((n,i)=>({n,i})).filter(x=>x.n.unit===ui);
     const learn = nodes.filter(x=>x.n.kind!=='abc'), d = learn.filter(x=>S.done[x.n.id]).length, locked = nodes.every(x=>x.i>cur);
     map.appendChild(worldSection({ look: WORLD_LOOK[u.id], icon:u.icon, title:u.name, sub:`<span class="en">${u.en}</span>`, prog: locked ? 'נפתח בהמשך' : d+'/'+learn.length, locked,
       nodes: nodes.map(({n,i}) => ({
         face: n.kind==='learn' ? u.words[n.idx[0]].e : n.kind==='challenge' ? '🏆' : `<span class="en">${ABC_GROUPS[n.group].join('')}</span>`,
-        cls: n.kind==='challenge' ? 'boss' : n.kind==='abc' ? 'abc' : '', done: !!S.done[n.id], cur: i===cur, lock: i>cur, rate: (S.rate||{})[n.id],
+        cls: n.kind==='challenge' ? 'boss' : n.kind==='abc' ? 'abc' : '', done: !!S.done[n.id], cur: i===cur, lock: i>cur, rate: (S.rate||{})[n.id], gold: gm[n.id],
         aria: n.kind==='abc' ? 'אותיות' : n.kind==='challenge' ? 'אתגר '+u.name : 'שיעור '+u.name,
         go: ()=>runEnglish(n), lockMsg: 'קודם מסיימים את השלב המסומן' })) }));
   });
@@ -254,7 +255,7 @@ function englishFinish(L){
   if(n.kind!=='review') S.done[n.id] = true;
   if(n.kind==='challenge'){ bonus = 8; if(!S.stickers[UNITS[n.unit].id]){ S.stickers[UNITS[n.unit].id]=true; sticker = UNITS[n.unit].icon; pack = true; } }
   if(n.kind==='abc' && !S.stickers['abc-'+n.group]){ S.stickers['abc-'+n.group]=true; sticker = ABC_GROUPS[n.group].join(''); }
-  const got = rewardLesson(bonus);
+  const got = rewardLesson(bonus, firstTime && n.kind!=='review');
   const words = n.kind==='learn' ? n.idx.map(i=>UNITS[n.unit].words[i]) : [];
   const coplay = (n.kind==='challenge' || (n.kind==='learn' && firstTime && n.idx[0]===0)) ? UNITS[n.unit].home : null;
   let chips = '';

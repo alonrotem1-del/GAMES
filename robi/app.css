@@ -626,7 +626,8 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .slot2 small{font-size:13px;color:var(--fg);background:color-mix(in srgb,var(--sky-deep) 70%,transparent);border-radius:var(--r-s);padding:1px 6px;white-space:nowrap}
 .slot2 .q{width:44px;height:44px;border-radius:50%;border:3px dashed color-mix(in srgb,var(--line-w) 70%,transparent);display:grid;place-items:center;font-family:var(--display);font-size:22px;color:var(--line-w);margin-bottom:2px}
 .match .score{font-family:var(--display);font-size:56px;font-weight:700;direction:ltr}
-.match .feed{display:flex;flex-direction:column;gap:8px;min-height:120px;width:min(100%,360px)}
+.match .feed{display:flex;flex-direction:column;gap:8px;min-height:120px;width:min(100%,360px);max-height:46vh;max-height:46dvh;overflow-y:auto;flex-shrink:1;scroll-behavior:smooth}
+.overlay.match{overflow-y:auto}
 .match .ev{display:flex;align-items:center;gap:8px;justify-content:center;background:var(--sky-lift);border-radius:var(--r-s);padding:6px 10px;font-size:17px;animation:in .3s ease both}
 .match .ev.us{background:color-mix(in srgb,var(--mint) 35%,var(--sky-lift))}
 .match .ev.end{font-family:var(--display);font-size:22px;background:var(--sun);color:var(--on-sun)}
@@ -933,6 +934,11 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .wnode .st{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);display:flex;gap:1px;background:rgba(34,36,94,.82);padding:2px 7px;border-radius:99px;font-size:15px;line-height:1.2;white-space:nowrap}
 .wnode .st i{font-style:normal;color:rgba(255,255,255,.3)}
 .wnode .st i.on{color:var(--sun)}
+.wnode .nbonus{position:absolute;top:-10px;right:-16px;background:var(--sun);color:var(--ink);font:700 14px/1 var(--display);padding:4px 7px;border-radius:99px;box-shadow:0 2px 0 var(--sun-deep);white-space:nowrap;direction:ltr;pointer-events:none}
+.startbub .sbb{color:var(--sun-deep);white-space:nowrap;direction:ltr;display:inline-block}
+.newstep{font-family:var(--display);font-size:20px;font-weight:700;color:var(--ink);background:var(--sun);border-radius:99px;padding:4px 16px;box-shadow:0 3px 0 var(--sun-deep);animation:nspop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes nspop{from{transform:scale(.4);opacity:0}}
+@media(prefers-reduced-motion:reduce){.newstep{animation:none}}
 .trail .here{position:absolute;width:80px;z-index:3;transform:none;top:auto}
 .trail .startbub{position:absolute;z-index:4;transform:translateX(-50%);bottom:auto}
 .wmap .mapend{margin:34px 16px 0}
@@ -1003,3 +1009,45 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .sitem .mini{display:block;width:62px;height:60px}
 .sitem .mini svg{width:100%;height:100%;overflow:hidden}
 .sitem.lock .mini{opacity:.55}
+/* gold stages (core.js) */
+.wnode.gold{background:radial-gradient(circle at 40% 35%,#fffbe6,#ffe27a 70%);box-shadow:0 6px 0 #c99700,0 0 0 4px #ffd23f,0 0 22px 6px rgba(255,210,63,.75);animation:goldglow 1.6s ease-in-out infinite alternate}
+@keyframes goldglow{to{box-shadow:0 6px 0 #c99700,0 0 0 4px #ffe680,0 0 34px 12px rgba(255,210,63,.95)}}
+.wnode .crown{position:absolute;top:-26px;left:50%;transform:translateX(-50%) rotate(-8deg);font-size:26px;line-height:1;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25));pointer-events:none}
+.goldbar{display:block;text-align:center;font:700 16px var(--display);color:var(--ink);background:linear-gradient(90deg,#ffe27a,#ffd23f);border-radius:99px;padding:6px 12px;box-shadow:0 3px 0 #c99700}
+.goldwin{font-family:var(--display);font-size:22px;font-weight:700;color:#5a3d00;background:linear-gradient(90deg,#ffe27a,#ffd23f,#ffe27a);border-radius:99px;padding:5px 18px;box-shadow:0 3px 0 #c99700,0 0 18px rgba(255,210,63,.7);animation:nspop .5s cubic-bezier(.3,1.6,.5,1)}
+.goldsheet{background:rgba(11,12,59,.7);justify-content:center}
+.goldcard{width:100%;max-width:420px;background:var(--paper);color:var(--ink);border-radius:26px;padding:22px 18px;display:grid;justify-items:center;gap:10px;text-align:center;box-shadow:0 6px 0 #c99700,0 0 30px rgba(255,210,63,.6)}
+.goldcard h2{font-family:var(--display);font-size:28px;color:var(--ink)}
+.goldcard p{font-size:18px;line-height:1.5;color:var(--ink-soft)}
+.goldcard .goldicon{font-size:52px;line-height:1;animation:nspop .6s cubic-bezier(.3,1.6,.5,1)}
+.goldcard .row{flex-wrap:wrap;justify-content:center}
+.shiny{position:relative;filter:drop-shadow(0 0 6px #ffd23f) drop-shadow(0 0 14px rgba(255,210,63,.7))}
+@media(prefers-reduced-motion:reduce){.wnode.gold,.goldwin,.goldcard .goldicon{animation:none}}
+/* the galaxy league and the practice before a match (rewards.js) */
+.league{margin-top:14px;background:var(--sky-lift);border-radius:var(--r-m,18px);padding:12px 14px}
+.league h3{font-family:var(--display);font-size:21px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.league .cups{font-size:20px}
+.lgl{list-style:none;margin:8px 0 6px;padding:0;display:grid;gap:5px}
+.lgl li{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.06);font-size:16px;color:var(--fg-soft)}
+.lgl li span{font-size:20px}
+.lgl li b{margin-inline-start:auto;font-size:14px}
+.lgl li.won{color:var(--fg)}
+.lgl li.won b{color:var(--mint)}
+.lgl li.next{background:var(--sun);color:var(--on-sun);font-weight:700;box-shadow:0 3px 0 var(--sun-deep)}
+.match .drill-sub{font-size:17px;color:var(--fg-soft);max-width:30ch;text-align:center}
+.match .kicks{display:flex;gap:10px;font-size:30px;direction:ltr}
+.match .kicks i{font-style:normal;opacity:.25;filter:grayscale(1)}
+.match .kicks i.on{opacity:1;filter:none;animation:nspop .4s cubic-bezier(.3,1.6,.5,1)}
+.match .kicks i.miss{opacity:.15}
+.match .drill{width:min(100%,360px);display:grid;justify-items:center;gap:10px;min-height:220px}
+.match .drill-he{font-size:19px;color:var(--fg-soft)}
+.match .drill-q{font-family:var(--display);font-size:44px;font-weight:700}
+.match .drill-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.match .drill-opts .btn{font-size:26px;padding:12px 4px;min-height:64px}
+.match .drill-opts .btn.big{font-size:38px}
+.match .drill-opts .btn.right{background:var(--mint);color:var(--on-mint);box-shadow:0 4px 0 var(--mint-deep)}
+.match .drill-opts .btn.wrong{background:var(--coral);color:#fff;opacity:.85}
+.match .drill-end{font-family:var(--display);font-size:24px;text-align:center}
+.match .ev.power{background:color-mix(in srgb,var(--sun) 30%,var(--sky-lift))}
+.match .ev.up{background:color-mix(in srgb,var(--cyan) 35%,var(--sky-lift));font-weight:700}
+.match .ev.cup{flex-direction:column;font-family:var(--display);font-size:22px;background:linear-gradient(90deg,#ffe27a,#ffd23f);color:#5a3d00;box-shadow:0 0 20px rgba(255,210,63,.7)}

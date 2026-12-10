@@ -138,6 +138,14 @@ function fixProfile(o){
   ['teamBonus','shelfBonus','cardsV2'].forEach(k=>{ if(k in p) p[k] = !!p[k]; });
   if('lastSubj' in p && p.lastSubj!=='ma' && p.lastSubj!=='en') delete p.lastSubj;
   if('matchDay' in p && !day(p.matchDay)) delete p.matchDay;
+  if('teach' in p){ if(isObj(p.teach)){ okKeys(p.teach); Object.keys(p.teach).forEach(k=>{ p.teach[k] = cleanNum(p.teach[k], 999); }); } else delete p.teach; }      // creatures taught (creatures.js)
+  if('league' in p){ const l = isObj(p.league) ? p.league : {}; p.league = { lvl: cleanNum(l.lvl, 6), cups: cleanNum(l.cups, 999) }; }      // the football ladder (rewards.js)
+  if('gold' in p){      // gold stages: when each stage was first finished, its crown, the shiny creatures won (creatures.js checks their ids)
+    const g = isObj(p.gold) ? p.gold : {}, rec = r => isObj(r) ? numVals(okKeys(Object.assign({}, r))) : {};
+    p.gold = { at: rec(g.at), crown: rec(g.crown), shiny: Array.isArray(g.shiny) ? [...new Set(g.shiny.filter(x => typeof x==='string' && KEY_OK.test(x)))].slice(0, 50) : [] };
+    Object.keys(p.gold.at).forEach(k=>{ p.gold.at[k] = Math.min(p.gold.at[k], 1e14); });
+    Object.keys(p.gold.crown).forEach(k=>{ if(p.gold.crown[k]) p.gold.crown[k] = 1; else delete p.gold.crown[k]; });
+  }
   p.created = cleanNum(p.created, 1e14) || Date.now();
   // day records (drawn in the parents' zone): date keys and numbers only
   const days = {};
@@ -532,7 +540,8 @@ const EX = {};
 function runLesson(node, items, hooks){
   clearFx();
   if(!items.length){ hooks.back(); return; }
-  L = { node, items, i:0, stars:0, scored:0, firstOk:0, res:{}, missed:[], round:0, start:Date.now(), hooks, seen:new Set(), double:(S.doubleLeft||0)>0, pw:{} };
+  L = { node, items, i:0, stars:0, scored:0, firstOk:0, res:{}, missed:[], round:0, start:Date.now(), hooks, seen:new Set(), double:(S.doubleLeft||0)>0, pw:{}, gold:GOLD_NEXT };
+  GOLD_NEXT = false;
   app.innerHTML = `<div class="ltop pad"><button class="iconbtn" id="x" aria-label="יציאה">${ICON.close}</button>
       <div class="bar"><div class="fill" id="fill"></div><span class="rk" id="rk">🚀</span></div></div>
     <div class="pwbar pad" id="pwbar"></div>
@@ -584,6 +593,7 @@ function confirmExit(){
 function setPowers(p){ if(!L) return; L.pw = p||{}; renderPowers(); }
 function renderPowers(){
   const bar = document.getElementById('pwbar'); if(!bar) return;
+  if(L.gold){ bar.innerHTML = `<span class="goldbar">👑 אתגר זהב: בלי עזרים, וכמעט בלי טעויות</span>`; return; }
   const P = S.power;
   bar.innerHTML = ['hint','half','double'].map(k=>{
     const on = k==='double' ? (P.double>0 && !L.double) : (P[k]>0 && !!L.pw[k]);
@@ -593,6 +603,7 @@ function renderPowers(){
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>usePower(b.dataset.k));
 }
 function usePower(k){
+  if(L && L.gold) return;
   if(k==='double'){ if(S.power.double<1||L.double) return; S.power.double--; S.doubleLeft=DOUBLE_LESSONS; L.double=true; save(); SFX.rare(1); toast('good',`<span class="big">✨</span><span>${DOUBLE_LESSONS} שיעורים עם כוכבים כפולים — מתחיל עכשיו!</span>`,2000); renderPowers(); return; }
   const fn = L.pw[k]; if(!fn || S.power[k]<1) return;
   if(fn()!==false){ S.power[k]--; save(); SFX.pop(); if(k==='hint') L.pw.hint=null; if(k==='half') L.pw.half=null; renderPowers(); }
@@ -717,18 +728,19 @@ function worldSection(o){
     let dd = `M${pts[0].x} ${pts[0].y}`; for(let k=1;k<pts.length;k++){ const a=pts[k-1], b=pts[k]; dd += ` C${a.x} ${a.y+STEP*.55} ${b.x} ${b.y-STEP*.55} ${b.x} ${b.y}`; }
     sec.querySelector('.road').innerHTML = `<path d="${dd}" stroke="rgba(0,0,0,.16)" stroke-width="16" fill="none" stroke-linecap="round"/><path d="${dd}" stroke="rgba(255,255,255,.75)" stroke-width="5" stroke-dasharray="2 14" fill="none" stroke-linecap="round"/>`;
     o.nodes.forEach((n, k) => {
-      const p = pts[k], b = h('button', 'wnode' + (n.cls?' '+n.cls:'') + (n.cur?' cur':'') + (n.lock?' lock':'') + (n.done?' done':''));
+      const p = pts[k], b = h('button', 'wnode' + (n.cls?' '+n.cls:'') + (n.cur?' cur':'') + (n.lock?' lock':'') + (n.done?' done':'') + (n.gold==='open'?' gold':''));
       b.style.left = p.x+'px'; b.style.top = p.y+'px'; if(n.id) b.dataset.id = n.id;      // the stage id (maths): tests and tips find a stage by it
       const r = n.rate || (n.done?1:0), stars = `<span class="st">${[1,2,3].map(q=>`<i class="${q<=r?'on':''}">★</i>`).join('')}</span>`;
-      b.innerHTML = n.lock ? ICON.lock : n.face + (n.done ? `<span class="tick">✓</span>${n.label?'':stars}` : '');
-      b.setAttribute('aria-label', n.lock ? 'שלב נעול' : n.aria || '');
-      b.onclick = ()=>{ if(n.lock){ SFX.soft(); toastLite(n.lockMsg||''); if(S && S.settings.heAudio && n.lockMsg) sayHe(n.lockMsg); return; } SFX.tap(); n.go(); };
+      b.innerHTML = n.lock ? ICON.lock : n.face + (n.done ? `<span class="tick">✓</span>${n.label?'':stars}` : n.fresh===false || (n.cur && !n.label) ? '' : `<span class="nbonus" aria-hidden="true">+${NEW_STEP_BONUS}⭐</span>`);      // an open stage never finished: its bonus (on the current one, in the start bubble)
+      if(n.gold==='crown') b.insertAdjacentHTML('beforeend', '<span class="crown" aria-hidden="true">👑</span>');
+      b.setAttribute('aria-label', n.lock ? 'שלב נעול' : (n.aria || '') + (n.gold==='open' ? ', שלב זהב' : n.gold==='crown' ? ', כתר זהב' : ''));
+      b.onclick = ()=>{ if(n.gold==='open' && !n.lock){ SFX.tap(); goldSheet(n.go); return; } if(n.lock){ SFX.soft(); toastLite(n.lockMsg||''); if(S && S.settings.heAudio && n.lockMsg) sayHe(n.lockMsg); return; } SFX.tap(); n.go(); };
       trail.appendChild(b);
       if(n.label){ const lb = h('div','wlabel'+(n.cur?' cur':''), n.label + (n.done ? ' '+stars : '')); lb.style.left = p.x+'px'; lb.style.top = (p.y + (n.cur?58:46))+'px'; trail.appendChild(lb); }
       if(n.cur){
         const side = p.x > tw/2 ? -1 : 1, rb = h('div','here', robiSVG('bob', S.color, S.hat, S.face));
         rb.style.left = (p.x + side*100 - 40)+'px'; rb.style.top = (p.y-26)+'px'; trail.appendChild(rb);
-        if(!n.label){ const bub = h('div','startbub', G('התחל!','התחילי!')); bub.style.left = p.x+'px'; bub.style.top = (p.y-70)+'px'; trail.appendChild(bub); }
+        if(!n.label){ const bub = h('div','startbub', G('התחל!','התחילי!') + (n.done||n.fresh===false ? '' : ` <span class="sbb">+${NEW_STEP_BONUS}⭐</span>`)); bub.style.left = p.x+'px'; bub.style.top = (p.y-70)+'px'; trail.appendChild(bub); }
         b.id = 'curnode';
       }
     });
@@ -863,10 +875,12 @@ const EFFORT_F = ['התאמנת ממש יפה היום! 💪','ראיתי כמה
    AFTER_LESSON: f(L, dayRecord) runs when a lesson is rewarded (record stats, evolve cards...).
    CELEBRATE_EXTRA: f() returns extra HTML for the end-of-lesson celebration. */
 const AFTER_LESSON = [], CELEBRATE_EXTRA = [];
-const FINISH_BONUS = 4, THREE_STAR_BONUS = 4;
+const FINISH_BONUS = 4, THREE_STAR_BONUS = 4, NEW_STEP_BONUS = 5;      // NEW_STEP_BONUS: a stage finished for the first time is worth more than replaying an easy one
 function lessonRating(){ const r = L.scored ? L.firstOk/L.scored : 1; return r>=0.9 ? 3 : r>=0.7 ? 2 : 1; }
-function rewardLesson(bonus){
-  L.rating = lessonRating();
+function rewardLesson(bonus, fresh){
+  L.rating = lessonRating(); L.fresh = !!fresh;
+  if(fresh) bonus = (bonus||0) + NEW_STEP_BONUS;
+  bonus = (bonus||0) + goldReward(L, fresh);
   S.rate = S.rate || {}; const id = L.node.id; if(!/^(review|mix)/.test(id)) S.rate[id] = Math.max(S.rate[id]||0, L.rating);
   let got = (L.stars + FINISH_BONUS + (L.rating===3?THREE_STAR_BONUS:0) + (bonus||0)) * (L.double ? 2 : 1);
   if(L.double) S.doubleLeft = Math.max(0, (S.doubleLeft||1) - 1);
@@ -876,6 +890,52 @@ function rewardLesson(bonus){
   if(S.pet) S.pet.xp += PET_LESSON_XP;
   AFTER_LESSON.forEach(f=>{ try{ f(L, d); }catch(e){ console.warn(e); } });
   save(); return got;
+}
+/* ---------- gold stages: a stage finished a few days ago glows gold; played again as a challenge (no aids, at most one
+   mistake) it wins a gold crown, and every few crowns a shiny creature (creatures.js). Explained the first time one shows ---------- */
+const GOLD_DAYS = 3, GOLD_OPEN = 2, GOLD_MISS = 1, GOLD_BONUS = 10, GOLD_PER_SHINY = 3;
+let GOLD_NEXT = false;      // the next lesson is a gold challenge (set by the gold sheet, read by runLesson)
+function goldRec(){ if(!isObj(S.gold)) S.gold = {at:{}, crown:{}, shiny:[]}; return S.gold; }
+/* nodes: [{id, done}] of one map, in path order. Returns id -> 'open' (glows now) or 'crown' (won) */
+function goldMarks(nodes){
+  const g = goldRec(), out = {}, now = Date.now();
+  nodes.forEach(n=>{ if(g.crown[n.id]) out[n.id] = 'crown'; });
+  nodes.map((n, i)=>({n, i, at: +g.at[n.id] || 0}))      // a stage finished before gold stages existed counts as old
+    .filter(x=>x.n.done && !g.crown[x.n.id] && now - x.at >= GOLD_DAYS * 864e5)
+    .sort((a, b)=>a.at - b.at || a.i - b.i).slice(0, GOLD_OPEN).forEach(x=>{ out[x.n.id] = 'open'; });
+  return out;
+}
+function goldReward(L, fresh){
+  const g = goldRec(), id = L.node.id;
+  if(fresh && !/^(review|mix)/.test(id)) g.at[id] = Date.now();
+  if(!L.gold) return 0;
+  L.goldMiss = Math.max(0, L.scored - L.firstOk); L.goldWin = L.goldMiss <= GOLD_MISS;
+  if(!L.goldWin) return 0;
+  g.crown[id] = 1;
+  const n = Object.keys(g.crown).length;
+  if(n % GOLD_PER_SHINY === 0 && typeof shinyNext === 'function'){ const c = shinyNext(); if(c){ g.shiny.push(c.id); L.goldShiny = c; } }
+  return GOLD_BONUS;
+}
+function goldCeleHTML(L){
+  if(!L.goldWin) return `<p class="note goldmiss">כמעט! לכתר זהב צריך לענות נכון כבר בפעם הראשונה כמעט על הכול. אפשר לנסות שוב מתי שרוצים.</p>`;
+  const n = Object.keys(goldRec().crown).length, left = GOLD_PER_SHINY - n % GOLD_PER_SHINY, sh = L.goldShiny;
+  return `<div class="goldwin">👑 כתר זהב! בונוס +${GOLD_BONUS}⭐</div>`
+    + (sh ? `<div class="crevo shinynew"><div class="crevo-row"><span class="crevo-art big shiny">${typeof creatureSVG==='function' ? creatureSVG(sh.cr, 3) : ''}</span></div><p class="crevo-t">✨ יצור נוצץ חדש: <b>${sh.n}</b>! הוא מחכה בבית היצורים</p></div>`
+      : typeof shinyNext==='function' && shinyNext() ? `<p class="note">${left===1 ? 'עוד כתר אחד' : `עוד ${left} כתרים`} ליצור נוצץ ✨</p>` : '');
+}
+function goldSheet(go){
+  const first = !(S.tips && S.tips.goldx);
+  const t = first ? `השלב הזה נוצץ בזהב! אפשר לחזור אליו כאתגר: בלי עזרים, וכמעט בלי טעויות. מי ${G('שמצליח','שמצליחה')} ${G('מקבל','מקבלת')} כתר זהב, וכל ${GOLD_PER_SHINY} כתרים נותנים יצור נוצץ שאי אפשר לקנות.`
+    : `אתגר זהב: בלי עזרים, וכמעט בלי טעויות. מצליחים ומקבלים כתר זהב!`;
+  const o = h('div','overlay pad goldsheet', `<div class="goldcard" role="dialog" aria-modal="true"><div class="goldicon">👑</div><h2>שלב זהב!</h2><p>${t}</p>
+    <div class="row"><button class="btn btn-sun" id="gGo">לאתגר הזהב 👑</button><button class="btn btn-ghost" id="gNo">שיעור רגיל</button></div></div>`);
+  app.appendChild(o);
+  if(S.settings.heAudio) sayHe(t);
+  if(first){ S.tips = S.tips || {}; S.tips.goldx = true; save(); }
+  const run = gold => { SFX.tap(); hush(); o.remove(); GOLD_NEXT = gold; go(); GOLD_NEXT = false; };
+  o.querySelector('#gGo').onclick = ()=>run(true);
+  o.querySelector('#gNo').onclick = ()=>run(false);
+  o.addEventListener('click', e=>{ if(e.target===o){ hush(); o.remove(); } });
 }
 /* opts: {stars, title (html), sticker, stickerSmall, chips (html), coplay, pack, onBind(o), back} */
 function celebrate(opts){
@@ -893,6 +953,8 @@ function celebrate(opts){
     <h2>${opts.title}</h2>
     <div class="stars">⭐ +${opts.stars}${L&&L.double?' <small>(כפול!)</small>':''}</div>
     ${L&&L.rating ? `<div class="rating">${[1,2,3].map(i=>`<i class="${i<=L.rating?'on':''}">★</i>`).join('')}</div><div class="perfect">${L.firstOk} מתוך ${L.scored} נכונות כבר בפעם הראשונה${L.rating===3?` · בונוס +${THREE_STAR_BONUS}⭐`:''}</div>` : ''}
+    ${L&&L.gold ? goldCeleHTML(L) : ''}
+    ${L&&L.fresh ? `<div class="newstep">🌟 שלב חדש! בונוס +${NEW_STEP_BONUS}⭐${L.double?' (כפול!)':''}</div>` : ''}
     ${cele ? `<p class="note cele-tip">${esc(cele.t)}</p>` : ''}
     ${st ? `<div class="sticker ${opts.stickerSmall?'en small':''}">${st}</div><p>מדבקה חדשה לאלבום! 📒</p>` : ''}
     <p>${pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
@@ -946,7 +1008,7 @@ async function progressCode(){
    up to 60 players, of whom 12 move at a time */
 const XFER_RAW = 2e6, XFER_ALL = 60, XFER_MAX = 12, PID_OK = /^p[a-z0-9]{4,30}$/;
 /* the profile fields the game uses: anything else in a pasted code is dropped */
-const PKEYS = new Set(Object.keys(newProfile()).concat('pets','fav','slime','crea','lessonCount','doubleLeft','seriesDone','rate','visits','lastSubj','matchDay','teamBonus','shelfBonus','cardsV2','tips'));
+const PKEYS = new Set(Object.keys(newProfile()).concat('pets','fav','slime','crea','lessonCount','doubleLeft','seriesDone','rate','visits','lastSubj','matchDay','teamBonus','shelfBonus','cardsV2','tips','gold','league','teach'));
 async function unzipCapped(u8){        // stops as soon as the unpacked data passes the limit (a tiny code can unpack to gigabytes)
   const rd = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(), parts = []; let n = 0;
   for(;;){ const r = await rd.read(); if(r.done) break; n += r.value.length; if(n > XFER_RAW){ rd.cancel().catch(()=>{}); throw new Error('too big'); } parts.push(r.value); }

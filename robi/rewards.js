@@ -265,31 +265,105 @@ function teamScreen(){
     <div class="pitchbig">${LEGENDS.map(p=>`<button class="slot2 ${S.cards[p.id]?'have':''}" data-id="${p.id}" style="left:${p.x}%;top:${p.y}%">
        ${S.cards[p.id] ? botSVG(p,'mini') : '<span class="q">?</span>'}<small>${S.cards[p.id] ? (REAL_NAMES?p.n:p.alt) : p.pos}</small></button>`).join('')}</div>
     <p class="note">${owned.length<11 ? `${G('אסוף','אספי')} את כל 11 האגדות מחבילות "אגדות הכדורגל". קבוצה מלאה = בונוס ${TEAM_BONUS}⭐!` : '🏆 הקבוצה מלאה! אין עליכם!'}</p>
-    <button class="btn ${owned.length>=MATCH_MIN&&!played?'btn-go':'btn-ghost'}" id="match" ${owned.length>=MATCH_MIN&&!played?'':'disabled'}>⚽ משחק ידידות נגד החייזרים ${owned.length<MATCH_MIN?`(צריך ${MATCH_MIN} שחקנים)`:played?'(שיחקתם היום — מחר עוד משחק)':''}</button>
+    <button class="btn ${owned.length>=MATCH_MIN&&!played?'btn-go':'btn-ghost'}" id="match" ${owned.length>=MATCH_MIN&&!played?'':'disabled'}>⚽ משחק נגד ${LEAGUE[league().lvl][0]} ${owned.length<MATCH_MIN?`(צריך ${MATCH_MIN} שחקנים)`:played?'(שיחקתם היום, מחר עוד משחק)':''}</button>
+    ${owned.length>=MATCH_MIN || S.matchDay ? leagueHTML() : ''}
   </div>`);
   app.querySelectorAll('.slot2.have').forEach(b=>b.onclick=()=>{ SFX.flip(); showCard(cardById(b.dataset.id)); });
   const m = document.getElementById('match'); if(m) m.onclick = ()=>friendlyMatch(owned);
   if(typeof tourAt==='function') tourAt('team');
 }
+/* ---------------- THE GALAXY LEAGUE: a ladder of alien teams, weakest first. Before each match, a short practice:
+   every right answer is a power kick in the match. A win moves up a team; a loss never moves down. Beat the last team: a cup, and a new season ---------------- */
+const LEAGUE = [['גלגלוני מאדים','🪐',.05], ['פיקסלוני הירח','🌙',.2], ['צלחתוני שבתאי','🛸',.35], ['ענקוני צדק','👾',.5], ['כוכבוני השביל','☄️',.62], ['רובוטוני הערפילית','🤖',.75], ['אלופי הגלקסיה','👽',.88]];
+const CUP_BONUS = 30, DRILL_N = 3;
+function league(){ if(!isObj(S.league)) S.league = {lvl:0, cups:0}; S.league.lvl = Math.min(LEAGUE.length - 1, +S.league.lvl || 0); S.league.cups = +S.league.cups || 0; return S.league; }
+function leagueHTML(){
+  const lg = league();
+  const cups = lg.cups ? `<span class="cups" aria-label="${lg.cups} גביעים">${'🏆'.repeat(Math.min(lg.cups, 5))}${lg.cups > 5 ? '×' + lg.cups : ''}</span>` : '';
+  const rows = LEAGUE.map((t, i) => `<li class="${i < lg.lvl ? 'won' : i === lg.lvl ? 'next' : ''}"><span>${t[1]}</span>${t[0]}${i < lg.lvl ? ' <b>✓</b>' : i === lg.lvl ? ' <b>← היריבה הבאה</b>' : ''}</li>`).join('');
+  return `<div class="league"><h3>🏆 ליגת הגלקסיה ${cups}</h3><ol class="lgl">${rows}</ol>
+    <p class="note">ניצחון מעלה ליריבה הבאה, והפסד לא מוריד. מי ${G('שמנצח','שמנצחת')} את כולן זוכה בגביע! לפני כל משחק יש אימון קצר: כל תשובה נכונה היא בעיטה חזקה.</p></div>`;
+}
+/* the practice: words the child knows (pick the picture of an English word) and number facts for the grade */
+function drillQ(kind){
+  const shuf = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+  if(kind === 'en'){
+    const w = shuf(known())[0], opts = shuf([w].concat(shuf(ALLWORDS.filter(x => x.e !== w.e && x.en !== w.en)).slice(0, 2)));
+    return { q:`<span class="en">${w.en}</span>`, say:w.en, he:'מה זה?', opts: opts.map(x => x.e), ans: opts.indexOf(w), big:true };
+  }
+  const g = S.grade, R = n => 1 + Math.floor(Math.random() * n); let a, b, op, ans;
+  if(g <= 1){ a = R(6); b = R(10 - a); op = '+'; ans = a + b; }
+  else if(g === 2){ if(Math.random() < .5){ a = R(12); b = R(20 - a); op = '+'; ans = a + b; } else { a = 6 + R(14); b = R(a - 1); op = '−'; ans = a - b; } }
+  else if(g === 3){ a = 1 + R(5); b = 1 + R(9); op = '×'; ans = a * b; }
+  else { a = 2 + R(g >= 5 ? 10 : 8); b = 2 + R(8); if(g >= 5 && Math.random() < .4){ ans = b; a = a * b; b = a / ans; ans = a / b; op = ':'; } else { op = '×'; ans = a * b; } }
+  const opts = shuf([ans].concat(shuf([ans + 1, ans - 1, ans + 2, ans - 2, ans + 10, ans + 3].filter(d => d >= 0)).slice(0, 2)));
+  return { q:`<span dir="ltr">${a} ${op} ${b} = ?</span>`, he:'כמה זה?', opts: opts.map(String), ans: opts.indexOf(ans) };
+}
+function drill(o){
+  const words = typeof known === 'function' && known().length >= 4, kinds = Array.from({length:DRILL_N}, (_, i) => words && i % 2 === 0 ? 'en' : 'ma');
+  return new Promise(done => {
+    let i = 0, kicks = 0;
+    const box = o.querySelector('#drill'), dots = o.querySelector('#kicks');
+    const dotHTML = () => Array.from({length:DRILL_N}, (_, k) => `<i class="${k < kicks ? 'on' : k < i ? 'miss' : ''}">⚽</i>`).join('');
+    function next(){
+      if(!o.isConnected) return;
+      dots.innerHTML = dotHTML();
+      if(i >= DRILL_N){
+        box.innerHTML = `<p class="drill-end">${kicks ? `${kicks === 1 ? 'בעיטה חזקה אחת מחכה' : kicks + ' בעיטות חזקות מחכות'} במשחק! 💥` : 'יוצאים למשחק!'}</p>`;
+        setTimeout(() => done(kicks), 1200); return;
+      }
+      const q = drillQ(kinds[i]);
+      box.innerHTML = `<p class="drill-he">${q.he}</p><div class="drill-q">${q.q}</div><div class="drill-opts">${q.opts.map((x, k) => `<button class="btn btn-ghost${q.big ? ' big' : ''}" data-k="${k}">${x}</button>`).join('')}</div>`;
+      if(q.say) say(q.say);
+      box.querySelectorAll('[data-k]').forEach(btn => btn.onclick = () => {
+        box.querySelectorAll('[data-k]').forEach(x => x.disabled = true);
+        const ok = +btn.dataset.k === q.ans; i++;
+        if(ok){ kicks++; btn.classList.add('right'); SFX.good(); }
+        else { btn.classList.add('wrong'); box.querySelector(`[data-k="${q.ans}"]`).classList.add('right'); SFX.soft(); }
+        setTimeout(next, ok ? 700 : 1400);
+      });
+    }
+    next();
+  });
+}
 async function friendlyMatch(owned){
   S.matchDay = today(); save();
-  const strength = owned.length/11, aliens = ['גלגלון','פיקסלון','צלחתון','ענקון'];
-  let us=0, them=0; const events=[];
-  for(let i=0;i<5;i++){ const r=Math.random(); if(r < .28+.3*strength){ us++; events.push(['us', pick(owned.filter(p=>p.ab!=='ש'))]); } else if(r > .82-.15*(1-strength)){ them++; events.push(['them', pick(aliens)]); } }
-  const o = h('div','overlay pad match', `<h2>⚽ רובי FC 🆚 חייזרי הגלקסיה 👽</h2><div class="score"><span id="su">0</span> : <span id="st">0</span></div><div class="feed" id="feed"></div><button class="btn btn-go" id="mok" hidden>מעולה! ⬅</button>`);
-  app.appendChild(o); SFX.whistle();
-  let a=0, b=0;
-  for(const [side, who] of events){
-    await wait(1300);
-    if(side==='us'){ a++; o.querySelector('#su').textContent=a; SFX.cheer(); o.querySelector('#feed').insertAdjacentHTML('beforeend', `<div class="ev us">${botSVG(who,'tiny')} גול של ${legendName(who)}!</div>`); }
-    else { b++; o.querySelector('#st').textContent=b; SFX.soft(); o.querySelector('#feed').insertAdjacentHTML('beforeend', `<div class="ev them">👽 גול של ${who}</div>`); }
+  const lg = league(), [tn, te, opp] = LEAGUE[lg.lvl], strength = owned.length / 11;
+  const o = h('div','overlay pad match', `<h2>⚽ אימון לפני המשחק</h2><p class="drill-sub">נגד ${te} ${tn}. כל תשובה נכונה היא בעיטה חזקה!</p>
+    <div class="kicks" id="kicks"></div><div class="drill" id="drill"></div>`);
+  app.appendChild(o);
+  const kicks = await drill(o);
+  if(!o.isConnected) return;
+  // the match: five ordinary moves and one power kick per right answer, in a random order
+  const shooters = owned.filter(p => p.ab !== 'ש'), evs = [];
+  for(let i = 0; i < 5; i++){
+    const r = Math.random(), pu = .18 + .3 * strength - .12 * opp, pt = .08 + .3 * opp - .05 * strength;
+    if(r < pu) evs.push(['us', pick(shooters)]); else if(r > 1 - pt) evs.push(['them']);
   }
-  await wait(1200); SFX.whistle();
-  const res = a>b ? 0 : a===b ? 1 : 2, prize = MATCH_PRIZE[res];
+  for(let i = 0; i < kicks; i++) evs.splice(Math.floor(Math.random() * (evs.length + 1)), 0, ['power', pick(shooters), Math.random() < Math.max(.3, .55 + .2 * strength - .25 * opp)]);
+  o.innerHTML = `<h2>⚽ רובי FC 🆚 ${tn} ${te}</h2><div class="score"><span id="su">0</span> : <span id="st">0</span></div><div class="feed" id="feed"></div><button class="btn btn-go" id="mok" hidden>מעולה! ⬅</button>`;
+  SFX.whistle();
+  let a = 0, b = 0;
+  const feed = o.querySelector('#feed'), line = (cls, html) => { feed.insertAdjacentHTML('beforeend', `<div class="ev ${cls}">${html}</div>`); feed.scrollTop = feed.scrollHeight; };
+  for(const ev of evs){
+    await wait(1300); if(!o.isConnected) return;
+    if(ev[0] === 'us'){ a++; o.querySelector('#su').textContent = a; SFX.cheer(); line('us', `${botSVG(ev[1],'tiny')} גול של ${legendName(ev[1])}!`); }
+    else if(ev[0] === 'them'){ b++; o.querySelector('#st').textContent = b; SFX.soft(); line('them', `${te} גול של ${tn}`); }
+    else if(ev[2]){ a++; o.querySelector('#su').textContent = a; SFX.cheer(); line('us power', `💥 בעיטה חזקה של ${legendName(ev[1])}: גול!`); }
+    else { SFX.soft(); line('power', `💥 בעיטה חזקה של ${legendName(ev[1])}, והשוער עצר!`); }
+  }
+  await wait(1200); if(!o.isConnected) return;
+  SFX.whistle();
+  const res = a > b ? 0 : a === b ? 1 : 2; let prize = MATCH_PRIZE[res], extra = '', cup = false;
+  if(res === 0){
+    if(lg.lvl >= LEAGUE.length - 1){ lg.lvl = 0; lg.cups++; prize += CUP_BONUS; cup = true; extra = `<div class="ev cup">🏆 זכיתם בגביע הגלקסיה! בונוס +${CUP_BONUS}⭐<br><small>עונה חדשה מתחילה מההתחלה</small></div>`; }
+    else { lg.lvl++; extra = `<div class="ev up">⬆️ עולים בליגה! היריבה הבאה: ${LEAGUE[lg.lvl][1]} ${LEAGUE[lg.lvl][0]}</div>`; }
+  }
   S.stars += prize; S.total += prize; save();
-  o.querySelector('#feed').insertAdjacentHTML('beforeend', `<div class="ev end">${['🏆 ניצחון!','🤝 תיקו!','💪 הפסד, בפעם הבאה!'][res]} +${prize}⭐</div>`);
-  if(res===0){ confetti(70); say('We won!'); }
-  const ok = o.querySelector('#mok'); ok.hidden=false; ok.onclick=()=>{ o.remove(); teamScreen(); };
+  line('end', `${['🏆 ניצחון!','🤝 תיקו!','💪 הפסד, בפעם הבאה!'][res]} +${prize}⭐`);
+  if(extra){ feed.insertAdjacentHTML('beforeend', extra); feed.scrollTop = feed.scrollHeight; }
+  if(res === 0){ confetti(cup ? 120 : 70); say('We won!'); }
+  const ok = o.querySelector('#mok'); ok.hidden = false; ok.onclick = () => { o.remove(); teamScreen(); };
 }
 
 /* ---------------- PETS (drawn) ---------------- */

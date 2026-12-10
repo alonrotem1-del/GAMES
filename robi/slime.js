@@ -11,7 +11,11 @@ const SLIME = (() => {
   const ADDS = [{id:'glitter', n:'נצנצים', p:15}, {id:'beads', n:'חרוזים', p:15}, {id:'foam', n:'כדורי קצף', p:15}];
   const CHARMS = [{id:'berry', n:'תות', p:25, th:.62, rf:.5}, {id:'star', n:'כוכב', p:25, th:1.32, rf:.42}, {id:'donut', n:'דונאט', p:25, th:1.86, rf:.52}];
   const NAMES = ['ענן ורוד','גלקסיה','מרשמלו','בועת קסם','לימונדה','סוכריה','קשת','שמנת','זוהר','פיצי','גלידה','מנטה-תות'];
-  const COL = Object.fromEntries(COLORS.map(x => [x.id, x]));
+  /* the creatures' own colours (cr-…): never sold, a creature makes them in its workshop. Magic comes from a snack */
+  const CRC = (typeof CREA !== 'undefined' ? CREA : []).map(c => ({id:c.id, n:c.n, c:crGenome(c.cr).pal.body, crea:true}));
+  const MAGIC = [{id:'glow', n:'זוהר', snack:'עוגיית ירח', e:'🍪'}, {id:'bounce', n:'קופצני', snack:'סוכריית קפיץ', e:'🍬'}, {id:'eyes', n:'עיני מפלצת', snack:'ענבי מפלצת', e:'🍇'}];
+  const SNACK = 10, MADE_MAX = 12, jarNeed = stage => stage === 3 ? 2 : 3;      // lessons that fill a jar: a creature at full power works faster
+  const COL = Object.fromEntries(COLORS.concat(CRC).map(x => [x.id, x]));
   const ICON = {
     glitter:'<svg viewBox="0 0 30 30"><path d="M15 3 Q16.5 13.5 27 15 Q16.5 16.5 15 27 Q13.5 16.5 3 15 Q13.5 13.5 15 3Z" fill="#ffc93c"/><path d="M24 4 Q24.6 7.4 28 8 Q24.6 8.6 24 12 Q23.4 8.6 20 8 Q23.4 7.4 24 4Z" fill="#ff8fcf"/><circle cx="6" cy="24" r="2" fill="#a99bff"/></svg>',
     beads:'<svg viewBox="0 0 30 30"><circle cx="9" cy="11" r="6" fill="#ff8fcf"/><circle cx="20" cy="9" r="5" fill="#53d3f5"/><circle cx="16" cy="21" r="6" fill="#ffc93c"/><g fill="#22245e" opacity=".35"><circle cx="9" cy="11" r="1.6"/><circle cx="20" cy="9" r="1.4"/><circle cx="16" cy="21" r="1.6"/></g></svg>',
@@ -19,25 +23,29 @@ const SLIME = (() => {
     berry:'<svg viewBox="0 0 30 30"><path d="M15 27 C6 21 5 11 15 11 C25 11 24 21 15 27Z" fill="#ff4d6d"/><g fill="#ffe28a"><ellipse cx="11" cy="16" rx="1" ry="1.5"/><ellipse cx="16" cy="15" rx="1" ry="1.5"/><ellipse cx="19" cy="19" rx="1" ry="1.5"/><ellipse cx="13" cy="21" rx="1" ry="1.5"/></g><path d="M15 12 L9 7 L14 9 L15 4 L16 9 L21 7Z" fill="#38d88f"/></svg>',
     star:'<svg viewBox="0 0 30 30"><path d="M15 3 L18.5 11 L27 11.8 L20.6 17.4 L22.6 26 L15 21.4 L7.4 26 L9.4 17.4 L3 11.8 L11.5 11Z" fill="#ffd23f" stroke="#e0a500" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12.6" cy="15" r="1.2" fill="#22245e"/><circle cx="17.4" cy="15" r="1.2" fill="#22245e"/></svg>',
     donut:'<svg viewBox="0 0 30 30"><path fill-rule="evenodd" d="M15 4a11 11 0 1 1 0 22a11 11 0 1 1 0-22zm0 7.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z" fill="#e8b27a"/><path fill-rule="evenodd" d="M15 6.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 1 1 0-17zm0 5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z" fill="#ff7fb6"/><g stroke-width="1.6" stroke-linecap="round"><path d="M9 12l2 1" stroke="#fff"/><path d="M20 10l1 2" stroke="#53d3f5"/><path d="M19 20l2-1" stroke="#ffd23f"/><path d="M10 19l1 2" stroke="#38d88f"/></g></svg>',
+    glow:'<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="#fff6b0" opacity=".45"/><circle cx="15" cy="15" r="7.5" fill="#ffe55c"/><g stroke="#ffc93c" stroke-width="2" stroke-linecap="round"><path d="M15 1.5v3.5M15 25v3.5M1.5 15H5M25 15h3.5M5.5 5.5l2.4 2.4M22.1 22.1l2.4 2.4M5.5 24.5l2.4-2.4M22.1 7.9l2.4-2.4"/></g></svg>',
+    bounce:'<svg viewBox="0 0 30 30"><ellipse cx="15" cy="27" rx="8" ry="2" fill="#22245e" opacity=".2"/><circle cx="15" cy="11" r="7.5" fill="#53d3f5"/><circle cx="12.5" cy="8.5" r="2" fill="#fff" opacity=".8"/><path d="M8 21q3.5 2 7 0q3.5-2 7 0" stroke="#7d6bff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',
+    eyes:'<svg viewBox="0 0 30 30"><circle cx="9.5" cy="15" r="7" fill="#fff" stroke="#22245e" stroke-width="1.4"/><circle cx="20.5" cy="15" r="7" fill="#fff" stroke="#22245e" stroke-width="1.4"/><circle cx="11" cy="16.5" r="3.2" fill="#22245e"/><circle cx="19" cy="13.5" r="3.2" fill="#22245e"/><circle cx="10" cy="15.5" r="1" fill="#fff"/><circle cx="18" cy="12.5" r="1" fill="#fff"/></svg>',
     lock:'<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3" fill="#22245e"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#22245e" stroke-width="2.6" fill="none"/></svg>'
   };
 
   /* ---------- profile data ---------- */
-  const fresh = () => ({color:'mint', mix:null, rot:.4, addins:[], charms:[], seed:(Math.random() * 1e6) | 0});
+  const fresh = () => ({color:'mint', mix:null, rot:.4, addins:[], charms:[], magic:[], seed:(Math.random() * 1e6) | 0});
   const okName = n => NAMES.includes(n) || /^סליים \d{1,2}$/.test(n);
   const known = (a, list) => (Array.isArray(a) ? a : []).filter(id => list.some(x => x.id === id));
-  const LOOK = ['name','color','mix','rot','addins','charms','seed'], trim = (o, keys) => Object.keys(o).forEach(k => { if(!keys.includes(k)) delete o[k]; });   // only the fields the lab uses
+  const LOOK = ['name','color','mix','rot','addins','charms','magic','seed'], trim = (o, keys) => Object.keys(o).forEach(k => { if(!keys.includes(k)) delete o[k]; });   // only the fields the lab uses
   function state(p){                      // p: a profile to check (an import, app start); the current child by default
     p = p || S;
     if(!isObj(p.slime)) p.slime = {};
-    const s = p.slime; trim(s, ['own','cur','shelf']);
-    if(!isObj(s.own)) s.own = {}; trim(s.own, ['colors','addins','charms']);
-    for(const [k, list] of [['colors', COLORS], ['addins', ADDS], ['charms', CHARMS]]) s.own[k] = [...new Set(known(s.own[k], list))];   // known ids, once each
+    const s = p.slime; trim(s, ['own','cur','shelf','jar','made']);
+    if(!isObj(s.own)) s.own = {}; trim(s.own, ['colors','addins','charms','magic']);
+    for(const [k, list] of [['colors', COLORS.concat(CRC)], ['addins', ADDS], ['charms', CHARMS], ['magic', MAGIC]]) s.own[k] = [...new Set(known(s.own[k], list))];   // known ids, once each
     if(!s.own.colors.includes('mint')) s.own.colors.unshift('mint');
     if(!isObj(s.cur) || !hasKey(COL, s.cur.color)) s.cur = fresh();
     const c = s.cur; trim(c, LOOK);
     c.addins = known(c.addins, ADDS).filter(id => s.own.addins.includes(id));
     c.charms = known(c.charms, CHARMS).filter(id => s.own.charms.includes(id));
+    c.magic = known(c.magic, MAGIC).filter(id => s.own.magic.includes(id));
     if(c.mix && (!hasKey(COL, c.mix) || c.mix === c.color)) c.mix = null;
     if(typeof c.seed !== 'number') c.seed = (Math.random() * 1e6) | 0;
     c.rot = +c.rot || 0;
@@ -48,9 +56,13 @@ const SLIME = (() => {
       if(!okName(x.name)){ const used = new Set(s.shelf.map(y => y.name)); x.name = NAMES.find(n => !used.has(n)) || `סליים ${i + 1}`; }
       if(!hasKey(COL, x.color)) x.color = 'mint';
       if(x.mix && (!hasKey(COL, x.mix) || x.mix === x.color)) x.mix = null;
-      x.addins = known(x.addins, ADDS); x.charms = known(x.charms, CHARMS); x.rot = +x.rot || 0;
+      x.addins = known(x.addins, ADDS); x.charms = known(x.charms, CHARMS); x.magic = known(x.magic, MAGIC); x.rot = +x.rot || 0;
       if(typeof x.seed !== 'number') x.seed = 1;
     });
+    // the workshop: how full each creature's jar is (lessons), and the creatures' shelf (what they made, newest first)
+    const jar = {}; CRC.forEach(x => { const v = isObj(s.jar) && hasKey(s.jar, x.id) ? Math.floor(+s.jar[x.id]) : 0; if(v > 0) jar[x.id] = Math.min(3, v); }); s.jar = jar;
+    s.made = (Array.isArray(s.made) ? s.made : []).filter(x => isObj(x) && typeof x.cr === 'string' && CRC.some(y => y.id === x.cr)).slice(0, MADE_MAX)
+      .map(x => ({cr:x.cr, magic:[...new Set(known(x.magic, MAGIC))], seed: typeof x.seed === 'number' ? x.seed : 1, rot: +x.rot || 0}));
     return s;
   }
   const owned = (kind, id) => state().own[kind].includes(id);
@@ -166,6 +178,12 @@ const SLIME = (() => {
     let minX = 1e9, maxX = -1e9, maxY = -1e9; for(let i = 0; i < N; i++){ const P = p[i]; if(P.x < minX) minX = P.x; if(P.x > maxX) maxX = P.x; if(P.y > maxY) maxY = P.y; }
     ctx.beginPath(); ctx.ellipse(c.x, maxY + R * .02, (maxX - minX) * .47, R * .1, 0, 0, TAU); ctx.fillStyle = 'rgba(70,40,140,.2)'; ctx.fill();
     const path = smoothPath(p), g = ctx.createRadialGradient(c.x - R * .35, c.y - R * .42, R * .08, c.x, c.y, R * 1.3);
+    if(look.magic && look.magic.has('glow')){      // a soft light around the slime, breathing while the lab is open
+      const pulse = live && !reduced ? .7 + .3 * Math.sin(t * 2.2) : 1;
+      const halo = mixc(base, [255,236,120], .45);
+      ctx.save(); ctx.shadowColor = rgba(halo, 1); ctx.shadowBlur = R * .7 * pulse; ctx.fillStyle = rgba(halo, 1); ctx.fill(path); ctx.fill(path);
+      ctx.lineWidth = R * .1 * pulse; ctx.strokeStyle = rgba(halo, .55); ctx.stroke(path); ctx.restore();
+    }
     g.addColorStop(0, rgba(light, .97)); g.addColorStop(.5, rgba(base, .94)); g.addColorStop(1, rgba(deep, .96));
     ctx.fillStyle = g; ctx.fill(path);
     ctx.save(); ctx.clip(path);
@@ -204,6 +222,12 @@ const SLIME = (() => {
       if(C.id === 'berry') drawBerry(ctx, s); else if(C.id === 'star') drawStar(ctx, s); else drawDonut(ctx, s);
       ctx.restore();
     }
+    if(look.magic && look.magic.has('eyes')) for(const k of [-1, 1]){      // two googly monster eyes that look around
+      const P = bodyMap(b, -Math.PI / 2 + k * .55, .5), r = R * .2, lx = live && !reduced ? Math.sin(t * 1.3 + k) : .3, ly = live && !reduced ? Math.cos(t * .9) : .3;
+      ctx.beginPath(); ctx.arc(P.x, P.y, r, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = R * .02; ctx.strokeStyle = rgba(deep, .7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(P.x + lx * r * .38, P.y + ly * r * .38, r * .48, 0, TAU); ctx.fillStyle = '#22245e'; ctx.fill();
+      ctx.beginPath(); ctx.arc(P.x + lx * r * .38 - r * .16, P.y + ly * r * .38 - r * .16, r * .14, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill();
+    }
     ctx.fillStyle = rgba(base, .16); ctx.fill(path);
     const now = performance.now();
     for(const D of look.dimples){
@@ -224,7 +248,7 @@ const SLIME = (() => {
     ctx.restore();
     ctx.lineWidth = 1.5; ctx.strokeStyle = rgba(deep, .4); ctx.stroke(path);
   }
-  const lookOf = s => ({color:COL[s.color].c, color2:s.mix ? COL[s.mix].c : null, mix:s.mix ? 1 : 0, rot:s.rot || 0, adds:new Set(s.addins || []), charms:new Set(s.charms || []), dimples:[], parts:genParts(s.seed || 1)});
+  const lookOf = s => ({color:COL[s.color].c, color2:s.mix ? COL[s.mix].c : null, mix:s.mix ? 1 : 0, rot:s.rot || 0, adds:new Set(s.addins || []), charms:new Set(s.charms || []), magic:new Set(s.magic || []), dimples:[], parts:genParts(s.seed || 1)});
 
   /* ---------- sounds: the game's WebAudio helpers, only ever called from a tap ---------- */
   const safe = f => () => { try{ f(); }catch(e){} };
@@ -279,6 +303,92 @@ const SLIME = (() => {
     };
   })();
 
+  /* a still picture of a slime on a small canvas (the shelves, the workshop) */
+  function thumb(c, s){
+    const r = c.getBoundingClientRect(); if(!r.width) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), x = c.getContext('2d');
+    c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const b = makeBody(r.width / 2, r.height * .52, Math.min(r.width * .3, r.height * .38), s.seed || 1, .07);
+    try{ drawSlime(x, b, lookOf(s), 0, false); }catch(e){}
+  }
+  const madeLook = m => ({color:m.cr, mix:null, rot:m.rot, addins:[], charms:[], magic:[...m.magic], seed:m.seed});
+  const madeName = m => { const mg = MAGIC.find(x => x.id === m.magic[0]); return `הסליים של ${COL[m.cr].n}${mg ? ' · ' + mg.n : ''}`; };
+
+  /* ---------- the creatures' workshop: a grown creature fills a jar as lessons end, and a full jar becomes slime ----------
+     No snack: the creature's own slime, in its colour. A snack (bought with stars) adds magic. A creature is never hungry. */
+  const crStage = id => typeof creaStage === 'function' ? creaStage(id) : 1;
+  function jar(id){
+    if(!COL[id] || !COL[id].crea || !(S.cards[id] > 0) || crStage(id) < 2) return null;
+    const need = jarNeed(crStage(id)), have = Math.min(need, state().jar[id] || 0);
+    return {have, need, full: have >= need};
+  }
+  function jarSVG(id, f){
+    const c = COL[id] ? COL[id].c : '#4fe0a0', y = 44 - Math.max(0, Math.min(1, f)) * 30;
+    return `<svg viewBox="0 0 40 48" aria-hidden="true"><rect x="10" y="3" width="20" height="7" rx="2.5" fill="#b9a8ff"/><path d="M9 11h22a5 5 0 0 1 5 5v24a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V16a5 5 0 0 1 5-5z" fill="rgba(255,255,255,.7)"/>`
+      + (f > 0 ? `<rect x="6" y="${y}" width="28" height="${46 - y}" rx="6" fill="${c}"/><ellipse cx="13" cy="${y + 4}" rx="3" ry="1.6" fill="#fff" opacity=".6"/>` : '')
+      + `<path d="M9 11h22a5 5 0 0 1 5 5v24a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V16a5 5 0 0 1 5-5z" fill="none" stroke="#22245e" stroke-opacity=".4" stroke-width="2"/><path d="M10 18v16" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/></svg>`;
+  }
+  function make(id, magic){
+    const s = state(), m = {cr:id, magic: magic ? [magic] : [], seed:(Math.random() * 1e6) | 0, rot:Math.random() * TAU};
+    s.jar[id] = 0;
+    if(!s.own.colors.includes(id)) s.own.colors.push(id);
+    if(magic && !s.own.magic.includes(magic)) s.own.magic.push(magic);
+    s.made.unshift(m); if(s.made.length > MADE_MAX) s.made.length = MADE_MAX;
+    save(); return m;
+  }
+  function workshop(id, back){
+    const c = cardById(id), j = jar(id); if(!c || !j || !j.full) return;
+    const o = h('div', 'overlay sl-sheet ws', `<div class="sl-card ws-card" role="dialog" aria-modal="true" aria-label="הסדנה של ${c.n}"></div>`), card = o.firstChild;
+    const close = () => { SFX.tap(); o.remove(); back(); };
+    function choose(){
+      card.innerHTML = `<div class="ws-top"><span class="ws-cr">${creatureSVG(c.cr, crStage(id))}</span><span class="ws-jar full">${jarSVG(id, 1)}</span></div>
+        <h3>הסדנה של ${c.n}</h3>
+        <p>הצנצנת מלאה! ${c.n} יכין ממנה סליים. אפשר לתת לו חטיף, וחטיף עושה סליים עם קסם.</p>
+        <div class="ws-opts">
+          <button class="ws-opt" type="button" data-m=""><span class="ws-e">🫙</span><b>בלי חטיף</b><small>הסליים של ${c.n}</small><span class="pr">חינם</span></button>
+          ${MAGIC.map(m => `<button class="ws-opt" type="button" data-m="${m.id}"><span class="ws-e">${m.e}</span><b>${m.snack}</b><small>סליים ${m.n}</small><span class="pr">⭐${SNACK}</span></button>`).join('')}
+        </div>
+        <div class="sl-row"><button class="sl-btn ghost" type="button" data-x>אחר כך</button></div>`;
+      card.querySelector('[data-x]').onclick = close;
+      card.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+        const mg = b.dataset.m;
+        if(mg){ if(!buy(SNACK, () => {})) return; } else SFX.tap();
+        work(make(id, mg || null));
+      });
+    }
+    function work(m){
+      card.innerHTML = `<div class="ws-top"><span class="ws-cr hop">${creatureSVG(c.cr, crStage(id))}</span></div><h3>${c.n} עובד...</h3><div class="ws-res"><canvas role="img" aria-label="${esc(madeName(m))}"></canvas></div>`;
+      try{ SND.swirl(); }catch(e){}
+      setTimeout(() => {
+        if(!o.isConnected) return;
+        try{ if(typeof creaSound === 'function') creaSound(true); }catch(e){}
+        card.innerHTML = `<div class="ws-res big"><canvas role="img" aria-label="${esc(madeName(m))}"></canvas></div>
+          <h3>יצא ${esc(madeName(m))}!</h3>
+          <p>הוא עלה למדף היצורים במעבדת הסליים${m.magic.length ? ', והקסם נשאר במעבדה לתמיד' : ''}.</p>
+          <div class="sl-col"><button class="sl-btn save" type="button" data-play>לשחק בו עכשיו</button><button class="sl-btn ghost" type="button" data-x>סגירה</button></div>`;
+        requestAnimationFrame(() => { const cv = card.querySelector('canvas'); if(cv) thumb(cv, madeLook(m)); });
+        if(typeof confetti === 'function') confetti(40);
+        card.querySelector('[data-x]').onclick = close;
+        card.querySelector('[data-play]').onclick = () => { SFX.tap(); o.remove(); const s = state(); s.cur = madeLook(m); state(); save(); open(back); };
+      }, reduced ? 300 : 1500);
+    }
+    choose(); app.appendChild(o);
+  }
+  /* the jars fill as a lesson ends (after creatures.js has counted it, so a creature that just grew starts working at once) */
+  let jarsFull = [];
+  AFTER_LESSON.push(() => {
+    const s = state();
+    (typeof CREA !== 'undefined' ? CREA : []).forEach(c => {
+      const j = jar(c.id); if(!j || j.full) return;
+      s.jar[c.id] = j.have + 1; if(j.have + 1 >= j.need) jarsFull.push(c);
+    });
+  });
+  CELEBRATE_EXTRA.push(() => {
+    if(!jarsFull.length) return '';
+    const list = jarsFull.splice(0), names = list.length === 1 ? `הצנצנת של ${list[0].n} מלאה` : list.length === 2 ? `הצנצנות של ${list[0].n} ושל ${list[1].n} מלאות` : `${list.length} צנצנות מלאות`;
+    return `<p class="note jar-tip">🫙 ${names}! אפשר להכין סליים בבית היצורים.</p>`;
+  });
+
   /* ---------- the screen ---------- */
   let live = null;                          // the open lab, so a re-open stops the old loop first
   function open(back){
@@ -297,12 +407,15 @@ const SLIME = (() => {
         <div class="sl-grp"><h3>צבע</h3><div class="sl-chips"></div>
           <div class="sl-row"><button class="sl-btn" data-act="mix" type="button">ערבוב</button><span class="sl-note sl-mixnote"></span></div></div>
         <div class="sl-grp"><h3>תוספות</h3><div class="sl-adds" data-kind="addins"></div>
-          <h3>קמעות</h3><div class="sl-adds" data-kind="charms"></div></div>
+          <h3>קמעות</h3><div class="sl-adds" data-kind="charms"></div>
+          <div class="sl-magic"><h3>קסם מהיצורים</h3><div class="sl-adds" data-kind="magic"></div></div></div>
         <div class="sl-foot"><span class="sl-count"></span>
           <div class="sl-row"><button class="sl-btn save" data-act="save" type="button">שמירה למדף</button><button class="sl-btn ghost" data-act="new" type="button">סליים חדש</button></div></div>
       </section>
       <section class="sl-shelf"><h3>המדף של ${S.name ? esc(S.name) : G('האלוף','האלופה')}</h3><div class="sl-slots"></div>
-        <p class="sl-how">צבעים, תוספות וקמעות קונים פעם אחת בכוכבים, ואז הם שלך לתמיד. כל שיעור שמסיימים נותן עוד כוכבים.</p></section>`);
+        <p class="sl-how">צבעים, תוספות וקמעות קונים פעם אחת בכוכבים, ואז הם שלך לתמיד. כל שיעור שמסיימים נותן עוד כוכבים.</p></section>
+      <section class="sl-shelf sl-crshelf"><h3>מדף היצורים</h3><div class="sl-slots" data-made></div>
+        <p class="sl-how">סליים שהיצורים הכינו בסדנה. כל צבע וכל קסם מהסדנה נשארים במעבדה לתמיד.</p></section>`);
     app.appendChild(wrap);
     const $ = s => wrap.querySelector(s);
     const cv = $('.sl-cv'), ctx = cv.getContext('2d');
@@ -373,6 +486,10 @@ const SLIME = (() => {
       const t = now / 1000;
       if(look.mixT0 >= 0){ const u = reduced ? 1 : Math.min(1, (now - look.mixT0) / 1400), e = 1 - (1 - u) ** 3; look.mix = e; look.rot = look.rot0 - (1 - e) * 2.6; if(u >= 1) look.mixT0 = -1; }
       if(drag){ const sp = Math.hypot(drag.dx - drag.lx, drag.dy - drag.ly); drag.lx = drag.dx; drag.ly = drag.dy; SLSND.pull(look, sp, stretch); }
+      if(body && look.magic.has('bounce') && !drag && !reduced){      // a bouncy slime hops by itself every two seconds or so
+        if(!look.hopAt) look.hopAt = now + 700;
+        if(now >= look.hopAt){ look.hopAt = now + 1700 + Math.random() * 900; for(const P of body.p) P.y -= body.R * .035; body.snap = 1; }
+      }
       if(body){ step(body, drag, t, W, H); updateMeter(); ctx.clearRect(0, 0, W, H); drawSlime(ctx, body, look, t, true); }
       raf = requestAnimationFrame(frame);
     }
@@ -386,18 +503,19 @@ const SLIME = (() => {
     }
 
     /* ---------- controls ---------- */
-    const ownedN = () => st.own.colors.length + st.own.addins.length + st.own.charms.length;
-    function persist(){ st.cur.addins = [...look.adds]; st.cur.charms = [...look.charms]; save(); }
+    const ownedN = () => st.own.colors.filter(id => !COL[id].crea).length + st.own.addins.length + st.own.charms.length;
+    function persist(){ st.cur.addins = [...look.adds]; st.cur.charms = [...look.charms]; st.cur.magic = [...look.magic]; save(); }
     function renderChips(){
-      $('.sl-chips').innerHTML = COLORS.map(x => { const have = owned('colors', x.id);
-        return `<button class="sl-chip${have ? '' : ' locked'}" type="button" style="--c:${x.c}" data-c="${x.id}" aria-pressed="${x.id === st.cur.color}" aria-label="${x.n}${have ? '' : `, ${x.p} כוכבים`}">${have ? '' : `<span class="sl-lock">${ICON.lock}</span><span class="sl-price">⭐${x.p}</span>`}</button>`; }).join('');
+      $('.sl-chips').innerHTML = COLORS.concat(CRC.filter(x => owned('colors', x.id))).map(x => { const have = owned('colors', x.id);
+        return `<button class="sl-chip${have ? '' : ' locked'}${x.crea ? ' crea' : ''}" type="button" style="--c:${x.c}" data-c="${x.id}" aria-pressed="${x.id === st.cur.color}" aria-label="${x.crea ? 'הסליים של ' + x.n : x.n}${have ? '' : `, ${x.p} כוכבים`}">${have ? '' : `<span class="sl-lock">${ICON.lock}</span><span class="sl-price">⭐${x.p}</span>`}</button>`; }).join('');
       const others = st.own.colors.filter(id => id !== st.cur.color);
       $('.sl-mixnote').textContent = st.cur.mix ? `${COL[st.cur.color].n} מעורבב עם ${COL[st.cur.mix].n}` : others.length ? `יתערבב עם ${COL[pickMix()].n}` : 'כדי לערבב צריך עוד צבע';
       $('[data-act=mix]').classList.toggle('off', !others.length);
     }
     function pickMix(){ const others = st.own.colors.filter(id => id !== st.cur.color); return prev && others.includes(prev) ? prev : others[0]; }
     function renderAdds(){
-      for(const [kind, list, set] of [['addins', ADDS, look.adds], ['charms', CHARMS, look.charms]]){
+      $('.sl-magic').hidden = !st.own.magic.length;      // magic is never sold: it shows once a creature has made it
+      for(const [kind, list, set] of [['addins', ADDS, look.adds], ['charms', CHARMS, look.charms], ['magic', MAGIC.filter(m => owned('magic', m.id)), look.magic]]){
         wrap.querySelector(`.sl-adds[data-kind=${kind}]`).innerHTML = list.map(a => { const have = owned(kind, a.id);
           return `<button class="sl-add${have ? '' : ' locked'}" type="button" data-id="${a.id}" aria-pressed="${set.has(a.id)}">${ICON[a.id]}<span>${a.n}</span><span class="pr">${have ? (set.has(a.id) ? '✓ בפנים' : 'שלי') : '⭐' + a.p}</span></button>`; }).join('');
       }
@@ -416,8 +534,9 @@ const SLIME = (() => {
       look.color2 = COL[other].c; look.rot0 = st.cur.rot; look.mixT0 = performance.now(); look.mix = .01; save(); SND.swirl(); renderChips(); start();
     });
     wrap.querySelectorAll('.sl-adds').forEach(el => el.addEventListener('click', e => {
-      const b = e.target.closest('.sl-add'); if(!b) return; const kind = el.dataset.kind, id = b.dataset.id, list = kind === 'addins' ? ADDS : CHARMS, set = kind === 'addins' ? look.adds : look.charms;
-      const turnOn = () => { set.add(id); persist(); SND.tinkle(); renderAdds(); };
+      const b = e.target.closest('.sl-add'); if(!b) return; const kind = el.dataset.kind, id = b.dataset.id, list = kind === 'addins' ? ADDS : CHARMS, set = kind === 'addins' ? look.adds : kind === 'magic' ? look.magic : look.charms;
+      const turnOn = () => { set.add(id); persist(); if(id === 'bounce') SND.boing(); else SND.tinkle(); renderAdds(); };
+      if(kind === 'magic' && !owned(kind, id)) return;
       if(!owned(kind, id)){ buySheet(kind, list.find(a => a.id === id), turnOn); return; }
       if(set.has(id)){ set.delete(id); persist(); SND.pop(); renderAdds(); } else turnOn();
     }));
@@ -427,11 +546,11 @@ const SLIME = (() => {
       renderAll(); SLSND.poke(look);
     });
     $('[data-act=save]').addEventListener('click', () => {
-      if(st.shelf.length >= MAX_SHELF){ SND.soft(); toastLite(`המדף מלא! ${G('גע','געי')} בסליים במדף כדי לפנות מקום`); return; }
+      if(st.shelf.length >= MAX_SHELF){ SFX.soft(); toastLite(`המדף מלא! ${G('גע','געי')} בסליים במדף כדי לפנות מקום`); return; }
       const used = new Set(st.shelf.map(s => s.name)), name = NAMES.find(n => !used.has(n)) || `סליים ${st.shelf.length + 1}`;
       st.shelf.push({name, ...copyCur()}); save(); SND.tinkle(); renderShelf(); toastLite(`"${name}" נשמר במדף!`);
     });
-    const copyCur = () => ({color:st.cur.color, mix:st.cur.mix, rot:st.cur.rot, addins:[...look.adds], charms:[...look.charms], seed:st.cur.seed});
+    const copyCur = () => ({color:st.cur.color, mix:st.cur.mix, rot:st.cur.rot, addins:[...look.adds], charms:[...look.charms], magic:[...look.magic], seed:st.cur.seed});
 
     /* ---------- buying: a small sheet inside the page (the Android back button closes it) ---------- */
     function sheet(html){
@@ -456,13 +575,7 @@ const SLIME = (() => {
       const slots = $('.sl-slots');
       slots.innerHTML = st.shelf.map((s, i) => `<button class="sl-slot" type="button" data-i="${i}"><canvas role="img" aria-label="${esc(s.name)}"></canvas><b>${esc(s.name)}</b></button>`).join('')
         + Array.from({length:MAX_SHELF - st.shelf.length}, () => `<button class="sl-slot empty" type="button" data-empty>מקום פנוי</button>`).join('');
-      requestAnimationFrame(() => slots.querySelectorAll('canvas').forEach(c => {
-        const s = st.shelf[+c.parentNode.dataset.i], r = c.getBoundingClientRect(); if(!r.width || !s) return;
-        const dpr = Math.min(2, window.devicePixelRatio || 1), x = c.getContext('2d');
-        c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const b = makeBody(r.width / 2, r.height * .52, Math.min(r.width * .3, r.height * .38), s.seed, .07);
-        try{ drawSlime(x, b, lookOf(s), 0, false); }catch(e){}
-      }));
+      requestAnimationFrame(() => slots.querySelectorAll('canvas').forEach(c => { const s = st.shelf[+c.parentNode.dataset.i]; if(s) thumb(c, s); }));
     }
     $('.sl-slots').addEventListener('click', e => {
       const b = e.target.closest('.sl-slot'); if(!b) return;
@@ -472,9 +585,7 @@ const SLIME = (() => {
         <div class="sl-col"><button class="sl-btn save" data-load>לשים על השולחן</button><button class="sl-btn" data-swap>להחליף בסליים שעל השולחן</button><button class="sl-btn ghost" data-del>למחוק מהמדף</button><button class="sl-btn ghost" data-x>סגירה</button></div>`);
       o.querySelector('[data-x]').onclick = () => { SFX.tap(); o.remove(); };
       o.querySelector('[data-load]').onclick = () => {
-        o.remove(); st.cur = {color:s.color, mix:s.mix, rot:s.rot, addins:[...(s.addins || [])], charms:[...(s.charms || [])], seed:s.seed}; state();
-        look = lookOf(st.cur); look.mixT0 = -1; save(); if(body) body = makeBody(W / 2, H * .5, body.R, 11, 0); renderAll(); SLSND.poke(look); start();
-        wrap.scrollTo({top:0, behavior: reduced ? 'auto' : 'smooth'});
+        o.remove(); putOnTable({color:s.color, mix:s.mix, rot:s.rot, addins:[...(s.addins || [])], charms:[...(s.charms || [])], magic:[...(s.magic || [])], seed:s.seed});
       };
       o.querySelector('[data-swap]').onclick = () => { o.remove(); st.shelf[i] = {name:s.name, ...copyCur()}; save(); renderShelf(); SND.tinkle(); toastLite(`"${s.name}" עודכן במדף`); };
       o.querySelector('[data-del]').onclick = () => {
@@ -483,15 +594,31 @@ const SLIME = (() => {
         o.querySelector('[data-yes]').onclick = () => { o.remove(); st.shelf.splice(i, 1); save(); renderShelf(); SND.pop(); };
       };
     });
+    function putOnTable(x){
+      st.cur = x; state();
+      look = lookOf(st.cur); look.mixT0 = -1; save(); if(body) body = makeBody(W / 2, H * .5, body.R, 11, 0); renderAll(); SLSND.poke(look); start();
+      window.scrollTo({top:0, behavior: reduced ? 'auto' : 'smooth'}); wrap.scrollTo({top:0, behavior: reduced ? 'auto' : 'smooth'});
+    }
+    /* ---------- the creatures' shelf: what they made in the workshop ---------- */
+    function renderMade(){
+      const sec = $('.sl-crshelf'), slots = $('[data-made]');
+      sec.hidden = !st.made.length; if(!st.made.length) return;
+      slots.innerHTML = st.made.map((m, i) => `<button class="sl-slot" type="button" data-m="${i}"><canvas role="img" aria-label="${esc(madeName(m))}"></canvas><b>${esc(madeName(m))}</b></button>`).join('');
+      requestAnimationFrame(() => slots.querySelectorAll('canvas').forEach(c => { const m = st.made[+c.parentNode.dataset.m]; if(m) thumb(c, madeLook(m)); }));
+    }
+    $('[data-made]').addEventListener('click', e => {
+      const b = e.target.closest('.sl-slot'); if(!b) return; const m = st.made[+b.dataset.m]; if(!m) return;
+      SFX.tap(); putOnTable(madeLook(m));
+    });
     let shelfW = 0;
-    const roShelf = new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width); if(w !== shelfW){ shelfW = w; renderShelf(); } });
+    const roShelf = new ResizeObserver(en => { const w = Math.round(en[0].contentRect.width); if(w !== shelfW){ shelfW = w; renderShelf(); renderMade(); } });
     roShelf.observe($('.sl-slots'));
 
     live = {stop};
-    renderAll();
+    renderAll(); renderMade();
     start();
   }
-  return {open, state, COLORS, ADDS, CHARMS};
+  return {open, state, COLORS, ADDS, CHARMS, MAGIC, jar, jarSVG, workshop, SNACK};
 })();
 function slimeLab(back){ SLIME.open(back); if(typeof tourAt==='function') tourAt('slime'); }
 STORE.profiles.forEach((p,i)=>{ try{ if(p.slime !== undefined) SLIME.state(p); }catch(e){ STORE.profiles[i] = recheckProfile(p); } });     // first load: check the saved shelves, each player on its own

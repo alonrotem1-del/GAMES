@@ -1104,12 +1104,13 @@ function mathMap(g){
     b.onclick = ()=>runMath({id:'mix-'+g, kind:'mmix', grade:g, skills:due});
     map.appendChild(b);
   }
+  const gm = goldMarks(st.path.map(n=>({id:n.id, done:st.done(n)})));      // gold stages (core.js)
   const lockMsg = n => n.track==='warm' ? 'קודם עושים את שלב החימום הפתוח 🔥' : st.gate ? 'קודם מסיימים את החימום 🔥' : 'קודם עושים את השלב הפתוח שלפניו';
   const world = u => { const nodes = st.path.filter(n=>n.unit===u), d = nodes.filter(st.done).length, locked = !nodes.some(st.open);
     return worldSection({ look: MATH_LOOK[u.warm ? 'warm' : u.icon] || MATH_LOOK['🔢'], icon:u.icon, title:u.name, sub:'כיתה '+GRADES[g-1],
       prog: locked ? 'נפתח בהמשך' : d+'/'+nodes.length, locked, step:136,
       nodes: nodes.map(n => ({ id:n.id, face: n.kind==='mchal' ? '🏆' : SK[n.skill].icon, cls: n.kind==='mchal' ? 'boss' : '', done: st.done(n),
-        cur: !!here && n.id===here.id, lock: !st.open(n), rate: (S.rate||{})[n.id], label: n.kind==='mchal' ? 'אתגר' : SK[n.skill].name,
+        cur: !!here && n.id===here.id, lock: !st.open(n), rate: (S.rate||{})[n.id], gold: gm[n.id], label: n.kind==='mchal' ? 'אתגר' : SK[n.skill].name,
         aria: n.kind==='mchal' ? 'אתגר' : SK[n.skill].name, go: ()=>runMath(n), lockMsg: lockMsg(n) })) }); };
   // the warm-up comes first while it is not done; then it moves under the end text, as a review
   const warm = MUNITS[g].filter(u=>u.warm), mine = MUNITS[g].filter(u=>u.track===tab);
@@ -1170,6 +1171,7 @@ function mathFinish(L){
   });
   let bonus=0, sticker=null, pack=false;
   const ms0 = mathState(n.grade), wasGate = n.kind!=='mmix' && ms0.gate, warmAll = () => ms0.warm.length && ms0.warm.every(x=>S.math.done[x.id]), wasWarm = warmAll();
+  const fresh = n.kind!=='mmix' && !S.math.done[n.id];
   if(n.kind!=='mmix') S.math.done[n.id]=true;
   if(n.kind==='mchal'){ bonus=8; if(!S.math.stickers[n.unit.id]){ S.math.stickers[n.unit.id]=true; sticker=n.unit.icon; pack=true; } }
   // the warm-up just opened the two tracks, or was just finished: say so once, under the stars. Only a child the warm-up held hears that
@@ -1177,7 +1179,7 @@ function mathFinish(L){
   const nowOpen = wasGate && !mathState(n.grade).gate, fin = !wasWarm && warmAll();
   const [opened, said] = n.kind==='mmix' || !(nowOpen || fin) ? ['', ''] : !nowOpen ? ['סיימת את כל החימום! 🔥', 'סיימת את כל החימום!']
     : [0, 1].map(sp => `${fin ? 'סיימת את החימום!' : 'כל הכבוד על החימום!'} עכשיו נפתחו שני מסלולים: ${sp ? 'מספרים, וצורות ומדידות.' : '🔢 מספרים ו-📐 צורות ומדידות.'}`);
-  const got = rewardLesson(bonus);
+  const got = rewardLesson(bonus, fresh);
   const stats = Object.entries(L.mstat||{}).map(([id,st])=>`<span class="chip">${SK[id].icon} ${SK[id].name} · ${st.ok}/${st.n}</span>`).join('');
   const spoke = celebrate({ stars:got, title: S.gender==='f' ? 'כל הכבוד, אלופה!' : 'כל הכבוד, אלוף!', sticker, pack,
     chips: (stats?`<div class="chips">${stats}</div>`:'') + (opened ? `<p class="note opened">${opened}</p>` : ''), back: ()=>mathMap(n.grade) });
