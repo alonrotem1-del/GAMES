@@ -138,6 +138,7 @@ function fixProfile(o){
   ['teamBonus','shelfBonus','cardsV2'].forEach(k=>{ if(k in p) p[k] = !!p[k]; });
   if('lastSubj' in p && p.lastSubj!=='ma' && p.lastSubj!=='en') delete p.lastSubj;
   if('matchDay' in p && !day(p.matchDay)) delete p.matchDay;
+  if('teach' in p){ if(isObj(p.teach)){ okKeys(p.teach); Object.keys(p.teach).forEach(k=>{ p.teach[k] = cleanNum(p.teach[k], 999); }); } else delete p.teach; }      // creatures taught (creatures.js)
   if('league' in p){ const l = isObj(p.league) ? p.league : {}; p.league = { lvl: cleanNum(l.lvl, 6), cups: cleanNum(l.cups, 999) }; }      // the football ladder (rewards.js)
   if('gold' in p){      // gold stages: when each stage was first finished, its crown, the shiny creatures won (creatures.js checks their ids)
     const g = isObj(p.gold) ? p.gold : {}, rec = r => isObj(r) ? numVals(okKeys(Object.assign({}, r))) : {};
@@ -1007,7 +1008,7 @@ async function progressCode(){
    up to 60 players, of whom 12 move at a time */
 const XFER_RAW = 2e6, XFER_ALL = 60, XFER_MAX = 12, PID_OK = /^p[a-z0-9]{4,30}$/;
 /* the profile fields the game uses: anything else in a pasted code is dropped */
-const PKEYS = new Set(Object.keys(newProfile()).concat('pets','fav','slime','crea','lessonCount','doubleLeft','seriesDone','rate','visits','lastSubj','matchDay','teamBonus','shelfBonus','cardsV2','tips','gold','league'));
+const PKEYS = new Set(Object.keys(newProfile()).concat('pets','fav','slime','crea','lessonCount','doubleLeft','seriesDone','rate','visits','lastSubj','matchDay','teamBonus','shelfBonus','cardsV2','tips','gold','league','teach'));
 async function unzipCapped(u8){        // stops as soon as the unpacked data passes the limit (a tiny code can unpack to gigabytes)
   const rd = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(), parts = []; let n = 0;
   for(;;){ const r = await rd.read(); if(r.done) break; n += r.value.length; if(n > XFER_RAW){ rd.cancel().catch(()=>{}); throw new Error('too big'); } parts.push(r.value); }

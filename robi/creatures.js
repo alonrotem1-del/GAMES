@@ -301,6 +301,7 @@ function creatureHome(){
         <span class="crn-art">${creatureSVG(c.cr, st)}</span>
         ${st < 3 ? `<span class="crn-next" title="מה ${c.n} יהיה?">${creatureSVG(c.cr, st + 1)}<i>?</i></span>` : ''}
         ${j ? `<span class="crn-jar">${SLIME.jarSVG(c.id, j.have / j.need)}</span>` : ''}
+        ${teachSmart(c.id) ? '<span class="crn-cap" aria-hidden="true">🎓</span>' : ''}
         <b>${c.n}</b><span class="cr-dots">${[1,2,3].map(i => `<i class="${i <= st ? 'on' : ''}"></i>`).join('')}</span>
         <small>${st === 3 ? 'בשיא הכוח! ✨' : creaLeftText(left)}</small>
         ${j ? `<small class="crn-ws">${j.full ? `🫙 מוכן! ${G('גע','געי')} להכנת סליים` : `🫙 צנצנת: ${j.have} מתוך ${j.need}`}</small>` : ''}</button>`;
@@ -308,6 +309,7 @@ function creatureHome(){
     <p class="note">כל שיעור שמסתיים מקרב את היצורים להתפתחות: אחרי ${CREA_STEPS[0]} שיעורים הם גדלים, ואחרי ${CREA_STEPS[1]} הם מגיעים לשיא הכוח. ${G('אסוף','אספי')} יצורים מחבילות "יצורי כוכבים" או ${G('קנה','קני')} יצור מסתורי בכוכבים.</p>
     ${typeof SLIME !== 'undefined' ? `<p class="note">🫙 יצור שגדל עובד בסדנה: כל שיעור ממלא לו צנצנת, ומצנצנת מלאה הוא מכין סליים בצבעים שלו. חטיף בכוכבים מוסיף לסליים קסם.</p>` : ''}
     ${typeof SLIME !== 'undefined' && SLIME.state().made.length ? `<button class="btn btn-ghost crshelfbtn" type="button">🧪 מדף היצורים במעבדה</button>` : ''}
+    ${have.length ? `<button class="btn btn-ghost quizbtn" type="button">🧑‍🏫 בחן את ההורים</button>` : ''}
     ${shinyHTML()}</div>`);
   app.querySelectorAll('.crnest').forEach(b => b.onclick = () => {
     const c = cardById(b.dataset.id);
@@ -315,11 +317,144 @@ function creatureHome(){
     const j = crJar(c.id);
     if(j && j.full){ SFX.tap(); SLIME.workshop(c.id, creatureHome); return; }
     creaSound(); b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop');
+    const kw = teachSmart(c.id) && typeof known === 'function' ? known() : [];
+    if(kw.length){ const w = kw[Math.floor(Math.random() * kw.length)]; say(w.en); toastLite(`${c.n} 🎓: "${w.en}" זה ${w.e}!`); return; }      // a graduate says what it learnt
     if(j) toastLite(`${c.n} ממלא צנצנת סליים: ${j.need - j.have === 1 ? 'עוד שיעור אחד' : `עוד ${j.need - j.have} שיעורים`}`);
     else if(typeof SLIME !== 'undefined' && creaStage(c.id) < 2) toastLite(`כש${c.n} יגדל, הוא יכין סליים בסדנה`);
   });
   app.querySelectorAll('.shnest[data-sh]').forEach(b => b.onclick = () => { creaSound(true); b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); });
+  const qb = app.querySelector('.quizbtn'); if(qb) qb.onclick = () => { SFX.tap(); quizParents(creatureHome); };
   const sb = app.querySelector('.crshelfbtn');
   if(sb) sb.onclick = () => { SFX.tap(); slimeLab(creatureHome); setTimeout(() => { const el = document.querySelector('.sl-crshelf'); if(el) el.scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block:'start'}); }, 60); };
   if(typeof tourAt==='function') tourAt('crea');      // Robi's one-time tip (tour.js)
+}
+
+/* ---------- teaching a creature: after a lesson, a creature tries three things from it and gets some wrong.
+   The child says if it is right, and fixes what isn't. A creature taught a few times wears a graduate's cap.
+   "בחן את ההורים" (creatures' home): the creature asks a parent three questions, and the child sees who was right ---------- */
+const TEACH_MARK = 4, TEACH_STARS = 3;
+const teachRec = () => { if(!isObj(S.teach)) S.teach = {}; return S.teach; };
+const teachN = id => +teachRec()[id] || 0;
+const teachSmart = id => teachN(id) >= TEACH_MARK;
+function teachWho(){      // the creature taught least so far (the youngest first on a tie)
+  const own = CREA.filter(c => S.cards[c.id]);
+  return own.length ? own.slice().sort((a, b) => teachN(a.id) - teachN(b.id) || creaStage(a.id) - creaStage(b.id))[0] : null;
+}
+const tShuf = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+/* three tries: English words from the lesson (or known words), or number facts for the grade; one is right, two are wrong */
+function teachTries(lesson){
+  const en = typeof ALLWORDS !== 'undefined' && lesson && lesson.res ? Object.keys(lesson.res).map(k => ALLWORDS.find(w => w.en === k)).filter(Boolean) : [];
+  const pool = tShuf(en.length >= 3 ? en : en.concat(typeof known === 'function' ? tShuf(known()).filter(w => !en.includes(w)) : []));
+  const rightAt = Math.floor(Math.random() * 3), out = [];
+  for(let i = 0; i < 3; i++){
+    const ok = i === rightAt;
+    if(pool.length >= 3 && S.lastSubj !== 'ma'){      // after a maths lesson: number facts
+      const w = pool[i], others = tShuf(ALLWORDS.filter(x => x.e !== w.e && x.en !== w.en));
+      const said = ok ? w.e : others[0].e, opts = tShuf([w.e, ok ? others[1].e : said, others[2].e]);
+      out.push({ show:`<span class="en">${w.en}</span>`, en:w.en, says:`<span class="en">${w.en}</span> זה... ${said}!`, ok, right:w.e, fix:`<span class="en">${w.en}</span> זה ${w.e}`, opts });
+    } else {
+      const q = typeof drillQ === 'function' ? drillQ('ma') : null; if(!q) continue;
+      const ans = +q.opts[q.ans], g = S.grade;
+      let bad = ans + (Math.random() < .5 ? 1 : -1) * (g <= 2 ? 1 + Math.floor(Math.random() * 2) : 1);
+      if(g >= 3 && ans >= 10 && Math.random() < .5) bad = ans - 10;                                      // a carry forgotten
+      else if(g >= 3 && ans >= 12 && ans % 10 !== Math.floor(ans / 10) % 10 && ans < 100) bad = +String(ans).split('').reverse().join('');   // digits swapped
+      if(bad < 0 || bad === ans) bad = ans + 1;
+      out.push({ show:q.q, says:'לדעתי ' + q.q.replace('?', ok ? ans : bad), ok, right:String(ans), fix:q.q.replace('?', ans), opts: tShuf([String(ans), String(bad), String(ans + (bad > ans ? -1 : 2))].filter((x, k, a) => a.indexOf(x) === k)) });
+    }
+  }
+  return out;
+}
+function teachCreature(c, lesson, done){
+  const tries = teachTries(lesson); if(tries.length < 3){ done && done(); return; }
+  const st = creaStage(c.id), o = h('div', 'overlay pad teach', `<div class="teach-card" role="dialog" aria-modal="true" aria-label="ללמד את ${c.n}">
+    <h2>🎓 ${G('מלמד','מלמדת')} את ${c.n}</h2><div class="teach-cr">${creatureSVG(c.cr, st)}<div class="teach-bub" id="tb"></div></div><div class="teach-box" id="tx"></div></div>`);
+  app.appendChild(o);
+  const bub = o.querySelector('#tb'), box = o.querySelector('#tx'), cr = o.querySelector('.teach-cr');
+  const hop = () => { cr.classList.remove('hop'); void cr.offsetWidth; cr.classList.add('hop'); };
+  let i = 0, good = 0;
+  function step(){
+    if(!o.isConnected) return;
+    if(i >= tries.length){ finish(); return; }
+    const t = tries[i];
+    bub.innerHTML = t.says; hop(); creaSound();
+    if(t.en) say(t.en);
+    box.innerHTML = `<p class="teach-q">${c.n} ${G('צודק? מה אתה אומר?','צודק? מה את אומרת?')}</p>
+      <div class="teach-yn"><button class="btn btn-go" data-a="1">👍 נכון</button><button class="btn btn-coral" data-a="0">👎 לא נכון</button></div>`;
+    box.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+      const yes = b.dataset.a === '1';
+      if(yes === t.ok){ good++; SFX.good(); }
+      if(t.ok){ bub.innerHTML = yes ? `יש! תודה! ${t.fix} ✨` : `דווקא צדקתי! ${t.fix} 😄`; if(t.en) say(t.en); box.innerHTML = ''; setTimeout(() => { i++; step(); }, 1600); return; }
+      if(!yes){      // the child caught the mistake: now the right one
+        bub.innerHTML = `אוי! אז מה נכון?`;
+        box.innerHTML = `<p class="teach-q">${G('בחר','בחרי')} את התשובה הנכונה:</p><div class="teach-opts">${t.opts.map(x => `<button class="btn btn-ghost" data-o="${esc(x)}">${x}</button>`).join('')}</div>`;
+        box.querySelectorAll('[data-o]').forEach(ob => ob.onclick = () => {
+          const right = ob.dataset.o === t.right;
+          if(right){ SFX.good(); ob.classList.add('right'); bub.innerHTML = `אה! ${t.fix}! למדתי! 🤩`; }
+          else { SFX.soft(); ob.classList.add('wrong'); bub.innerHTML = `הממ... אני חושב ש${t.fix}`; }
+          if(t.en) say(t.en);
+          box.querySelectorAll('[data-o]').forEach(x => x.disabled = true); hop();
+          setTimeout(() => { i++; step(); }, 1700);
+        });
+        return;
+      }
+      SFX.soft(); bub.innerHTML = `רגע... בדקתי שוב: ${t.fix} 🤔`; if(t.en) say(t.en); box.innerHTML = ''; setTimeout(() => { i++; step(); }, 2000);
+    });
+  }
+  function finish(){
+    const r = teachRec(), was = teachSmart(c.id); r[c.id] = teachN(c.id) + 1;
+    S.stars += TEACH_STARS; S.total += TEACH_STARS; save();
+    const smart = !was && teachSmart(c.id);
+    bub.innerHTML = smart ? `אני כבר חכם! ${G('תראה','תראי')} את הכובע! 🎓` : 'תודה! למדתי ממך המון!'; hop(); creaSound(true);
+    if(smart){ cr.insertAdjacentHTML('beforeend', '<span class="teach-cap" aria-hidden="true">🎓</span>'); confetti(60); }
+    box.innerHTML = `<p class="teach-end">${good === 3 ? 'שלוש מתוך שלוש! מורה מעולה! 🌟' : `צדקת ב-${good} מתוך 3.`} +${TEACH_STARS}⭐</p>
+      ${smart ? `<p class="teach-q">✨ ${c.n} נהיה חכם וקיבל כובע חכמים! בבית היצורים הוא יגיד מה למד.</p>` : `<p class="teach-q">${teachSmart(c.id) ? `${c.n} חכם, וממשיך ללמוד.` : `עוד ${TEACH_MARK - teachN(c.id) === 1 ? 'שיעור לימוד אחד' : (TEACH_MARK - teachN(c.id)) + ' שיעורי לימוד'} עד כובע החכמים 🎓`}</p>`}
+      <button class="btn btn-sun" id="tok">סיימנו ⬅</button>`;
+    o.querySelector('#tok').onclick = () => { SFX.tap(); hush(); o.remove(); done && done(); };
+  }
+  step();
+}
+/* the button under the stars, once a lesson (only a child with a creature, and only after a real lesson) */
+CELEBRATE_EXTRA.push(() => {
+  if(!L || !L.rating || L.taught) return '';
+  const c = teachWho(); if(!c) return '';
+  return `<button class="btn btn-ghost teachbtn" id="teach" type="button">🎓 ללמד את ${c.n} <small>+${TEACH_STARS}⭐</small></button>`;
+});
+app.addEventListener('click', e => {
+  const b = e.target.closest('#teach'); if(!b || !L) return;
+  const c = teachWho(); if(!c) return;
+  SFX.tap(); hush(); L.taught = true; b.remove();
+  teachCreature(c, L, () => { const pill = document.querySelector('.celebrate .stars'); if(pill) pill.insertAdjacentHTML('beforeend', ` <small>+${TEACH_STARS}⭐ 🎓</small>`); });
+});
+/* "בחן את ההורים": the creature asks a parent three questions; the child holds the answers */
+function quizParents(back){
+  const c = teachWho() || CREA[0], own = !!S.cards[c.id];
+  const o = h('div', 'overlay pad teach', `<div class="teach-card" role="dialog" aria-modal="true" aria-label="בחן את ההורים">
+    <h2>🧑‍🏫 בחן את ההורים</h2><div class="teach-cr">${creatureSVG(c.cr, own ? creaStage(c.id) : 1)}<div class="teach-bub" id="tb"></div></div><div class="teach-box" id="tx"></div></div>`);
+  app.appendChild(o);
+  const bub = o.querySelector('#tb'), box = o.querySelector('#tx');
+  const words = typeof known === 'function' && known().length >= 4;
+  let i = 0, score = 0;
+  function step(){
+    if(!o.isConnected) return;
+    if(i >= 3){
+      bub.innerHTML = score === 3 ? 'ההורה יודע הכול! 🤩' : score ? 'לא רע בכלל!' : 'ההורה צריך עוד קצת תרגול! 😄';
+      box.innerHTML = `<p class="teach-end">ההורה ענה נכון על ${score} מתוך 3</p><button class="btn btn-sun" id="tok">סיימנו ⬅</button>`;
+      o.querySelector('#tok').onclick = () => { SFX.tap(); hush(); o.remove(); back && back(); };
+      return;
+    }
+    const q = drillQ(words && i !== 1 ? 'en' : 'ma');
+    bub.innerHTML = `שאלה ${i + 1}: ${q.he}`;
+    box.innerHTML = `<div class="drill-q">${q.q}</div><p class="teach-q">${G('תן','תני')} להורה לבחור:</p><div class="teach-opts">${q.opts.map((x, k) => `<button class="btn btn-ghost${q.big ? ' big' : ''}" data-k="${k}">${x}</button>`).join('')}</div>`;
+    if(q.say) say(q.say);
+    box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+      const ok = +b.dataset.k === q.ans; if(ok) score++;
+      box.querySelectorAll('[data-k]').forEach(x => x.disabled = true);
+      b.classList.add(ok ? 'right' : 'wrong'); if(!ok) box.querySelector(`[data-k="${q.ans}"]`).classList.add('right');
+      if(ok) SFX.good(); else SFX.soft();
+      bub.innerHTML = ok ? 'ההורה צדק! ✔' : 'ההורה טעה! ✘ הנה התשובה הנכונה';
+      i++; setTimeout(step, ok ? 1300 : 2000);
+    });
+  }
+  bub.innerHTML = `${G('אתה','את')} ${G('הבוחן','הבוחנת')}! אני שואל, וההורה עונה.`;
+  setTimeout(step, 1500);
 }
