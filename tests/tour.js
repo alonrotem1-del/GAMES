@@ -68,7 +68,7 @@ const TEAM = {
   played: 'היום הקבוצה כבר שיחקה. מחר הכפתור יידלק שוב!' };
 const MATCH5 = 'הקבוצה מוכנה! יש מספיק שחקנים כדי לשחק נגד החייזרים. לוחצים על הקבוצה!';
 const OFFER = 'יש לי משהו חדש להראות: איך הקבוצה משחקת נגד החייזרים, ועוד כמה דברים. זה קצר!';
-const GIFT = n => `מתנה ממני: עוד ${n} כוכבים! עכשיו יש מספיק לחבילת קלפים. לוחצים על ממשיכים, ונלך לקנות!`, GIFT16 = GIFT('שישה עשר');
+const GIFT = n => `מתנה ממני: עוד ${n} כוכבים! עכשיו יש מספיק לחבילת קלפים. לוחצים על ממשיכים, ונלך לקנות!`, GIFT11 = GIFT('אחד עשר');
 const GIFT_READY = 'עכשיו יש מספיק כוכבים לחבילת קלפים! לוחצים על ממשיכים, ונלך לקנות!';
 const CELE = 'כל תשובה נכונה בפעם הראשונה נותנת כוכב, אז חושבים ולא מנחשים! על סיום השיעור יש עוד ארבעה, וכמעט בלי טעויות, עוד ארבעה בונוס!';
 const CHOOSER = 'בוחרים איזו חבילה רוצים: שלושה קלפים מסדרה אחת, או חבילה מעורבת, מכל הסדרות.';
@@ -175,7 +175,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
   const stepId = p => p.evaluate(() => TOUR && TOUR.el.isConnected ? TOUR.list[TOUR.step()].id : '');
   const aside = () => { const t = document.querySelector('.tour'), shown = s => getComputedStyle(t.querySelector(s)).display !== 'none';
     return { away:t.classList.contains('tour-away'), card:shown('.tour-card'), rings:shown('.tour-rings'), skip:shown('.tour-skip'), scr:tourScr() }; };
-  /* the first lesson, played to its end: stars set to s0 first, and 1 star in the lesson (9 with the bonuses at s0 = 0: Robi gives 16 more) */
+  /* the first lesson, played to its end: stars set to s0 first, and 1 star in the lesson (14 with the bonuses and the new-stage bonus at s0 = 0: Robi gives 11 more) */
   const firstEnd = (p, s0 = 0) => p.evaluate(s0 => { S.stars = s0; L.stars = 1; L.hooks.finish(L); }, s0);
   /* the shop tour after the first lesson, by the child's own taps: each step's screen, lit place, line and voice (STEP). A tap step has no Next button;
      its ring taps the real place and the tour stands aside (only ✕) until what the tap opens is there: the mixed pack really bought (+3 cards, -25 stars,
@@ -232,9 +232,9 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     if(!e.L || e.tour || e.shop !== true || e.on) fail(`${tag} the shop tour's last ${o.ring ? 'tap' : 'button'} did not start the next lesson: ` + JSON.stringify(e)); };
 
   // (a) a boy and (b) a girl in grade 1, made in the form: the first tour (the stars, then "מתחילים" starts the first lesson; not again after a reload
-  // mid-lesson); the lesson's end with Robi's gift (16 more stars for the boy, who has 9; enough already for the girl, who has 25 or more); "ממשיכים"
+  // mid-lesson); the lesson's end with Robi's gift (11 more stars for the boy, who has 14; enough already for the girl, who has 25 or more); "ממשיכים"
   // leads home, where the shop tour walks the real screens by the child's own taps; its last tap (the girl) or button (the boy) starts the next lesson
-  for(const [g, name, s0, gift] of [['m', 'דני', 0, GIFT16], ['f', 'נועה', 30, GIFT_READY]]){
+  for(const [g, name, s0, gift] of [['m', 'דני', 0, GIFT11], ['f', 'נועה', 30, GIFT_READY]]){
     await check(`(a/b) new ${g}`, async () => {
       const p = await mk();
       await form(p, { name, gender:g, grade:1 });
@@ -419,7 +419,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     await p.context().close();
   });
 
-  // (h) the first celebration: how stars grow, then Robi's gift of stars up to a mixed pack (9 lesson stars: 16 more; 25 or more: none, "giftReady"),
+  // (h) the first celebration: how stars grow, then Robi's gift of stars up to a mixed pack (14 lesson stars: 11 more; 25 or more: none, "giftReady"),
   // the gift line and the hand on "ממשיכים" only once Robi says it, "ממשיכים" there from the start and leading home (no break reminder), where the
   // shop tour starts; a tap on it before Robi speaks; the gift kept when the app closes on the celebration; with no voice, the lines as text; a small
   // phone brings "ממשיכים" into view; a lesson's own pack (the chooser and the first flip explained, how stars grow said again after it if the pack
@@ -436,13 +436,13 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
         shown:!!gt && getComputedStyle(gt).visibility === 'visible', above:!!gt && !!(gt.compareDocumentPosition(cont) & Node.DOCUMENT_POSITION_FOLLOWING), stars:S.stars, marks:[S.tips.gift, S.tips.shopDue] }; };
     // at first: the stars line shows, the gift line not yet and no hand (nothing about the gift while the stars line is read), "ממשיכים" already there
     const c0 = await p.evaluate(GIFTSTATE);
-    if(c0.hand || c0.shown || !c0.cont || c0.pk || c0.cele !== CELE || c0.gift !== GIFT16 || !c0.above || c0.stars !== 25 || c0.marks.join() !== 'true,true')
+    if(c0.hand || c0.shown || !c0.cont || c0.pk || c0.cele !== CELE || c0.gift !== GIFT11 || !c0.above || c0.stars !== 25 || c0.marks.join() !== 'true,true')
       fail('(h) the first celebration, before Robi speaks: ' + JSON.stringify(c0));
     await p.waitForTimeout(2500);
     const c0b = await p.evaluate(GIFTSTATE);
     if(!c0b.hand || c0b.pad < 56 || !c0b.shown || !c0b.cont) fail('(h) the hand and the gift line once Robi says it: ' + JSON.stringify(c0b));
     const order = await p.evaluate(() => window.__spoken.filter(s => /^(he|en)/.test(s)));
-    const iy = order.indexOf('en-US: You did it!'), ic = order.indexOf('he-IL: ' + CELE), ig = order.indexOf('he-IL: ' + GIFT16);
+    const iy = order.indexOf('en-US: You did it!'), ic = order.indexOf('he-IL: ' + CELE), ig = order.indexOf('he-IL: ' + GIFT11);
     if(!(iy >= 0 && ic > iy && ig > ic)) fail('(h) not "You did it!", then how stars grow, then the gift: ' + JSON.stringify(order));
     await p.screenshot({ path:path.join(OUT, 'cele-gift.png') });
     await p.click('#cont'); await p.waitForSelector('.hub'); await p.waitForTimeout(300);
@@ -476,7 +476,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     await p.evaluate(() => runEnglish(PATH[0])); await firstEnd(p); await p.waitForSelector('.celebrate');
     await p.waitForTimeout(2500);
     const nv = await p.evaluate(GIFTSTATE);
-    if(nv.cele !== CELE || nv.gift !== GIFT16 || !nv.shown || !nv.hand || !nv.cont) fail('(h) with no voice, the lines are not shown: ' + JSON.stringify(nv));
+    if(nv.cele !== CELE || nv.gift !== GIFT11 || !nv.shown || !nv.hand || !nv.cont) fail('(h) with no voice, the lines are not shown: ' + JSON.stringify(nv));
     // a lesson's own pack: "ממשיכים" opens it, and no gift line
     const k = await p.evaluate(() => { document.querySelector('.celebrate').remove(); celebrate({ stars:8, title:'x', pack:true, back:hub });
       return { pk:!!document.getElementById('pk'), cont:!document.getElementById('cont').hidden, tip:!!document.querySelector('.gift-tip') }; });
@@ -497,7 +497,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
       await p.evaluate(() => runEnglish(PATH[0])); await firstEnd(p); await p.waitForSelector('.celebrate');
       await p.waitForTimeout(3400);
       const b = await p.evaluate(() => { const r = document.getElementById('cont').getBoundingClientRect(); return { top:Math.round(r.top), bottom:Math.round(r.bottom), H:innerHeight }; });
-      if(!(await he(p)).includes(GIFT16)) fail(`(h) ${vp.width}x${vp.height}: no gift line`);
+      if(!(await he(p)).includes(GIFT11)) fail(`(h) ${vp.width}x${vp.height}: no gift line`);
       if(b.top < 0 || b.bottom > b.H) fail(`(h) ${vp.width}x${vp.height}: "ממשיכים" is not in view when Robi says to tap it: ` + JSON.stringify(b));
       if(vp.width === 320) await p.screenshot({ path:path.join(OUT, 'gift-320.png') });
       await p.context().close();
