@@ -233,13 +233,14 @@ function englishMap(){
     b.onclick = ()=>runEnglish({id:'review', kind:'review'});
     map.appendChild(b);
   }
+  const gm = goldMarks(PATH.map(n=>({id:n.id, done:!!S.done[n.id]})));      // gold stages (core.js)
   UNITS.forEach((u, ui) => {
     const nodes = PATH.map((n,i)=>({n,i})).filter(x=>x.n.unit===ui);
     const learn = nodes.filter(x=>x.n.kind!=='abc'), d = learn.filter(x=>S.done[x.n.id]).length, locked = nodes.every(x=>x.i>cur);
     map.appendChild(worldSection({ look: WORLD_LOOK[u.id], icon:u.icon, title:u.name, sub:`<span class="en">${u.en}</span>`, prog: locked ? 'נפתח בהמשך' : d+'/'+learn.length, locked,
       nodes: nodes.map(({n,i}) => ({
         face: n.kind==='learn' ? u.words[n.idx[0]].e : n.kind==='challenge' ? '🏆' : `<span class="en">${ABC_GROUPS[n.group].join('')}</span>`,
-        cls: n.kind==='challenge' ? 'boss' : n.kind==='abc' ? 'abc' : '', done: !!S.done[n.id], cur: i===cur, lock: i>cur, rate: (S.rate||{})[n.id],
+        cls: n.kind==='challenge' ? 'boss' : n.kind==='abc' ? 'abc' : '', done: !!S.done[n.id], cur: i===cur, lock: i>cur, rate: (S.rate||{})[n.id], gold: gm[n.id],
         aria: n.kind==='abc' ? 'אותיות' : n.kind==='challenge' ? 'אתגר '+u.name : 'שיעור '+u.name,
         go: ()=>runEnglish(n), lockMsg: 'קודם מסיימים את השלב המסומן' })) }));
   });

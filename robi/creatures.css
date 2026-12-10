@@ -66,3 +66,10 @@
 .crnest.jarfull .crn-jar{animation:ws-glow 1.2s ease-in-out infinite alternate}
 .crshelfbtn{margin-top:10px;width:100%}
 @media(prefers-reduced-motion:reduce){.crnest.jarfull .crn-jar{animation:none}}
+/* shiny creatures (gold stages) */
+.shhead{margin:18px 0 6px;font-family:var(--display);font-size:22px;color:var(--fg)}
+.shhead small{font-size:16px;color:var(--fg-soft);margin-inline-start:6px}
+.shnest{background:radial-gradient(circle at 50% 42%,#fff6c4 0 38%,var(--paper) 66%);border-color:#ffd23f;box-shadow:0 4px 0 #c99700,0 0 16px rgba(255,210,63,.55)}
+.shnest.hop .crn-art{animation:crhop .5s cubic-bezier(.3,1.6,.5,1)}
+.shegg{min-height:150px}
+.crnest.shegg .cregg{background:repeating-linear-gradient(45deg,#ffd23f 0 9px,#e0a500 9px 18px);font-size:30px}

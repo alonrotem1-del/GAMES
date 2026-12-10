@@ -1104,12 +1104,13 @@ function mathMap(g){
     b.onclick = ()=>runMath({id:'mix-'+g, kind:'mmix', grade:g, skills:due});
     map.appendChild(b);
   }
+  const gm = goldMarks(st.path.map(n=>({id:n.id, done:st.done(n)})));      // gold stages (core.js)
   const lockMsg = n => n.track==='warm' ? 'קודם עושים את שלב החימום הפתוח 🔥' : st.gate ? 'קודם מסיימים את החימום 🔥' : 'קודם עושים את השלב הפתוח שלפניו';
   const world = u => { const nodes = st.path.filter(n=>n.unit===u), d = nodes.filter(st.done).length, locked = !nodes.some(st.open);
     return worldSection({ look: MATH_LOOK[u.warm ? 'warm' : u.icon] || MATH_LOOK['🔢'], icon:u.icon, title:u.name, sub:'כיתה '+GRADES[g-1],
       prog: locked ? 'נפתח בהמשך' : d+'/'+nodes.length, locked, step:136,
       nodes: nodes.map(n => ({ id:n.id, face: n.kind==='mchal' ? '🏆' : SK[n.skill].icon, cls: n.kind==='mchal' ? 'boss' : '', done: st.done(n),
-        cur: !!here && n.id===here.id, lock: !st.open(n), rate: (S.rate||{})[n.id], label: n.kind==='mchal' ? 'אתגר' : SK[n.skill].name,
+        cur: !!here && n.id===here.id, lock: !st.open(n), rate: (S.rate||{})[n.id], gold: gm[n.id], label: n.kind==='mchal' ? 'אתגר' : SK[n.skill].name,
         aria: n.kind==='mchal' ? 'אתגר' : SK[n.skill].name, go: ()=>runMath(n), lockMsg: lockMsg(n) })) }); };
   // the warm-up comes first while it is not done; then it moves under the end text, as a review
   const warm = MUNITS[g].filter(u=>u.warm), mine = MUNITS[g].filter(u=>u.track===tab);

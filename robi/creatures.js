@@ -217,6 +217,12 @@ const CREA = [ // seed, rarity (6 רגיל, 3 נדיר, 2 אפי, 1 אגדי), n
 SERIES.push({ id:'crea', name:'יצורי כוכבים', e:'🌟' });
 CARDS.push(...CREA);
 
+/* ---------- shiny creatures: never sold; every few gold crowns brings the next one (gold stages, core.js) ---------- */
+const SHINY = [[116,'זהבון'], [114,'ניצי'], [126,'ברקי'], [147,'זוהרון'], [158,'כוכבי'], [179,'פזי'], [176,'נוצי'], [145,'שמשי']]
+  .map(([cr, n]) => ({ id:'sh-' + cr, n, cr }));
+const shinyOwned = () => { const g = isObj(S.gold) && Array.isArray(S.gold.shiny) ? S.gold.shiny : []; return SHINY.filter(c => g.includes(c.id)); };
+const shinyNext = () => SHINY.find(c => !shinyOwned().includes(c));
+
 /* ---------- growing up ---------- */
 function creaInit(){ if(!S.crea) S.crea = {}; if(!S.lessonCount) S.lessonCount = 0; }
 /* lessons finished since this creature joined (a card counts from the first time we see it owned) */
@@ -268,6 +274,18 @@ function creatureCardHTML(c, opts, count){
     <div class="tc-r">${RARITY[c.r].name}</div></div>`;
 }
 
+/* the shiny creatures' corner: shown once the child has a gold crown (gold stages are explained when the first one glows) */
+function shinyHTML(){
+  const g = isObj(S.gold) ? S.gold : {}, crowns = isObj(g.crown) ? Object.keys(g.crown).length : 0, have = shinyOwned();
+  if(!crowns && !have.length) return '';
+  const left = GOLD_PER_SHINY - crowns % GOLD_PER_SHINY;
+  return `<h3 class="shhead">✨ יצורים נוצצים <small>${have.length}/${SHINY.length}</small></h3>
+    <div class="crhome shhome">${SHINY.map(c => have.includes(c)
+      ? `<button class="crnest shnest" type="button" data-sh="${c.id}" aria-label="${c.n}, יצור נוצץ"><span class="crn-art shiny">${creatureSVG(c.cr, 3)}</span><b>${c.n}</b><small>יצור נוצץ ✨</small></button>`
+      : `<div class="crnest egg shegg"><span class="cregg">👑</span><small>${c === shinyNext() ? (left === 1 ? 'עוד כתר זהב אחד' : `עוד ${left} כתרי זהב`) : 'נוצץ ומסתורי'}</small></div>`).join('')}</div>
+    <p class="note">כל ${GOLD_PER_SHINY} כתרי זהב מביאים יצור נוצץ. כתר זהב מקבלים בשלב זהב: שלב שנוצץ במפה, ש${G('עובר','עוברת')} אותו כמעט בלי טעויות.</p>`;
+}
+
 /* ---------- the creatures' home: every creature, how big it is, and what comes next ---------- */
 const crJar = id => { try{ return typeof SLIME !== 'undefined' && SLIME.jar ? SLIME.jar(id) : null; }catch(e){ console.warn(e); return null; } };      // the workshop (slime.js)
 function creatureHome(){
@@ -289,7 +307,8 @@ function creatureHome(){
     }).join('')}</div>
     <p class="note">כל שיעור שמסתיים מקרב את היצורים להתפתחות: אחרי ${CREA_STEPS[0]} שיעורים הם גדלים, ואחרי ${CREA_STEPS[1]} הם מגיעים לשיא הכוח. ${G('אסוף','אספי')} יצורים מחבילות "יצורי כוכבים" או ${G('קנה','קני')} יצור מסתורי בכוכבים.</p>
     ${typeof SLIME !== 'undefined' ? `<p class="note">🫙 יצור שגדל עובד בסדנה: כל שיעור ממלא לו צנצנת, ומצנצנת מלאה הוא מכין סליים בצבעים שלו. חטיף בכוכבים מוסיף לסליים קסם.</p>` : ''}
-    ${typeof SLIME !== 'undefined' && SLIME.state().made.length ? `<button class="btn btn-ghost crshelfbtn" type="button">🧪 מדף היצורים במעבדה</button>` : ''}</div>`);
+    ${typeof SLIME !== 'undefined' && SLIME.state().made.length ? `<button class="btn btn-ghost crshelfbtn" type="button">🧪 מדף היצורים במעבדה</button>` : ''}
+    ${shinyHTML()}</div>`);
   app.querySelectorAll('.crnest').forEach(b => b.onclick = () => {
     const c = cardById(b.dataset.id);
     if(!S.cards[c.id]){ SFX.flip(); showCard(c, creatureHome); return; }
@@ -299,6 +318,7 @@ function creatureHome(){
     if(j) toastLite(`${c.n} ממלא צנצנת סליים: ${j.need - j.have === 1 ? 'עוד שיעור אחד' : `עוד ${j.need - j.have} שיעורים`}`);
     else if(typeof SLIME !== 'undefined' && creaStage(c.id) < 2) toastLite(`כש${c.n} יגדל, הוא יכין סליים בסדנה`);
   });
+  app.querySelectorAll('.shnest[data-sh]').forEach(b => b.onclick = () => { creaSound(true); b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); });
   const sb = app.querySelector('.crshelfbtn');
   if(sb) sb.onclick = () => { SFX.tap(); slimeLab(creatureHome); setTimeout(() => { const el = document.querySelector('.sl-crshelf'); if(el) el.scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block:'start'}); }, 60); };
   if(typeof tourAt==='function') tourAt('crea');      // Robi's one-time tip (tour.js)
