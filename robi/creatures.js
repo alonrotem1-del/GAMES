@@ -269,6 +269,7 @@ function creatureCardHTML(c, opts, count){
 }
 
 /* ---------- the creatures' home: every creature, how big it is, and what comes next ---------- */
+const crJar = id => { try{ return typeof SLIME !== 'undefined' && SLIME.jar ? SLIME.jar(id) : null; }catch(e){ console.warn(e); return null; } };      // the workshop (slime.js)
 function creatureHome(){
   clearFx();
   const have = CREA.filter(c => S.cards[c.id]), top = have.filter(c => creaStage(c.id) === 3).length;
@@ -277,18 +278,28 @@ function creatureHome(){
     <div class="teamhead"><div><b>${have.length}/${CREA.length}</b><small>יצורים</small></div><div><b>${top}</b><small>בשיא הכוח</small></div><div><b>${+S.lessonCount || 0}</b><small>שיעורים יחד</small></div></div>
     <div class="crhome">${CREA.map(c => {
       if(!S.cards[c.id]) return `<button class="crnest egg r${c.r}" data-id="${c.id}" aria-label="יצור מסתורי"><span class="cregg">?</span><b>${RARITY[c.r].name}</b><small>${G('גע','געי')} כדי לקנות</small></button>`;
-      const st = creaStage(c.id), left = creaLeft(c.id), tint = crGenome(c.cr).pal.light;
-      return `<button class="crnest r${c.r}" data-id="${c.id}" style="--tint:${tint}" aria-label="${c.n}">
+      const st = creaStage(c.id), left = creaLeft(c.id), tint = crGenome(c.cr).pal.light, j = crJar(c.id);
+      return `<button class="crnest r${c.r}${j && j.full ? ' jarfull' : ''}" data-id="${c.id}" style="--tint:${tint}" aria-label="${c.n}${j && j.full ? ', הצנצנת מלאה' : ''}">
         <span class="crn-art">${creatureSVG(c.cr, st)}</span>
         ${st < 3 ? `<span class="crn-next" title="מה ${c.n} יהיה?">${creatureSVG(c.cr, st + 1)}<i>?</i></span>` : ''}
+        ${j ? `<span class="crn-jar">${SLIME.jarSVG(c.id, j.have / j.need)}</span>` : ''}
         <b>${c.n}</b><span class="cr-dots">${[1,2,3].map(i => `<i class="${i <= st ? 'on' : ''}"></i>`).join('')}</span>
-        <small>${st === 3 ? 'בשיא הכוח! ✨' : creaLeftText(left)}</small></button>`;
+        <small>${st === 3 ? 'בשיא הכוח! ✨' : creaLeftText(left)}</small>
+        ${j ? `<small class="crn-ws">${j.full ? `🫙 מוכן! ${G('גע','געי')} להכנת סליים` : `🫙 צנצנת: ${j.have} מתוך ${j.need}`}</small>` : ''}</button>`;
     }).join('')}</div>
-    <p class="note">כל שיעור שמסתיים מקרב את היצורים להתפתחות: אחרי ${CREA_STEPS[0]} שיעורים הם גדלים, ואחרי ${CREA_STEPS[1]} הם מגיעים לשיא הכוח. ${G('אסוף','אספי')} יצורים מחבילות "יצורי כוכבים" או ${G('קנה','קני')} יצור מסתורי בכוכבים.</p></div>`);
+    <p class="note">כל שיעור שמסתיים מקרב את היצורים להתפתחות: אחרי ${CREA_STEPS[0]} שיעורים הם גדלים, ואחרי ${CREA_STEPS[1]} הם מגיעים לשיא הכוח. ${G('אסוף','אספי')} יצורים מחבילות "יצורי כוכבים" או ${G('קנה','קני')} יצור מסתורי בכוכבים.</p>
+    ${typeof SLIME !== 'undefined' ? `<p class="note">🫙 יצור שגדל עובד בסדנה: כל שיעור ממלא לו צנצנת, ומצנצנת מלאה הוא מכין סליים בצבעים שלו. חטיף בכוכבים מוסיף לסליים קסם.</p>` : ''}
+    ${typeof SLIME !== 'undefined' && SLIME.state().made.length ? `<button class="btn btn-ghost crshelfbtn" type="button">🧪 מדף היצורים במעבדה</button>` : ''}</div>`);
   app.querySelectorAll('.crnest').forEach(b => b.onclick = () => {
     const c = cardById(b.dataset.id);
     if(!S.cards[c.id]){ SFX.flip(); showCard(c, creatureHome); return; }
+    const j = crJar(c.id);
+    if(j && j.full){ SFX.tap(); SLIME.workshop(c.id, creatureHome); return; }
     creaSound(); b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop');
+    if(j) toastLite(`${c.n} ממלא צנצנת סליים: ${j.need - j.have === 1 ? 'עוד שיעור אחד' : `עוד ${j.need - j.have} שיעורים`}`);
+    else if(typeof SLIME !== 'undefined' && creaStage(c.id) < 2) toastLite(`כש${c.n} יגדל, הוא יכין סליים בסדנה`);
   });
+  const sb = app.querySelector('.crshelfbtn');
+  if(sb) sb.onclick = () => { SFX.tap(); slimeLab(creatureHome); setTimeout(() => { const el = document.querySelector('.sl-crshelf'); if(el) el.scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block:'start'}); }, 60); };
   if(typeof tourAt==='function') tourAt('crea');      // Robi's one-time tip (tour.js)
 }

@@ -933,6 +933,11 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .wnode .st{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);display:flex;gap:1px;background:rgba(34,36,94,.82);padding:2px 7px;border-radius:99px;font-size:15px;line-height:1.2;white-space:nowrap}
 .wnode .st i{font-style:normal;color:rgba(255,255,255,.3)}
 .wnode .st i.on{color:var(--sun)}
+.wnode .nbonus{position:absolute;top:-10px;right:-16px;background:var(--sun);color:var(--ink);font:700 14px/1 var(--display);padding:4px 7px;border-radius:99px;box-shadow:0 2px 0 var(--sun-deep);white-space:nowrap;direction:ltr;pointer-events:none}
+.startbub .sbb{color:var(--sun-deep);white-space:nowrap;direction:ltr;display:inline-block}
+.newstep{font-family:var(--display);font-size:20px;font-weight:700;color:var(--ink);background:var(--sun);border-radius:99px;padding:4px 16px;box-shadow:0 3px 0 var(--sun-deep);animation:nspop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes nspop{from{transform:scale(.4);opacity:0}}
+@media(prefers-reduced-motion:reduce){.newstep{animation:none}}
 .trail .here{position:absolute;width:80px;z-index:3;transform:none;top:auto}
 .trail .startbub{position:absolute;z-index:4;transform:translateX(-50%);bottom:auto}
 .wmap .mapend{margin:34px 16px 0}

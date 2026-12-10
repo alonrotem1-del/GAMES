@@ -1170,6 +1170,7 @@ function mathFinish(L){
   });
   let bonus=0, sticker=null, pack=false;
   const ms0 = mathState(n.grade), wasGate = n.kind!=='mmix' && ms0.gate, warmAll = () => ms0.warm.length && ms0.warm.every(x=>S.math.done[x.id]), wasWarm = warmAll();
+  const fresh = n.kind!=='mmix' && !S.math.done[n.id];
   if(n.kind!=='mmix') S.math.done[n.id]=true;
   if(n.kind==='mchal'){ bonus=8; if(!S.math.stickers[n.unit.id]){ S.math.stickers[n.unit.id]=true; sticker=n.unit.icon; pack=true; } }
   // the warm-up just opened the two tracks, or was just finished: say so once, under the stars. Only a child the warm-up held hears that
@@ -1177,7 +1178,7 @@ function mathFinish(L){
   const nowOpen = wasGate && !mathState(n.grade).gate, fin = !wasWarm && warmAll();
   const [opened, said] = n.kind==='mmix' || !(nowOpen || fin) ? ['', ''] : !nowOpen ? ['סיימת את כל החימום! 🔥', 'סיימת את כל החימום!']
     : [0, 1].map(sp => `${fin ? 'סיימת את החימום!' : 'כל הכבוד על החימום!'} עכשיו נפתחו שני מסלולים: ${sp ? 'מספרים, וצורות ומדידות.' : '🔢 מספרים ו-📐 צורות ומדידות.'}`);
-  const got = rewardLesson(bonus);
+  const got = rewardLesson(bonus, fresh);
   const stats = Object.entries(L.mstat||{}).map(([id,st])=>`<span class="chip">${SK[id].icon} ${SK[id].name} · ${st.ok}/${st.n}</span>`).join('');
   const spoke = celebrate({ stars:got, title: S.gender==='f' ? 'כל הכבוד, אלופה!' : 'כל הכבוד, אלוף!', sticker, pack,
     chips: (stats?`<div class="chips">${stats}</div>`:'') + (opened ? `<p class="note opened">${opened}</p>` : ''), back: ()=>mathMap(n.grade) });

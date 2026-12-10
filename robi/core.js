@@ -720,7 +720,7 @@ function worldSection(o){
       const p = pts[k], b = h('button', 'wnode' + (n.cls?' '+n.cls:'') + (n.cur?' cur':'') + (n.lock?' lock':'') + (n.done?' done':''));
       b.style.left = p.x+'px'; b.style.top = p.y+'px'; if(n.id) b.dataset.id = n.id;      // the stage id (maths): tests and tips find a stage by it
       const r = n.rate || (n.done?1:0), stars = `<span class="st">${[1,2,3].map(q=>`<i class="${q<=r?'on':''}">★</i>`).join('')}</span>`;
-      b.innerHTML = n.lock ? ICON.lock : n.face + (n.done ? `<span class="tick">✓</span>${n.label?'':stars}` : '');
+      b.innerHTML = n.lock ? ICON.lock : n.face + (n.done ? `<span class="tick">✓</span>${n.label?'':stars}` : n.fresh===false || (n.cur && !n.label) ? '' : `<span class="nbonus" aria-hidden="true">+${NEW_STEP_BONUS}⭐</span>`);      // an open stage never finished: its bonus (on the current one, in the start bubble)
       b.setAttribute('aria-label', n.lock ? 'שלב נעול' : n.aria || '');
       b.onclick = ()=>{ if(n.lock){ SFX.soft(); toastLite(n.lockMsg||''); if(S && S.settings.heAudio && n.lockMsg) sayHe(n.lockMsg); return; } SFX.tap(); n.go(); };
       trail.appendChild(b);
@@ -728,7 +728,7 @@ function worldSection(o){
       if(n.cur){
         const side = p.x > tw/2 ? -1 : 1, rb = h('div','here', robiSVG('bob', S.color, S.hat, S.face));
         rb.style.left = (p.x + side*100 - 40)+'px'; rb.style.top = (p.y-26)+'px'; trail.appendChild(rb);
-        if(!n.label){ const bub = h('div','startbub', G('התחל!','התחילי!')); bub.style.left = p.x+'px'; bub.style.top = (p.y-70)+'px'; trail.appendChild(bub); }
+        if(!n.label){ const bub = h('div','startbub', G('התחל!','התחילי!') + (n.done||n.fresh===false ? '' : ` <span class="sbb">+${NEW_STEP_BONUS}⭐</span>`)); bub.style.left = p.x+'px'; bub.style.top = (p.y-70)+'px'; trail.appendChild(bub); }
         b.id = 'curnode';
       }
     });
@@ -863,10 +863,11 @@ const EFFORT_F = ['התאמנת ממש יפה היום! 💪','ראיתי כמה
    AFTER_LESSON: f(L, dayRecord) runs when a lesson is rewarded (record stats, evolve cards...).
    CELEBRATE_EXTRA: f() returns extra HTML for the end-of-lesson celebration. */
 const AFTER_LESSON = [], CELEBRATE_EXTRA = [];
-const FINISH_BONUS = 4, THREE_STAR_BONUS = 4;
+const FINISH_BONUS = 4, THREE_STAR_BONUS = 4, NEW_STEP_BONUS = 5;      // NEW_STEP_BONUS: a stage finished for the first time is worth more than replaying an easy one
 function lessonRating(){ const r = L.scored ? L.firstOk/L.scored : 1; return r>=0.9 ? 3 : r>=0.7 ? 2 : 1; }
-function rewardLesson(bonus){
-  L.rating = lessonRating();
+function rewardLesson(bonus, fresh){
+  L.rating = lessonRating(); L.fresh = !!fresh;
+  if(fresh) bonus = (bonus||0) + NEW_STEP_BONUS;
   S.rate = S.rate || {}; const id = L.node.id; if(!/^(review|mix)/.test(id)) S.rate[id] = Math.max(S.rate[id]||0, L.rating);
   let got = (L.stars + FINISH_BONUS + (L.rating===3?THREE_STAR_BONUS:0) + (bonus||0)) * (L.double ? 2 : 1);
   if(L.double) S.doubleLeft = Math.max(0, (S.doubleLeft||1) - 1);
@@ -893,6 +894,7 @@ function celebrate(opts){
     <h2>${opts.title}</h2>
     <div class="stars">⭐ +${opts.stars}${L&&L.double?' <small>(כפול!)</small>':''}</div>
     ${L&&L.rating ? `<div class="rating">${[1,2,3].map(i=>`<i class="${i<=L.rating?'on':''}">★</i>`).join('')}</div><div class="perfect">${L.firstOk} מתוך ${L.scored} נכונות כבר בפעם הראשונה${L.rating===3?` · בונוס +${THREE_STAR_BONUS}⭐`:''}</div>` : ''}
+    ${L&&L.fresh ? `<div class="newstep">🌟 שלב חדש! בונוס +${NEW_STEP_BONUS}⭐${L.double?' (כפול!)':''}</div>` : ''}
     ${cele ? `<p class="note cele-tip">${esc(cele.t)}</p>` : ''}
     ${st ? `<div class="sticker ${opts.stickerSmall?'en small':''}">${st}</div><p>מדבקה חדשה לאלבום! 📒</p>` : ''}
     <p>${pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>

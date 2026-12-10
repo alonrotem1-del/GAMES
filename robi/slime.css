@@ -70,3 +70,30 @@
 .sl-bigicon svg{width:70px;height:70px}
 @keyframes sl-up{from{transform:translateY(40px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.sl-meter.max .sl-track,.sl-card{animation:none}}
+/* the creatures' workshop and what it makes */
+.sl-crshelf[hidden],.sl-magic[hidden]{display:none}
+.sl-magic h3{margin-top:10px}
+.sl-chip.crea{box-shadow:inset 0 -5px 0 rgba(40,20,90,.22),0 0 0 2px #fff,0 0 10px 2px color-mix(in srgb,var(--sun) 70%,transparent)}
+.sl-chip.crea[aria-pressed=true]{box-shadow:inset 0 -5px 0 rgba(40,20,90,.22),0 0 0 3px var(--paper),0 0 0 6px var(--ink),0 0 14px 4px color-mix(in srgb,var(--sun) 70%,transparent)}
+.sl-crshelf .sl-slot{border-color:color-mix(in srgb,var(--sun) 70%,transparent)}
+.ws-card{max-height:calc(100dvh - 30px);overflow:auto}
+.ws-top{display:flex;align-items:flex-end;justify-content:center;gap:10px}
+.ws-cr{width:120px;height:120px;display:block}
+.ws-cr svg{width:100%;height:100%;display:block}
+.ws-cr.hop{animation:ws-hop .5s ease-in-out infinite alternate}
+.ws-jar{width:56px;height:68px;display:block}
+.ws-jar svg{width:100%;height:100%;display:block}
+.ws-jar.full{animation:ws-glow 1.2s ease-in-out infinite alternate}
+.ws-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+.ws-opt{min-height:96px;border:none;border-radius:16px;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--paper-deep);display:grid;justify-items:center;align-content:center;gap:1px;padding:8px 4px;font:15px var(--body)}
+.ws-opt .ws-e{font-size:30px;line-height:1.1}
+.ws-opt b{font-family:var(--display);font-size:17px}
+.ws-opt small{color:var(--ink-soft);font-size:14px}
+.ws-opt .pr{font-family:var(--display);font-weight:600;color:var(--sun-deep);font-size:15px}
+.ws-opt:active{transform:scale(.95)}
+.ws-res{width:100%;display:grid;place-items:center}
+.ws-res canvas{display:block;width:170px;height:120px}
+.ws-res.big canvas{width:230px;height:160px}
+@keyframes ws-hop{from{transform:translateY(0) scale(1,1)}to{transform:translateY(-14px) scale(.96,1.04)}}
+@keyframes ws-glow{from{filter:drop-shadow(0 0 2px var(--sun))}to{filter:drop-shadow(0 0 10px var(--sun))}}
+@media(prefers-reduced-motion:reduce){.ws-cr.hop,.ws-jar.full{animation:none}}
