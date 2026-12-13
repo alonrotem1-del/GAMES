@@ -211,7 +211,7 @@ function wordHTML(en, hiFirst){ return hiFirst ? `<span class="first">${en[0]}</
 /* =========================================================
    ENGLISH MAP · ALBUM · END OF LESSON
    ========================================================= */
-function runEnglish(node){ S.lastSubj='en'; runLesson(node, buildItems(node), { finish: englishFinish, back: englishMap, restart: ()=>runEnglish(node) }); }
+function runEnglish(node){ if(!freeStage(node) && !S.done[node.id]){ paidSheet(); return; } S.lastSubj='en'; runLesson(node, buildItems(node), { finish: englishFinish, back: englishMap, restart: ()=>runEnglish(node) }); }
 /* ---------- the English map: every unit is a planet with its own colour and landscape ---------- */
 const WORLD_LOOK = {   // field colour, darker landscape colour, text colour, landscape kind
   hello:['#ffcf4a','#f0a92a','#3d2600','sun'],      colors:['#ff9fd2','#e86fb4','#4a0f33','rainbow'], animals:['#46c97a','#2e9e5c','#062b16','hills'],
@@ -236,11 +236,12 @@ function englishMap(){
   const gm = goldMarks(PATH.map(n=>({id:n.id, done:!!S.done[n.id]})));      // gold stages (core.js)
   UNITS.forEach((u, ui) => {
     const nodes = PATH.map((n,i)=>({n,i})).filter(x=>x.n.unit===ui);
-    const learn = nodes.filter(x=>x.n.kind!=='abc'), d = learn.filter(x=>S.done[x.n.id]).length, locked = nodes.every(x=>x.i>cur);
-    map.appendChild(worldSection({ look: WORLD_LOOK[u.id], icon:u.icon, title:u.name, sub:`<span class="en">${u.en}</span>`, prog: locked ? 'נפתח בהמשך' : d+'/'+learn.length, locked,
+    const learn = nodes.filter(x=>x.n.kind!=='abc'), d = learn.filter(x=>S.done[x.n.id]).length, locked = nodes.every(x=>x.i>cur || !freeStage(x.n) && !S.done[x.n.id]),
+      paid = locked && !nodes.some(x=>freeStage(x.n));      // a world of the full game, in the free part (core.js)
+    map.appendChild(worldSection({ look: WORLD_LOOK[u.id], icon:u.icon, title:u.name, sub:`<span class="en">${u.en}</span>`, prog: paid ? '🔒 במשחק המלא' : locked ? 'נפתח בהמשך' : d+'/'+learn.length, locked,
       nodes: nodes.map(({n,i}) => ({
         face: n.kind==='learn' ? u.words[n.idx[0]].e : n.kind==='challenge' ? '🏆' : `<span class="en">${ABC_GROUPS[n.group].join('')}</span>`,
-        cls: n.kind==='challenge' ? 'boss' : n.kind==='abc' ? 'abc' : '', done: !!S.done[n.id], cur: i===cur, lock: i>cur, rate: (S.rate||{})[n.id], gold: gm[n.id],
+        cls: n.kind==='challenge' ? 'boss' : n.kind==='abc' ? 'abc' : '', done: !!S.done[n.id], cur: i===cur && freeStage(n), lock: i>cur || !freeStage(n) && !S.done[n.id], paid: !freeStage(n) && !S.done[n.id], rate: (S.rate||{})[n.id], gold: gm[n.id],
         aria: n.kind==='abc' ? 'אותיות' : n.kind==='challenge' ? 'אתגר '+u.name : 'שיעור '+u.name,
         go: ()=>runEnglish(n), lockMsg: 'קודם מסיימים את השלב המסומן' })) }));
   });

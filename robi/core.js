@@ -729,13 +729,13 @@ function worldSection(o){
     let dd = `M${pts[0].x} ${pts[0].y}`; for(let k=1;k<pts.length;k++){ const a=pts[k-1], b=pts[k]; dd += ` C${a.x} ${a.y+STEP*.55} ${b.x} ${b.y-STEP*.55} ${b.x} ${b.y}`; }
     sec.querySelector('.road').innerHTML = `<path d="${dd}" stroke="rgba(0,0,0,.16)" stroke-width="16" fill="none" stroke-linecap="round"/><path d="${dd}" stroke="rgba(255,255,255,.75)" stroke-width="5" stroke-dasharray="2 14" fill="none" stroke-linecap="round"/>`;
     o.nodes.forEach((n, k) => {
-      const p = pts[k], b = h('button', 'wnode' + (n.cls?' '+n.cls:'') + (n.cur?' cur':'') + (n.lock?' lock':'') + (n.done?' done':'') + (n.gold==='open'?' gold':''));
+      const p = pts[k], b = h('button', 'wnode' + (n.paid?' paid':'') + (n.cls?' '+n.cls:'') + (n.cur?' cur':'') + (n.lock?' lock':'') + (n.done?' done':'') + (n.gold==='open'?' gold':''));
       b.style.left = p.x+'px'; b.style.top = p.y+'px'; if(n.id) b.dataset.id = n.id;      // the stage id (maths): tests and tips find a stage by it
       const r = n.rate || (n.done?1:0), stars = `<span class="st">${[1,2,3].map(q=>`<i class="${q<=r?'on':''}">★</i>`).join('')}</span>`;
       b.innerHTML = n.lock ? ICON.lock : n.face + (n.done ? `<span class="tick">✓</span>${n.label?'':stars}` : n.fresh===false || (n.cur && !n.label) ? '' : `<span class="nbonus" aria-hidden="true">+${NEW_STEP_BONUS}⭐</span>`);      // an open stage never finished: its bonus (on the current one, in the start bubble)
       if(n.gold==='crown') b.insertAdjacentHTML('beforeend', '<span class="crown" aria-hidden="true">👑</span>');
-      b.setAttribute('aria-label', n.lock ? 'שלב נעול' : (n.aria || '') + (n.gold==='open' ? ', שלב זהב' : n.gold==='crown' ? ', כתר זהב' : ''));
-      b.onclick = ()=>{ if(n.gold==='open' && !n.lock){ SFX.tap(); goldSheet(n.go); return; } if(n.lock){ SFX.soft(); toastLite(n.lockMsg||''); if(S && S.settings.heAudio && n.lockMsg) sayHe(n.lockMsg); return; } SFX.tap(); n.go(); };
+      b.setAttribute('aria-label', n.paid ? 'שלב במשחק המלא' : n.lock ? 'שלב נעול' : (n.aria || '') + (n.gold==='open' ? ', שלב זהב' : n.gold==='crown' ? ', כתר זהב' : ''));
+      b.onclick = ()=>{ if(n.paid){ paidSheet(); return; } if(n.gold==='open' && !n.lock){ SFX.tap(); goldSheet(n.go); return; } if(n.lock){ SFX.soft(); toastLite(n.lockMsg||''); if(S && S.settings.heAudio && n.lockMsg) sayHe(n.lockMsg); return; } SFX.tap(); n.go(); };
       trail.appendChild(b);
       if(n.label){ const lb = h('div','wlabel'+(n.cur?' cur':''), n.label + (n.done ? ' '+stars : '')); lb.style.left = p.x+'px'; lb.style.top = (p.y + (n.cur?58:46))+'px'; trail.appendChild(lb); }
       if(n.cur){
@@ -900,6 +900,36 @@ function goldRec(){ if(!isObj(S.gold)) S.gold = {at:{}, crown:{}, shiny:[]}; ret
 /* the full game: the family build always; the store build once a parent has unlocked it (parents.js). The free part of the store
    build has the first worlds, and its rarest cards are bought with gold crowns only (rewards.js) */
 const isFull = () => !window.ROBI_STORE || !!(isObj(STORE) && STORE.full);
+/* the free part: English's first FREE_EN_WORLDS worlds; in maths the child's own grade only, its warm-up and the first world of each
+   track (a grade with no warm-up: the first two worlds of numbers). Practice and mixed review are always free */
+const FREE_EN_WORLDS = 3;
+function freeStage(n, P){
+  if(isFull() || !n) return true;
+  P = P || S;
+  if(n.kind==='review' || n.kind==='mmix') return true;
+  if(n.grade){
+    if(P && n.grade !== P.grade) return false;
+    if(n.track==='warm') return true;
+    const us = MUNITS[n.grade].filter(u=>u.track===n.track), k = n.track==='num' && !MUNITS[n.grade].some(u=>u.warm) ? 2 : 1;
+    return us.slice(0, k).includes(n.unit);
+  }
+  return typeof n.unit==='number' && n.unit < FREE_EN_WORLDS;
+}
+/* a stage of the full game, tapped in the free part: what the full game has, said to the child plainly. Only a parent can unlock it,
+   behind the parents' gate (parents.js) */
+function paidSheet(){
+  SFX.soft();
+  const t = 'השלב הזה נפתח במשחק המלא. יש בו את כל העולמות באנגלית, את כל הכיתות בחשבון, ואת הקלפים הנדירים גם בחבילות. בינתיים אפשר לחזור על שלבים ולאסוף כתרי זהב.';
+  const o = h('div','overlay pad goldsheet paidsheet', `<div class="goldcard" role="dialog" aria-modal="true"><div class="goldicon">🔒</div><h2>במשחק המלא</h2><p>${t}</p>
+    <p class="note">את המשחק המלא פותחים ההורים, באזור ההורים.</p>
+    <div class="row"><button class="btn btn-go" id="pdOk">הבנתי</button><button class="btn btn-ghost" id="pdPar">לאזור ההורים</button></div></div>`);
+  app.appendChild(o);
+  if(S && S.settings.heAudio) sayHe(t);
+  const close = () => { hush(); o.remove(); };
+  o.querySelector('#pdOk').onclick = ()=>{ SFX.tap(); close(); };
+  o.querySelector('#pdPar').onclick = ()=>{ SFX.tap(); close(); PSEC = 'full'; parentGate(); };
+  o.addEventListener('click', e=>{ if(e.target===o) close(); });
+}
 /* crowns not yet spent on rare cards (rewards.js: RARE_COST) */
 function crownsLeft(){
   const g = goldRec(), spent = (g.rare || []).reduce((t, id)=>{ const c = typeof cardById==='function' && cardById(id), k = c ? rareRank(c) : -1; return t + (k >= 0 ? RARE_COST[k] : 0); }, 0);
@@ -1118,6 +1148,8 @@ function transferBox(el, withCopy){
       const ids = [...m.querySelectorAll('[data-pid]')].filter(c=>c.checked).map(c=>c.dataset.pid);
       if(!ids.length){ SFX.soft(); toastLite('לא סימנתם אף שחקן'); return; }
       if(ids.length > XFER_MAX){ SFX.soft(); toastLite(`אפשר לסמן עד ${XFER_MAX} שחקנים בכל פעם`); return; }
+      const adds = o.profiles.filter(p=>ids.includes(p.id) && !here(p.name)).length;
+      if(!isFull() && STORE.profiles.length + adds > FREE_KIDS){ SFX.soft(); toastLite(`במשחק החינמי יש מקום ל${FREE_KIDS===1 ? 'ילד אחד' : heCount(FREE_KIDS, 'ילד', 'ילדים')}. במשחק המלא אפשר להעביר את כולם.`); return; }
       try{ mergeProgress(o, ids); }catch(e){ SFX.soft(); toastLite(e.message==='no room' ? 'אין מספיק מקום במכשיר בשביל השחקנים האלה' : 'משהו השתבש. כדאי להעתיק את הקוד שוב.'); return; }
       SFX.win(); confetti(40); toastLite('ההתקדמות הועברה!'); setTimeout(splash, 900); };
   };
@@ -1153,8 +1185,22 @@ function enterProfile(p){
   Promise.race([say('Hello!'), wait(1500)]);
   hub();
 }
+/* the free part has room for FREE_KIDS children: a new one waits for the full game (a parent unlocks it in the parents' zone) */
+function kidsFull(){ return !isFull() && STORE.profiles.length >= FREE_KIDS; }
+function kidsSheet(){
+  SFX.soft();
+  const o = h('div','overlay pad goldsheet paidsheet', `<div class="goldcard" role="dialog" aria-modal="true"><div class="goldicon">👨‍👩‍👧</div><h2>עוד ילד?</h2>
+    <p>במשחק החינמי משחק ${heCount(FREE_KIDS, 'ילד', 'ילדים')}. במשחק המלא אפשר להוסיף כמה ילדים שרוצים, ולכל אחד יש התקדמות משלו.</p>
+    <p class="note">את המשחק המלא פותחים ההורים, באזור ההורים.</p>
+    <div class="row"><button class="btn btn-go" id="kOk">הבנתי</button><button class="btn btn-ghost" id="kPar">לאזור ההורים</button></div></div>`);
+  app.appendChild(o);
+  o.querySelector('#kOk').onclick = ()=>{ SFX.tap(); o.remove(); };
+  o.querySelector('#kPar').onclick = ()=>{ SFX.tap(); o.remove(); if(S){ PSEC = 'full'; parentGate(); } };
+  if(!S) o.querySelector('#kPar').remove();      // no child chosen yet: the parents' zone opens from a child's home screen
+}
 function profileForm(edit){
   const p = edit || null;
+  if(!p && kidsFull()){ kidsSheet(); return; }
   const o = h('div','overlay pad', `<h2>${p?'עריכת פרופיל':'מי ישחק עם רובי?'}</h2>
     <form class="form pform" id="pf">
       <label for="pname">שם</label><input id="pname" maxlength="16" autocomplete="off" value="${p?esc(p.name):''}" placeholder="למשל: נועה">
@@ -1192,7 +1238,7 @@ function hud(){
 }
 /* the next lesson to suggest: the next new step in the subject the child played last */
 function nextStep(){
-  const ci = currentIndex(), en = ci < PATH.length ? PATH[ci] : null;
+  const ci = currentIndex(), en = ci < PATH.length && freeStage(PATH[ci]) ? PATH[ci] : null;
   const ma = mathNext(S.grade);
   const first = S.lastSubj==='ma' ? [ma && 'ma', en && 'en'] : [en && 'en', ma && 'ma'];
   const k = first.find(Boolean);
@@ -1242,6 +1288,7 @@ function hub(quiet){
       <button class="who-robi" id="h-robi" aria-label="להלביש את רובי">${robiSVG('bob', S.color, S.hat, S.face)}<span class="tapme">${ICON.brush}</span></button>
       ${typeof tourRun==='function' ? '<button class="tour-q" id="h-tour" type="button" aria-label="סיור עם רובי">?</button>' : ''}
     </div>
+    ${!nx && !isFull() ? `<button class="go" id="h-free"><span class="gt"><small>סיימת את כל השלבים של המשחק החינמי!</small><b>אוספים כתרי זהב 👑</b><span class="gw"><i>🃏</i><i>✨</i></span></span><span class="gp">${ICON.play}</span></button>` : ''}
     ${nx ? `<button class="go" id="h-go"><span class="gt"><small>ממשיכים במסע · ${nx.sub}</small><b>${nx.title}</b><span class="gw">${nx.chips.map(c=>`<i>${c}</i>`).join('')}</span></span><span class="gp">${ICON.play}</span></button>` : ''}
     <div class="doors">
       <button class="door d-en" id="go-en"><span class="dg en">abc</span><b>אנגלית</b><small>${UNITS.length} עולמות</small>${ringSVG(enDone, PATH.length)}<span class="dn">${enDone} מתוך ${PATH.length}</span></button>
@@ -1260,6 +1307,7 @@ function hub(quiet){
   document.getElementById('h-pet').onclick = ()=>{ SFX.tap(); shop('pet'); };
   const go = document.getElementById('h-go');
   if(go) go.onclick = ()=>{ SFX.tap(); nx.subj==='en' ? runEnglish(nx.node) : runMath(nx.node); };
+  const hf = document.getElementById('h-free'); if(hf) hf.onclick = ()=>{ SFX.tap(); S.lastSubj==='ma' ? mathMap(S.grade) : englishMap(); };
   app.querySelectorAll('.shelf .item').forEach(b=>b.onclick=()=>{ SFX.tap(); b.dataset.t==='slime' ? slimeLab(hub) : shop(b.dataset.t); });
   const tb = document.getElementById('h-tour'); if(tb) tb.onclick = ()=>{ SFX.tap(); tourRun('replay'); };
   if(quiet === 'tour') return;
@@ -1287,6 +1335,35 @@ function parentGate(){
   document.getElementById('gf').onsubmit = e=>{ e.preventDefault(); if(+document.getElementById('ga').value===a*b) parents(S.id); else document.getElementById('gm').textContent='לא נכון, נסו שוב.'; };
 }
 const PSECS = [['prog','התקדמות'],['set','הגדרות'],['move','עוברים מכשיר'],['more','עוד']];
+/* the store build: the one-time unlock of the full game, bought by a parent here only. BILL talks to Google Play (wired in the app shell);
+   with no shop to talk to, the buttons say so and nothing changes */
+const FREE_KIDS = 1;
+const BILL = { price: null, buy: null, restore: null };
+function fullTab(){ return window.ROBI_STORE ? [['full', isFull() ? 'משחק מלא' : '🔓 משחק מלא']] : []; }
+function unlockHTML(){
+  if(isFull()) return `<section class="unlock done"><h3 class="psh">💛 המשחק המלא פתוח</h3><p class="note">תודה! כל העולמות, כל הכיתות, הקלפים הנדירים וכל העדכונים הבאים פתוחים לכל הילדים במכשיר.</p></section>`;
+  return `<section class="unlock"><h3 class="psh">🔓 המשחק המלא</h3>
+    <p class="note">קנייה אחת, בלי מנוי ובלי פרסומות. פותחת לכל הילדים במכשיר:</p>
+    <ul class="ulist"><li>📚 כל ${UNITS.length} העולמות באנגלית</li><li>🔢 חשבון לכל הכיתות, א׳ עד ו׳</li><li>🃏 הקלפים הנדירים גם בחבילות</li><li>👨‍👩‍👧 כמה ילדים שרוצים (בחינם: ילד אחד)</li><li>🆕 כל העדכונים הבאים, בלי לשלם שוב</li></ul>
+    <p class="note">בחינם פתוחים ${heCount(FREE_EN_WORLDS, 'עולם', 'עולמות')} באנגלית, ובחשבון החימום והעולם הראשון בכל מסלול בכיתה של הילד.</p>
+    <div class="row"><button class="btn btn-sun" type="button" id="ubuy">פתיחת המשחק המלא${BILL.price ? ' · ' + esc(BILL.price) : ''}</button><button class="btn btn-ghost" type="button" id="urest">כבר קניתי: שחזור</button></div>
+    <p class="note" id="umsg"></p></section>`;
+}
+/* the purchase went through (or was restored): open the full game on this device */
+function setFull(on){ STORE.full = !!on; save(); }
+function bindUnlock(again){
+  const msg = t => { const m = document.getElementById('umsg'); if(m) m.textContent = t; };
+  const run = (f, okText) => async ()=>{
+    SFX.tap();
+    if(typeof f !== 'function'){ msg('הקנייה עוד לא זמינה בגרסה הזו. היא תגיע בעדכון הקרוב.'); return; }
+    msg('רגע...');
+    try{ const ok = await f(); if(ok){ setFull(true); SFX.win(); confetti(60); toastLite(okText); again(); } else msg('הקנייה לא הושלמה. אפשר לנסות שוב.'); }
+    catch(e){ msg('משהו השתבש. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.'); }
+  };
+  const b = document.getElementById('ubuy'), r = document.getElementById('urest');
+  if(b) b.onclick = run(BILL.buy, 'המשחק המלא נפתח! 🎉');
+  if(r) r.onclick = run(BILL.restore, 'הקנייה שוחזרה! 🎉');
+}
 let PSEC = 'prog';
 function parents(pid){
   const P = STORE.profiles.find(p=>p.id===pid) || S;
@@ -1294,7 +1371,8 @@ function parents(pid){
   app.innerHTML = ''; app.appendChild(topbar('אזור הורים', hub));
   app.insertAdjacentHTML('beforeend', `<div class="panel pad parents">
     <div class="tabs">${STORE.profiles.map(p=>`<button data-p="${esc(p.id)}" class="${p.id===P.id?'on':''}">${esc(p.name)}</button>`).join('')}</div>
-    <div class="psec" role="tablist" aria-label="אזור הורים">${PSECS.map(([k,l])=>`<button type="button" role="tab" data-sec="${k}" aria-selected="${k===PSEC?'true':'false'}">${l}</button>`).join('')}</div>
+    <div class="psec" role="tablist" aria-label="אזור הורים">${PSECS.concat(fullTab()).map(([k,l])=>`<button type="button" role="tab" data-sec="${k}" aria-selected="${k===PSEC?'true':'false'}">${l}</button>`).join('')}</div>
+    ${window.ROBI_STORE ? `<div data-s="full">${unlockHTML()}</div>` : ''}
     <div data-s="prog"><section class="pd" id="pdash" aria-label="התקדמות"></section>
     ${mathReport(P)}</div>
     <div data-s="set"><h3 class="psh">הגדרות של ${PN}</h3><p class="note">לכל ילד הגדרות משלו. כדי לשנות לילד אחר, לוחצים על השם שלו למעלה.</p>
@@ -1319,7 +1397,7 @@ function parents(pid){
       <li><b>חזרה מרווחת ומעורבבת:</b> מילים ונושאים חוזרים אחרי יום, כמה ימים, שבוע ושבועיים. "תרגול מעורב" מערבב נושאים, וזה משפר את הזכירה לטווח ארוך.</li>
       <li><b>אנגלית:</b> קודם מקשיבים, אחר כך מדברים. משפטים כמו Great job נלמדים כ"גוש" אחד מחזרה. אחרי כל אתגר יש רעיון למשחק משותף בבית.</li>
       <li><b>חשבון:</b> התוכן לפי תכנית הלימודים של משרד החינוך (האפליקציה פרטית, ולא מטעם משרד החינוך). כיתות א׳–ג׳ לפי התכנית החדשה, ד׳–ו׳ לפי תכנית 2006 שעדיין בתוקף בתשפ"ז. אפשר לבחור גם כיתה נמוכה יותר לחזרה.</li>
-      <li><b>הכוכבים והקלפים</b> נקנים רק בכוכבים מהלמידה. אין במשחק קניות בכסף אמיתי ואין פרסומות.</li>
+      <li><b>הכוכבים והקלפים</b> נקנים רק בכוכבים מהלמידה. ${window.ROBI_STORE ? 'אין במשחק פרסומות. הקנייה היחידה בכסף היא פתיחת המשחק המלא, פעם אחת, וגם היא רק כאן באזור ההורים.' : 'אין במשחק קניות בכסף אמיתי ואין פרסומות.'}</li>
     </ul></div>
     <details class="report"><summary>🔒 פרטיות</summary>
       <p class="note">רובי מלמד לא אוסף מידע אישי. אין פרסומות, אין הרשמה, אין כלי מעקב, ושום מידע על הילדים לא נשלח אלינו או לאף אחד אחר.</p>
@@ -1341,7 +1419,9 @@ function parents(pid){
   // one part of the parents' zone at a time: progress, settings, moving devices, more
   const showSec = k => { PSEC = k; app.querySelectorAll('[data-s]').forEach(x=>{ x.hidden = x.dataset.s !== k; }); app.querySelectorAll('[data-sec]').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===k ? 'true' : 'false')); };
   app.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{ SFX.tap(); showSec(b.dataset.sec); });
+  if(PSEC==='full' && !window.ROBI_STORE) PSEC = 'prog';
   showSec(PSEC);
+  bindUnlock(()=>parents(P.id));
   app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>parents(b.dataset.p));
   transferBox(document.querySelector('#xfer .xbox'), true);
   // which version is this? (the app shows its number; the web version updates by itself)
