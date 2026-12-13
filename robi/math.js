@@ -1026,7 +1026,7 @@ function mathState(g, P){
   const warm = path.filter(n=>n.track==='warm'), T = { warm, num:path.filter(n=>n.track==='num'), geo:path.filter(n=>n.track==='geo') };
   const vet = T.num.some(done) || T.geo.some(done) || warm.some(n=>n.kind==='mchal' && done(n));
   const gate = warm.length>0 && !vet && warm.filter(done).length < Math.min(WARM_GATE, warm.length);
-  const todo = t => gate && t!=='warm' ? [] : T[t].filter(n=>!done(n) && freeStage(n, P));      // a stage of the full game never opens in the free part (core.js)
+  const todo = t => gate && t!=='warm' ? [] : T[t].filter(n=>!done(n) && (typeof freeStage!=='function' || freeStage(n, P)));      // a stage of the full game never opens in the free part (core.js)
   const next = { warm: todo('warm')[0] || null, num: todo('num')[0] || null, geo: todo('geo')[0] || null };
   const ids = new Set([next.warm, ...todo('num').slice(0,TRACK_OPEN), ...todo('geo').slice(0,TRACK_OPEN)].filter(Boolean).map(n=>n.id));
   const open = n => done(n) || ids.has(n.id);
