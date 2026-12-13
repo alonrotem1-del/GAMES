@@ -142,7 +142,8 @@ function fixProfile(o){
   if('league' in p){ const l = isObj(p.league) ? p.league : {}; p.league = { lvl: cleanNum(l.lvl, 6), cups: cleanNum(l.cups, 999) }; }      // the football ladder (rewards.js)
   if('gold' in p){      // gold stages: when each stage was first finished, its crown, the shiny creatures won (creatures.js checks their ids)
     const g = isObj(p.gold) ? p.gold : {}, rec = r => isObj(r) ? numVals(okKeys(Object.assign({}, r))) : {};
-    p.gold = { at: rec(g.at), crown: rec(g.crown), shiny: Array.isArray(g.shiny) ? [...new Set(g.shiny.filter(x => typeof x==='string' && KEY_OK.test(x)))].slice(0, 50) : [] };
+    p.gold = { at: rec(g.at), crown: rec(g.crown), shiny: Array.isArray(g.shiny) ? [...new Set(g.shiny.filter(x => typeof x==='string' && KEY_OK.test(x)))].slice(0, 50) : [],
+      rare: Array.isArray(g.rare) ? [...new Set(g.rare.filter(x => typeof x==='string' && KEY_OK.test(x)))].slice(0, 50) : [] };
     Object.keys(p.gold.at).forEach(k=>{ p.gold.at[k] = Math.min(p.gold.at[k], 1e14); });
     Object.keys(p.gold.crown).forEach(k=>{ if(p.gold.crown[k]) p.gold.crown[k] = 1; else delete p.gold.crown[k]; });
   }
@@ -896,6 +897,14 @@ function rewardLesson(bonus, fresh){
 const GOLD_DAYS = 3, GOLD_OPEN = 2, GOLD_MISS = 1, GOLD_BONUS = 10, GOLD_PER_SHINY = 3;
 let GOLD_NEXT = false;      // the next lesson is a gold challenge (set by the gold sheet, read by runLesson)
 function goldRec(){ if(!isObj(S.gold)) S.gold = {at:{}, crown:{}, shiny:[]}; return S.gold; }
+/* the full game: the family build always; the store build once a parent has unlocked it (parents.js). The free part of the store
+   build has the first worlds, and its rarest cards are bought with gold crowns only (rewards.js) */
+const isFull = () => !window.ROBI_STORE || !!(isObj(STORE) && STORE.full);
+/* crowns not yet spent on rare cards (rewards.js: RARE_COST) */
+function crownsLeft(){
+  const g = goldRec(), spent = (g.rare || []).reduce((t, id)=>{ const c = typeof cardById==='function' && cardById(id), k = c ? rareRank(c) : -1; return t + (k >= 0 ? RARE_COST[k] : 0); }, 0);
+  return Math.max(0, Object.keys(g.crown).length - spent);
+}
 /* nodes: [{id, done}] of one map, in path order. Returns id -> 'open' (glows now) or 'crown' (won) */
 function goldMarks(nodes){
   const g = goldRec(), out = {}, now = Date.now();
@@ -921,11 +930,12 @@ function goldCeleHTML(L){
   const n = Object.keys(goldRec().crown).length, left = GOLD_PER_SHINY - n % GOLD_PER_SHINY, sh = L.goldShiny;
   return `<div class="goldwin">👑 כתר זהב! בונוס +${GOLD_BONUS}⭐</div>`
     + (sh ? `<div class="crevo shinynew"><div class="crevo-row"><span class="crevo-art big shiny">${typeof creatureSVG==='function' ? creatureSVG(sh.cr, 3) : ''}</span></div><p class="crevo-t">✨ יצור נוצץ חדש: <b>${sh.n}</b>! הוא מחכה בבית היצורים</p></div>`
-      : typeof shinyNext==='function' && shinyNext() ? `<p class="note">${left===1 ? 'עוד כתר אחד' : `עוד ${left} כתרים`} ליצור נוצץ ✨</p>` : '');
+      : typeof shinyNext==='function' && shinyNext() ? `<p class="note">${left===1 ? 'עוד כתר אחד' : `עוד ${left} כתרים`} ליצור נוצץ ✨</p>` : '')
+    + (crownsLeft() ? `<p class="note">👑 ${crownsLeft()===1 ? 'יש כתר אחד' : `יש ${heCount(crownsLeft(), 'כתר', 'כתרים')}`} לקנות קלפים נדירים בחנות הקלפים</p>` : '');
 }
 function goldSheet(go){
   const first = !(S.tips && S.tips.goldx);
-  const t = first ? `השלב הזה נוצץ בזהב! אפשר לחזור אליו כאתגר: בלי עזרים, וכמעט בלי טעויות. מי ${G('שמצליח','שמצליחה')} ${G('מקבל','מקבלת')} כתר זהב, וכל ${GOLD_PER_SHINY} כתרים נותנים יצור נוצץ שאי אפשר לקנות.`
+  const t = first ? `השלב הזה נוצץ בזהב! אפשר לחזור אליו כאתגר: בלי עזרים, וכמעט בלי טעויות. מי ${G('שמצליח','שמצליחה')} ${G('מקבל','מקבלת')} כתר זהב, וכל ${GOLD_PER_SHINY} כתרים נותנים יצור נוצץ שאי אפשר לקנות. בכתרים אפשר גם לקנות את הקלפים הכי נדירים.`
     : `אתגר זהב: בלי עזרים, וכמעט בלי טעויות. מצליחים ומקבלים כתר זהב!`;
   const o = h('div','overlay pad goldsheet', `<div class="goldcard" role="dialog" aria-modal="true"><div class="goldicon">👑</div><h2>שלב זהב!</h2><p>${t}</p>
     <div class="row"><button class="btn btn-sun" id="gGo">לאתגר הזהב 👑</button><button class="btn btn-ghost" id="gNo">שיעור רגיל</button></div></div>`);

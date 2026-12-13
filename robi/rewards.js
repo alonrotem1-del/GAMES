@@ -13,6 +13,16 @@ const SERIES = [ {id:'ball', name:'אגדות הכדורגל', e:'⚽'}, {id:'sq
 const FAVS = [ {id:'ball', e:'⚽', name:'כדורגל'}, {id:'squish', e:'🧁', name:'סקווישים וסליים'}, {id:'myth', e:'🐉', name:'יצורי אגדה'}, {id:'space', e:'🚀', name:'חלל וחייזרים'} ];
 const favSeries = () => { const f = S && S.fav; const order = f==='space' ? ['space','alien'] : f ? [f] : []; return SERIES.slice().sort((a,b)=>(order.includes(b.id)?1:0)-(order.includes(a.id)?1:0)); };
 const CARD_PRICE = [150, 300, 600, 1000];   // buy one specific card directly
+/* the RARE_N rarest cards of each series are bought with gold crowns (core.js), RARE_COST each by rank, the rarest first. In the free part
+   of the store build (isFull) they come only that way: never in a pack, never for stars */
+const RARE_N = 3, RARE_COST = [3, 2, 2];
+let RARE_IDS = null;
+/* 0 = the rarest card of its series, up to RARE_N-1; -1 = not one of them. On a tie in rarity, the later card in the series is rarer */
+function rareRank(c){
+  if(!RARE_IDS){ RARE_IDS = {}; SERIES.forEach(s=>{ RARE_IDS[s.id] = CARDS.filter(x=>x.s===s.id).map((x, i)=>({x, i})).sort((a, b)=>b.x.r - a.x.r || b.i - a.i).slice(0, RARE_N).map(o=>o.x.id); }); }
+  return c && RARE_IDS[c.s] ? RARE_IDS[c.s].indexOf(c.id) : -1;
+}
+const crownOnly = c => !isFull() && rareRank(c) >= 0;
 const PACK_COST = 30, MIX_COST = 25, DUP_REFUND = 5, TEAM_BONUS = 100, MATCH_PRIZE = [12, 6, 4];
 const PACK_SIZE = 3, MATCH_MIN = 5;      // cards in a pack; players the team needs for a match
 /* Family version: real players' names. Store build (window.ROBI_STORE, set by
@@ -190,7 +200,7 @@ function weightedPick(pool){
 }
 /* a pack of PACK_SIZE from one series (or mixed); at least one new card while any are missing */
 function rollPack(series){
-  const pool = series ? CARDS.filter(c=>c.s===series) : CARDS;
+  const pool = (series ? CARDS.filter(c=>c.s===series) : CARDS).filter(c=>!crownOnly(c));
   const got = Array.from({length:PACK_SIZE}, ()=>weightedPick(pool));
   const missing = pool.filter(c=>!S.cards[c.id] && !got.includes(c));
   if(missing.length && got.every(c=>S.cards[c.id])) got[PACK_SIZE-1] = weightedPick(missing);
@@ -575,7 +585,7 @@ function shopCards(pn){
   const team = LEGENDS.filter(p=>S.cards[p.id]).length, shelf = CARDS.filter(c=>c.s==='squish'&&S.cards[c.id]).length;
   const btns = [`<button class="btn btn-sun" id="team">⚽ הקבוצה שלי · ${team}/11</button>`, `<button class="btn btn-sun" id="shelf">🧁 מדף הסקווישים · ${shelf}/${SQUISH.length}</button>`];
   if(S.fav==='squish') btns.reverse();
-  const top = h('div','cardtop', `<div><b>${ownedCount()} / ${CARDS.length}</b><small>קלפים באוסף</small></div><div class="col2">${btns.join('')}</div>`);
+  const top = h('div','cardtop', `<div><b>${ownedCount()} / ${CARDS.length}</b><small>קלפים באוסף</small><span class="crowns">👑 ${crownsLeft()}</span></div><div class="col2">${btns.join('')}</div>`);
   pn.appendChild(top);
   top.querySelector('#team').onclick = ()=>{ SFX.tap(); teamScreen(); };
   top.querySelector('#shelf').onclick = ()=>{ SFX.tap(); shelfScreen(); };
@@ -585,28 +595,33 @@ function shopCards(pn){
     `<button class="packbtn" data-s=""><span class="pe">🎲</span><span class="pt"><b>חבילה מעורבת</b><small>מכל הסדרות</small></span><span class="pc">⭐${MIX_COST}</span></button>`;
   pn.appendChild(packs);
   packs.querySelectorAll('.packbtn').forEach(b=>b.onclick=()=>openPack(false, ()=>shop('cards'), b.dataset.s||null));
-  pn.appendChild(h('p','note',`בכל חבילה ${PACK_SIZE} קלפים מהסדרה שבחרת, ולפחות אחד חדש. קלף כפול מחזיר ${DUP_REFUND}⭐. אפשר גם לקנות קלף מסתורי: ${G('לחץ','לחצי')} על "?" באלבום. רואים רק כמה הוא נדיר, ומגלים מה יש בו רק אחרי הקנייה (רגיל ${CARD_PRICE[0]}⭐ · נדיר ${CARD_PRICE[1]}⭐ · אפי ${CARD_PRICE[2]}⭐ · אגדי ${CARD_PRICE[3]}⭐). השלמת סדרה = +50⭐, קבוצה או מדף מלאים = עוד ${TEAM_BONUS}⭐.`));
+  pn.appendChild(h('p','note',`בכל חבילה ${PACK_SIZE} קלפים מהסדרה שבחרת, ולפחות אחד חדש. קלף כפול מחזיר ${DUP_REFUND}⭐. אפשר גם לקנות קלף מסתורי: ${G('לחץ','לחצי')} על "?" באלבום. רואים רק כמה הוא נדיר, ומגלים מה יש בו רק אחרי הקנייה (רגיל ${CARD_PRICE[0]}⭐ · נדיר ${CARD_PRICE[1]}⭐ · אפי ${CARD_PRICE[2]}⭐ · אגדי ${CARD_PRICE[3]}⭐). השלמת סדרה = +50⭐, קבוצה או מדף מלאים = עוד ${TEAM_BONUS}⭐.` + ` 👑 את ${RARE_N} הקלפים הכי נדירים בכל סדרה ${isFull() ? 'אפשר לקנות גם' : 'קונים רק'} בכתרי זהב, שמקבלים בשלבי הזהב שבמפה.`));
   favSeries().forEach(s=>{
     const cs = CARDS.filter(c=>c.s===s.id), have = cs.filter(c=>S.cards[c.id]).length;
     const sec = h('div','cseries', `<h3>${s.e} ${s.name} <small>${have}/${cs.length}</small></h3>`);
     sec.dataset.ser = s.id;
     const g = h('div','cgrid'+(s.id==='ball'||s.id==='squish'||s.id==='crea'?' fbgrid':''));
-    cs.forEach(c=>{ const b = h('button','cbtn', cardHTML(c,{small:true})); b.onclick=()=>{ SFX.flip(); showCard(c, ()=>shop('cards')); }; g.appendChild(b); });
+    cs.forEach(c=>{ const rk = S.cards[c.id] ? -1 : rareRank(c), b = h('button','cbtn', cardHTML(c,{small:true}) + (rk >= 0 ? `<i class="ccrown">👑${RARE_COST[rk]}</i>` : '')); b.onclick=()=>{ SFX.flip(); showCard(c, ()=>shop('cards')); }; g.appendChild(b); });
     sec.appendChild(g);
     if(s.id==='crea'){ const hb = h('button','btn btn-sun crhomebtn', `🏡 בית היצורים · ${have}/${cs.length}`); hb.onclick = ()=>{ SFX.tap(); creatureHome(); }; sec.appendChild(hb); }
     pn.appendChild(sec);
   });
 }
-/* owned: show it; not owned yet: show it and offer to buy it straight away */
+/* owned: show it; not owned yet: show it and offer to buy it straight away: for stars, or for gold crowns when it is one of the rarest */
 function showCard(c, after){
-  const own = +S.cards[c.id]||0, price = CARD_PRICE[c.r], rn = RARITY[c.r].name;
+  const own = +S.cards[c.id]||0, price = CARD_PRICE[c.r], rn = RARITY[c.r].name, rk = rareRank(c), cc = rk >= 0 ? RARE_COST[rk] : 0, crowns = crownsLeft();
+  const starBuy = `<button class="btn btn-sun" id="cbuy">🛒 לקנות את הקלף המסתורי · ${price}⭐</button>${S.stars<price?`<p class="note">יש לך ${+S.stars||0}⭐. עוד ${price-S.stars}⭐ והוא שלך!</p>`:''}`;
+  const crownBuy = !cc ? '' : crowns >= cc ? `<button class="btn btn-sun" id="ccrown">👑 לקנות ב-${heCount(cc, 'כתר', 'כתרים')} זהב</button>`
+    : `<p class="note">👑 זה אחד הקלפים הכי נדירים, ${crownOnly(c) ? 'ואותו קונים רק בכתרי זהב' : 'ואפשר לקנות אותו גם בכתרי זהב'}: ${heCount(cc, 'כתר', 'כתרים')}. ${crowns ? `יש לך ${crowns===1 ? 'כתר אחד' : heCount(crowns, 'כתר', 'כתרים')}.` : 'עוד אין לך כתרים.'} כתרים מקבלים בשלבי הזהב שבמפה.</p>`;
   const o = h('div','overlay pad', `<div class="bigcard">${cardHTML(c)}</div>
     ${own ? `<p>יש לך ${own} ${own>1?'עותקים':'עותק'}</p>` : `<p>קלף <b>${rn}</b> מסתורי. מה יש בו? מגלים רק כשקונים! 🤫</p>
-      <button class="btn btn-sun" id="cbuy">🛒 לקנות את הקלף המסתורי · ${price}⭐</button>${S.stars<price?`<p class="note">יש לך ${+S.stars||0}⭐. עוד ${price-S.stars}⭐ והוא שלך!</p>`:''}`}
+      ${crownOnly(c) ? '' : starBuy}${crownBuy}`}
     <button class="btn btn-go" id="cok">סגירה</button>`);
   app.appendChild(o); o.querySelector('#cok').onclick=()=>o.remove();
   const bb = o.querySelector('#cbuy');
   if(bb) bb.onclick = ()=>{ if(buy(price, ()=>{ S.cards[c.id]=1; })){ o.remove(); revealCard(c, after); } };
+  const bc = o.querySelector('#ccrown');
+  if(bc) bc.onclick = ()=>{ if(S.cards[c.id] || crownsLeft() < cc) return; const g = goldRec(); g.rare = (g.rare||[]).concat(c.id); S.cards[c.id] = 1; save(); o.remove(); revealCard(c, after); };
   if(own && c.leg) say(REAL_NAMES ? `${c.leg.no}!` : 'Wow!');
   if(own && c.sq) squishSound();
   if(own && c.cr) creaSound();
