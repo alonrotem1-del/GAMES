@@ -36,7 +36,7 @@ if(NATIVE){
   const C = window.Capacitor;
   // capacitor.js provides registerPlugin(); without it, fall back to raw native calls
   const raw = n => new Proxy({}, { get:(_, m) => (o) => C.nativePromise(n, String(m), o||{}) });
-  ['TextToSpeech','Preferences','App'].forEach(n=>{
+  ['TextToSpeech','Preferences','App','NativePurchases'].forEach(n=>{
     try{ CP[n] = (C.Plugins && C.Plugins[n]) || (C.registerPlugin ? C.registerPlugin(n) : (C.nativePromise ? raw(n) : null)); }catch(e){ CP[n] = null; }
   });
 }
@@ -899,7 +899,10 @@ let GOLD_NEXT = false;      // the next lesson is a gold challenge (set by the g
 function goldRec(){ if(!isObj(S.gold)) S.gold = {at:{}, crown:{}, shiny:[]}; return S.gold; }
 /* the full game: the family build always; the store build once a parent has unlocked it (parents.js). The free part of the store
    build has the first worlds, and its rarest cards are bought with gold crowns only (rewards.js) */
-const isFull = () => !window.ROBI_STORE || !!(isObj(STORE) && STORE.full);
+const ENT_KEY = 'robi-ent';      // the full game on this device: its own key, never in STORE, so no progress code carries it
+/* 'full' = bought on Google Play (billing checks it on every start); 'code' = opened with a gift code (for Google's reviewers and gifts) */
+let ENT = (()=>{ try{ const v = localStorage.getItem(ENT_KEY); return v === 'full' || v === 'code' ? v : ''; }catch(e){ return ''; } })();
+const isFull = () => !window.ROBI_STORE || !!ENT;
 /* the free part: English's first FREE_EN_WORLDS worlds; in maths the child's own grade only, its warm-up and the first world of each
    track (a grade with no warm-up: the first two worlds of numbers). Practice and mixed review are always free */
 const FREE_EN_WORLDS = 3;
@@ -1347,19 +1350,64 @@ function unlockHTML(){
     <ul class="ulist"><li>📚 כל ${UNITS.length} העולמות באנגלית</li><li>🔢 חשבון לכל הכיתות, א׳ עד ו׳</li><li>🃏 הקלפים הנדירים גם בחבילות</li><li>👨‍👩‍👧 כמה ילדים שרוצים (בחינם: ילד אחד)</li><li>🆕 כל העדכונים הבאים, בלי לשלם שוב</li></ul>
     <p class="note">בחינם פתוחים ${heCount(FREE_EN_WORLDS, 'עולם', 'עולמות')} באנגלית, ובחשבון החימום והעולם הראשון בכל מסלול בכיתה של הילד.</p>
     <div class="row"><button class="btn btn-sun" type="button" id="ubuy">פתיחת המשחק המלא${BILL.price ? ' · ' + esc(BILL.price) : ''}</button><button class="btn btn-ghost" type="button" id="urest">כבר קניתי: שחזור</button></div>
-    <p class="note" id="umsg"></p></section>`;
+    <p class="note" id="umsg"></p>
+    <details class="ucode"><summary>יש לי קוד מתנה</summary><form class="row" id="ucf"><input id="ucin" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" placeholder="XXXX-XXXX-XXXX" aria-label="קוד מתנה" maxlength="20"><button class="btn btn-ghost" type="submit">פתיחה</button></form></details></section>`;
 }
 /* the purchase went through (or was restored): open the full game on this device */
-function setFull(on){ STORE.full = !!on; save(); }
+function setFull(on){      // on: 'full', 'code' (true = 'full'), or nothing to close the game again
+  ENT = on === true ? 'full' : on || '';
+  try{ ENT ? localStorage.setItem(ENT_KEY, ENT) : localStorage.removeItem(ENT_KEY); }catch(e){}
+  if(NATIVE && CP.Preferences) (ENT ? CP.Preferences.set({key:ENT_KEY, value:ENT}) : CP.Preferences.remove({key:ENT_KEY})).catch(()=>{});
+}
+/* the gift code: only its SHA-256 is here, so the code itself is not in the source. Letters and digits, dashes and case ignored */
+const GIFT_HASH = 'c370484c5510177d106bf183b2e8287e9829a241d73f1fcfb37014f1bded5dee';
+async function giftCodeOk(t){
+  const c = String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if(c.length !== 12 || !(window.crypto && crypto.subtle)) return false;
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c));
+  return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('') === GIFT_HASH;
+}
+/* Google Play Billing (store build in the app): one product, the full game. Bought only behind the parents' gate. On every start and
+   every return to the app, Google Play's own list of purchases decides: a purchase opens the game, a successful list without it (a refund)
+   closes it again. A failed query changes nothing */
+const FULL_ID = 'robi_full';
+function billingInit(){
+  const NP = CP.NativePurchases;
+  if(!NATIVE || !window.ROBI_STORE || !NP) return;
+  const mine = list => (list || []).filter(t => t && t.productIdentifier === FULL_ID);
+  const check = async () => {
+    const r = await NP.getPurchases({ productType:'inapp' }), ts = mine(r && r.purchases);
+    const has = ts.some(t => String(t.purchaseState) === '1');
+    // a purchase opens the game; a list without it closes only a game opened by a purchase (a refund), never one opened by a gift code
+    if(has ? ENT !== 'full' : ENT === 'full'){ setFull(has ? 'full' : ''); if(!L && document.querySelector('.hub')) hub('tour'); }
+    return has ? true : ts.length ? 'pending' : false;
+  };
+  BILL.buy = async () => {
+    const t = await NP.purchaseProduct({ productIdentifier: FULL_ID, productType:'inapp', quantity:1 });
+    if(t && String(t.purchaseState) === '1') return true;
+    return check();
+  };
+  BILL.restore = async () => { try{ await NP.restorePurchases(); }catch(e){} return check(); };
+  NP.getProducts({ productIdentifiers:[FULL_ID], productType:'inapp' })
+    .then(r => { const pr = r && r.products && r.products[0]; if(pr && pr.priceString) BILL.price = pr.priceString; }).catch(()=>{});
+  check().catch(()=>{});
+  if(CP.App) CP.App.addListener('resume', ()=>{ check().catch(()=>{}); });
+}
 function bindUnlock(again){
   const msg = t => { const m = document.getElementById('umsg'); if(m) m.textContent = t; };
   const run = (f, okText) => async ()=>{
     SFX.tap();
     if(typeof f !== 'function'){ msg('הקנייה עוד לא זמינה בגרסה הזו. היא תגיע בעדכון הקרוב.'); return; }
     msg('רגע...');
-    try{ const ok = await f(); if(ok){ setFull(true); SFX.win(); confetti(60); toastLite(okText); again(); } else msg('הקנייה לא הושלמה. אפשר לנסות שוב.'); }
-    catch(e){ msg('משהו השתבש. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.'); }
+    try{ const ok = await f();
+      if(ok === true){ setFull(true); SFX.win(); confetti(60); toastLite(okText); again(); }
+      else msg(ok === 'pending' ? 'התשלום ממתין לאישור. המשחק המלא ייפתח לבד ברגע שהוא יאושר.' : f === BILL.restore ? 'לא מצאנו קנייה בחשבון Google שבטלפון הזה.' : 'הקנייה לא הושלמה. אפשר לנסות שוב.'); }
+    catch(e){ msg(/cancel/i.test(String(e && (e.message || e.code) || '')) ? 'הקנייה בוטלה. לא חויבתם.' : 'משהו השתבש. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.'); }
   };
+  const cf = document.getElementById('ucf');
+  if(cf) cf.onsubmit = async e => { e.preventDefault(); SFX.tap();
+    if(await giftCodeOk(document.getElementById('ucin').value)){ setFull('code'); SFX.win(); confetti(60); toastLite('המשחק המלא נפתח! 🎉'); again(); }
+    else msg('הקוד לא נכון. כדאי לבדוק אותו ולנסות שוב.'); };
   const b = document.getElementById('ubuy'), r = document.getElementById('urest');
   if(b) b.onclick = run(BILL.buy, 'המשחק המלא נפתח! 🎉');
   if(r) r.onclick = run(BILL.restore, 'הקנייה שוחזרה! 🎉');
@@ -1468,6 +1516,8 @@ async function boot(){
   if(NATIVE){
     // progress saved natively wins over a cleared WebView storage
     try{ if(CP.Preferences){ const r = await CP.Preferences.get({key:KEY}); if(r && r.value && !localStorage.getItem(KEY)){ localStorage.setItem(KEY, r.value); STORE = loadStore(); S = STORE.profiles.find(p=>p.id===STORE.cur) || null; } } }catch(e){}
+    try{ if(CP.Preferences && !ENT){ const r = await CP.Preferences.get({key:ENT_KEY}); if(r && (r.value === 'full' || r.value === 'code')) setFull(r.value); } }catch(e){}
+    try{ billingInit(); }catch(e){ console.warn(e); }
     try{ if(CP.TextToSpeech){ await heCheck(); [1000, 3000, 7000].forEach(ms=>setTimeout(heCheck, ms)); } }catch(e){}      // the speech engine may still be starting
     // Android back button: close a dialog, leave a lesson, or go one screen back
     if(CP.App) CP.App.addListener('backButton', ()=>{

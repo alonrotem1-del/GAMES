@@ -109,3 +109,5 @@
 .unlock .ulist{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:17px}
 .unlock .row{flex-wrap:wrap}
 .unlock.done{border:2px solid var(--sun)}
+.unlock .ucode summary{cursor:pointer;color:var(--fg-soft);font-size:15px;padding:6px 0}
+.unlock .ucode input{flex:1;min-width:0;font:600 18px/1.2 var(--display);letter-spacing:1px;padding:10px 12px;border-radius:var(--r-s);border:2px solid var(--sky-line);background:var(--sky-deep);color:var(--fg)}
