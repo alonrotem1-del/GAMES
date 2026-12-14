@@ -344,10 +344,12 @@ async function playVoice(text, rate){
   if(!I || !parts.length || !parts.every(p=>I.lines[p.k])) return false;
   const ctx = ac(); if(!ctx || !ctx.decodeAudioData) return false;
   voiceStop(); const my = VOICE.seq, sp = voiceSpeed(rate), pr = rate > 0.9 ? 1.12 : 1;
-  if(!VOICE.ready[sp] && VOICE.waited[sp]){ voicePack(sp).catch(()=>{}); return false; }   // still downloading: don't keep the child waiting
+  // no voice of the device to say it instead (many computers, some phones): wait for the recording rather than say nothing
+  const noDev = NATIVE ? !!ttsError : !(window.speechSynthesis && (voice || (pickVoices(), voice)));
+  if(!noDev && !VOICE.ready[sp] && VOICE.waited[sp]){ voicePack(sp).catch(()=>{}); return false; }   // still downloading: don't keep the child waiting
   VOICE.waited[sp] = true;                                    // each speed has its own file: wait once for each
   let bufs = null;
-  try{ bufs = await Promise.race([ Promise.all(parts.map(p=>voiceClip(sp, p.k))), wait(2500).then(()=>null) ]); }catch(e){}
+  try{ bufs = await Promise.race([ Promise.all(parts.map(p=>voiceClip(sp, p.k))), wait(noDev ? 15000 : 2500).then(()=>null) ]); }catch(e){}
   if(my !== VOICE.seq) return true;
   if(!bufs) return false;
   if(ctx.state === 'suspended'){ try{ await ctx.resume(); }catch(e){} }
@@ -372,6 +374,8 @@ function speak(text, lang, rate){
   return p.then(ok=>ok ? undefined : dev(), dev);
 }
 const say = (t,r) => speak(t,'en',r);
+// the normal-speed recording starts downloading as the game opens, so the first words of the first lesson are already there
+addEventListener('load', ()=>setTimeout(()=>{ if(window.VOICE_INDEX) voicePack('n').catch(()=>{}); }, 800));
 function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
 const cleanHe = t => String(t).replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/\s+/g,' ').trim();
 /* the phone's Hebrew voice. Asked at start the speech engine may not be ready yet (it says "no Hebrew"), so a phone asks again before a
