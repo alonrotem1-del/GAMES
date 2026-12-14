@@ -95,6 +95,11 @@ cd android-app && npm run bundle    # בונה גרסת חנות חתומה
 ```
 הקובץ נוצר ב-`android/app/build/outputs/bundle/release/app-release.aab`. צריך את `android/keystore.properties` ואת המפתח.
 
+**גרסת החנות לדפדפן** (לאייפון, לאייפד ולמחשבים: https://alonrotem1-del.github.io/GAMES/play/): אותו משחק כמו באפליקציה, עם השמות המומצאים, ושמירה נפרדת מהגרסה המשפחתית (`robi/`). בונים אותה מאותה גרסה שעלתה לחנות, ומעתיקים לתיקייה `play/` בענף `main`:
+```bash
+cd android-app && node scripts/build-web.mjs --src <תיקיית robi של הגרסה> --out <תיקייה>
+```
+
 ---
 
 ## טקסטים לדף האפליקציה
