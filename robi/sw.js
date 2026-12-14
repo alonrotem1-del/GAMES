@@ -6,7 +6,8 @@ const FONTS = [500, 600, 700].flatMap(w => [`fredoka-hebrew-${w}`, `fredoka-lati
 const CORE = ['./', 'index.html', 'fonts.css', 'app.css', 'creatures.css', 'slime.css', 'parents.css', 'tour.css', 'core.js', 'rewards.js', 'creatures.js',
   'english.js', 'math.js', 'slime.js', 'tour.js', 'parents.js', 'privacy.html', 'licenses.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'voice/index.js'].concat(FONTS);
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+/* only this version's old copies are deleted: the store web version (../play) lives on the same site with its own copies */
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k.startsWith('robi-web-')).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 const keep = (req, res) => { if(res.ok){ const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; };
 /* a saved copy that came through a redirect (hosts with "pretty URLs" send index.html to ./) is given as a plain answer:
    browsers refuse a redirected answer for a page */
