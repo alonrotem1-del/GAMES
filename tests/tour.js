@@ -621,7 +621,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     const T = fs.mkdtempSync(path.join(os.tmpdir(), 'robi-store-'));
     try{
       fs.mkdirSync(path.join(T, 'android-app', 'scripts'), { recursive:true });
-      fs.copyFileSync(path.join(__dirname, '..', 'android-app', 'scripts', 'build-www.mjs'), path.join(T, 'android-app', 'scripts', 'build-www.mjs'));
+      for(const f of ['build-www.mjs', 'store-names.mjs']) fs.copyFileSync(path.join(__dirname, '..', 'android-app', 'scripts', f), path.join(T, 'android-app', 'scripts', f));
       fs.symlinkSync(ROBI, path.join(T, 'robi'), 'dir');
       fs.symlinkSync(path.join(__dirname, '..', 'android-app', 'node_modules'), path.join(T, 'android-app', 'node_modules'), 'dir');
       execFileSync('node', [path.join(T, 'android-app', 'scripts', 'build-www.mjs'), '--store'], { encoding:'utf8', stdio:'pipe' });
@@ -927,7 +927,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
       await p.evaluate(() => { localStorage.clear(); STORE = { profiles:[], cur:null }; save(); splash(); });
       await form(p, { grade:gr, name:'גל' }); await p.evaluate(() => tourClose());
       const on = await p.evaluate(() => S.settings.heAudio);
-      if(on !== (gr <= 2)) fail(`(u) grade ${gr}: heAudio ${on}`);
+      if(on !== true) fail(`(u) grade ${gr}: heAudio ${on}`);      // every new child hears the Hebrew instructions
     }
     const ed = await p.evaluate(() => { const was = S.settings.heAudio; profileForm(S); document.querySelector('#pgr [data-v="1"]').click(); document.querySelector('#pf button[type=submit]').click(); return { was, now:S.settings.heAudio, grade:S.grade }; });
     if(ed.grade !== 1 || ed.now !== ed.was) fail('(u) editing the grade changed heAudio: ' + JSON.stringify(ed));
