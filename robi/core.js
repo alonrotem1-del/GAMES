@@ -551,8 +551,10 @@ function runLesson(node, items, hooks){
   document.getElementById('x').onclick = confirmExit;
   nextItem();
 }
+/* the questions still to come include the missed ones (they come back in the correction round), so the rocket only goes forward:
+   a miss moves it a little less than a right answer, and the correction round does not take it back */
 function setProgress(){
-  const p = Math.round(100*L.i/L.items.length);
+  const p = Math.min(100, Math.round(100*L.i/(L.items.length + L.missed.length)));
   document.getElementById('fill').style.width = p+'%';
   document.getElementById('rk').style.setProperty('--p', p+'%');
 }
