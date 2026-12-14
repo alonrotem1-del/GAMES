@@ -28,7 +28,7 @@ function literals(){
     const add = (t, tag) => out.push([t, tag]);
     S = newProfile({ name:'x' });            // a profile so G() and arena() work
     ALLWORDS.forEach(w => {
-      const u = UNITS[w.unit];
+      const u = unitOf(w);
       add(w.en, 'word'); add(cap(w.en) + '! Great job!', 'word');
       add('Try again! ' + w.en, 'try');
       if(u.q){ add(qText(w), 'q'); add(itText(w), 'q'); add('Yes! ' + itText(w), 'q'); add('No! ' + itText(w), 'q'); add('Try again! ' + qText(w), 'try'); }  // yes/no questions: only units with a question form (EX.yesno)

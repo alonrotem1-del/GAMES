@@ -9,6 +9,7 @@ const steps = [
   ['math-map.js',        /math map ok/,  'the math map: the warm-up first, then two tracks (numbers; shapes and measures), each opening its next stage; old saves and their move to the new warm-up; spoken help'],
   ['time.js',           /time ok/,      'learning and app minutes from taps (none in the parents\' zone or its gate), the update day, the break reminder by lesson minutes, the parents\' time tile'],
   ['english-review.js', /english review ok/, 'English "תרגול עם רובי": always there once a word is known, early words keep their schedule'],
+  ['english-levels.js', /english levels ok/, "English levels: level 1 frozen, old players unchanged (no level, same next step and free part), the saved level checked, the lesson runner's new seams"],
   ['transfer.js',       /no errors/,    'moving players to another device with the copy-and-paste code'],
   ['voice.js',          /voice ok/,     'every English line is recorded, and a line plays from the recording'],
   ['tour.js',           /tour ok/,      "Robi's tour across the real screens, first-time coaching for every exercise, the first celebration and gift (the stars line heard whole), short phones, Hebrew voice defaults, lines boy and girl, sizes, the store build"],

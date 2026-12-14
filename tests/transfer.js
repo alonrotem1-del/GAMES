@@ -22,6 +22,8 @@ require('fs').mkdirSync(require('path').join(__dirname, 'out'), {recursive:true}
   const got = await B.evaluate(()=>STORE.profiles.map(p=>p.name+' '+p.stars).join(', ')); console.log('imported:', got); if(got !== 'נועם 410, שירה 95') errs.push('wrong players moved: ' + got);
   // what Robi's tour, tips and first-time lines already showed moves too: a child is not shown them all again
   const tips = await B.evaluate(()=>Object.keys(STORE.profiles[0].tips||{}).sort().join()); if(tips !== 'c.listen,cele,gift,tour,v143') errs.push('the tour and first-time marks did not move: ' + tips);
+  // players with no English level (english-levels.js) get none on the way: no level means level 1, as before
+  const noEng = await B.evaluate(()=>STORE.profiles.filter(p=>'eng' in p).map(p=>p.name)); if(noEng.length) errs.push('an English level appeared on the way: ' + noEng);
 
   // ---------- a crafted code must stay plain text: names, stars, pets and slime names never run script ----------
   // bypassCSP: an injected handler would really run here, so the check does not lean on the page's CSP
@@ -33,12 +35,12 @@ require('fs').mkdirSync(require('path').join(__dirname, 'out'), {recursive:true}
     { id:'bad"id', name:'רו"ני'+X, grade:'2'+X, gender:X, stars:X, total:X, visits:X, lessonCount:X, doubleLeft:X, ent:1, legacy:1,
       power:{hint:X, half:1, double:X}, cards:{c10:X}, fav:X, crea:{c10:X}, rate:X, view:X, words:{cat:null, dog:X}, math:{skills:{a:null}},
       pet:{type:'cat', xp:X, name:X}, pets:[{type:'fox', xp:3, name:X}, {type:X, xp:0, name:X}],
-      slime:{shelf:[{name:X, color:'mint'}, {name:'גלקסיה', color:X, addins:[X]}]},
+      slime:{shelf:[{name:X, color:'mint'}, {name:'גלקסיה', color:X, addins:[X]}]}, eng:{lv:9, sk:-4, pl:7, by:'<img src=x>', at:'x', f:[1,2], zz:1},
       days:{ [day]:{lessons:X, ms:600000, known:X}, [X]:{lessons:1, ms:60000} } },
     // markup in record KEYS (lesson, word, card and skill ids): nothing shows a key today, and none is kept for a screen that might
     { id:'pjoni01', name:"ג'וני", gender:'m', grade:3, stars:12, done:{[X]:1, 'a"b':1, "c'd":1, 'hello-0':1}, words:{[X]:{s:1}, cat:{s:1}}, stickers:{[X]:1}, cards:{[X]:1, c10:2}, treats:{[X]:1},
       math:{done:{[X]:1}, skills:{[X]:{s:1}, 'g2.add':{s:1}}, stickers:{[X]:1}}, crea:{[X]:1}, rate:{[X]:1, 'hello-0':2}, seriesDone:{[X]:1},
-      tips:{tour:1, gift:true, v143:true, 'c.listen':true, cele:true, 'c listen':true, [X]:true},
+      tips:{tour:1, gift:true, v143:true, 'c.listen':true, cele:true, 'c listen':true, [X]:true}, eng:{lv:2, sk:3, pl:1, by:'test', at:1700000000000, f:[3,3,1]},
       days:{ [day]:{lessons:1, ms:60000, m:{[X]:[1,1], 'g2.add':[2,1]}} } } ] };
   try{
   const C = await mk({ bypassCSP:true });
@@ -51,11 +53,13 @@ require('fs').mkdirSync(require('path').join(__dirname, 'out'), {recursive:true}
         pet: a.pet && a.pet.name, pets: (a.pets||[]).map(q=>q.name), xp: a.pet && a.pet.xp, fav: a.fav, hint: a.power.hint, card: a.cards.c10, lessons: a.days[Object.keys(a.days)[0]].lessons,
         bad: ['full','paid','ent','legacy'].filter(k=>k in STORE || STORE.profiles.some(q=>k in q)),
         keys: (()=>{ const out = [], walk = v => { if(v && typeof v === 'object') Object.keys(v).forEach(k=>{ if(!/^[\w.-]{1,64}$/.test(k)) out.push(k); walk(v[k]); }); }; STORE.profiles.forEach(walk); return out; })(),
-        kept: (b => b && [b.done['hello-0'], b.words.cat && b.words.cat.s, b.cards.c10, !!b.math.skills['g2.add'], b.rate && b.rate['hello-0'], Object.values(b.days).map(d=>d.m && d.m['g2.add'] && d.m['g2.add'].join('/')).join(), JSON.stringify(b.tips)])(STORE.profiles.find(q=>q.name==="ג'וני")) }; });
+        kept: (b => b && [b.done['hello-0'], b.words.cat && b.words.cat.s, b.cards.c10, !!b.math.skills['g2.add'], b.rate && b.rate['hello-0'], Object.values(b.days).map(d=>d.m && d.m['g2.add'] && d.m['g2.add'].join('/')).join(), JSON.stringify(b.tips), JSON.stringify(b.eng)])(STORE.profiles.find(q=>q.name==="ג'וני")),
+        eng: JSON.stringify(a.eng) }; });
     const fail = m => errs.push(where + ': ' + m);
     if(/[<>]/.test(r.json)) fail('< or > stored outside a name');
     if(r.keys.length) fail('record keys that are not ids kept: ' + JSON.stringify(r.keys));
-    if(JSON.stringify(r.kept) !== JSON.stringify([true, 1, 2, true, 2, '2/1', JSON.stringify({tour:true, gift:true, v143:true, 'c.listen':true, cele:true})])) fail('real lesson, word, card, skill or tip ids lost (or a bad tip key kept): ' + JSON.stringify(r.kept));
+    if(JSON.stringify(r.kept) !== JSON.stringify([true, 1, 2, true, 2, '2/1', JSON.stringify({tour:true, gift:true, v143:true, 'c.listen':true, cele:true}), JSON.stringify({lv:2, sk:3, pl:1, by:'test', at:1700000000000, f:[3,3,1]})])) fail('real lesson, word, card, skill, tip ids or English level lost (or a bad tip key kept): ' + JSON.stringify(r.kept));
+    if(r.eng !== JSON.stringify({lv:1, sk:0, by:'new'})) fail('a crafted English level not cleaned: ' + r.eng);
     if(!r.ids.every(id=>/^p[a-z0-9]{4,30}$/.test(id)) || r.cur !== r.ids[0]) fail('bad ids ' + JSON.stringify([r.cur, r.ids]));
     if(r.names[0] !== 'רו"ני' + X || r.names[1] !== "ג'וני") fail('names changed (a name keeps what was typed, shown as text): ' + JSON.stringify(r.names));
     if(r.stars !== 0 || r.grade !== 2 || r.gender !== 'm' || r.hint !== 0 || r.card !== 0 || r.lessons !== 0 || r.xp !== 0) fail('numbers not cleaned ' + JSON.stringify(Object.assign({}, r, {json:undefined})));

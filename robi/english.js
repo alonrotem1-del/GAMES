@@ -94,6 +94,7 @@ function wrec(en){ return S.words[en] || (S.words[en]={s:0,due:0,up:''}); }
 function applyLessonResults(res, early){
   const now=Date.now(), t=today();
   Object.entries(res).forEach(([en,ok])=>{
+    if(!WORDMAP.has(en)) return;      // only words go into S.words (never a sentence's or a question's key)
     if(ok && early && early.includes(en)) return;
     const r=wrec(en);
     if(ok){ if(r.s===0) r.s=1; else if(r.up!==t) r.s=Math.min(5,r.s+1); r.up=t; r.due=now+INTERVAL[r.s]; }
@@ -122,7 +123,14 @@ const PATH = (()=>{ const p=[]; let g=0;
   });
   while(g<ABC_GROUPS.length){ p.push({id:`abc-${g}`, kind:'abc', group:g, unit:UNITS.length-1}); g++; }
   return p; })();
-function currentIndex(){ const i=PATH.findIndex(n=>!S.done[n.id]); return i<0?PATH.length:i; }
+/* the next stage on a level (default: the child's own level). With a start point (S.eng.sk) the stages before it stay open;
+   on level 1, the letter stages skipped come back one per challenge finished after the start */
+function currentIndex(lv, P){ P = P||S; lv = lv || enLvOf(P);
+  const path = levelPath(lv), s = startIdx(lv, P);
+  if(lv===1 && s>0){ const back = path.slice(s).filter(n=>n.kind==='challenge' && P.done[n.id]).length;
+    const owed = path.slice(0,s).filter(n=>n.kind==='abc').slice(0, back).find(n=>!P.done[n.id]);
+    if(owed) return path.indexOf(owed); }
+  const i = path.findIndex((n,j)=>j>=s && !P.done[n.id]); return i<0 ? path.length : i; }
 function learnedLetters(){ const out=[]; ABC_GROUPS.forEach((g,i)=>{ if(S.done['abc-'+i]) out.push(...g); }); return out; }
 /* =========================================================
    LESSON BUILDING
@@ -130,9 +138,9 @@ function learnedLetters(){ const out=[]; ABC_GROUPS.forEach((g,i)=>{ if(S.done['
 const isMirror = (a,b)=>MIRROR.some(([x,y])=>(x===a&&y===b)||(x===b&&y===a));
 function distractors(w, n, prefer){
   const seen = new Set([w.e]); const out=[];
-  const add = list => { for(const c of shuffle(list)){ if(out.length>=n) return; if(c.en!==w.en && !seen.has(c.e)){ seen.add(c.e); out.push(c); } } };
+  const add = list => { for(const c of shuffle(list)){ if(out.length>=n) return; if(c.en!==w.en && !seen.has(c.e) && !lookalike(c.e, [w.e, ...out.map(o=>o.e)])){ seen.add(c.e); out.push(c); } } };
   add(prefer||[]);
-  const u = UNITS[w.unit].words;
+  const u = unitOf(w).words;
   add(u.filter(x=>S.words[x.en]&&S.words[x.en].s>0));
   add(u); add(known()); add(ALLWORDS);
   return out;
@@ -146,6 +154,7 @@ function reviewItems(k, exclude){
 const micOK = () => !NATIVE && S.settings.mic && (window.SpeechRecognition || window.webkitSpeechRecognition);   // web only: the Android app has no mic
 
 function buildItems(node){
+  if(node.lvl>1) return LEVELS[node.lvl].build(node);      // levels 2 and 3 build their own lessons (english-levels.js)
   if(node.kind==='abc') return buildAbc(node);
   if(node.kind==='review'){
     const {W, early} = reviewWords(); node.early = early; const items=[];
@@ -154,7 +163,7 @@ function buildItems(node){
     shuffle(W).slice(0,3).forEach(w=>items.push({t:pick(['listen4','picword']), w}));
     return items;
   }
-  const u = UNITS[node.unit];
+  const u = unitOf(node);
   if(node.kind==='learn'){
     const W = node.idx.map(i=>u.words[i]); const items=[{t:'intro', words:W, noStar:true}];
     W.forEach(w=>items.push({t:'listen', w, n:3, prefer:W}));
@@ -189,7 +198,7 @@ function buildAbc(node){
 }
 
 function qText(w){
-  const u = UNITS[w.unit];
+  const u = unitOf(w);
   if(w.pl) return `Are they ${w.en}?`;
   if(u.q==='feel') return `Is he ${w.en}?`;
   if(u.q==='none' || w.a===0) return `Is it ${w.en}?`;
@@ -197,7 +206,7 @@ function qText(w){
   return `Is it ${/^[aeiou]/.test(w.en)?'an':'a'} ${w.en}?`;
 }
 function itText(w){
-  const u = UNITS[w.unit];
+  const u = unitOf(w);
   if(w.pl) return `They are ${w.en}.`;
   if(u.q==='feel') return `He is ${w.en}.`;
   if(u.q==='none' || w.a===0) return `It is ${w.en}.`;
@@ -205,7 +214,7 @@ function itText(w){
   return `It is ${/^[aeiou]/.test(w.en)?'an':'a'} ${w.en}.`;
 }
 const FEEL_HE = { hot:'חם לו', cold:'קר לו' };
-function itHe(w){ const u=UNITS[w.unit]; return FEEL_HE[w.en] || (u.q==='feel'?'הוא ':w.pl?'אלה ':'זה ')+w.he; }
+function itHe(w){ const u=unitOf(w); return FEEL_HE[w.en] || (u.q==='feel'?'הוא ':w.pl?'אלה ':'זה ')+w.he; }
 function qHe(w){ return itHe(w)+'?'; }
 function wordHTML(en, hiFirst){ return hiFirst ? `<span class="first">${en[0]}</span>${en.slice(1)}` : en; }
 /* =========================================================
@@ -223,6 +232,10 @@ const WORLD_LOOK = {   // field colour, darker landscape colour, text colour, la
 function englishMap(){
   clearFx(); L=null;
   const cur = currentIndex(), due = dueWords();
+  /* with a start point (S.eng.sk) the stages before it stay open, done stages stay done, and only stages after the next one are locked:
+     a letter stage that comes back (currentIndex) never locks what was open. With none, as before: everything after the current stage */
+  const s = startIdx(1), nxt = (i => i<0 ? PATH.length : i)(PATH.findIndex((n,i)=>i>=s && !S.done[n.id])),
+    after = (n, i) => s>0 ? !S.done[n.id] && i>=s && i>nxt : i>cur;
   app.innerHTML = ''; app.appendChild(topbar('אנגלית', hub, `<button class="iconbtn" id="b-album" aria-label="אלבום">${ICON.book}</button>`));
   app.insertAdjacentHTML('beforeend', '<div class="map wmap" id="map"></div>');
   document.getElementById('b-album').onclick = ()=>{ SFX.tap(); album('stickers'); };
@@ -236,12 +249,12 @@ function englishMap(){
   const gm = goldMarks(PATH.map(n=>({id:n.id, done:!!S.done[n.id]})));      // gold stages (core.js)
   UNITS.forEach((u, ui) => {
     const nodes = PATH.map((n,i)=>({n,i})).filter(x=>x.n.unit===ui);
-    const learn = nodes.filter(x=>x.n.kind!=='abc'), d = learn.filter(x=>S.done[x.n.id]).length, locked = nodes.every(x=>x.i>cur || !freeStage(x.n) && !S.done[x.n.id]),
+    const learn = nodes.filter(x=>x.n.kind!=='abc'), d = learn.filter(x=>S.done[x.n.id]).length, locked = nodes.every(x=>after(x.n, x.i) || !freeStage(x.n) && !S.done[x.n.id]),
       paid = locked && !nodes.some(x=>freeStage(x.n));      // a world of the full game, in the free part (core.js)
     map.appendChild(worldSection({ look: WORLD_LOOK[u.id], icon:u.icon, title:u.name, sub:`<span class="en">${u.en}</span>`, prog: paid ? '🔒 במשחק המלא' : locked ? 'נפתח בהמשך' : d+'/'+learn.length, locked,
       nodes: nodes.map(({n,i}) => ({
         face: n.kind==='learn' ? u.words[n.idx[0]].e : n.kind==='challenge' ? '🏆' : `<span class="en">${ABC_GROUPS[n.group].join('')}</span>`,
-        cls: n.kind==='challenge' ? 'boss' : n.kind==='abc' ? 'abc' : '', done: !!S.done[n.id], cur: i===cur && freeStage(n), lock: i>cur || !freeStage(n) && !S.done[n.id], paid: !freeStage(n) && !S.done[n.id], rate: (S.rate||{})[n.id], gold: gm[n.id],
+        cls: n.kind==='challenge' ? 'boss' : n.kind==='abc' ? 'abc' : '', done: !!S.done[n.id], cur: i===cur && freeStage(n), lock: after(n, i) || !freeStage(n) && !S.done[n.id], paid: !freeStage(n) && !S.done[n.id], rate: (S.rate||{})[n.id], gold: gm[n.id],
         aria: n.kind==='abc' ? 'אותיות' : n.kind==='challenge' ? 'אתגר '+u.name : 'שיעור '+u.name,
         go: ()=>runEnglish(n), lockMsg: 'קודם מסיימים את השלב המסומן' })) }));
   });
@@ -254,11 +267,11 @@ function englishFinish(L){
   let bonus = 0, sticker = null, pack = false;
   const firstTime = !S.done[n.id];
   if(n.kind!=='review') S.done[n.id] = true;
-  if(n.kind==='challenge'){ bonus = 8; if(!S.stickers[UNITS[n.unit].id]){ S.stickers[UNITS[n.unit].id]=true; sticker = UNITS[n.unit].icon; pack = true; } }
+  if(n.kind==='challenge'){ bonus = 8; const u = unitOf(n); if(!S.stickers[u.id]){ S.stickers[u.id]=true; sticker = u.icon; pack = true; } }
   if(n.kind==='abc' && !S.stickers['abc-'+n.group]){ S.stickers['abc-'+n.group]=true; sticker = ABC_GROUPS[n.group].join(''); }
   const got = rewardLesson(bonus, firstTime && n.kind!=='review');
-  const words = n.kind==='learn' ? n.idx.map(i=>UNITS[n.unit].words[i]) : [];
-  const coplay = (n.kind==='challenge' || (n.kind==='learn' && firstTime && n.idx[0]===0)) ? UNITS[n.unit].home : null;
+  const words = n.kind==='learn' ? n.idx.map(i=>unitOf(n).words[i]) : [];
+  const coplay = (n.kind==='challenge' || (n.kind==='learn' && firstTime && n.idx[0]===0)) ? unitOf(n).home : null;
   let chips = '';
   if(words.length) chips = `<div class="chips">${words.map(w=>`<button class="chip" data-w="${w.en}">${w.e} <span class="en">${w.en}</span></button>`).join('')}</div>`;
   if(n.kind==='abc') chips = `<div class="chips" dir="ltr">${ABC_GROUPS[n.group].map(Lt=>`<button class="chip" data-l="${Lt}"><span class="en">${Lt}${Lt.toLowerCase()}</span> ${LETTERS[Lt][1]}</button>`).join('')}</div>`;
@@ -305,7 +318,7 @@ function album(tab){
    Audio rule: the target is said once when the exercise opens;
    a right answer gets ONE short line; a miss gets "Try again! <target>".
    ========================================================= */
-const flyE = () => (L && (L.node.kind==='learn'||L.node.kind==='challenge')) ? UNITS[L.node.unit].fly : '⭐';
+const flyE = () => (L && (L.node.kind==='learn'||L.node.kind==='challenge')) ? unitOf(L.node).fly : '⭐';
 const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
 
 function introCards(st, it, done, list, render){
@@ -350,12 +363,13 @@ EX.abcintro = (st, it, done) => introCards(st, it, done, it.letters, (Lt,k)=>{
 });
 
 function listenGame(st, it, done, n){
-  const w = it.w; const opts = shuffle([w, ...distractors(w, n-1, it.prefer)]);
+  const w = it.w; const opts = shuffle(it.opts ? it.opts.slice() : [w, ...distractors(w, n-1, it.prefer)]);      // it.opts: a fixed set of options
+  const line = it.say || w.en;      // it.say: a sentence with the word in it, said instead of the word
   st.appendChild(prompt(G('הקשב 👂 ובחר את התמונה הנכונה','הקשיבי 👂 ובחרי את התמונה הנכונה'), '', coach('listen')));
-  st.appendChild(sayButton(w.en));
+  st.appendChild(sayButton(line));
   const grid = h('div', 'choices c'+opts.length); st.appendChild(grid);
-  choices(grid, opts, w, o=>o.e, null, b=>success(b, null, {fly:flyE()}), ()=>tryAgain(w.en), done);
-  cue(w.en);
+  choices(grid, opts, w, o=>o.e, null, b=>success(b, null, {fly:flyE()}), ()=>tryAgain(line), done);
+  cue(line);
 }
 EX.listen = (st,it,done) => listenGame(st,it,done,it.n||3);
 EX.listen4 = (st,it,done) => listenGame(st,it,done,4);
@@ -407,8 +421,8 @@ EX.bubbles = (st, it, done) => {
 };
 
 EX.yesno = (st, it, done) => {
-  const w = it.w; const isYes = Math.random()<0.5;
-  const shown = isYes ? w : distractors(w,1,UNITS[w.unit].words)[0];
+  const w = it.w; const isYes = 'yes' in it ? it.yes : Math.random()<0.5;      // it.yes / it.shown: a fixed question
+  const shown = it.shown || (isYes ? w : distractors(w,1,unitOf(w).words)[0]);
   const q = qText(w);
   st.appendChild(prompt('רובי שואל באנגלית. התשובה <bdi class="en-in">Yes</bdi> או <bdi class="en-in">No</bdi>?', q, coach('yesno')));
   st.appendChild(h('div','bigpic', shown.e));

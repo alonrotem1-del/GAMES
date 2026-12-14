@@ -140,6 +140,17 @@ function fixProfile(o){
   if('matchDay' in p && !day(p.matchDay)) delete p.matchDay;
   if('teach' in p){ if(isObj(p.teach)){ okKeys(p.teach); Object.keys(p.teach).forEach(k=>{ p.teach[k] = cleanNum(p.teach[k], 999); }); } else delete p.teach; }      // creatures taught (creatures.js)
   if('league' in p){ const l = isObj(p.league) ? p.league : {}; p.league = { lvl: cleanNum(l.lvl, 6), cups: cleanNum(l.cups, 999) }; }      // the football ladder (rewards.js)
+  /* the English level (english-levels.js): lv level, sk the start world on it, pl 0 = Robi's tower is waiting, by who set it, at when, f the tower's floors.
+     Not a record: no level at all (level 1, as before) */
+  if('eng' in p){ const e = p.eng;
+    if(!isObj(e)) delete p.eng;
+    else { const num = v => typeof v==='number' || typeof v==='string' ? v : 0;      // only a number or text is read as a number: an object could throw, and this check never does
+      const q = { lv:[1,2,3].includes(e.lv) ? e.lv : 1, sk:cleanNum(num(e.sk), 12) };
+      if(e.pl===0 || e.pl===1) q.pl = e.pl;
+      q.by = ['new','test','parent','up'].includes(e.by) ? e.by : 'new';
+      const at = cleanNum(num(e.at), 9e15); if(at) q.at = at;
+      if(Array.isArray(e.f) && e.f.length===3) q.f = e.f.map(x=>Math.max(-1, Math.min(3, Math.floor(+num(x))||0)));
+      p.eng = q; } }
   if('gold' in p){      // gold stages: when each stage was first finished, its crown, the shiny creatures won (creatures.js checks their ids)
     const g = isObj(p.gold) ? p.gold : {}, rec = r => isObj(r) ? numVals(okKeys(Object.assign({}, r))) : {};
     p.gold = { at: rec(g.at), crown: rec(g.crown), shiny: Array.isArray(g.shiny) ? [...new Set(g.shiny.filter(x => typeof x==='string' && KEY_OK.test(x)))].slice(0, 50) : [],
@@ -182,6 +193,7 @@ function loadProfile(p){
   try{ return fixProfile(p); }catch(e){}
   const q = {}; let s = '';
   ['id','name','gender','grade','stars','total','created'].forEach(k=>{ if(isObj(p) && hasKey(p, k) && (typeof p[k]==='string' || typeof p[k]==='number')) q[k] = p[k]; });
+  if(isObj(p) && hasKey(p, 'eng') && isObj(p.eng)) try{ fixProfile({eng:p.eng}); q.eng = p.eng; }catch(e){}      // the English level is kept too, when it can be checked: this fallback never throws
   try{ s = JSON.stringify(p); }catch(e){}
   return Object.assign(fixProfile(q), s ? {rawSave:s} : {});
 }
@@ -538,14 +550,16 @@ function topbar(title, back, extra){
 /* =========================================================
    LESSON RUNNER (shared by all subjects)
    node: {id, kind, ...}   items: [{t:'type', ...}]
-   hooks: { finish(L), back() }
+   hooks: { finish(L), back(), after(it, ok)? }: after is told every answer (Robi's tower adds its next floor from it)
+   node.total: the progress bar's length when the items grow as the lesson goes; node.place: Robi's tower (no gold, powers or correction round)
+   it.pl: a one-try question (L.once): the pick is final, with no right or wrong shown
    ========================================================= */
 let L = null;
 const EX = {};
 function runLesson(node, items, hooks){
   clearFx();
   if(!items.length){ hooks.back(); return; }
-  L = { node, items, i:0, stars:0, scored:0, firstOk:0, res:{}, missed:[], round:0, start:Date.now(), hooks, seen:new Set(), double:(S.doubleLeft||0)>0, pw:{}, gold:GOLD_NEXT };
+  L = { node, items, i:0, stars:0, scored:0, firstOk:0, res:{}, missed:[], round:0, start:Date.now(), hooks, seen:new Set(), double:(S.doubleLeft||0)>0, pw:{}, gold: node.place ? false : GOLD_NEXT };
   GOLD_NEXT = false;
   app.innerHTML = `<div class="ltop pad"><button class="iconbtn" id="x" aria-label="יציאה">${ICON.close}</button>
       <div class="bar"><div class="fill" id="fill"></div><span class="rk" id="rk">🚀</span></div></div>
@@ -558,7 +572,8 @@ function runLesson(node, items, hooks){
 /* the questions still to come include the missed ones (they come back in the correction round), so the rocket only goes forward:
    a miss moves it a little less than a right answer, and the correction round does not take it back */
 function setProgress(){
-  const p = Math.min(100, Math.round(100*L.i/(L.items.length + L.missed.length)));
+  const tot = L.node.total || (L.items.length + L.missed.length);
+  const p = Math.min(100, Math.round(100*L.i/tot));
   document.getElementById('fill').style.width = p+'%';
   document.getElementById('rk').style.setProperty('--p', p+'%');
 }
@@ -575,15 +590,16 @@ function nextItem(){
   const it = L.items[L.i]; const st = document.getElementById('stage'); st.innerHTML=''; st.scrollTop=0;
   const ty = it.t.replace(/4$/, '');      // listen4 is listen with four pictures: its instruction is read once a lesson with listen's (and not after listen's first-time line)
   L.heCue = S.settings.heAudio && !L.seen.has(ty); L.seen.add(ty);
-  L.pw = {}; L.struck = false; L.retryNow = !!it.retry; renderPowers();
+  L.pw = {}; L.struck = false; L.retryNow = !!it.retry; L.once = !!it.pl; renderPowers();
   let finished = false;
   const done = ok => {
     if(finished) return; finished = true;
     const key = it.key || (it.w && it.w.en);
     if(key) L.res[key] = (L.res[key]!==false) && ok;
     if(it.words) it.words.forEach(w=>{ if(L.res[w.en]===undefined) L.res[w.en]=true; });
-    if(!ok && (key || it.requeue) && (it.retry||0) < 2) L.missed.push(it);
+    if(!ok && !L.node.place && (key || it.requeue) && (it.retry||0) < 2) L.missed.push(it);
     if(!it.noStar && !it.retry){ L.scored++; if(ok){ L.firstOk++; L.stars++; } }   // a star only for a right answer on the first try
+    if(L.hooks.after) L.hooks.after(it, ok);
     L.lastOk = ok; L.i++; nextItem();
   };
   (EX[it.t] || EX.listen)(st, it, done);
@@ -600,6 +616,7 @@ function confirmExit(){
 function setPowers(p){ if(!L) return; L.pw = p||{}; renderPowers(); }
 function renderPowers(){
   const bar = document.getElementById('pwbar'); if(!bar) return;
+  if(L && L.node.place){ bar.innerHTML = ''; return; }
   if(L.gold){ bar.innerHTML = `<span class="goldbar">👑 אתגר זהב: בלי עזרים, וכמעט בלי טעויות</span>`; return; }
   const P = S.power;
   bar.innerHTML = ['hint','half','double'].map(k=>{
@@ -681,6 +698,7 @@ function choices(grid, opts, correct, render, onPick, onRight, onWrong, done){
     const b = h('button', 'choice', render(o)); b._o=o; els.push(b);
     b.onclick = async ()=>{
       if(locked || b.disabled) return;
+      if(L && L.once){ locked=true; b.classList.add('picked'); SFX.pop(); await wait(450); done(o===correct); return; }      // one try: nothing says right or wrong
       if(onPick) onPick(o);
       if(o===correct){ locked=true; setPowers({}); b.classList.add('right'); await onRight(b); done(wrong===0); }
       else { wrong++; b.classList.add('wrong'); b.disabled=true; onWrong(wrong);
@@ -912,10 +930,14 @@ const isFull = () => !window.ROBI_STORE || !!ENT;
 /* the free part: English's first FREE_EN_WORLDS worlds; in maths the child's own grade only, its warm-up and the first world of each
    track (a grade with no warm-up: the first two worlds of numbers). Practice and mixed review are always free */
 const FREE_EN_WORLDS = 3;
+/* the child's English level (english-levels.js): 1 with no level saved, or a level this version does not have */
+const enLvOf = P => P && isObj(P.eng) && [1,2,3].includes(P.eng.lv) && typeof LEVELS!=='undefined' && LEVELS[P.eng.lv] ? P.eng.lv : 1;
 function freeStage(n, P){
   if(isFull() || !n) return true;
   P = P || S;
   if(n.kind==='review' || n.kind==='mmix') return true;
+  if(n.kind==='place') return true;      // Robi's tower
+  if(n.lvl>1 && n.lvl!==enLvOf(P)) return false;      // levels 2 and 3: their first worlds are free on the child's own level only
   if(n.grade){
     if(P && n.grade !== P.grade) return false;
     if(n.track==='warm') return true;
@@ -1057,7 +1079,7 @@ async function progressCode(){
    up to 60 players, of whom 12 move at a time */
 const XFER_RAW = 2e6, XFER_ALL = 60, XFER_MAX = 12, PID_OK = /^p[a-z0-9]{4,30}$/;
 /* the profile fields the game uses: anything else in a pasted code is dropped */
-const PKEYS = new Set(Object.keys(newProfile()).concat('pets','fav','slime','crea','lessonCount','doubleLeft','seriesDone','rate','visits','lastSubj','matchDay','teamBonus','shelfBonus','cardsV2','tips','gold','league','teach'));
+const PKEYS = new Set(Object.keys(newProfile()).concat('pets','fav','slime','crea','lessonCount','doubleLeft','seriesDone','rate','visits','lastSubj','matchDay','teamBonus','shelfBonus','cardsV2','tips','gold','league','teach','eng'));
 async function unzipCapped(u8){        // stops as soon as the unpacked data passes the limit (a tiny code can unpack to gigabytes)
   const rd = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(), parts = []; let n = 0;
   for(;;){ const r = await rd.read(); if(r.done) break; n += r.value.length; if(n > XFER_RAW){ rd.cancel().catch(()=>{}); throw new Error('too big'); } parts.push(r.value); }
@@ -1247,15 +1269,15 @@ function hud(){
 }
 /* the next lesson to suggest: the next new step in the subject the child played last */
 function nextStep(){
-  const ci = currentIndex(), en = ci < PATH.length && freeStage(PATH[ci]) ? PATH[ci] : null;
+  const lv = enLevel(), P = levelPath(lv), ci = currentIndex(lv), en = ci < P.length && freeStage(P[ci]) ? P[ci] : null;
   const ma = mathNext(S.grade);
   const first = S.lastSubj==='ma' ? [ma && 'ma', en && 'en'] : [en && 'en', ma && 'ma'];
   const k = first.find(Boolean);
   if(k==='en'){
-    const u = UNITS[en.unit];
+    const u = unitOf(en);
     if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
     if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר של '+u.name, chips:['🏆'] };
-    const nth = PATH.filter(p=>p.unit===en.unit && p.kind==='learn').indexOf(en) + 1;
+    const nth = P.filter(p=>p.unit===en.unit && p.kind==='learn').indexOf(en) + 1;
     return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, chips:en.idx.slice(0,4).map(i=>u.words[i].e) };
   }
   if(k==='ma'){
@@ -1278,9 +1300,9 @@ function cardFan(){
 /* quiet === 'tour': Robi's tour walks back to the home screen (tour.js): not a new visit, and no tour, tip or question of its own */
 function hub(quiet){
   clearFx(); L=null;
-  const enDone = PATH.filter(n=>S.done[n.id]).length, mp = mathProgress(S.grade), nx = nextStep();
+  const enLv = enLevel(), enP = levelPath(enLv), enDone = enP.filter(n=>S.done[n.id]).length, mp = mathProgress(S.grade), nx = nextStep();
   if(quiet !== 'tour'){ S.visits = (S.visits||0) + 1; save(); }
-  const nextTalk = nx ? (nx.subj==='en' && nx.node.kind==='learn' ? `נמשיך עם ${UNITS[nx.node.unit].name}?` : 'נמשיך במסע?') : 'מה נשחק היום?';
+  const nextTalk = nx ? (nx.subj==='en' && nx.node.kind==='learn' ? `נמשיך עם ${unitOf(nx.node).name}?` : 'נמשיך במסע?') : 'מה נשחק היום?';
   const nm = esc(S.name), greet = S.visits===1 ? `נעים להכיר, ${nm}! אני רובי` : pick([`היי ${nm}! ${nextTalk}`, `${G('מוכן','מוכנה')} למסע, ${nm}?`, `איזה כיף שחזרת! ${nextTalk}`]);
   const shelf = [
     { id:'cards', name:'קלפים', sub:`${ownedCount()} מתוך ${CARDS.length}`, art:`<span class="fan">${cardFan()}</span>`, badge: typeof matchReady==='function' && matchReady() },
@@ -1300,7 +1322,7 @@ function hub(quiet){
     ${!nx && !isFull() ? `<button class="go" id="h-free"><span class="gt"><small>סיימת את כל השלבים של המשחק החינמי!</small><b>אוספים כתרי זהב 👑</b><span class="gw"><i>🃏</i><i>✨</i></span></span><span class="gp">${ICON.play}</span></button>` : ''}
     ${nx ? `<button class="go" id="h-go"><span class="gt"><small>ממשיכים במסע · ${nx.sub}</small><b>${nx.title}</b><span class="gw">${nx.chips.map(c=>`<i>${c}</i>`).join('')}</span></span><span class="gp">${ICON.play}</span></button>` : ''}
     <div class="doors">
-      <button class="door d-en" id="go-en"><span class="dg en">abc</span><b>אנגלית</b><small>${UNITS.length} עולמות</small>${ringSVG(enDone, PATH.length)}<span class="dn">${enDone} מתוך ${PATH.length}</span></button>
+      <button class="door d-en" id="go-en"><span class="dg en">abc</span><b>אנגלית</b><small>${LEVELS[enLv].units.length} עולמות</small>${ringSVG(enDone, enP.length)}<span class="dn">${enDone} מתוך ${enP.length}</span></button>
       <button class="door d-ma" id="go-ma"><span class="dg en">123</span><b>חשבון</b><small>כיתה ${GRADES[S.grade-1]}</small>${ringSVG(mp.done, mp.total)}<span class="dn">${mp.done} מתוך ${mp.total}</span></button>
     </div>
     <section class="shelf"><h3>האוסף שלי</h3><div class="items" style="--n:${shelf.length}">
@@ -1509,7 +1531,7 @@ function parents(pid){
     const rz = document.getElementById('rz');
     rz.innerHTML = `<div class="setrow" style="width:100%"><label>בטוחים? המילים, הכוכבים, הקלפים והחללית של ${PN} יימחקו.</label></div>
       <button class="btn danger" type="button" id="yes">כן, לאפס</button><button class="btn danger" type="button" id="del">למחוק את הפרופיל</button><button class="btn btn-ghost" type="button" id="no">ביטול</button>`;
-    document.getElementById('yes').onclick = ()=>{ const i=STORE.profiles.indexOf(P); const np=newProfile({id:P.id,name:P.name,grade:P.grade,gender:P.gender,color:P.color,tips:P.tips,settings:Object.assign(newProfile().settings,P.settings),owned:{color:[P.color,'blue'],hat:['none'],face:['none'],ship:[],view:['earth']}}); STORE.profiles[i]=np; if(S===P) S=np; save(); parents(np.id); };      // progress goes; the parent's settings (Hebrew instructions too) stay
+    document.getElementById('yes').onclick = ()=>{ const i=STORE.profiles.indexOf(P); const np=newProfile({id:P.id,name:P.name,grade:P.grade,gender:P.gender,color:P.color,tips:P.tips,settings:Object.assign(newProfile().settings,P.settings),owned:{color:[P.color,'blue'],hat:['none'],face:['none'],ship:[],view:['earth']},...(P.eng ? {eng:{...P.eng}} : {})}); STORE.profiles[i]=np; if(S===P) S=np; save(); parents(np.id); };      // progress goes; the parent's settings (Hebrew instructions too) stay
     document.getElementById('del').onclick = ()=>{ STORE.profiles = STORE.profiles.filter(x=>x!==P); if(S===P){ S=null; STORE.cur=null; } save(); if(S) parents(S.id); else splash(); };
     document.getElementById('no').onclick = ()=>parents(P.id);
   };
