@@ -264,11 +264,12 @@ server.listen(0, async () => {
 
   /* ---- PLACEHOLDER: coverage of the real recordings ----
      tools/voice/he/collect-he.js (written with the recording pipeline) asks the game for every Hebrew line it can say, through its own
-     heParts, and with --check fails when a line that should be recorded (no digits) has a sentence missing from robi/voice/he.js.
+     heParts, and with --check <he.js> fails (exit 1, listing them) when a line that should be recorded (no digits) has a sentence missing
+     from robi/voice/he.js. Without the path it would rewrite tools/voice/he/phrases-he.json instead, so the path is always given.
      It runs here once both exist. */
   const COLLECT = path.join(__dirname, '..', 'tools', 'voice', 'he', 'collect-he.js');
   if(fs.existsSync(REAL) && fs.existsSync(COLLECT)){
-    try{ execFileSync('node', [COLLECT, '--check'], { stdio:'inherit', cwd:__dirname }); }
+    try{ execFileSync('node', [COLLECT, '--check', REAL], { stdio:'inherit', cwd:__dirname }); }
     catch(e){ fail('collect-he.js --check: a Hebrew line the game says is not recorded (see above)'); }
   } else console.log('note: the coverage check (tools/voice/he/collect-he.js --check) was skipped: ' + (fs.existsSync(REAL) ? 'the script' : 'voice/he.js') + ' is not there yet');
 

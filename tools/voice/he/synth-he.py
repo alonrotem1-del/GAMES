@@ -1,16 +1,17 @@
 """Records the game's Hebrew sentences with the BlueV3 voice model ("maya", at 0.85 of its normal speed, for young children).
 
-    python -I tools/voice/he/synth-he.py --models MODELS --out REC [--speed 0.88] [--only KEY ...] [--force]
+    python -I tools/voice/he/synth-he.py --models MODELS --out REC [--speed 0.85] [--only KEY ...]
 
 MODELS is the downloaded notmax123/BlueV3-onnx folder (onnx/, voices/, frontend/renikud/, frontend/polyg2p_data/). Reads
 phrases-he.json (from collect-he.js) and fixes-he.json, and writes REC/wav/<take id>.wav (44.1 kHz mono 16-bit, silence trimmed with
 60 ms pads, -16 LUFS) and REC/lines.json {key: {f, input, ipa, take, seed, dur, syl, lufs, peak}}.
 
 How a sentence is read: its input (the key, or fixes-he.json) has its Latin words tagged as English (<en>Yes</en>), and goes through
-RenikudPlus (Hebrew letters to stressed IPA) with the model's own text normaliser off (it drops ':' and then misreads words). A fix can give
-the IPA itself ({"ipa": "..."}), which goes straight to the model. The take is made from the IPA with a fixed seed (from the IPA and the
-take number), 8 flow steps and CFG 4, so the same IPA always gives the same audio: a take is only made again when its IPA, take number,
-voice or speed changed, and two keys that read the same (the skill name with and without its final dot) share one file.
+RenikudPlus (Hebrew letters to stressed IPA) with the model's own text normaliser off (it drops ':' and then misreads words). Words the
+G2P misreads are put right from fixes-he.json: its "_words" table ({word: IPA}) wherever the word is, a sentence's own "words", or the
+whole IPA of a sentence ({"ipa": "..."}). The take is made from the IPA with a fixed seed (from the IPA and the take number), 8 flow
+steps and CFG 4, so the same IPA always gives the same audio: a take is only made again when its IPA, take number, voice or speed
+changed, and two keys that read the same (the skill name with and without its final dot) share one file.
 """
 import argparse, hashlib, json, os, re, sys, time
 import numpy as np
@@ -29,9 +30,37 @@ def load_json(p, default=None):
 
 
 def fixes_of(path=os.path.join(HERE, 'fixes-he.json')):
+    """(per sentence {input?, ipa?, words?, take?}, the words table {word: IPA} used in every sentence)"""
     f = load_json(path, {}) or {}
     f.pop('_doc', None)
-    return {k: ({'input': v} if isinstance(v, str) else v) for k, v in f.items()}
+    words = f.pop('_words', {})
+    return {k: ({'input': v} if isinstance(v, str) else v) for k, v in f.items()}, words
+
+
+HE_WORD = re.compile(r'[\u05d0-\u05ea][\u05d0-\u05ea\'"׳״-]*|[A-Za-z]+(?:[\'-][A-Za-z]+)*')
+EDGE = re.compile(r'^([^\w\u02c8\u02cc\u0294\u0281]*)(.*?)([^\w\u02c8\u02cc\u0294\u0281]*)$')
+
+
+def set_words(inp, ipa, table):
+    """the G2P output with the words of the table read as the table says. The G2P keeps one IPA word per written word, so the
+    words are matched by their place; a sentence where the counts differ is left as it is (and reported)."""
+    if not table:
+        return ipa, []
+    m = re.fullmatch(r'<he>(.*)</he>', ipa.strip(), re.S)
+    src = [w.strip('\'"׳״') for w in HE_WORD.findall(re.sub(r'</?en>', ' ', inp))]
+    if not any(w in table for w in src):
+        return ipa, []
+    if not m:
+        return ipa, ['not one Hebrew span']
+    toks = m.group(1).split(' ')
+    idx = [i for i, t in enumerate(toks) if re.search(r'[^\W\d_]', t)]
+    if len(idx) != len(src):
+        return ipa, [f'{len(src)} words but {len(idx)} in the IPA']
+    for w, i in zip(src, idx):
+        if w in table:
+            pre, _, post = EDGE.match(toks[i]).groups()
+            toks[i] = pre + table[w] + post
+    return '<he>' + ' '.join(toks) + '</he>', []
 
 
 # ---------- the model ----------
@@ -45,7 +74,15 @@ class Voice:
         self.voice, self.speed = voice, speed
 
     def ipa(self, text):
-        return self.tts.tts.g2p.phonemize(self.blue.tag_latin_runs(text, 'he'), lang='he')
+        return self.canon(self.tts.tts.g2p.phonemize(self.blue.tag_latin_runs(text, 'he'), lang='he'))
+
+    def canon(self, ipa):
+        """the IPA with the final '.' the model adds anyway when it has no sign at its end, so "חילוק" and "חילוק." are one take"""
+        from blue_onnx.ipa_text import TERMINAL
+        ipa = ipa.strip()
+        m = re.match(r'^(.*?)(</[a-z]+>)?$', ipa, re.S)
+        body, close = m.group(1).rstrip(), m.group(2) or ''
+        return ipa if TERMINAL.search(body) else body + '.' + close
 
     def take(self, ipa, seed):
         np.random.seed(seed)       # the flow sampler draws its start noise from np.random
@@ -177,7 +214,7 @@ def main():
     ap.add_argument('--only', nargs='*', help='only these keys')
     a = ap.parse_args()
     phrases = load_json(a.phrases)
-    fixes = fixes_of(a.fixes)
+    fixes, words = fixes_of(a.fixes)
     wavdir = os.path.join(a.out, 'wav')
     os.makedirs(wavdir, exist_ok=True)
     out_path = os.path.join(a.out, 'lines.json')
@@ -188,7 +225,12 @@ def main():
     for i, k in enumerate(keys):
         fx = fixes.get(k, {})
         inp = phrases[k]['input']
-        ipa = fx.get('ipa') or v.ipa(inp)
+        if fx.get('ipa'):
+            ipa = v.canon(fx['ipa'])
+        else:
+            ipa, why = set_words(inp, v.ipa(inp), dict(words, **fx.get('words', {})))
+            if why:
+                print(f'words table not used for "{k}": {why[0]}', flush=True)
         row, new = make(v, k, inp, ipa, int(fx.get('take', 0)), wavdir)
         lines[k] = dict(row, area=phrases[k]['area'])
         made += new

@@ -16,7 +16,7 @@ syllables a second), 8 flow steps, CFG 4. Each sentence: silence trimmed with 60
 |---|---|
 | `collect-he.js` | asks the game for every Hebrew sentence it can say (keys from the game's own `heParts()` in `core.js`) and writes `phrases-he.json`; `--check he.js` lists every sentence he.js lacks and exits 1 |
 | `phrases-he.json` | `{sentence: {area, input, src}}`: the pack it goes in, what the voice reads, where the game says it (generated) |
-| `fixes-he.json` | hand-made: `sentence -> "what to read instead"` or `{input, ipa, take}` (see below) |
+| `fixes-he.json` | hand-made: `sentence -> "what to read instead"` or `{input, words, ipa, take}`, and `_words`, the words the G2P misreads (see below) |
 | `synth-he.py` | records every sentence into a work folder (`wav/` + `lines.json`); only new or changed sentences are made again |
 | `check-he.py` | hears every take with a Hebrew speech recogniser, retakes what it hears wrong with other seeds, reports what is still doubtful |
 | `pack-he.py` | writes `robi/voice/he.js` and the area files `robi/voice/h<area>-<sha1:8>.mp3` (removes old ones) |
@@ -73,9 +73,13 @@ cd tests && node ../tools/voice/he/collect-he.js --check ../robi/voice/he.js
   missing. Maths sentences with numbers are not recorded at all (they stay with the device voice).
 - **English inside Hebrew:** a Latin word is read as English by itself (`Yes`); Hebrew letters standing for English get a tag:
   `"לחץ על יס.": "לחץ על <en>Yes</en>."`.
-- **A misread word** (check-he.py says DOUBTFUL, or you hear it): first try plene spelling or a clearer wording in `fixes-he.json`
-  (vowel marks are ignored by the model); if that is not enough, give the IPA itself: `{"ipa": "<he>lˈaχats ʔˈal ...</he>"}` (see
-  `lines.json` in the work folder for the IPA the model was given). Then steps 2-5.
+- **A misread word** (check-he.py says DOUBTFUL, or you hear it): vowel marks do not help (the G2P drops them). If the word is misread
+  everywhere, add it to the `_words` table at the top of `fixes-he.json` with its IPA (`"לחץ": "laχˈats"`; stress mark before the
+  stressed vowel, `ʔ` for א/ע, `χ` for ח/כ, `ʁ` for ר, as in `lines.json`). Prefixed forms are separate words (`ולחץ`, `בלחץ`). If it is a
+  homograph read right in some sentences, give it to that sentence only: `{"words": {"לחצי": "laχˈetsi"}}` ("to half", not "press").
+  A word in the table is replaced in place, by its position, so a sentence must keep one IPA word per written word (synth-he.py says so
+  when it cannot). Last resort, the whole IPA: `{"ipa": "<he>...</he>"}`. Homographs are not caught by the speech recogniser (it writes
+  the same letters), so read `lines.json` when you add words to the game. Then steps 2-5.
 - **A take sounds wrong** but reads right: `{"take": 2}` (or a different number) picks another seed; check-he.py does this itself for
   what it hears wrong.
 

@@ -5,7 +5,7 @@
 TURBO_DIR is ivrit-ai/whisper-large-v3-turbo-ct2 and LARGE_DIR ivrit-ai/whisper-large-v3-ct2 (faster-whisper, CPU int8). Each take
 (REC/wav, from synth-he.py) is transcribed by the turbo model with every digit token banned, so a number comes back as the words that
 were said. The text is compared with what the voice was asked to read (vowel marks, punctuation, hyphens and final letters ignored; an
-English word may come back in Hebrew letters). A spelling-only difference (with or without ו/י/א inside a word) counts as right. When
+English word may come back in Hebrew letters). A spelling-only difference (ו/י/א inside a word, not at its ends) counts as right. When
 turbo disagrees, large-v3 gives a second opinion; when both hear something else, the sentence is made again with other seeds (takes 1-4),
 each is heard, and the best take is kept: it goes to fixes-he.json ({"take": n}) and lines.json, so synth-he.py makes the same one again.
 
@@ -33,7 +33,8 @@ def words(t):
 
 
 def skel(w):
-    return w[:1] + re.sub('[ויא]', '', w[1:])
+    """a word without the vowel letters inside it (plene or defective spelling); its first and last letters stay (בוא / בואו differ)"""
+    return w if len(w) < 3 else w[0] + re.sub('[ויא]', '', w[1:-1]) + w[-1]
 
 
 def lev(a, b):
@@ -89,7 +90,7 @@ def signal(wav, row):
         if db[on[0]] > db.max() - 6:
             out.append('cut at the start')
     letters = len(re.findall(r'[א-תA-Za-z]', re.sub(r'<[^>]*>', '', row['input'])))
-    if letters and not 0.045 <= row['speech'] / letters <= 0.17:
+    if letters >= 6 and not 0.04 <= row['speech'] / letters <= 0.25:      # (a short word or a list with pauses is slower a letter)
         out.append(f'{row["speech"] / letters:.3f} s a letter')
     return out
 
@@ -132,12 +133,21 @@ def main():
         return res
 
     fixes = SY.load_json(a.fixes, {}) or {}
+
+    def save():
+        json.dump(report, open(rep_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        json.dump(lines, open(os.path.join(a.rec, 'lines.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        head = {k: fixes[k] for k in ('_doc', '_words') if k in fixes}
+        with open(a.fixes, 'w', encoding='utf-8') as f:
+            json.dump(dict(head, **dict(sorted((k, v) for k, v in fixes.items() if k not in head))), f, ensure_ascii=False, indent=1)
+            f.write('\n')
+
     t0, n = time.time(), 0
     for k in keys:
         row = lines[k]
         old = report.get(k)
-        if old and old.get('f') == row['f'] and old.get('status') in ('ok', 'retaken', 'doubtful'):
-            continue                                   # this very take was heard already
+        if old and old.get('f') == row['f'] and old.get('status') in ('ok', 'retaken'):
+            continue                                   # this very take was heard already (a doubtful one is heard again)
         res = listen(row, True)
         status = 'ok' if res['rank'] < 2 and not res['sig'] else None
         if not status:
@@ -152,7 +162,9 @@ def main():
                 if x['rank'] < 2 and not x['sig']:
                     break
             best = min(cands, key=lambda c: (c[1]['rank'] == 2, len(c[1]['sig']), c[1]['dist'], c[0]['take']))
+            tries = [[c[0]['take'], c[1]['asr'], c[1]['rank'], c[1]['sig']] for c in cands]
             row, res = best
+            res = dict(res, tries=tries)
             lines[k] = row
             ok = res['rank'] < 2 and not res['sig']
             status = 'retaken' if ok else 'doubtful'
@@ -170,14 +182,9 @@ def main():
         n += 1
         if n % 25 == 0:
             print(f'{n} heard ({time.time() - t0:.0f} s)', flush=True)
-            json.dump(report, open(rep_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+            save()                                     # a stopped run keeps what it heard and the takes it chose
     report = {k: report[k] for k in lines if k in report}
-    json.dump(report, open(rep_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    json.dump(lines, open(os.path.join(a.rec, 'lines.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    doc = fixes.pop('_doc', None)
-    with open(a.fixes, 'w', encoding='utf-8') as f:
-        json.dump(dict({'_doc': doc} if doc else {}, **dict(sorted(fixes.items()))), f, ensure_ascii=False, indent=1)
-        f.write('\n')
+    save()
     st = {}
     for r in report.values():
         st[r['status']] = st.get(r['status'], 0) + 1

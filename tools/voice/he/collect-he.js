@@ -226,16 +226,16 @@ async function collect(){
       if(sk[i].inputs && !e.vow && sk[i].inputs[j] !== k) e.vow = sk[i].inputs[j];
     });
   });
-  return { K, errors, rare:ma.rare, nLines:all.length, nStatic:statics.length, nMath:mathList.length };
+  return { K, errors, rare:ma.rare, nLines:all.length, nStatic:statics.length, nMath:mathList.length, all, sk };
 }
 
 function loadFixes(){
   if(!fs.existsSync(FIXES)) return {};
-  const f = JSON.parse(fs.readFileSync(FIXES, 'utf8')); delete f._doc; return f;
+  const f = JSON.parse(fs.readFileSync(FIXES, 'utf8')); delete f._doc; delete f._words; return f;
 }
 
 (async () => {
-  const { K, errors, rare, nLines, nStatic, nMath } = await collect();
+  const { K, errors, rare, nLines, nStatic, nMath, all, sk } = await collect();
   if(errors.length){ console.error('page errors:\n  ' + errors.join('\n  ')); process.exit(2); }
   if(CHECK){
     const sb = { window:{} }; vm.runInNewContext(fs.readFileSync(path.resolve(CHECK), 'utf8'), sb);
@@ -259,6 +259,11 @@ function loadFixes(){
   fs.writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n');
   const per = {}; rows.forEach(r => per[r.area] = (per[r.area] || 0) + 1);
   console.log(`${rows.length} sentences from ${nLines} lines (${nStatic} fixed, ${nMath} maths): ` + AREAS.map(a => `${a} ${per[a] || 0}`).join(', '));
+  /* the packs a grade's maths lines need (a sentence shared with a lower grade lives in that grade's pack) */
+  const need = {};
+  all.forEach((l, i) => { if(l.fam !== 'math') return; const packs = sk[i].keys.map(k => AREAS.find(a => K.get(k).areas.has(a)));
+    l.grades.forEach(g => packs.forEach(p => (need[g] = need[g] || new Set()).add(p))); });
+  console.log('maths lines of each grade use the packs: ' + Object.entries(need).map(([g, s]) => `${g}: ${AREAS.filter(a => s.has(a)).join('+')}`).join('; '));
   if(rare.length) console.log(`maths texts seen only once even at ${N * 4} samples (there may be more like them): ${rare.length}\n  ` + rare.slice(0, 20).join('\n  '));
   if(unused.length) console.log('fixes-he.json keys the game no longer says:\n  ' + unused.join('\n  '));
   if(needForm.length){ console.log('these sentences have digits: give them a spoken form in fixes-he.json\n  ' + needForm.join('\n  ')); process.exitCode = 1; }
