@@ -11,6 +11,12 @@
    "shift": 15,
    "speed": 0.92
   },
+  "Bed!": {
+   "shift": 3
+  },
+  "Book!": {
+   "shift": 3
+  },
   "Duck!": {
    "shift": -3
   },
@@ -26,6 +32,19 @@
   "Hello Robi!": {
    "shift": -3
   },
+  "Hen!": {
+   "shift": -10,
+   "speed": 1.08
+  },
+  "I have a hen.": {
+   "shift": -3
+  },
+  "I have a turkey.": {
+   "shift": 3
+  },
+  "Is it a bed?": {
+   "speed": 1.08
+  },
   "Is it a duck?": {
    "shift": 10
   },
@@ -35,13 +54,32 @@
   "It is a baby.": {
    "shift": -3
   },
+  "It is a bed.": {
+   "shift": 10
+  },
   "It is a duck.": {
    "shift": 3
+  },
+  "It is a hen.": {
+   "shift": -6
+  },
+  "It is chicken.": {
+   "shift": -10,
+   "speed": 0.92
   },
   "Monkey!": {
    "shift": -3
   },
+  "Pen!": {
+   "shift": -6
+  },
   "Shoe!": {
+   "shift": 3
+  },
+  "Show me your pen!": {
+   "shift": -3
+  },
+  "This is a pen.": {
    "shift": 3
   },
   "Truck!": {
@@ -52,6 +90,12 @@
   },
   "baby": {
    "shift": -3
+  },
+  "bed": {
+   "shift": -3
+  },
+  "book": {
+   "shift": 6
   },
   "duck": {
    "shift": -3
@@ -83,6 +127,10 @@
   "helicopter": {
    "shift": -3
   },
+  "hen": {
+   "shift": -10,
+   "speed": 1.08
+  },
   "jee, kay, you, pee": {
    "shift": 3
   },
@@ -110,11 +158,27 @@
    "shift": 6,
    "speed": 1.08
   },
+  "Bed!": {
+   "shift": 3
+  },
+  "Cheese!": {
+   "shift": -3
+  },
   "Hello Robi!": {
+   "shift": -3
+  },
+  "Hen!": {
    "shift": -3
   },
   "I am Robi.": {
    "shift": 3
+  },
+  "I have a hen.": {
+   "shift": -3
+  },
+  "Is it a bed?": {
+   "shift": 6,
+   "speed": 0.92
   },
   "Is it a boat?": {
    "shift": 3,
@@ -128,6 +192,11 @@
   },
   "Is it an egg?": {
    "shift": 15
+  },
+  "Is it chicken?": {
+   "ph": "ˈɪz ˌɪt ʧˈɪkən?",
+   "shift": -10,
+   "speed": 1.08
   },
   "Is it eight?": {
    "shift": -3
@@ -144,16 +213,50 @@
    "shift": -6,
    "speed": 0.92
   },
+  "It is a hen.": {
+   "shift": 3
+  },
+  "It is chicken.": {
+   "shift": -10,
+   "speed": 1.08
+  },
   "It is six.": {
    "shift": 6
   },
   "Mouth!": {
    "shift": -10
   },
+  "Stormy!": {
+   "shift": 3
+  },
+  "Where is the bath?": {
+   "shift": 3
+  },
+  "Where is the clock?": {
+   "shift": 3
+  },
+  "Where is the shower?": {
+   "shift": 3
+  },
+  "Where is the sofa?": {
+   "shift": 3
+  },
   "bee": {
    "shift": 3
   },
+  "bone": {
+   "shift": -3
+  },
+  "book": {
+   "shift": -3
+  },
+  "cheese": {
+   "shift": -3
+  },
   "en": {
+   "shift": -3
+  },
+  "hen": {
    "shift": -3
   },
   "mouth": {

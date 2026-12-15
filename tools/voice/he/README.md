@@ -8,8 +8,8 @@ stay with the device voice for now.
 
 Voice: **BlueV3** (BlueTTS, flow matching, ONNX), voice **maya**, read at **0.85** of its normal speed for young children (about 4.3
 syllables a second; 0.88 and 0.92 were tried and were faster than wanted), 8 flow steps, CFG 4. Each sentence: silence trimmed with 60 ms pads, -16 LUFS, peaks under -1 dBFS, then MP3
-24 kHz mono at a constant bit rate (32 kb/s; 40 kb/s, like the English voice, when the Hebrew total would stay under 7 MB). Now: 740
-sentences, 660 takes, 28.6 minutes, 6.5 MB at 32 kb/s, he.js about 48 KB.
+24 kHz mono at a constant bit rate (32 kb/s; 40 kb/s, like the English voice, when the Hebrew total would stay under 7 MB). Now: 771
+sentences, 691 takes, 30.1 minutes, 6.85 MB at 32 kb/s, he.js about 48 KB.
 
 ## Files
 
@@ -17,9 +17,9 @@ sentences, 660 takes, 28.6 minutes, 6.5 MB at 32 kb/s, he.js about 48 KB.
 |---|---|
 | `collect-he.js` | asks the game for every Hebrew sentence it can say (keys from the game's own `heParts()` in `core.js`) and writes `phrases-he.json`; `--check he.js` lists every sentence he.js lacks and exits 1 |
 | `phrases-he.json` | `{sentence: {area, input, src}}`: the pack it goes in, what the voice reads, where the game says it (generated) |
-| `fixes-he.json` | hand-made: `sentence -> "what to read instead"` or `{input, words, ipa, take}`, and `_words`, the words the G2P misreads (see below) |
+| `fixes-he.json` | hand-made: `sentence -> "what to read instead"` or `{input, words, ipa, take, ear}`, and `_words`, the words the G2P misreads (see below) |
 | `synth-he.py` | records every sentence into a work folder (`wav/` + `lines.json`); only new or changed sentences are made again |
-| `check-he.py` | hears every take with a Hebrew speech recogniser, retakes what it hears wrong with other seeds, reports what is still doubtful (homophones such as טרפז/תרפז count as heard right) |
+| `check-he.py` | hears every take with a Hebrew speech recogniser, retakes what it hears wrong with other seeds, reports what is still doubtful (homophones such as טרפז/תרפז count as heard right); a take chosen by ear (`ear`) is reported, never retaken |
 | `pack-he.py` | writes `robi/voice/he.js` and the area files `robi/voice/h<area>-<sha1:8>.mp3` (removes old ones) |
 
 Areas: `t` the tour, tips and gift lines; `c` every other fixed line (first-time coaching, instruction bubbles and arenas, lock
@@ -83,6 +83,14 @@ cd tests && node ../tools/voice/he/collect-he.js --check ../robi/voice/he.js
   the same letters), so read `lines.json` when you add words to the game. Then steps 2-5.
 - **A take sounds wrong** but reads right: `{"take": 2}` (or a different number) picks another seed; check-he.py does this itself for
   what it hears wrong.
+- **English letters inside a line** (the sounds tips of English level 2: "sh כמו ב-ship, ch כמו ב-chips."): a Latin letter is read by its
+  English name, the way it is said in Hebrew (`ʔˈej`, `ʔˈi`, `ʔˈaj`, `ˈoʊ`, `jˈuː`, `ʔˈes`, `ʔˈejʧ`, `sˈi`; a pair joined by a hyphen,
+  `ʔˈo-ʔˈo`, so its two letters do not run together), and the example word keeps its English sounds, joined to its prefix
+  (`bekˈæt` for ב-cat). Give the whole IPA (`{"ipa": "<he>...</he>"}`). The recogniser cannot judge such a line (it writes the letters
+  in Latin or Hebrew letters, and ship and sheep alike), and neither a word it writes as another spelling that sounds the same (ובנה
+  משפט comes back as ובני משפט, "uvnei"). Pick the take by ear, or by both recognisers and the vowels' formants when there is no ear to
+  hand, and keep it with `{"ear": "why"}`: check-he.py hears it and reports it as "by ear" but never retakes it (a fault in the sound
+  still makes it doubtful).
 
 The same IPA, take, voice and speed always give the same audio (fixed seed), so a re-run changes nothing that was not changed. That
 holds because synth-he.py runs the model's main step in int8 on every computer (`PRECISION`; `BLUE_ONNX_PRECISION` does not change it):

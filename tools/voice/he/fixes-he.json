@@ -1,5 +1,5 @@
 {
- "_doc": "Sentence -> what the voice model reads instead (a string), or {input, words, ipa, take}: numbers as words in the right gender, English as <en>...</en>, a clearer wording. _words: {word: IPA} for words the G2P (RenikudPlus) misreads, used in every sentence; a sentence's own words: {word: IPA} for a word read differently in that sentence only; ipa: the whole sentence's IPA. take: another seed, chosen by check-he.py. See README.md.",
+ "_doc": "Sentence -> what the voice model reads instead (a string), or {input, words, ipa, take}: numbers as words in the right gender, English as <en>...</en>, a clearer wording. _words: {word: IPA} for words the G2P (RenikudPlus) misreads, used in every sentence; a sentence's own words: {word: IPA} for a word read differently in that sentence only; ipa: the whole sentence's IPA. take: another seed, chosen by check-he.py. ear: why a take was chosen by ear (check-he.py reports it and never retakes it). See README.md.",
  "_words": {
   "אחדות": "ʔaχadˈot",
   "אמור": "ʔemˈoʁ",
@@ -8,6 +8,7 @@
   "במאונך": "bimeʔunˈaχ",
   "במחלק": "bimχalˈek",
   "במנה": "bamanˈa",
+  "בנה": "bnˈe",
   "גדלה": "ɡdelˈa",
   "האחדות": "haʔaχadˈot",
   "היצורים": "hajetsuʁˈim",
@@ -16,6 +17,8 @@
   "הקשב": "hakʃˈev",
   "ואמור": "veʔemˈoʁ",
   "ובחר": "uvχˈaʁ",
+  "ובנה": "uvnˈe",
+  "ובני": "uvnˈi",
   "ובעט": "uvʔˈat",
   "ובעשר": "uveʔˈeseʁ",
   "וחלקי": "veχelkˈej",
@@ -56,6 +59,7 @@
   "צמצמי": "tsamtsemˈi",
   "קהה": "kehˈa",
   "קהה-זווית": "kehˈe zavˈit",
+  "קרא": "kʁˈa",
   "שבר": "ʃˈeveʁ"
  },
  "(כל משבצת היא סמ״ר אחד)": "כל משבצת היא סנטימטר רבוע אחד.",
@@ -70,6 +74,34 @@
   "words": {
    "עשר": "ʔˈeseʁ"
   }
+ },
+ "a קצרה, כמו ב-cat.": {
+  "ipa": "<he>ʔˈej ktsaʁˈa, kmˈo bekˈæt.</he>",
+  "take": 1
+ },
+ "e בסוף המילה לא נשמעת, אבל היא משנה את התנועה.": {
+  "input": "ה-e בסוף המילה לא נשמעת, אבל היא משנה את התנועה.",
+  "ipa": "<he>haʔˈi basˈof hamilˈa lˈo niʃmˈaʔat, ʔavˈal hˈi meʃanˈa ʔˈet hatnuʔˈa.</he>",
+  "ear": "ה-e said as the letter name; both recognisers hear האי"
+ },
+ "e כמו ב-bed, ו-i כמו ב-pig.": {
+  "ipa": "<he>ʔˈi kmˈo bebˈɛd, veʔˈaj kmˈo bepˈɪɡ.</he>",
+  "ear": "English letter names: heard E ... I by both recognisers"
+ },
+ "ee כמו ב-tree, oo כמו ב-moon, ai כמו ב-train, oa כמו ב-boat.": {
+  "ipa": "<he>ʔˈi-ʔˈi kmˈo betɹˈiː, ʔˈo-ʔˈo kmˈo bemˈuːn, ʔˈej-ʔˈaj kmˈo betɹˈeɪn, ʔˈo-ʔˈej kmˈo bebˈoʊt.</he>",
+  "ear": "English letter names: both recognisers hear both letters of every pair in take 0 (take 4 runs oo together)"
+ },
+ "o כמו ב-dog, ו-u כמו ב-sun.": {
+  "ipa": "<he>ˈoʊ kmˈo bedˈɔːɡ, vejˈuː kmˈo besˈʌn.</he>",
+  "ear": "English letter names: heard או ... u (ויו) by both recognisers"
+ },
+ "sh כמו ב-ship, ch כמו ב-chips.": {
+  "ipa": "<he>ʔˈes ʔˈejʧ kmˈo beʃˈɪp, sˈi ʔˈejʧ kmˈo beʧˈɪps.</he>",
+  "ear": "English letter names: heard s h ... c h by both recognisers"
+ },
+ "ship או sheep?": {
+  "ear": "Hebrew recognisers write both words שיפ; the vowels differ (ship: about 70 ms, F1 about 440 Hz; sheep: about 120 ms, F1 about 290 Hz)"
  },
  "אמרי אותה בקול": {
   "take": 3
@@ -97,6 +129,9 @@
   "words": {
    "שווה": "ʃvˈe"
   }
+ },
+ "בנה את המשפט": {
+  "take": 3
  },
  "היקף שווה π כפול קוטר.": "היקף שווה פאי כפול קוטר.",
  "המונה שווה כמה צבועים.": {
@@ -162,6 +197,9 @@
  "כפל ב-2, 4, 5, 10.": "כפל בשתיים, בארבע, בחמש ובעשר.",
  "לוחצים על תיבה וכותבים בה.": {
   "take": 1
+ },
+ "לחץ על המילים לפי הסדר ובנה משפט.": {
+  "ear": "the recognisers write the sound-alike ובני (uvnei); the vowel after n is e (F1 about 570 Hz, like ותבנה; ובני in the girl's line is about 340 Hz)"
  },
  "לחץ על יס.": "לחץ על <en>Yes</en>.",
  "לחץ על נו.": "לחץ על <en>No</en>.",

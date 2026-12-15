@@ -18,7 +18,7 @@ LET = {'bee': 'b', 'be': 'b', 'pee': 'p', 'pea': 'p', 'see': 'c', 'sea': 'c', 'd
 # spellings that sound the same, and how the recogniser writes numbers
 SAME = {'robie': 'robi', 'roby': 'robi', 'robbie': 'robi', 'robey': 'robi', 'yoyo': 'yo yo', 'too': 'two', 'to': 'two',
         'for': 'four', 'won': 'one', 'ate': 'eight', 'know': 'no', 'grandmother': 'grandma', 'okay': 'ok',
-        'messy': 'messi', 'lameen': 'lamine', 'jamal': 'yamal',
+        'messy': 'messi', 'lameen': 'lamine', 'jamal': 'yamal', 'genes': 'jeans', 'lunchtime': 'lunch time',
         **{str(i): w for i, w in enumerate('zero one two three four five six seven eight nine ten'.split())},
         '14': 'fourteen', '19': 'nineteen'}
 # clearer spellings of sounds the model blurs

@@ -11,7 +11,9 @@ each is heard, and the best take is kept: it goes to fixes-he.json ({"take": n})
 
 The sound is checked too: clipping, a take that starts or ends in the middle of a sound (cut off), and an odd pace (seconds per letter,
 syllables per second against the median). Writes REC/check-he.json and prints what is still doubtful (fix those in fixes-he.json with
-plene spelling, a different wording or the IPA, then run synth-he.py and this again).
+plene spelling, a different wording or the IPA, then run synth-he.py and this again). A take chosen by ear ({"ear": "why"} in
+fixes-he.json: English letters inside Hebrew, or a word the recogniser writes as another spelling that sounds the same) is heard and
+reported ("by ear") but never retaken.
 """
 import argparse, importlib.util, json, os, re, subprocess, sys, time
 import numpy as np
@@ -160,10 +162,14 @@ def main():
     for k in keys:
         row = lines[k]
         old = report.get(k)
-        if old and old.get('f') == row['f'] and old.get('status') in ('ok', 'retaken'):
+        if old and old.get('f') == row['f'] and old.get('status') in ('ok', 'retaken', 'by ear'):
             continue                                   # this very take was heard already (a doubtful one is heard again)
         res = listen(row, True)
         status = 'ok' if res['rank'] < 2 and not res['sig'] else None
+        if not status and isinstance(fixes.get(k), dict) and fixes[k].get('ear'):
+            # a take chosen by ear (fixes-he.json "ear": why): the recogniser cannot judge its words (English letters, a word that sounds
+            # like another spelling), so it is kept as it is, never retaken; a fault in the sound still makes it doubtful
+            status = 'by ear' if not res['sig'] else 'doubtful'
         if not status:
             # other seeds: hear each, keep the best (right words first, then clean sound, then the fewest wrong letters)
             voice = voice or SY.Voice(a.models, a.voice, a.speed)
@@ -203,6 +209,9 @@ def main():
     for r in report.values():
         st[r['status']] = st.get(r['status'], 0) + 1
     print(f'heard {len(report)}: ' + ', '.join(f'{k} {v}' for k, v in sorted(st.items())))
+    for k, r in report.items():
+        if r['status'] == 'by ear':
+            print(f'  by ear [{r["area"]}] {k}  (heard: {r["asr"]})')
     for k, r in report.items():
         if r['status'] == 'doubtful':
             print(f'  DOUBTFUL [{r["area"]}] {k}\n      asr: {r["asr"]}' + (f'\n      large-v3: {r["asr2"]}' if 'asr2' in r else '') + (f'\n      sound: {", ".join(r["sig"])}' if r['sig'] else ''))
