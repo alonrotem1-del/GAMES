@@ -80,7 +80,7 @@ async function walkStatic(page){
       window.prompt = function(heText, enText, c){ calls.push({ heText, enText, c, ty:window.__ex }); return real.apply(this, arguments); };
       try{
         window.__ex = 'lesson-start'; runEnglish(PATH[0]); await tick(50); calls.length = 0;
-        const st = () => document.getElementById('stage'), W0 = ALLWORDS[0], wq = ALLWORDS.find(w => UNITS[w.unit].q) || W0, wt = ALLWORDS.find(w => UNITS[w.unit].tpr) || W0;
+        const st = () => document.getElementById('stage'), W0 = ALLWORDS[0], wq = ALLWORDS.find(w => unitOf(w).q) || W0, wt = ALLWORDS.find(w => unitOf(w).tpr) || W0;
         const items = [ ['intro', { t:'intro', words:[W0, ALLWORDS[1]] }], ['abcintro', { t:'abcintro', letters:['A', 'X'] }], ['listen', { t:'listen', w:W0 }],
           ['listen4', { t:'listen4', w:W0 }], ['picword', { t:'picword', w:W0 }], ['bubbles', { t:'bubbles', w:W0 }], ['yesno', { t:'yesno', w:wq }],
           ['memory', { t:'memory', words:[W0, ALLWORDS[1], ALLWORDS[2]] }], ['memory.abc', { t:'memory', letters:['A', 'B', 'C'] }], ['robot', { t:'robot', w:wt }],

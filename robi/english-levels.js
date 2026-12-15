@@ -135,6 +135,7 @@ const PATH2 = mkPath(UNITS2, 'snd', SND.length, 2);       // 31 stages; the free
    (a code from a newer version) plays as level 1, and is kept. build: the level's own lessons (english.js buildItems sends every node with .lvl>1 here) */
 const LEVELS = { 1:{ units:UNITS, path:PATH, grades:'א׳–ג׳' }, 2:{ units:UNITS2, path:PATH2, grades:'ד׳', build: n => buildItems2(n) } };
 const levelPath = lv => (LEVELS[lv] || LEVELS[1]).path;
+const enLevels = () => Object.keys(LEVELS).map(Number).sort((a,b)=>a-b);      // the levels this version has
 Object.assign(CMD_HE,   { book:'פתח את הספר!', pencil:'הרם את העיפרון!', pen:'הראה לי עט!', bag:'פתח את התיק!', ruler:'הראה לי סרגל!', scissors:'עשה כאילו אתה גוזר!', notebook:'סגור את המחברת!', computer:'עשה כאילו אתה מקליד!' });
 Object.assign(CMD_HE_F, { book:'פתחי את הספר!', pencil:'הרימי את העיפרון!', pen:'הראי לי עט!', bag:'פתחי את התיק!', ruler:'הראי לי סרגל!', scissors:'עשי כאילו את גוזרת!', notebook:'סגרי את המחברת!', computer:'עשי כאילו את מקלידה!' });
 
@@ -154,6 +155,26 @@ function frameHe(w){ const u = unitOf(w), t = w.frHe || (u && u.frHe); if(!t) re
    pl: 0 = Robi's tower is waiting for the child, 1 = it is not (taken, or the level was chosen): a chosen level never brings the tower back */
 function setEnLevel(lv, by, P){ P = P||S;
   P.eng = Object.assign({}, P.eng || {}, { lv, sk:0, by, pl:1 }); save(); }
+
+/* =========================================================
+   THE ROAD (the owner's decisions): the child's map is one road, level 1's worlds, then level 2's (then level 3's). A level's worlds are on
+   it once the child has reached that level; the child never sees a level's number. It only ever opens more: done stages stay done.
+   roadLv: the level the child plays now, their own level (enLvOf), or the next one once it is finished. A child who finished level 1 goes on
+   to level 2 with nothing saved yet (englishFinish saves it, by:'up'); a child with no level who has not finished level 1 is on level 1, as before
+   ========================================================= */
+const lvDone = (lv, P) => currentIndex(lv, P) >= levelPath(lv).length;
+function roadLv(P){ P = P||S; let lv = enLvOf(P); while(LEVELS[lv+1] && lvDone(lv, P)) lv++; return lv; }
+/* the levels on the road: every level up to the child's, and a later one only for its stages already done (a parent chose a lower level) */
+function roadLevels(P){ P = P||S; const lv = roadLv(P), out = [];
+  for(let k = 1; LEVELS[k]; k++) if(k<=lv || levelPath(k).some(n=>P.done[n.id])) out.push(k);
+  return out; }
+/* the road's stages in order: {n, i (its place on its level), k (its level)} */
+const roadNodes = P => roadLevels(P).flatMap(k=>levelPath(k).map((n,i)=>({n, i, k})));
+/* the parents' zone (core.js parents()): the level the child plays now, with its grades, and why */
+function lvNote(P){ const e = isObj(P.eng) ? P.eng : null, lv = enLvOf(P), r = roadLv(P);
+  const why = r>lv ? `רמה ${lv} הושלמה` : !e ? 'כמו עד היום' : e.by==='parent' ? 'נבחרה כאן' : e.by==='up' ? 'נפתחה בסוף הרמה הקודמת'
+    : e.by==='test' ? 'נקבעה במגדל של רובי' + (e.at ? ' ב-' + new Date(e.at).toLocaleDateString('he-IL') : '') : 'לפי הכיתה';
+  return `עכשיו: רמה ${r} · ${LEVELS[r].grades} (${why})`; }
 
 /* =========================================================
    LEVEL 2 LESSONS (plan section 7). Every item is keyed by its word (it.w.en), so it feeds S.words

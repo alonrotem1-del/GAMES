@@ -235,13 +235,16 @@ const WORLD_LOOK = {   // field colour, darker landscape colour, text colour, la
   actions:['#3fd0c0','#22ada0','#04312c','bounce'], wild:['#f2b94b','#d99a2b','#3b2400','savanna'],   feelings:['#c9a7ff','#a988f0','#2d1660','clouds'],
   go:['#5cc98b','#3fae6f','#06301a','road']
 };
+/* the map is one road (english-levels.js): level 1's worlds, then each level the child has reached. No level number is shown */
 function englishMap(){
   clearFx(); L=null;
-  const cur = currentIndex(), due = dueWords();
-  /* with a start point (S.eng.sk) the stages before it stay open, done stages stay done, and only stages after the next one are locked:
-     a letter stage that comes back (currentIndex) never locks what was open. With none, as before: everything after the current stage */
-  const s = startIdx(1), nxt = (i => i<0 ? PATH.length : i)(PATH.findIndex((n,i)=>i>=s && !S.done[n.id])),
-    after = (n, i) => s>0 ? !S.done[n.id] && i>=s && i>nxt : i>cur;
+  const lv = roadLv(), P = levelPath(lv), cur = currentIndex(lv), due = dueWords(), road = roadNodes();
+  /* on the child's level: with a start point (S.eng.sk) the stages before it stay open, done stages stay done, and only stages after the next
+     one are locked: a letter stage that comes back (currentIndex) never locks what was open. With a level saved and no start point, done
+     stages stay open too (a parent may have chosen a lower level). With no level saved, as before: everything after the current stage.
+     A level before the child's is open (only the full game's locks); a level after it shows only its stages already done */
+  const s = startIdx(lv), nxt = (i => i<0 ? P.length : i)(P.findIndex((n,i)=>i>=s && !S.done[n.id])),
+    after = x => x.k<lv ? false : x.k>lv ? !S.done[x.n.id] : s>0 ? !S.done[x.n.id] && x.i>=s && x.i>nxt : S.eng ? !S.done[x.n.id] && x.i>cur : x.i>cur;
   app.innerHTML = ''; app.appendChild(topbar('אנגלית', hub, `<button class="iconbtn" id="b-album" aria-label="אלבום">${ICON.book}</button>`));
   app.insertAdjacentHTML('beforeend', '<div class="map wmap" id="map"></div>');
   document.getElementById('b-album').onclick = ()=>{ SFX.tap(); album('stickers'); };
@@ -252,37 +255,43 @@ function englishMap(){
     b.onclick = ()=>runEnglish({id:'review', kind:'review'});
     map.appendChild(b);
   }
-  const gm = goldMarks(PATH.map(n=>({id:n.id, done:!!S.done[n.id]})));      // gold stages (core.js)
-  UNITS.forEach((u, ui) => {
-    const nodes = PATH.map((n,i)=>({n,i})).filter(x=>x.n.unit===ui);
-    const learn = nodes.filter(x=>x.n.kind!=='abc'), d = learn.filter(x=>S.done[x.n.id]).length, locked = nodes.every(x=>after(x.n, x.i) || !freeStage(x.n) && !S.done[x.n.id]),
-      paid = locked && !nodes.some(x=>freeStage(x.n));      // a world of the full game, in the free part (core.js)
-    map.appendChild(worldSection({ look: WORLD_LOOK[u.id], icon:u.icon, title:u.name, sub:`<span class="en">${u.en}</span>`, prog: paid ? '🔒 במשחק המלא' : locked ? 'נפתח בהמשך' : d+'/'+learn.length, locked,
-      nodes: nodes.map(({n,i}) => ({
-        face: n.kind==='learn' ? u.words[n.idx[0]].e : n.kind==='challenge' ? '🏆' : `<span class="en">${ABC_GROUPS[n.group].join('')}</span>`,
-        cls: n.kind==='challenge' ? 'boss' : n.kind==='abc' ? 'abc' : '', done: !!S.done[n.id], cur: i===cur && freeStage(n), lock: after(n, i) || !freeStage(n) && !S.done[n.id], paid: !freeStage(n) && !S.done[n.id], rate: (S.rate||{})[n.id], gold: gm[n.id],
-        aria: n.kind==='abc' ? 'אותיות' : n.kind==='challenge' ? 'אתגר '+u.name : 'שיעור '+u.name,
-        go: ()=>runEnglish(n), lockMsg: 'קודם מסיימים את השלב המסומן' })) }));
-  });
-  map.appendChild(h('div','mapend', cur>=PATH.length ? 'סיימת את כל המסע! אפשר לחזור לכל שלב ולשחק שוב.' : 'עוד עולמות מחכים בהמשך המסע...'));
+  const gm = goldMarks(road.map(x=>({id:x.n.id, done:!!S.done[x.n.id]})));      // gold stages (core.js)
+  const first = road.find(x=>x.k===lv && x.i===s);      // where the child's level starts: "מכאן ⬇️" while its world has nothing done (short: a longer pill wraps the title at 320px)
+  roadLevels().forEach(k => LEVELS[k].units.forEach((u, ui) => {
+    const nodes = road.filter(x=>x.k===k && x.n.unit===ui);
+    const learn = nodes.filter(x=>x.n.kind!=='abc' && x.n.kind!=='snd'), d = learn.filter(x=>S.done[x.n.id]).length, locked = nodes.every(x=>after(x) || !freeStage(x.n) && !S.done[x.n.id]),
+      paid = locked && !nodes.some(x=>freeStage(x.n)),      // a world of the full game, in the free part (core.js)
+      here = first && first!==road[0] && nodes.includes(first) && !nodes.some(x=>S.done[x.n.id]);      // never on the road's first world: there is nothing before it
+    map.appendChild(worldSection({ look: WORLD_LOOK[u.look||u.id], icon:u.icon, title:u.name, sub:`<span class="en">${u.en}</span>`, prog: paid ? '🔒 במשחק המלא' : locked ? 'נפתח בהמשך' : here ? 'מכאן ⬇️' : d+'/'+learn.length, locked,
+      nodes: nodes.map(x => { const n = x.n; return {
+        face: n.kind==='learn' ? u.words[n.idx[0]].e : n.kind==='challenge' ? '🏆' : n.kind==='snd' ? `<span class="en">${SND[n.group].face}</span>` : `<span class="en">${ABC_GROUPS[n.group].join('')}</span>`,
+        cls: n.kind==='challenge' ? 'boss' : n.kind==='abc' ? 'abc' : n.kind==='snd' ? 'abc snd' : '', done: !!S.done[n.id], cur: x.k===lv && x.i===cur && freeStage(n), lock: after(x) || !freeStage(n) && !S.done[n.id], paid: !freeStage(n) && !S.done[n.id], rate: (S.rate||{})[n.id], gold: gm[n.id],
+        aria: n.kind==='abc' ? 'אותיות' : n.kind==='snd' ? 'צלילים' : n.kind==='challenge' ? 'אתגר '+u.name : 'שיעור '+u.name,
+        go: ()=>runEnglish(n), lockMsg: 'קודם מסיימים את השלב המסומן' }; }) }));
+  }));
+  map.appendChild(h('div','mapend', cur>=P.length ? 'סיימת את כל המסע! אפשר לחזור לכל שלב ולשחק שוב.' : 'עוד עולמות מחכים בהמשך המסע...'));
   layoutWorlds(map);
 }
 function englishFinish(L){
   const n = L.node;
   applyLessonResults(L.res, n.early);
   let bonus = 0, sticker = null, pack = false;
-  const firstTime = !S.done[n.id];
+  const firstTime = !S.done[n.id], lvWas = roadLv();
   if(n.kind!=='review') S.done[n.id] = true;
   if(n.kind==='challenge'){ bonus = 8; const u = unitOf(n); if(!S.stickers[u.id]){ S.stickers[u.id]=true; sticker = u.icon; pack = true; } }
   if(n.kind==='abc' && !S.stickers['abc-'+n.group]){ S.stickers['abc-'+n.group]=true; sticker = ABC_GROUPS[n.group].join(''); }
+  if(n.kind==='snd' && !S.stickers['snd-'+n.group]){ S.stickers['snd-'+n.group]=true; sticker = SND[n.group].face; }
+  /* the child's level finished: the next level's worlds join the road, and the level is saved (by:'up'). Only ever up: done stays done */
+  const lvNow = roadLv(), opened = lvNow > lvWas;
+  if(n.kind!=='review' && lvNow > enLvOf(S)) setEnLevel(lvNow, 'up');
   const got = rewardLesson(bonus, firstTime && n.kind!=='review');
-  const words = n.kind==='learn' ? n.idx.map(i=>unitOf(n).words[i]) : [];
+  const words = n.kind==='learn' ? n.idx.map(i=>unitOf(n).words[i]) : n.kind==='snd' ? SND[n.group].words.map(en=>WORDMAP.get(en)) : [];
   const coplay = (n.kind==='challenge' || (n.kind==='learn' && firstTime && n.idx[0]===0)) ? unitOf(n).home : null;
   let chips = '';
   if(words.length) chips = `<div class="chips">${words.map(w=>`<button class="chip" data-w="${w.en}">${w.e} <span class="en">${w.en}</span></button>`).join('')}</div>`;
   if(n.kind==='abc') chips = `<div class="chips" dir="ltr">${ABC_GROUPS[n.group].map(Lt=>`<button class="chip" data-l="${Lt}"><span class="en">${Lt}${Lt.toLowerCase()}</span> ${LETTERS[Lt][1]}</button>`).join('')}</div>`;
-  celebrate({ stars:got, title:'<span class="en">You did it!</span><br><span class="sub">הצלחת!</span>', sticker, stickerSmall: !!sticker && sticker.length>2,
-    chips, coplay, pack, back: englishMap,
+  celebrate({ stars:got, title:'<span class="en">You did it!</span><br><span class="sub">הצלחת!</span>', sticker, stickerSmall: !!sticker && (sticker.length>2 || n.kind==='snd' && /[a-z]/.test(sticker)),
+    chips, coplay, pack, back: englishMap, news: opened ? '🎉 עולמות חדשים נפתחו!' : '',      // right under the title, no level number
     onBind: o=>{
       o.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>say(b.dataset.w));
       o.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ const [w,,,sn]=LETTERS[b.dataset.l]; say(`${sn}... ${w}!`); });
@@ -298,18 +307,27 @@ function album(tab){
   document.getElementById('t2').onclick = ()=>album('words');
   const pn = document.getElementById('pn');
   if(tab==='stickers'){
+    /* the road's stickers in its order (no level number): level 1's worlds and letters, then level 2's worlds and sounds once the child is
+       there or holds one of them */
+    const two = LEVELS[2] && (roadLevels().includes(2) || UNITS2.some(u=>S.stickers[u.id]) || SND.some((_,i)=>S.stickers['snd-'+i]));
+    const worlds = two ? UNITS.concat(UNITS2) : UNITS, snd = two ? SND : [];
     const g = h('div','album');
     UNITS.forEach(u=>{ const got=S.stickers[u.id]; const b=h('button','slot '+(got?'got':'miss'), `<span class="e">${u.icon}</span><span class="n">${got?u.name:'???'}</span>`);
       b.onclick=()=>{ if(got) say(u.en+'!'); else toastLite('🏆 מנצחים באתגר של '+u.name+' ומקבלים את המדבקה'); }; g.appendChild(b); });
     ABC_GROUPS.forEach((grp,i)=>{ const got=S.stickers['abc-'+i]; const b=h('button','slot '+(got?'got':'miss'), `<span class="e en" style="font-size:26px;font-weight:700;filter:none">${grp.join('')}</span><span class="n">${got?'אותיות':'???'}</span>`);
       b.onclick=()=>{ if(got) say(grp.map(l=>LETTERS[l][3]).join(', ')); }; g.appendChild(b); });
-    pn.appendChild(h('p','note', `אספת ${UNITS.filter(u=>S.stickers[u.id]).length + ABC_GROUPS.filter((_,i)=>S.stickers['abc-'+i]).length} מתוך ${UNITS.length+ABC_GROUPS.length} מדבקות. ${G('לחץ','לחצי')} על מדבקה כדי לשמוע אותה.`));
+    worlds.slice(UNITS.length).forEach(u=>{ const got=S.stickers[u.id]; const b=h('button','slot '+(got?'got':'miss'), `<span class="e">${u.icon}</span><span class="n">${got?u.name:'???'}</span>`);
+      b.onclick=()=>{ if(got) say(u.en+'!'); else toastLite('🏆 מנצחים באתגר של '+u.name+' ומקבלים את המדבקה'); }; g.appendChild(b); });
+    snd.forEach((grp,i)=>{ const got=S.stickers['snd-'+i]; const b=h('button','slot '+(got?'got':'miss'), `<span class="e en" style="font-size:26px;font-weight:700;filter:none">${grp.face}</span><span class="n">${got?'צלילים':'???'}</span>`);
+      b.onclick=()=>{ if(got) say(grp.words[0]); else toastLite('🔤 מסיימים את שלב הצלילים ומקבלים את המדבקה'); }; g.appendChild(b); });
+    const n = worlds.filter(u=>S.stickers[u.id]).length + ABC_GROUPS.filter((_,i)=>S.stickers['abc-'+i]).length + snd.filter((_,i)=>S.stickers['snd-'+i]).length;
+    pn.appendChild(h('p','note', `אספת ${n} מתוך ${worlds.length+ABC_GROUPS.length+snd.length} מדבקות. ${G('לחץ','לחצי')} על מדבקה כדי לשמוע אותה.`));
     pn.appendChild(g);
   } else {
     const k = known();
     if(!k.length){ pn.appendChild(h('div','empty','עוד אין כאן מילים. כל מילה שלומדים תופיע פה, ואפשר יהיה ללחוץ ולשמוע אותה 🔊')); return; }
     pn.appendChild(h('p','note', `למדת ${k.length} מילים! הנקודות הירוקות מראות כמה המילה כבר חזקה.`));
-    UNITS.forEach(u=>{
+    UNITS.concat(UNITS2, [SND_UNIT]).forEach(u=>{      // grouped by world, in the road's order (the sounds' own words last)
       const ws = u.words.filter(w=>S.words[w.en]&&S.words[w.en].s>0); if(!ws.length) return;
       const g = h('div','wgroup', `<h3>${u.icon} ${u.name}</h3>`); const l=h('div','wlist');
       ws.forEach(w=>{ const s=S.words[w.en].s; const b=h('button','wrow', `<span class="e">${w.e}</span><span class="he">${w.he}</span><span class="en">${w.en}</span><span class="lvl">${[1,2,3,4,5].map(i=>`<i class="${i<=s?'on':''}"></i>`).join('')}</span>`);

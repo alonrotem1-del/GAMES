@@ -13,7 +13,13 @@
    H. level 2's exercises (read, sound, spell, order, a word's sentence in listen, two look-alike words): right, wrong then right, one try;
       then every level-2 stage played to its end through runEnglish (a fake clock), what it stores, and every line it says (English and
       Hebrew) is one the voice collectors list (tools/voice/phrases.js, tools/voice/he/collect-he.js), so the recordings can cover it
-   J. the free part of the store build: 11 of level 2's 31 stages on the child's own level 2, none on another level; level 1's 11 for all
+   J. the free part of the store build: 11 of level 2's 31 stages on the child's own level 2, none on another level; level 1's 11 for all;
+      on the road, the next step goes through the free stages of both levels, and the free part ends when all are done
+   I. the English level in the parents' zone: shown with its grades, raising it opens the new level from its start (level 1 stays open),
+      lowering it keeps what was done, a finished level goes on to the next, each child has their own, settings untouched, fits at 320 px
+   K. the road (the owner's decisions): one map, level 1's worlds then level 2's once the child is there; finishing level 1 says "עולמות
+      חדשים נפתחו!" and saves level 2 (it only opens more); the sounds stages on the map, the home screen, the celebration and the album;
+      a child who finished level 1 before the levels; the child never sees a level's number
    Usage: node english-levels.js   ("english levels ok" at the end) */
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
@@ -58,7 +64,7 @@ const errs = [], fail = m => errs.push(m);
     const NOT = ['UNITS[0].words.map(w=>w.unit)', 'UNITS[i].units', 'UNITS[n.unitNo]'];
     if(!SELF.every(byUnit) || NOT.some(byUnit)) fail('A: the UNITS[x.unit] finder misreads its own examples');
     const hits = [];
-    const files = fs.readdirSync(ROBI).filter(f => f.endsWith('.js')).map(f => path.join(ROBI, f)).concat(path.join(__dirname, '..', 'tools', 'voice', 'phrases.js'));
+    const files = fs.readdirSync(ROBI).filter(f => f.endsWith('.js')).map(f => path.join(ROBI, f)).concat(['phrases.js', 'he/collect-he.js'].map(f => path.join(__dirname, '..', 'tools', 'voice', f)));
     for(const f of files) fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => { if(byUnit(line) && !/const unitOf = /.test(line)) hits.push(`${path.basename(f)}:${i+1}`); });
     if(hits.length) fail('A: UNITS[x.unit] outside unitOf: ' + hits.join(', '));
     // the next stage with no level: exactly the first stage not done, for random progress
@@ -69,6 +75,86 @@ const errs = [], fail = m => errs.push(m);
         if(currentIndex(0, q) !== want || currentIndex(1, q) !== want) out.push(k); }
       return out; });
     if(bad.length) fail('A: currentIndex differs from the first stage not done, ' + bad.length + ' times');
+  });
+
+  /* ---------- B. level 2's data ---------- */
+  await check('B. level 2 data', async () => {
+    const r = await p.evaluate(() => { const out = [], bad = m => out.push(m);
+      const L2 = ALLWORDS.slice(104), dup = f => { const seen = new Set(), d = []; ALLWORDS.forEach(w => { const k = f(w); if(seen.has(k)) d.push(k); seen.add(k); }); return d; };
+      // words: one picture and one key each; a key the saved data and the recordings can hold, never a letter's spoken name
+      const de = dup(w => w.en.toLowerCase()), dp = dup(w => w.e); if(de.length) bad('the same word twice: ' + de); if(dp.length) bad('the same picture twice: ' + dp);
+      const names = new Set(Object.values(LETTERS).map(x => String(x[3]).toLowerCase()));
+      ALLWORDS.forEach(w => { if(!KEY_OK.test(w.en)) bad('a word key the saved data cannot hold: ' + w.en); if(names.has(w.en.toLowerCase())) bad('a word is a letter\'s name: ' + w.en); });
+      L2.forEach(w => { if(!w.e || !w.tr || !(typeof w.he === 'string' ? w.he : Array.isArray(w.he) && w.he.length === 2)) bad('a level-2 word without its picture, Hebrew or how it sounds: ' + w.en); });
+      // worlds
+      const l1ids = new Set(UNITS.map(u => u.id));
+      UNITS2.forEach(u => { ['id', 'name', 'en', 'icon', 'fly', 'color', 'home'].forEach(k => { if(!u[k]) bad(`world ${u.id} has no ${k}`); });
+        if(!WORLD_LOOK[u.look]) bad(`world ${u.id} has no landscape (${u.look})`); if(!['this', 'job', 'none', 'a'].includes(u.q)) bad(`world ${u.id} asks ${u.q}`);
+        if(l1ids.has(u.id) || u.id === 'snd') bad(`world ${u.id}: its sticker key is taken`);
+        if(u.q === 'job') u.words.forEach(w => { if(!['he', 'she'].includes(w.who) || !w.hm || !w.hf) bad('a job without he/she and its two Hebrew words: ' + w.en); });
+        if(u.tpr) u.words.forEach(w => { if(!w.cmd || !CMD_HE[w.en] || !CMD_HE_F[w.en]) bad('a "Robi says" word without its command: ' + w.en); }); });
+      // sentence frames (English and Hebrew, for a boy and a girl), and the yes/no questions
+      const keepG = S, frames = [];
+      UNITS2.forEach(u => u.words.forEach(w => { const f = frameOf(w);
+        if(!f) { bad('a level-2 word without a sentence: ' + w.en); return; }
+        if(!new RegExp('\\b' + w.en + '(e?s)?\\b').test(f)) bad(`the sentence "${f}" does not have its word ${w.en}`);
+        if(f.split(/\s+/).length > 7 || !/[.?!]$/.test(f) || /\{|\}/.test(f)) bad('a sentence too long, unfinished or with a gap: ' + f);
+        const he = ['m', 'f'].map(g => { S = { gender:g, settings:{} }; try{ return frameHe(w); } finally{ S = keepG; } });
+        he.forEach(t => { if(!t || /[{}]|\s[.?!]|\s\s/.test(t) || !/[א-ת]/.test(t)) bad(`a Hebrew sentence with a gap: ${w.en} ${t}`); });
+        if(u.q === 'job' && !(he[0].includes(w.hm) && he[1].includes(w.hf))) bad('a job sentence that is not a boy\'s and a girl\'s: ' + he);
+        const q = qText(w), it = itText(w), ih = itHe(w);
+        if(!q.endsWith('?') || !q.includes(w.en) || !it.includes(w.en) || /undefined/.test(q + it + ih)) bad(`the question about ${w.en}: ${q} / ${it} / ${ih}`);
+        frames.push(f); }));
+      if(new Set(frames).size !== frames.length) bad('two words share a sentence');
+      [...ALLWORDS.slice(0, 104), ...SND_WORDS].forEach(w => { if(frameOf(w) !== null) bad('a level-1 or sounds word has a sentence: ' + w.en); });
+      // level 1's questions are as they were (phase 1's code)
+      const old = { q: w => { const u = unitOf(w); if(w.pl) return `Are they ${w.en}?`; if(u.q==='feel') return `Is he ${w.en}?`; if(u.q==='none' || w.a===0) return `Is it ${w.en}?`; if(w.the) return `Is it the ${w.en}?`; return `Is it ${/^[aeiou]/.test(w.en)?'an':'a'} ${w.en}?`; },
+        it: w => { const u = unitOf(w); if(w.pl) return `They are ${w.en}.`; if(u.q==='feel') return `He is ${w.en}.`; if(u.q==='none' || w.a===0) return `It is ${w.en}.`; if(w.the) return `It is the ${w.en}.`; return `It is ${/^[aeiou]/.test(w.en)?'an':'a'} ${w.en}.`; },
+        he: w => { const u = unitOf(w); return FEEL_HE[w.en] || (u.q==='feel'?'הוא ':w.pl?'אלה ':'זה ')+w.he; } };
+      ALLWORDS.slice(0, 104).forEach(w => { if(qText(w) !== old.q(w) || itText(w) !== old.it(w) || itHe(w) !== old.he(w)) bad('a level-1 question changed: ' + w.en); });
+      // the sounds: 7 groups of words the game has, pictures apart, every new word in a group, letters to light in each word, two foils each
+      if(SND.length !== 7 || SND_WORDS.length !== 16) bad(`${SND.length} sounds groups, ${SND_WORDS.length} sounds words`);
+      SND.forEach((g, i) => { const ws = g.words.map(en => WORDMAP.get(en));
+        if(ws.some(w => !w)) bad(`sounds group ${i}: a word the game does not have: ` + g.words.filter(en => !WORDMAP.has(en)));
+        else { if(new Set(ws.map(w => w.e)).size !== ws.length) bad(`sounds group ${i}: two pictures alike`);
+          ws.forEach(w => { if(lookalike(w.e, ws.filter(x => x !== w).map(x => x.e))) bad(`sounds group ${i}: look-alike pictures`); }); }
+        if(!Array.isArray(g.tip) || g.tip.length !== 2 || !g.name || !g.face) bad(`sounds group ${i} has no tip, name or face`);
+        if(g.pairs){ if(g.pairs.flat().join() !== g.words.join()) bad('the pairs group\'s words are not its pairs'); return; }
+        g.words.forEach(en => { const f = FOILS[en] || [];
+          if(f.length !== 2 || f.includes(en) || new Set(f).size !== 2 || f.some(x => !/^[a-z]+$/.test(x))) bad(`the foils of ${en}: ${f}`);
+          if(!g.hi.test(en)) bad(`sounds group ${i}: nothing to light in ${en}`); }); });
+      SND_WORDS.forEach(w => { if(!SND.some(g => g.words.includes(w.en))) bad('a sounds word in no group: ' + w.en); });
+      // the road: 31 stages with keys the saved data can hold, a sounds stage after worlds 2..8, every word learnt once
+      const ids = PATH.concat(PATH2).map(n => n.id);
+      if(new Set(ids).size !== ids.length || ids.some(id => !KEY_OK.test(id))) bad('stage ids repeat or cannot be saved');
+      if(PATH2.length !== 31) bad('level 2 has ' + PATH2.length + ' stages');
+      PATH2.forEach((n, i) => { if(n.lvl !== 2 || n.u !== UNITS2[n.unit] || unitOf(n) !== n.u) bad('a level-2 stage without its world: ' + n.id);
+        if(n.kind === 'snd' && (n.unit !== n.group + 1 || PATH2[i - 1].id !== UNITS2[n.unit].id + '-x')) bad('a sounds stage out of place: ' + n.id); });
+      if(PATH2.filter(n => n.kind === 'snd').map(n => n.group).join() !== '0,1,2,3,4,5,6') bad('the sounds stages: ' + PATH2.filter(n => n.kind === 'snd').map(n => n.id));
+      UNITS2.forEach((u, ui) => { const idx = PATH2.filter(n => n.unit === ui && n.kind === 'learn').flatMap(n => n.idx).sort((a, b) => a - b);
+        if(idx.join() !== u.words.map((_, k) => k).join()) bad(`world ${u.id}: its lessons teach ${idx}`); });
+      // the level itself
+      const L2v = LEVELS[2];
+      if(!L2v || L2v.units !== UNITS2 || L2v.path !== PATH2 || L2v.grades !== 'ד׳' || typeof L2v.build !== 'function' || levelPath(2) !== PATH2 || levelPath(9) !== PATH) bad('LEVELS[2] is not level 2');
+      // every lesson of the road: exercises the game has, words it knows, sentences that are the word's own, words to spell that fit the tiles
+      const keepS = S; S = newProfile({ name:'x', grade:4 }); S.settings.mic = false;
+      try{ for(let k = 0; k < 15; k++) PATH2.forEach(n => { const its = buildItems(n);
+        if(!its.length) bad('an empty lesson: ' + n.id);
+        its.forEach(it => { if(!EX[it.t]) bad(`${n.id}: no exercise ${it.t}`);
+          (it.words || (it.w ? [it.w] : [])).forEach(w => { if(WORDMAP.get(w.en) !== w) bad(`${n.id}: a word the game does not have: ${w.en}`); });
+          if(it.t === 'spell' && !spellable(it.w)) bad(`${n.id}: spells ${it.w.en}`);
+          if(it.t === 'order' && it.text !== frameOf(it.w)) bad(`${n.id}: builds "${it.text}" for ${it.w.en}`);
+          if(it.say && it.say !== frameOf(it.w)) bad(`${n.id}: says "${it.say}" for ${it.w.en}`);
+          if(it.t === 'sound' && !SND[n.group].words.includes(it.w.en)) bad(`${n.id}: a sound from another group: ${it.w.en}`);
+          if(it.opts && !it.opts.includes(it.w)) bad(`${n.id}: options without the answer`); });
+        if(n.kind === 'snd' && its[0].snd !== n.group) bad(`${n.id}: its intro is not the group's`); });
+        // look-alike pictures are never options together
+        let seen = 0; for(let k = 0; k < 2000; k++){ const w = pick(ALLWORDS), n = 1 + k % 3, d = distractors(w, n, k % 2 ? unitOf(w).words : null);
+          const es = [w.e, ...d.map(x => x.e)]; if(es.some((e, i) => lookalike(e, es.filter((_, j) => j !== i)))) seen++; }
+        if(seen) bad(seen + ' option sets with look-alike pictures'); }
+      finally{ S = keepS; }
+      return out; });
+    r.forEach(m => fail('B: ' + m));
   });
 
   /* ---------- C. saved players with no English level ---------- */
@@ -233,6 +319,135 @@ const errs = [], fail = m => errs.push(m);
     if(q.once || !q.red || q.round !== 2) fail('R: a normal lesson changed: ' + JSON.stringify(q));
   });
 
+  /* ---------- H. level 2's exercises ---------- */
+  await check('H. level 2 exercises', async () => {
+    await fresh();
+    await p.evaluate(() => { const q = newProfile({ name:'מיה', gender:'f', grade:4, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
+      q.eng = { lv:2, sk:0, pl:1, by:'test' }; STORE.profiles.push(q); save(); enterProfile(q); });
+    await p.waitForSelector('.hub');
+    // each exercise alone in a lesson: what it says as it opens, what it shows, then a right answer, or a miss and then the right answer
+    const r = await p.evaluate(async () => { const said = [], keep = speak, W = en => WORDMAP.get(en), out = {};
+      speak = (t, lang) => { if(lang === 'en') said.push(t); return Promise.resolve(); };
+      const $$ = s => [...document.querySelectorAll('#stage ' + s)], txt = s => { const e = document.querySelector('#stage ' + s); return e ? e.textContent.trim() : null; };
+      const pickC = (o, right) => { const b = $$('.choice').find(x => right ? x._o === o : x._o !== o); b.click(); return b; };
+      const tiles = () => { for(let k = 0; k < $$('.tile[data-k]').length; k++) document.querySelector(`#stage .tile[data-k="${k}"]`).click(); };
+      const run = async (name, it, act, node) => { let ok = null, keys = null; said.length = 0;
+        runLesson(Object.assign({ id:'t-' + name, kind:'test' }, node || {}), [it], { finish: L => { keys = Object.keys(L.res); }, back: () => {}, after: (x, k) => { ok = k; } });
+        await wait(800); const o = { start: said.slice(), readme: txt('.readme'), bubble: txt('.prompt .bubble'), he: txt('.tilehe'), grid: (document.querySelector('#stage .choices') || {}).className,
+          opts: $$('.choice').map(b => b.textContent.trim()), tiles: $$('.tile').map(b => b.textContent), keyed: $$('.tile[data-k]').length, slots: $$('.slot').length };
+        said.length = 0; const x = await act(o); await wait(1600); Object.assign(o, { ok, said: said.slice(), keys }, x || {}); out[name] = o; return o; };
+      const pencil = W('pencil'), cheese = W('cheese'), fire = W('firefighter'), pilot = W('pilot'), ship = W('ship'), sheep = W('sheep');
+      await run('read', { t:'read', w:pencil, prefer:UNITS2[0].words }, () => { pickC(pencil, true); });
+      await run('readMiss', { t:'read', w:pencil, prefer:UNITS2[0].words }, async () => { pickC(pencil, false); await wait(500); pickC(pencil, true); });
+      await run('sound', { t:'sound', w:cheese }, o => { o.word = $$('.choices.words .choice.word').length; pickC(cheese, true); });
+      await run('soundMiss', { t:'sound', w:cheese }, async () => { pickC(cheese, false); await wait(500); pickC(cheese, true); });
+      await run('spell', { t:'spell', w:pencil }, () => { tiles(); return { built: $$('.slot.on').map(x => x.textContent).join('') }; });
+      await run('spellMiss', { t:'spell', w:pencil }, async () => { const d = $$('.tile:not([data-k])'); d[0].click(); await wait(400); d[1].click(); await wait(400);
+        const glow = $$('.tile.hint').map(b => b.textContent).join(); tiles(); return { glow }; });
+      await run('order', { t:'order', w:fire, text:frameOf(fire) }, () => { tiles(); return { built: $$('.slot.on').map(x => x.textContent).join(' ') }; });
+      await run('orderMiss', { t:'order', w:fire, text:frameOf(fire) }, async () => { document.querySelector('#stage .tile[data-k="1"]').click(); await wait(400); tiles(); });
+      await run('frame', { t:'listen', w:pilot, n:3, prefer:UNITS2[6].words, say:frameOf(pilot) }, async () => { pickC(pilot, false); await wait(500); pickC(pilot, true); });
+      await run('pair', { t:'listen', w:ship, opts:[ship, sheep], pair:1 }, () => { pickC(ship, true); });
+      await run('pairRead', { t:'read', w:sheep, opts:[ship, sheep] }, () => { pickC(sheep, true); });
+      // one try (Robi's tower): the pick is final, marked as picked, and nothing is said
+      for(const [name, it] of [['readOnce', { t:'read', w:pencil, prefer:UNITS2[0].words, pl:1 }], ['soundOnce', { t:'sound', w:cheese, pl:1 }]])
+        await run(name, it, async () => { const b = pickC(it.w, false); const picked = b.classList.contains('picked'), shown = !!document.querySelector('#stage .choice.wrong, #stage .choice.right'); await wait(100); return { picked, shown }; }, { place:true, total:1 });
+      // a lesson of the four: its results are its words, and nothing else
+      let keys = null; said.length = 0;
+      runLesson({ id:'t-four', kind:'test' }, [{ t:'read', w:pencil }, { t:'sound', w:cheese }, { t:'spell', w:W('ruler') }, { t:'order', w:fire, text:frameOf(fire) }], { finish: L => { keys = Object.keys(L.res); }, back: () => {} });
+      for(let k = 0; k < 4; k++){ await wait(700); const it = L.items[L.i]; if(it.t === 'spell' || it.t === 'order') tiles(); else pickC(it.w, true); await wait(1500); }
+      out.four = keys;
+      speak = keep; return out; });
+    const want = (name, cond, what) => { if(!cond) fail(`H: ${name}: ${what}: ` + JSON.stringify(r[name])); };
+    const has = (name, line) => r[name].said.includes(line);
+    want('read', r.read.ok === true && has('read', 'Pencil! Great job!') && !r.read.start.length && r.read.readme === 'pencil' && r.read.opts.length === 3 && r.read.opts.includes('✏️'), 'right');
+    want('readMiss', r.readMiss.ok === false && has('readMiss', 'Try again!'), 'a miss');
+    want('sound', r.sound.ok === true && has('sound', 'Cheese! Great job!') && r.sound.start.join() === 'cheese' && r.sound.opts.slice().sort().join() === 'cheese,chess,choose' && r.sound.word === 3, 'right');
+    want('soundMiss', r.soundMiss.ok === false && has('soundMiss', 'Try again! cheese'), 'a miss');
+    want('spell', r.spell.ok === true && has('spell', 'Pencil! Great job!') && r.spell.start.join() === 'pencil' && r.spell.built === 'pencil' && r.spell.slots === 6 && r.spell.keyed === 6
+      && r.spell.tiles.length === 8 && r.spell.tiles.filter(c => !'pencil'.includes(c)).length === 2, 'right');
+    want('spellMiss', r.spellMiss.ok === false && r.spellMiss.said.filter(t => t === 'Try again! pencil').length === 1 && r.spellMiss.glow === 'p', 'two misses (one "Try again!", then the next tile glows)');
+    want('order', r.order.ok === true && has('order', 'I want to be a firefighter.') && r.order.start.join() === 'I want to be a firefighter.' && r.order.built === 'I want to be a firefighter.'
+      && r.order.he === 'אני רוצה להיות כבאית.' && r.order.tiles.length === 6, 'right');
+    want('orderMiss', r.orderMiss.ok === false && has('orderMiss', 'Try again! I want to be a firefighter.'), 'a miss');
+    want('frame', r.frame.ok === false && r.frame.start.join() === 'I want to be a pilot.' && has('frame', 'Try again! I want to be a pilot.'), 'the word in its sentence');
+    want('pair', r.pair.ok === true && r.pair.opts.length === 2 && /\bc2\b/.test(r.pair.grid) && r.pair.bubble.includes('הקשיבי טוב! המילים דומות') && r.pair.start.join() === 'ship', 'two look-alike words, heard');
+    want('pairRead', r.pairRead.ok === true && r.pairRead.opts.length === 2 && r.pairRead.readme === 'sheep' && !r.pairRead.start.length && has('pairRead', 'Sheep! Great job!'), 'two look-alike words, read');
+    ['readOnce', 'soundOnce'].forEach(n => want(n, r[n].ok === false && r[n].picked && !r[n].shown && !r[n].said.some(t => /Try again|Great|cheese|pencil/i.test(t)), 'one try'));
+    if(JSON.stringify((r.four || []).sort()) !== JSON.stringify(['cheese', 'firefighter', 'pencil', 'ruler'])) fail('H: a lesson of the four stored ' + JSON.stringify(r.four));
+  });
+
+  /* every level-2 stage played to its end through runEnglish, with a fake clock (a child of grade 4, Hebrew instructions on, a Hebrew voice
+     so every Hebrew line is said, the first-time lines of the new kinds still due). The first time each kind comes up it is answered
+     wrong first. Every line said must be one the voice collectors list, so the recordings can cover it */
+  await check('H. the level-2 road played', async () => {
+    const c2 = await browser.newContext({ viewport:{ width:360, height:740 }, reducedMotion:'reduce' });
+    await c2.addInitScript(() => { window.SpeechSynthesisUtterance = class { constructor(t){ this.text = t; } };
+      const ss = window.speechSynthesis; if(ss){ ss.getVoices = () => [{ name:'FakeHebrew', lang:'he-IL' }, { name:'Samantha', lang:'en-US' }]; ss.speak = u => setTimeout(() => u.onend && u.onend(), 10); ss.cancel = () => {}; } });
+    const q = await c2.newPage();
+    q.on('pageerror', e => fail('H road: pageerror: ' + e.message));
+    q.on('console', m => { if(m.type()==='error' && !/Fetch API cannot load file:.*\/voice\//.test(m.text()) && !/\/voice\/he\.js$/.test(m.location().url)) fail('H road: console: ' + m.text()); });
+    await q.clock.install();
+    await q.goto(GAME); await q.evaluate(() => { localStorage.clear(); STORE = { profiles:[], cur:null }; save(); }); await q.reload(); await q.clock.runFor(500);
+    await q.evaluate(() => {
+      const tips = Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()); ['read', 'sound', 'spell', 'order'].forEach(k => delete tips['c.' + k]);
+      const k = newProfile({ name:'דן', gender:'m', grade:4, fav:'ball', tips, settings:Object.assign(newProfile().settings, { heAudio:true }) });
+      k.eng = { lv:2, sk:0, pl:1, by:'test' }; STORE.profiles.push(k); save(); enterProfile(k);
+      window.__said = []; speak = (t, lang) => { __said.push([lang, t]); return Promise.resolve(lang === 'he' ? true : undefined); };
+      const wrongFirst = new Set();
+      window.__auto = () => {
+        if(document.querySelector('.celebrate')) return 'end';
+        const it = L && L.items[L.i]; if(!it) return 'wait';
+        const t = it.t, st = document.getElementById('stage'), one = s => st.querySelector(s), all = s => [...st.querySelectorAll(s)], target = it.ans || it.w;
+        const miss = ['listen', 'listen4', 'read', 'sound', 'picword', 'bubbles', 'yesno', 'spell', 'order'].includes(t) && !wrongFirst.has(t);
+        if(t === 'intro' || t === 'robot'){ const b = one('.btn-go'); if(!b || b.disabled) return 'wait'; b.click(); return t; }
+        if(t === 'memory'){ const left = all('.mcard:not(.matched)'); if(!left.length || all('.mcard.open:not(.matched)').length) return 'wait';
+          left[0].click(); left.find(b => b !== left[0] && b.dataset.id === left[0].dataset.id).click(); return t; }
+        if(t === 'kick'){ const b = all('.target').find(x => x._o === target); if(!b || b.disabled) return 'wait'; b.click(); return t; }
+        if(t === 'bubbles'){ const bs = all('.bub'); if(!bs.length || bs.some(b => b.classList.contains('popped'))) return 'wait';
+          if(miss){ wrongFirst.add(t); bs.find(b => b._o !== target).click(); } bs.find(b => b._o === target).click(); return t; }
+        if(t === 'yesno'){ const y = one('.yn .yes'), n = one('.yn .no'); if(!y) return 'wait'; const yes = one('.bigpic').textContent === it.w.e;
+          if(miss){ wrongFirst.add(t); (yes ? n : y).click(); } (yes ? y : n).click(); return t; }
+        if(t === 'spell' || t === 'order'){ const ts = all('.tile'); if(!ts.length || ts.some(b => b.disabled)) return 'wait';
+          if(miss){ wrongFirst.add(t); const k0 = ts.find(b => b.dataset.k === '0'), w = ts.find(b => b.dataset.k == null) || ts.find(b => b.dataset.k != null && b.textContent !== k0.textContent); w.click(); }
+          for(let k = 0; k < ts.filter(b => b.dataset.k != null).length; k++) one(`.tile[data-k="${k}"]`).click(); return t; }
+        const cs = all('.choice'); if(!cs.length || cs.some(b => b.disabled || b.classList.contains('right'))) return 'wait';
+        const r = cs.find(b => b._o === target); if(!r) return 'stuck: ' + t;
+        if(miss){ wrongFirst.add(t); cs.find(b => b._o !== target).click(); } r.click(); return t;
+      };
+    });
+    const ids = await q.evaluate(() => PATH2.map(n => n.id)), stuck = [];
+    for(let i = 0; i < ids.length; i++){
+      await q.evaluate(i => { document.querySelectorAll('.overlay').forEach(o => o.remove()); runEnglish(PATH2[i]); }, i);
+      let res = '';
+      for(let k = 0; k < 300 && res !== 'end' && !res.startsWith('stuck'); k++){ await q.clock.runFor(1200); res = await q.evaluate(() => __auto()); }
+      if(res !== 'end') stuck.push(`${ids[i]} (${res})`);
+    }
+    if(stuck.length) fail('H road: stages that did not end: ' + stuck.join(', '));
+    const r = await q.evaluate(() => ({ notDone: PATH2.filter(n => !S.done[n.id]).map(n => n.id), l1: PATH.filter(n => S.done[n.id]).length,
+      words: Object.keys(S.words), odd: Object.keys(S.words).filter(k => WORDMAP.get(k) === undefined), lv2: ALLWORDS.slice(104).filter(w => !S.words[w.en]).map(w => w.en),
+      stickers: UNITS2.filter(u => !S.stickers[u.id]).map(u => u.id), eng: JSON.stringify(S.eng),
+      coach: ['read', 'sound', 'spell', 'order'].filter(k => { const C = coachLines(), l = typeof C[k] === 'string' ? { t:C[k] } : C[k], line = l && cleanHe(l.sp || l.t);
+        return !__said.some(([g, t]) => g === 'he' && t === line); }),
+      heParts: __said.filter(x => x[0] === 'he').map(x => heParts(x[1])), enSplit: __said.filter(x => x[0] === 'en').map(x => voiceParts(x[1]).map(v => v.k)) }));
+    if(r.notDone.length) fail('H road: stages not done: ' + r.notDone.join(', '));
+    if(r.l1) fail('H road: level-1 stages were marked done');
+    if(r.odd.length) fail('H road: results stored for keys that are not words: ' + r.odd.join(', '));
+    if(r.lv2.length) fail('H road: level-2 words never learnt: ' + r.lv2.join(', '));
+    if(r.stickers.length) fail('H road: worlds with no sticker after their challenge: ' + r.stickers.join(', '));
+    if(r.eng !== '{"lv":2,"sk":0,"pl":1,"by":"test"}') fail('H road: the English level changed: ' + r.eng);
+    // the lines said: every English sentence is one tools/voice/phrases.js lists (the recordings' list), every Hebrew sentence one collect-he.js lists
+    const tool = (...a) => JSON.parse(execFileSync(process.execPath, a, { cwd: path.join(__dirname, '..'), maxBuffer: 1 << 26 }).toString());
+    const enList = tool('tools/voice/phrases.js', '--list'), heList = new Set(tool('tools/voice/he/collect-he.js', '--list', '--n', '1'));
+    const enKeys = new Set(await q.evaluate(list => list.flatMap(t => voiceParts(t).map(v => v.k)), enList));
+    const missEn = [...new Set(r.enSplit.flat().filter(k => !enKeys.has(k)))], missHe = [...new Set(r.heParts.flat().filter(k => !heList.has(k)))];
+    if(missEn.length) fail('H road: English said that the voice list does not have: ' + missEn.join(' | '));
+    if(missHe.length) fail('H road: Hebrew said that the Hebrew collector does not have: ' + missHe.join(' | '));
+    if(r.coach.length) fail('H road: first-time lines not said: ' + r.coach.join(', '));
+    if(r.enSplit.length < 500 || r.heParts.length < 50) fail(`H road: only ${r.enSplit.length} English and ${r.heParts.length} Hebrew lines said`);
+    await c2.close();
+  });
+
   /* ---------- M. the map with a start point ---------- */
   await check('M. start-aware map', async () => {
     await fresh();
@@ -258,6 +473,198 @@ const errs = [], fail = m => errs.push(m);
     if(before.length) fail('M: stages before the start are locked: ' + before.join(', '));
     if(r.a.worlds.slice(0, 4).some(Boolean) || r.b.worlds.slice(0, 4).some(Boolean)) fail('M: a world up to the start world is shown locked');
     if(!r.a.o['football-0'].cur || r.a.o['football-1'].lock !== true) fail('M: on the first visit the start stage is not current, or the next one is not locked');
+  });
+
+  /* ---------- J. the free part of the store build ---------- */
+  await check('J. free part', async () => {
+    await fresh();
+    const r = await p.evaluate(() => { const keep = [window.ROBI_STORE, ENT]; window.ROBI_STORE = true; ENT = '';
+      try{ const mk = eng => Object.assign(newProfile({ name:'x', grade:4 }), eng ? { eng } : {}), o = {};
+        const kids = { lv2: mk({ lv:2, sk:0, pl:1, by:'test' }), none: mk(null), lv1: mk({ lv:1, sk:0, by:'new' }), far: mk({ lv:2, sk:6, pl:1, by:'parent' }) };
+        for(const k in kids) o[k] = { l1: PATH.filter(n => freeStage(n, kids[k])).length, l2: PATH2.filter(n => freeStage(n, kids[k])).map(n => n.id).join() };
+        o.start = PATH2[startIdx(2, kids.far)].id;
+        // a level-2 child taps the 12th stage: the full game's sheet, and no lesson; the 11th (the second sounds stage) plays
+        const k = newProfile({ name:'גל', gender:'m', grade:4, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
+        k.eng = { lv:2, sk:0, pl:1, by:'test' }; STORE.profiles.push(k); save(); enterProfile(k);
+        runEnglish(PATH2[11]); o.paid = !!document.querySelector('.paidsheet') && !L;
+        document.querySelectorAll('.overlay').forEach(x => x.remove()); runEnglish(PATH2[10]); o.free = !!L && L.node === PATH2[10]; L = null;
+        return o; }
+      finally{ [window.ROBI_STORE, ENT] = keep; } });
+    const own = 'school-0,school-1,school-x,clothes-0,clothes-1,clothes-x,snd-0,weather-0,weather-1,weather-x,snd-1';
+    if(r.lv2.l2 !== own) fail('J: the free part of level 2 on level 2: ' + r.lv2.l2);
+    if(r.none.l2 || r.lv1.l2) fail('J: level-2 stages free for a child not on level 2: ' + JSON.stringify([r.none.l2, r.lv1.l2]));
+    ['lv2', 'none', 'lv1', 'far'].forEach(k => { if(r[k].l1 !== 11) fail(`J: ${r[k].l1} of level 1's stages free (${k})`); });
+    if(r.start !== 'weather-0') fail('J: the free build starts a far start at ' + r.start);
+    if(!r.paid) fail('J: a stage of the full game opened a lesson');
+    if(!r.free) fail('J: a free sounds stage did not open');
+    // on the road (the store build): a level-2 child sees level 1's first 3 worlds free and the rest of it in the full game, then its own
+    // level's first 3 worlds free; the next step goes through the free stages of both, and the free part ends only when all are done
+    const rd = await p.evaluate(() => { const keep = [window.ROBI_STORE, ENT]; window.ROBI_STORE = true; ENT = '';
+      try{ const tips = Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks());
+        const k = newProfile({ name:'רון', gender:'m', grade:4, fav:'ball', tips }); k.eng = { lv:2, sk:0, pl:1, by:'parent' }; STORE.profiles = [k]; save(); enterProfile(k);
+        const look = () => { englishMap(); const ws = [...document.querySelectorAll('#map section.world')];
+          return { n: ws.length, prog: ws.map(w => w.querySelector('.wpr').textContent), cur: (document.querySelector('#map .wnode.cur') || {}).getAttribute && document.querySelector('#map .wnode.cur').getAttribute('aria-label'),
+            open: [...document.querySelectorAll('#map .wnode:not(.lock):not(.paid)')].length, paid: document.querySelectorAll('#map .wnode.paid').length }; };
+        const o = { a: look(), nx: nextStep().node.id };
+        PATH2.filter(n => freeStage(n)).forEach(n => S.done[n.id] = true);
+        o.b = look(); o.nx2 = nextStep(); o.nx2 = o.nx2 && o.nx2.node.id;
+        PATH.filter(n => freeStage(n)).forEach(n => S.done[n.id] = true); S.lastSubj = 'en';
+        const mn = mathNext; mathNext = () => null; o.nx3 = nextStep(); hub('tour'); o.hfree = !!document.getElementById('h-free'); mathNext = mn;
+        parents(S.id); o.unlock = (document.querySelector('[data-s="full"] .unlock') || {}).textContent || '';
+        return o; }
+      finally{ [window.ROBI_STORE, ENT] = keep; } });
+    const free3 = rd.a.prog.slice(0, 3).concat(rd.a.prog.slice(13, 16));
+    if(rd.a.n !== 21) fail('J road: the free road has ' + rd.a.n + ' worlds');
+    if(free3.some(t => /🔒/.test(t)) || rd.a.prog.slice(3, 13).concat(rd.a.prog.slice(16)).some(t => t !== '🔒 במשחק המלא')) fail('J road: the worlds of the full game: ' + rd.a.prog.join(' | '));
+    if(rd.a.cur !== 'שיעור בית הספר' || rd.nx !== 'school-0') fail(`J road: the start is ${rd.a.cur} (next step ${rd.nx})`);
+    if(rd.a.open !== 12 || rd.a.paid !== 56) fail(`J road: ${rd.a.open} stages open (level 1's 11 and level 2's first), ${rd.a.paid} of the full game (36 of level 1, 20 of level 2)`);
+    if(rd.nx2 !== 'hello-0') fail('J road: with the free part of level 2 done, the next step is ' + rd.nx2);
+    if(rd.nx3 || !rd.hfree) fail('J road: with all the free stages done, the next step is ' + JSON.stringify(rd.nx3) + (rd.hfree ? '' : ', and no "free part done" button'));
+    if(!/כל 21 העולמות באנגלית, בשתי רמות/.test(rd.unlock) || !/ברמה 1, ועוד שלושה עולמות ראשונים ברמה של הילד/.test(rd.unlock)) fail("J road: the parents' unlock text: " + rd.unlock.replace(/\s+/g, ' ').slice(0, 300));
+  });
+
+  /* ---------- I. the English level in the parents' zone ---------- */
+  await check("I. parents' level control", async () => {
+    await fresh();
+    const r = await p.evaluate(async () => { const tips = Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()), o = {};
+      const a = newProfile({ name:'נועה', gender:'f', grade:4, fav:'ball', tips:Object.assign({}, tips) }), b = newProfile({ name:'דן', gender:'m', grade:2, fav:'ball', tips:Object.assign({}, tips) });
+      a.settings = Object.assign(a.settings, { he:false, tr:false, heAudio:true, rate:0.65, breakMin:10 });
+      PATH.slice(0, 6).forEach(n => a.done[n.id] = true); STORE.profiles = [a, b]; STORE.cur = a.id; save(); enterProfile(a);
+      const set0 = JSON.stringify(a.settings), done0 = JSON.stringify(a.done);
+      const seg = () => [...document.querySelectorAll('#s-lv button')].map(x => x.textContent + (x.classList.contains('on') ? '*' : ''));
+      const toast = () => { const t = [...document.querySelectorAll('.toast')].pop(); return t ? t.textContent : ''; };
+      PSEC = 'set'; parents(a.id);
+      o.seg0 = seg(); o.note0 = document.getElementById('lv-note').textContent; o.tower = !!document.getElementById('tower-again'); o.eng0 = 'eng' in a;
+      o.wide = document.querySelector('.parents').scrollWidth - document.querySelector('.parents').clientWidth;
+      // raising: level 2 from its start, level 1 stays open, the settings and progress untouched
+      document.querySelector('#s-lv [data-v="2"]').click(); await wait(50);
+      o.toast1 = toast(); o.eng1 = JSON.stringify(a.eng); o.seg1 = seg(); o.note1 = document.getElementById('lv-note').textContent;
+      o.saved1 = JSON.parse(localStorage.getItem('robi-app-v2')).profiles.find(q => q.id === a.id).eng;
+      o.set1 = JSON.stringify(a.settings) === set0; o.done1 = JSON.stringify(a.done) === done0;
+      englishMap(); o.map1 = { worlds: document.querySelectorAll('#map section.world').length, cur: document.querySelector('#map .wnode.cur').getAttribute('aria-label'),
+        l1lock: [...document.querySelectorAll('#map section.world')].slice(0, 13).some(w => w.querySelector('.wnode.lock')) };
+      // the other child's tab: its own level, not this child's
+      PSEC = 'set'; parents(b.id); o.segB = seg(); document.querySelector('#s-lv [data-v="2"]').click(); await wait(50);
+      o.engB = JSON.stringify(b.eng); o.engA = JSON.stringify(a.eng);
+      // lowering: what was done on level 2 stays done and open; level 2's other stages wait for level 1
+      PATH2.slice(0, 3).forEach(n => a.done[n.id] = true); a.done[PATH[20].id] = true; save();      // and a level-1 stage done further on: it stays open too
+      PSEC = 'set'; parents(a.id); document.querySelector('#s-lv [data-v="1"]').click(); await wait(50);
+      o.eng2 = JSON.stringify(a.eng); o.seg2 = seg(); o.keptDone = PATH2.slice(0, 3).every(n => a.done[n.id]);
+      S = a; englishMap(); const ws = [...document.querySelectorAll('#map section.world')], bs = [...document.querySelectorAll('#map .wnode')];
+      o.map2 = { worlds: ws.length, doneLocked: bs.filter(x => x.classList.contains('done') && x.classList.contains('lock')).length,
+        l2: [...ws[13].querySelectorAll('.wnode')].map(x => x.classList.contains('done') ? 'done' : x.classList.contains('lock') ? 'lock' : 'open'),
+        later: ws.slice(14).flatMap(w => [...w.querySelectorAll('.wnode')]).map(x => x.classList.contains('lock') ? 'lock' : 'open'), cur: document.querySelector('#map .wnode.cur').getAttribute('aria-label') };
+      // the same level again: nothing changes; a level already finished goes on to the next one
+      PSEC = 'set'; parents(a.id); const before = JSON.stringify(a.eng); document.querySelector('#s-lv [data-v="1"]').click(); await wait(50); o.same = JSON.stringify(a.eng) === before; o.toastSame = toast();
+      PATH.forEach(n => a.done[n.id] = true); save(); parents(a.id); o.seg3 = seg(); o.note3 = document.getElementById('lv-note').textContent;
+      document.querySelector('#s-lv [data-v="1"]').click(); await wait(50); o.toast3 = toast(); o.seg3b = seg();
+      // at 320 px the row fits
+      return o; });
+    if(JSON.stringify(r.seg0) !== JSON.stringify(['רמה 1 · א׳–ג׳*', 'רמה 2 · ד׳'])) fail("I: the parents' level buttons: " + r.seg0);
+    if(r.note0 !== 'עכשיו: רמה 1 · א׳–ג׳ (כמו עד היום)' || r.eng0) fail('I: a child with no level: ' + r.note0 + (r.eng0 ? ' (and an eng record)' : ''));
+    if(r.tower) fail('I: the "tower again" button is there before the tower exists');
+    if(r.wide > 0) fail("I: the parents' zone is wider than the screen by " + r.wide);
+    if(r.eng1 !== JSON.stringify({ lv:2, sk:0, by:'parent', pl:1 }) || JSON.stringify(r.saved1) !== r.eng1) fail('I: level 2 chosen: ' + r.eng1 + ' saved ' + JSON.stringify(r.saved1));
+    if(!r.set1 || !r.done1) fail('I: choosing a level changed the settings or the progress');
+    if(JSON.stringify(r.seg1) !== JSON.stringify(['רמה 1 · א׳–ג׳', 'רמה 2 · ד׳*']) || r.note1 !== 'עכשיו: רמה 2 · ד׳ (נבחרה כאן)' || !/הרמה עודכנה/.test(r.toast1)) fail('I: after choosing level 2: ' + JSON.stringify([r.seg1, r.note1, r.toast1]));
+    if(r.map1.worlds !== 21 || r.map1.cur !== 'שיעור בית הספר' || r.map1.l1lock) fail('I: the map after choosing level 2: ' + JSON.stringify(r.map1));
+    if(JSON.stringify(r.segB) !== JSON.stringify(['רמה 1 · א׳–ג׳*', 'רמה 2 · ד׳']) || r.engB !== JSON.stringify({ lv:2, sk:0, by:'parent', pl:1 }) || r.engA !== JSON.stringify({ lv:2, sk:0, by:'parent', pl:1 })) fail("I: the other child's level: " + JSON.stringify([r.segB, r.engB, r.engA]));
+    if(r.eng2 !== JSON.stringify({ lv:1, sk:0, by:'parent', pl:1 }) || !r.keptDone || JSON.stringify(r.seg2) !== JSON.stringify(['רמה 1 · א׳–ג׳*', 'רמה 2 · ד׳'])) fail('I: lowering to level 1: ' + JSON.stringify([r.eng2, r.keptDone, r.seg2]));
+    if(r.map2.worlds !== 21 || r.map2.doneLocked || r.map2.l2.join() !== 'done,done,done' || r.map2.later.some(x => x !== 'lock') || r.map2.cur !== 'אותיות') fail('I: the map after lowering (level 2\'s stages done stay done and open, its others wait): ' + JSON.stringify(r.map2));
+    if(!r.same || !/זו הרמה/.test(r.toastSame)) fail('I: the same level again changed something: ' + r.toastSame);
+    if(JSON.stringify(r.seg3) !== JSON.stringify(['רמה 1 · א׳–ג׳', 'רמה 2 · ד׳*']) || r.note3 !== 'עכשיו: רמה 2 · ד׳ (רמה 1 הושלמה)') fail('I: level 1 finished, level 1 chosen: ' + JSON.stringify([r.seg3, r.note3]));
+    if(!/כבר הושלמה/.test(r.toast3) || JSON.stringify(r.seg3b) !== JSON.stringify(r.seg3)) fail('I: choosing a finished level: ' + JSON.stringify([r.toast3, r.seg3b]));
+    // at 320 px, the settings with the level row: nothing wider than the screen
+    await p.setViewportSize({ width:320, height:568 });
+    const w = await p.evaluate(() => { PSEC = 'set'; parents(S.id); const el = document.querySelector('.parents'), row = document.querySelector('.lv-row');
+      return { over: el.scrollWidth - el.clientWidth, row: row.getBoundingClientRect().right <= innerWidth && row.getBoundingClientRect().left >= 0,
+        btns: [...row.querySelectorAll('button')].every(b => b.scrollWidth <= b.clientWidth + 1) }; });
+    await p.setViewportSize({ width:360, height:740 });
+    if(w.over > 0 || !w.row || !w.btns) fail("I: at 320 px the parents' level row does not fit: " + JSON.stringify(w));
+  });
+
+  /* ---------- K. the road: one map, level-up, no level shown to the child ---------- */
+  await check('K. the road', async () => {
+    await fresh();
+    const r = await p.evaluate(async () => { const tips = Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()), o = {};
+      const mk = (name, extra) => { const q = Object.assign(newProfile({ name, gender:'m', grade:3, fav:'ball', tips:Object.assign({}, tips) }), extra || {}); STORE.profiles.push(q); save(); enterProfile(q); return q; };
+      const order = () => roadLevels().flatMap(k => LEVELS[k].units.flatMap((u, ui) => levelPath(k).filter(n => n.unit === ui)));      // the map's stages, in the order drawn
+      const look = () => { englishMap(); const ws = [...document.querySelectorAll('#map section.world')], bs = [...document.querySelectorAll('#map .wnode')], ids = order().map(n => n.id), m = {};
+        bs.forEach((b, i) => { m[ids[i]] = b.classList.contains('cur') ? 'cur' : b.classList.contains('done') ? (b.classList.contains('lock') ? 'donelock' : 'done') : b.classList.contains('lock') ? 'lock' : 'open'; });
+        return { worlds: ws.length, nodes: bs.length, ids: ids.length, m, prog: ws.map(w => w.querySelector('.wpr').textContent), text: document.getElementById('app').textContent,
+          extra: !!document.querySelector('.lvchips, .lvbadge, .placecard'), snd: bs.filter(b => b.classList.contains('snd')).map(b => b.textContent + '|' + b.getAttribute('aria-label')) }; };
+      const hubLook = () => { hub('tour'); const d = document.querySelector('#go-en'); return { door: d.querySelector('small').textContent, ring: d.querySelector('.dn').textContent, text: document.querySelector('.hub').textContent }; };
+      // 1. no level, level 1 not finished: level 1's road only
+      const a = mk('אורי'); PATH.slice(0, 44).forEach(n => a.done[n.id] = true); save();
+      o.a = look(); o.ah = hubLook(); o.aEng = 'eng' in a;
+      // 2. the last stage of level 1, played and finished: "new worlds" in the celebration, level 2 saved (by:'up'), its worlds on the road
+      PATH.slice(44, 46).forEach(n => a.done[n.id] = true); save();
+      const set0 = JSON.stringify(a.settings), last = PATH[PATH.length - 1];
+      runEnglish(last); englishFinish(L);
+      const cel = document.querySelector('.celebrate');
+      o.cel = { lvup: (cel.querySelector('.lvup') || {}).textContent, top: cel.querySelector('h2').nextElementSibling === cel.querySelector('.lvup'), text: cel.textContent, extra: !!cel.querySelector('.lvbadge') };
+      o.aEng2 = JSON.stringify(a.eng); o.set = JSON.stringify(a.settings) === set0;
+      cel.querySelector('#pk').remove();      // the last stage is a challenge: its gift pack would open first
+      document.getElementById('cont').click(); await wait(50);
+      o.back = !!document.getElementById('map');
+      o.b = look(); o.bh = hubLook(); o.bnx = nextStep(); o.bnx = o.bnx && [o.bnx.node.id, o.bnx.sub, o.bnx.title];
+      // 3. it only opens more: replaying a stage of level 1 says nothing new and keeps the level
+      runEnglish(PATH[3]); englishFinish(L); o.replay = { lvup: !!document.querySelector('.celebrate .lvup'), eng: JSON.stringify(a.eng) }; document.querySelectorAll('.overlay').forEach(x => x.remove());
+      // 4. a sounds stage: its face on the map, its card on the home screen, its sticker and its words in the celebration and the album
+      PATH2.slice(0, 6).forEach(n => a.done[n.id] = true); ['hello', 'book', 'map'].forEach(en => a.words[en] = { s:2, due:Date.now() + 864e5, up:'2026-01-01' }); save();
+      o.c = look(); const sn = nextStep(); o.sndNext = [sn.node.id, sn.sub, sn.title, sn.chips.join('')];
+      runEnglish(PATH2[6]); englishFinish(L); const c2 = document.querySelector('.celebrate');
+      o.sndCel = { sticker: (c2.querySelector('.sticker') || {}).textContent, chips: [...c2.querySelectorAll('.chip')].map(x => x.textContent.trim()).join(','), got: !!S.stickers['snd-0'] };
+      document.querySelectorAll('.overlay').forEach(x => x.remove());
+      album('stickers'); o.album = { slots: document.querySelectorAll('.album .slot').length, note: document.querySelector('#pn .note').textContent, snd: [...document.querySelectorAll('.album .slot.got')].map(x => x.textContent).filter(t => /צלילים/.test(t)) };
+      album('words'); o.words = [...document.querySelectorAll('.wgroup h3')].map(x => x.textContent);
+      o.albumText = document.getElementById('app').textContent;
+      // 5. a child who finished level 1 before the levels: level 2 is on the road with nothing saved; the next lesson saves it, quietly
+      const d = mk('גיל'); PATH.forEach(n => d.done[n.id] = true); save();
+      o.d = look(); o.dEng = 'eng' in d; o.dh = hubLook(); o.dEngH = 'eng' in d || 'eng' in JSON.parse(localStorage.getItem('robi-app-v2')).profiles.find(q => q.id === d.id);
+      d.words = { cat:{ s:2, due:Date.now() + 864e5 } }; save(); parents(d.id); o.dHome = (document.getElementById('pdash') || {}).textContent || ''; S = d;      // the parents' home activity: level 2's first world, where the child is now
+      runEnglish(PATH2[0]); englishFinish(L); o.dCel = !!document.querySelector('.celebrate .lvup'); o.dEng2 = JSON.stringify(d.eng); document.querySelectorAll('.overlay').forEach(x => x.remove());
+      // 6. parents' home activity: the world the child is on
+      S = a; parents(a.id); o.home = (document.getElementById('pdash') || {}).textContent || ''; o.homeWant = 'מה לתרגל יחד בבית: ' + unitOf(PATH2[currentIndex(2, a)]).name + ' באנגלית';
+      // 7. a locked level-2 stage says why, with the recorded line
+      S = a; englishMap(); const lk = document.querySelector('#map .wnode.lock'); lk.click(); await wait(30); o.lockToast = [...document.querySelectorAll('.toast')].pop().textContent;
+      return o; });
+    const no = (t, where) => { if(/רמה|ד׳–|א׳–ג׳/.test(t)) fail(`K: a level is named to the child (${where})`); };
+    // 1
+    if(r.a.worlds !== 13 || r.a.nodes !== 47 || r.aEng) fail('K: a child on level 1 (no level saved) sees ' + r.a.worlds + ' worlds, ' + r.a.nodes + ' stages');
+    if(r.ah.door !== '13 עולמות' || r.ah.ring !== '44 מתוך 47') fail('K: the English door before the level-up: ' + JSON.stringify(r.ah));
+    if(r.a.extra) fail('K: a level chip, badge or card on the map');
+    // 2
+    if(r.cel.lvup !== '🎉 עולמות חדשים נפתחו!' || r.cel.extra) fail('K: the level-up line in the celebration: ' + r.cel.lvup);
+    if(!r.cel.top) fail('K: the level-up line is not right under the title (it must be seen without scrolling)');
+    no(r.cel.text, 'celebration'); no(r.b.text, 'map'); no(r.bh.text, 'home'); no(r.a.text, 'map before');
+    if(r.aEng2 !== JSON.stringify({ lv:2, sk:0, by:'up', pl:1 })) fail('K: the level saved after level 1: ' + r.aEng2);
+    if(!r.set) fail('K: the level-up changed the settings');
+    if(!r.back) fail('K: "ממשיכים" after the level-up did not go back to the map');
+    if(r.b.worlds !== 21 || r.b.nodes !== 78 || r.b.ids !== 78) fail('K: after the level-up the road has ' + r.b.worlds + ' worlds, ' + r.b.nodes + ' stages');
+    const l1 = Object.keys(r.b.m).filter(id => !/^(school|clothes|weather|days|house|lunch|jobs|farm|snd)-/.test(id));
+    if(l1.some(id => r.b.m[id] !== 'done')) fail('K: level 1 is not all done and open after the level-up');
+    if(r.b.m['school-0'] !== 'cur' || Object.keys(r.b.m).filter(id => !l1.includes(id) && id !== 'school-0').some(id => r.b.m[id] !== 'lock')) fail('K: level 2 after the level-up: ' + JSON.stringify(Object.entries(r.b.m).slice(47, 52)));
+    if(r.b.prog[13] !== 'מכאן ⬇️' || r.b.prog.slice(14).some(t => t !== 'נפתח בהמשך')) fail("K: level 2's worlds say " + r.b.prog.slice(13).join(' | '));
+    if(r.bh.door !== '21 עולמות' || r.bh.ring !== '47 מתוך 78') fail('K: the English door after the level-up: ' + JSON.stringify([r.bh.door, r.bh.ring]));
+    if(JSON.stringify(r.bnx) !== JSON.stringify(['school-0', 'אנגלית · בית הספר', 'בית הספר · שיעור 1'])) fail('K: the next step after the level-up: ' + JSON.stringify(r.bnx));
+    // 3
+    if(r.replay.lvup || r.replay.eng !== JSON.stringify({ lv:2, sk:0, by:'up', pl:1 })) fail('K: replaying a level-1 stage: ' + JSON.stringify(r.replay));
+    // 4
+    if(r.c.snd.length !== 7 || r.c.snd[0] !== 'a|צלילים' || r.c.m['snd-0'] !== 'cur') fail('K: the sounds stages on the map: ' + JSON.stringify([r.c.snd, r.c.m['snd-0']]));
+    if(JSON.stringify(r.sndNext) !== JSON.stringify(['snd-0', 'אנגלית · צלילים', 'הצליל a', '🐱👒🎒'])) fail('K: the next step on a sounds stage: ' + JSON.stringify(r.sndNext));
+    if(r.sndCel.sticker !== 'a' || !r.sndCel.got || r.sndCel.chips.split(',').length !== 6 || !/cat/.test(r.sndCel.chips)) fail('K: the sounds stage\'s celebration: ' + JSON.stringify(r.sndCel));
+    if(r.album.slots !== 35 || !/מתוך 35 מדבקות/.test(r.album.note) || r.album.snd.length !== 1) fail('K: the album on the road: ' + JSON.stringify(r.album));
+    if(r.words.join() !== '👋 שלום!,🏫 בית הספר,🔤 צלילים') fail('K: the words tab: ' + r.words.join(', '));
+    no(r.albumText, 'album');
+    // 5
+    if(r.d.worlds !== 21 || r.d.m['school-0'] !== 'cur' || r.dEng || r.dEngH) fail('K: a child who finished level 1 before the levels: ' + JSON.stringify([r.d.worlds, r.d.m['school-0'], r.dEng, r.dEngH]));
+    if(r.dh.door !== '21 עולמות') fail('K: their English door: ' + r.dh.door);
+    if(r.dCel || r.dEng2 !== JSON.stringify({ lv:2, sk:0, by:'up', pl:1 })) fail('K: their first level-2 lesson: ' + JSON.stringify([r.dCel, r.dEng2]));
+    if(!r.dHome.includes('מה לתרגל יחד בבית: בית הספר באנגלית')) fail("K: the parents' home activity of a child who finished level 1 before the levels: " + (r.dHome.match(/מה לתרגל[^.]*/) || [''])[0]);
+    // 6, 7
+    if(!r.home.includes(r.homeWant) || !/מזג אוויר/.test(r.homeWant)) fail("K: the parents' home activity is not the level-2 world the child is on: " + r.homeWant);
+    if(r.lockToast !== 'קודם מסיימים את השלב המסומן') fail('K: a locked level-2 stage says ' + r.lockToast);
   });
 
   await browser.close();

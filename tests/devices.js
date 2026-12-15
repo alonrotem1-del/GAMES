@@ -29,6 +29,15 @@ const SCREENS = {
   '21-coach-listen': async p => { await p.evaluate(()=>{ L=null; hub(); delete S.tips['c.listen']; runEnglish(PATH.find(n=>n.id==='animals-0')); L.items=[{t:'listen', w:UNITS[2].words[0], n:3, prefer:UNITS[2].words.slice(0,4)}]; L.i=0; nextItem(); }); },
   '22-coach-num':    async p => { await p.evaluate(()=>{ L=null; delete S.tips['c.num']; SK['t.num'] = Object.assign({}, SK['g1.add10'], { id:'t.num', gen:()=>num('כמה זה?', '2 + 3 = ?', 5) });
                        runLesson({ id:'t.node', grade:1, kind:'learn' }, [{ t:'math', skill:'t.num', lvl:1 }], { finish:()=>hub(), back:()=>hub() }); }); },
+  // English level 2 (english-levels.js), chosen by a parent: the one road at its start, its new exercises, a sounds stage's first card,
+  // and the parents' level control. The level is taken away again at the end, so the screens after these are as before
+  '23-en-map-l2':  async p => { await p.evaluate(()=>{ L=null; S.eng = { lv:2, sk:0, pl:1, by:'parent' }; englishMap(); }); },
+  '24-read':       async p => { await p.evaluate(()=>{ runEnglish(PATH2[0]); L.items=[{t:'read', w:UNITS2[0].words[1], prefer:UNITS2[0].words.slice(0,4)}]; L.i=0; nextItem(); }); },
+  '25-sound':      async p => { await p.evaluate(()=>{ L.items=[{t:'sound', w:WORDMAP.get('cheese')}]; L.i=0; nextItem(); }); },
+  '26-spell':      async p => { await p.evaluate(()=>{ L.items=[{t:'spell', w:WORDMAP.get('pencil')}]; L.i=0; nextItem(); }); },
+  '27-order':      async p => { await p.evaluate(()=>{ const w = WORDMAP.get('firefighter'); L.items=[{t:'order', w, text:frameOf(w)}]; L.i=0; nextItem(); }); },
+  '28-snd-intro':  async p => { await p.evaluate(()=>{ L.items=[{t:'intro', words:['cat','map','van'].map(x=>WORDMAP.get(x)), snd:0, noStar:true}]; L.i=0; nextItem(); }); },
+  '29-parents-level': async p => { await p.evaluate(()=>{ L=null; PSEC='set'; parents(); document.querySelector('.lv-row').scrollIntoView(); delete S.eng; save(); }); },
 };
 const tourNext = async (p, n) => { for(let i=0;i<n;i++){ await p.click('.tour-next'); await p.waitForTimeout(120); } };
 /* every one-time mark of Robi's tour, tips and first-time lines: the screens are seen as a child who saw them all (the tour has its own screens above, and tests/tour.js) */

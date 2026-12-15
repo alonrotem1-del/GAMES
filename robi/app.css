@@ -1079,3 +1079,17 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .match .ev.cup{flex-direction:column;font-family:var(--display);font-size:22px;background:linear-gradient(90deg,#ffe27a,#ffd23f);color:#5a3d00;box-shadow:0 0 20px rgba(255,210,63,.7)}
 /* a stage of the full game, in the free part of the store build */
 .wnode.paid{opacity:.8}
+/* English levels (english-levels.js): a sounds stage on the map (lilac, the letters' cousin), the level-up line in the celebration,
+   the parents' level control (its buttons under the text, apart from the row's own colour) */
+.wnode.snd:not(.lock){background:var(--lilac);color:var(--ink)}
+.wnode.snd:not(.lock):not(.cur):not(.done){box-shadow:0 6px 0 var(--lilac-deep)}
+.wnode.snd{letter-spacing:0;white-space:nowrap;font-size:28px}
+.wnode.snd.cur{font-size:34px}
+.lvup{font-family:var(--display);font-size:21px;font-weight:700;color:var(--on-mint);background:var(--mint);border-radius:99px;padding:5px 18px;margin:2px 0 8px;box-shadow:0 3px 0 var(--mint-deep);animation:nspop .5s cubic-bezier(.3,1.6,.5,1)}
+@media(prefers-reduced-motion:reduce){.lvup{animation:none}}
+.lv-row{flex-wrap:wrap}
+.lv-row label{flex:1 1 100%}
+.lv-row .lv-now{color:var(--fg);font-weight:700;font-size:14px;margin-top:6px}
+.lv-row .seg{flex:1 1 100%}
+.lv-row .seg button{background:var(--sky-line);font-size:16px;min-width:0}
+.lv-row .seg button.on{background:var(--sun);color:var(--on-sun)}

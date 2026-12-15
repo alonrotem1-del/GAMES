@@ -1084,6 +1084,7 @@ function celebrate(opts){
   const st = opts.sticker;
   o.innerHTML = `<div class="row" style="align-items:flex-end">${robiSVG('dance')}${petHTML(S.pet,'cele')}</div>
     <h2>${opts.title}</h2>
+    ${opts.news ? `<div class="lvup">${opts.news}</div>` : ''}
     <div class="stars">⭐ +${opts.stars}${L&&L.double?' <small>(כפול!)</small>':''}</div>
     ${L&&L.rating ? `<div class="rating">${[1,2,3].map(i=>`<i class="${i<=L.rating?'on':''}">★</i>`).join('')}</div><div class="perfect">${L.firstOk} מתוך ${L.scored} נכונות כבר בפעם הראשונה${L.rating===3?` · בונוס +${THREE_STAR_BONUS}⭐`:''}</div>` : ''}
     ${L&&L.gold ? goldCeleHTML(L) : ''}
@@ -1335,15 +1336,20 @@ function hud(){
 }
 /* the next lesson to suggest: the next new step in the subject the child played last */
 function nextStep(){
-  const lv = enLevel(), P = levelPath(lv), ci = currentIndex(lv), en = ci < P.length && freeStage(P[ci]) ? P[ci] : null;
+  /* English: the next stage on the child's level of the road (english-levels.js); with none there (done, or the full game's), a free stage not
+     done on a level before it, so the free part ends only when all of it is done. No level number is shown */
+  const lv = roadLv(), P = levelPath(lv), ci = currentIndex(lv);
+  const back = () => (roadNodes().find(x=>x.k<lv && !S.done[x.n.id] && freeStage(x.n)) || {}).n || null;
+  const en = (ci < P.length && freeStage(P[ci]) ? P[ci] : null) || back();
   const ma = mathNext(S.grade);
   const first = S.lastSubj==='ma' ? [ma && 'ma', en && 'en'] : [en && 'en', ma && 'ma'];
   const k = first.find(Boolean);
   if(k==='en'){
-    const u = unitOf(en);
+    const u = unitOf(en), Pn = levelPath(en.lvl||1);
     if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
+    if(en.kind==='snd'){ const g = SND[en.group]; return { subj:'en', node:en, sub:'אנגלית · צלילים', title:g.name, chips:g.words.slice(0,3).map(w=>WORDMAP.get(w).e) }; }
     if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר של '+u.name, chips:['🏆'] };
-    const nth = P.filter(p=>p.unit===en.unit && p.kind==='learn').indexOf(en) + 1;
+    const nth = Pn.filter(p=>p.unit===en.unit && p.kind==='learn').indexOf(en) + 1;
     return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, chips:en.idx.slice(0,4).map(i=>u.words[i].e) };
   }
   if(k==='ma'){
@@ -1366,7 +1372,8 @@ function cardFan(){
 /* quiet === 'tour': Robi's tour walks back to the home screen (tour.js): not a new visit, and no tour, tip or question of its own */
 function hub(quiet){
   clearFx(); L=null;
-  const enLv = enLevel(), enP = levelPath(enLv), enDone = enP.filter(n=>S.done[n.id]).length, mp = mathProgress(S.grade), nx = nextStep();
+  // the English door: the whole road (english-levels.js), its worlds and stages, never a level number
+  const enLvs = roadLevels(), enP = enLvs.flatMap(levelPath), enDone = enP.filter(n=>S.done[n.id]).length, mp = mathProgress(S.grade), nx = nextStep();
   if(quiet !== 'tour'){ S.visits = (S.visits||0) + 1; save(); }
   const nextTalk = nx ? (nx.subj==='en' && nx.node.kind==='learn' ? `נמשיך עם ${unitOf(nx.node).name}?` : 'נמשיך במסע?') : 'מה נשחק היום?';
   const nm = esc(S.name), greet = S.visits===1 ? `נעים להכיר, ${nm}! אני רובי` : pick([`היי ${nm}! ${nextTalk}`, `${G('מוכן','מוכנה')} למסע, ${nm}?`, `איזה כיף שחזרת! ${nextTalk}`]);
@@ -1388,7 +1395,7 @@ function hub(quiet){
     ${!nx && !isFull() ? `<button class="go" id="h-free"><span class="gt"><small>סיימת את כל השלבים של המשחק החינמי!</small><b>אוספים כתרי זהב 👑</b><span class="gw"><i>🃏</i><i>✨</i></span></span><span class="gp">${ICON.play}</span></button>` : ''}
     ${nx ? `<button class="go" id="h-go"><span class="gt"><small>ממשיכים במסע · ${nx.sub}</small><b>${nx.title}</b><span class="gw">${nx.chips.map(c=>`<i>${c}</i>`).join('')}</span></span><span class="gp">${ICON.play}</span></button>` : ''}
     <div class="doors">
-      <button class="door d-en" id="go-en"><span class="dg en">abc</span><b>אנגלית</b><small>${LEVELS[enLv].units.length} עולמות</small>${ringSVG(enDone, enP.length)}<span class="dn">${enDone} מתוך ${enP.length}</span></button>
+      <button class="door d-en" id="go-en"><span class="dg en">abc</span><b>אנגלית</b><small>${enLvs.reduce((t,k)=>t+LEVELS[k].units.length, 0)} עולמות</small>${ringSVG(enDone, enP.length)}<span class="dn">${enDone} מתוך ${enP.length}</span></button>
       <button class="door d-ma" id="go-ma"><span class="dg en">123</span><b>חשבון</b><small>כיתה ${GRADES[S.grade-1]}</small>${ringSVG(mp.done, mp.total)}<span class="dn">${mp.done} מתוך ${mp.total}</span></button>
     </div>
     <section class="shelf"><h3>האוסף שלי</h3><div class="items" style="--n:${shelf.length}">
@@ -1441,8 +1448,8 @@ function unlockHTML(){
   if(isFull()) return `<section class="unlock done"><h3 class="psh">💛 המשחק המלא פתוח</h3><p class="note">תודה! כל העולמות, כל הכיתות, הקלפים הנדירים וכל העדכונים הבאים פתוחים לכל הילדים במכשיר.</p></section>`;
   return `<section class="unlock"><h3 class="psh">🔓 המשחק המלא</h3>
     <p class="note">קנייה אחת, בלי מנוי ובלי פרסומות. פותחת לכל הילדים במכשיר:</p>
-    <ul class="ulist"><li>📚 כל ${UNITS.length} העולמות באנגלית</li><li>🔢 חשבון לכל הכיתות, א׳ עד ו׳</li><li>🃏 הקלפים הנדירים גם בחבילות</li><li>👨‍👩‍👧 כמה ילדים שרוצים (בחינם: ילד אחד)</li><li>🆕 כל העדכונים הבאים, בלי לשלם שוב</li></ul>
-    <p class="note">בחינם פתוחים ${heCount(FREE_EN_WORLDS, 'עולם', 'עולמות')} באנגלית, ובחשבון החימום והעולם הראשון בכל מסלול בכיתה של הילד.</p>
+    <ul class="ulist"><li>📚 כל ${enLevels().reduce((t,k)=>t+LEVELS[k].units.length, 0)} העולמות באנגלית${enLevels().length>1 ? `, ב${enLevels().length===2 ? 'שתי' : 'שלוש'} רמות` : ''}</li><li>🔢 חשבון לכל הכיתות, א׳ עד ו׳</li><li>🃏 הקלפים הנדירים גם בחבילות</li><li>👨‍👩‍👧 כמה ילדים שרוצים (בחינם: ילד אחד)</li><li>🆕 כל העדכונים הבאים, בלי לשלם שוב</li></ul>
+    <p class="note">בחינם פתוחים באנגלית ${heCount(FREE_EN_WORLDS, 'עולם', 'עולמות')} ראשונים${enLevels().length>1 ? ` ברמה 1, ועוד ${heCount(FREE_EN_WORLDS, 'עולם', 'עולמות')} ראשונים ברמה של הילד אם היא גבוהה יותר` : ''}, ובחשבון החימום והעולם הראשון בכל מסלול בכיתה של הילד.</p>
     <div class="row"><button class="btn btn-sun" type="button" id="ubuy">פתיחת המשחק המלא${BILL.price ? ' · ' + esc(BILL.price) : ''}</button><button class="btn btn-ghost" type="button" id="urest">כבר קניתי: שחזור</button></div>
     <p class="note" id="umsg"></p>
     <details class="ucode"><summary>יש לי קוד מתנה</summary><form class="row" id="ucf"><input id="ucin" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" placeholder="XXXX-XXXX-XXXX" aria-label="קוד מתנה" maxlength="20"><button class="btn btn-ghost" type="submit">פתיחה</button></form></details></section>`;
@@ -1519,6 +1526,8 @@ function parents(pid){
     ${mathReport(P)}</div>
     <div data-s="set"><h3 class="psh">הגדרות של ${PN}</h3><p class="note">לכל ילד הגדרות משלו. כדי לשנות לילד אחר, לוחצים על השם שלו למעלה.</p>
     <div class="row"><button class="btn btn-ghost" id="edit">✏️ שם, כיתה ומין</button><button class="btn btn-ghost" id="addp">➕ ילד/ה נוסף/ת</button></div>
+    <div class="setrow lv-row"><label>🔤 רמת האנגלית<small>הילדים לא רואים מספרי רמות. במפה יש דרך אחת: העולמות של כל רמה באים אחרי העולמות של הרמות שלפניה, שנשארים פתוחים. מה שכבר נעשה נשמר, ובסוף רמה נפתחת הבאה.</small><small class="lv-now" id="lv-note"></small></label>
+      <div class="seg" id="s-lv">${enLevels().map(k=>`<button type="button" data-v="${k}">רמה ${k} · ${LEVELS[k].grades}</button>`).join('')}</div></div>
     <form class="form" id="sf">
       <div class="setrow"><label for="s-he">המילה בעברית, בכרטיס של מילה חדשה<small>כשמופיעה מילה חדשה, למשל dog עם תמונה של כלב, כתוב מתחתיה גם "כלב". עוזר בהתחלה. כשהמילים כבר מוכרות, אפשר לכבות ולהשאיר רק תמונה ומילה באנגלית.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
       <div class="setrow"><label for="s-tr">איך אומרים, באותיות עבריות<small>בכרטיס של מילה חדשה כתוב "אומרים: דוֹג", לילדים שעוד לא קוראים אנגלית.</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
@@ -1591,6 +1600,15 @@ function parents(pid){
   if(ta) ta.onclick = ()=>{ SFX.tap(); P.tips = P.tips || {gift:true, v143:true};
     ['tour','team','match5','slime','pet','crea'].concat(typeof COACH_KEYS==='function' ? COACH_KEYS() : []).forEach(k=>delete P.tips[k]); P.tips.v143 = true;
     save(); toastLite('הסיור יופיע בכניסה הבאה למסך הבית'); };
+  /* the English level (english-levels.js): shown here with its grades, never to the child. Raising it opens the new level from its start
+     (the levels before it stay open); lowering it never takes away what was done; a level already finished goes on to the next */
+  const lvPaint = () => { const r = roadLv(P); app.querySelectorAll('#s-lv [data-v]').forEach(b=>b.classList.toggle('on', +b.dataset.v===r));
+    document.getElementById('lv-note').textContent = lvNote(P); };
+  app.querySelectorAll('#s-lv [data-v]').forEach(b=>b.onclick=()=>{ const v = +b.dataset.v; SFX.tap();
+    if(v===roadLv(P)){ toastLite('זו הרמה שבה משחקים עכשיו.'); return; }
+    if(v!==enLvOf(P)) setEnLevel(v, 'parent', P);
+    toastLite(roadLv(P)===v ? 'הרמה עודכנה. ההתקדמות בכל הרמות נשמרת.' : `רמה ${v} כבר הושלמה, אז ממשיכים ברמה ${roadLv(P)}. ההתקדמות בכל הרמות נשמרת.`); lvPaint(); });
+  lvPaint();
   document.getElementById('edit').onclick = ()=>profileForm(P);
   document.getElementById('addp').onclick = ()=>profileForm();
   document.getElementById('reset').onclick = ()=>{

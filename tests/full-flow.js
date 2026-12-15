@@ -175,8 +175,9 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
     if(t==='bubbles'){ await page.evaluate(()=>{ const w=L.items[L.i].w; [...document.querySelectorAll('.bub')].find(b=>b._o===w).click(); }); await page.waitForTimeout(1400); continue; }
     if(t==='kick'){ await shot('31-kick'); await page.evaluate(()=>{ const w=L.items[L.i].w; [...document.querySelectorAll('.target')].find(b=>b._o===w).click(); }); await page.waitForTimeout(2200); continue; }
     if(t==='yesno'){ await page.click('.yn .yes'); await page.waitForTimeout(900); if(await page.$('.yn .yes.dim')) await page.click('.yn .no'); await page.waitForTimeout(1500); continue; }
+    if(t==='spell'||t==='order'){ await page.evaluate(()=>{ const n=document.querySelectorAll('.tiles .tile[data-k]').length; for(let k=0;k<n;k++) document.querySelector(`.tiles .tile[data-k="${k}"]`).click(); }); await page.waitForTimeout(1500); continue; }   // English level 2 (english-levels.js)
     if(step===3) await shot('32-listen');
-    await page.evaluate(()=>{ const it=L.items[L.i]; const target=it.w||it.L; const b=[...document.querySelectorAll('.choice')].find(b=>b._o===target); if(b) b.click(); });
+    await page.evaluate(()=>{ const it=L.items[L.i]; const target=it.ans||it.w||it.L; const b=[...document.querySelectorAll('.choice')].find(b=>b._o===target); if(b) b.click(); });
     await page.waitForTimeout(1300);
   }
   await shot('33-en-celebrate');

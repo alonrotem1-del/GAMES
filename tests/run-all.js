@@ -9,13 +9,13 @@ const steps = [
   ['math-map.js',        /math map ok/,  'the math map: the warm-up first, then two tracks (numbers; shapes and measures), each opening its next stage; old saves and their move to the new warm-up; spoken help'],
   ['time.js',           /time ok/,      'learning and app minutes from taps (none in the parents\' zone or its gate), the update day, the break reminder by lesson minutes, the parents\' time tile'],
   ['english-review.js', /english review ok/, 'English "תרגול עם רובי": always there once a word is known, early words keep their schedule'],
-  ['english-levels.js', /english levels ok/, "English levels: level 1 frozen, old players unchanged (no level, same next step and free part), the saved level checked, the lesson runner's new seams"],
+  ['english-levels.js', /english levels ok/, "English levels: level 1 frozen, level 2's data and exercises (every stage played, every line collectable), old players unchanged (no level, same next step and free part), the saved level checked, the lesson runner's new seams, the free part, the road (one map: level 2's worlds after level 1's, the level-up), the parents' level control"],
   ['transfer.js',       /no errors/,    'moving players to another device with the copy-and-paste code'],
   ['voice.js',          /voice ok/,     'every English line is recorded, and a line plays from the recording'],
   ['voice-he.js',       /voice he ok/,  'the recorded Hebrew: a line plays from the recording with no Hebrew voice on the device, a line not fully recorded goes to the device voice, cancelling, packs loaded per area, no he.js or a failed pack, the store build; the real recordings: a new child\'s first tour and coaching lines play from them, every line the game says is recorded'],
   ['tour.js',           /tour ok/,      "Robi's tour across the real screens, first-time coaching for every exercise, the first celebration and gift (the stars line heard whole), short phones, Hebrew voice defaults, lines boy and girl, sizes, the store build"],
   ['web.js',            /web ok/,       'the web version over http: the CSP blocks nothing, nothing loads from outside, a lesson, the offline copy'],
-  ['devices.js',         /no issues/,    'every main screen on a small phone, a phone, a big phone and a tablet; the maths tabs, clocks and shapes at 320, 360 and 412 px'],
+  ['devices.js',         /no issues/,    'every main screen on a small phone, a phone, a big phone and a tablet; the maths tabs, clocks and shapes at 320, 360 and 412 px; the level-2 map and exercises and the English level row in the parents\' zone'],
 ];
 let failed = 0;
 for (const [file, ok, what] of steps) {

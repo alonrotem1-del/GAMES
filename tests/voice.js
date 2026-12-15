@@ -25,7 +25,7 @@ server.listen(0, async () => {
   const r = await page.evaluate(async () => {
     S = newProfile({ name:'x', tips:{ tour:true, gift:true } });
     const out = {};
-    for(const [t, rate] of [['dog', .8], ['bee... ball!', .8], ['No! It is a horse.', .65], ['Try again! hair', .95]]){
+    for(const [t, rate] of [['dog', .8], ['bee... ball!', .8], ['No! It is a horse.', .65], ['Try again! hair', .95], ['This is my book.', .8], ['Is she a doctor?', .8]]){      // the last two: English level 2
       const t0 = performance.now(); const ok = await playVoice(t, rate);
       out[t] = { ok, ms: Math.round(performance.now() - t0), parts: voiceParts(t).length };
     }
@@ -35,7 +35,7 @@ server.listen(0, async () => {
     return out;
   });
   console.log(JSON.stringify(r));
-  for(const t of ['dog', 'bee... ball!', 'No! It is a horse.', 'Try again! hair']) if(!r[t].ok || r[t].ms < 300) fail(`"${t}" did not play from the recording`);
+  for(const t of ['dog', 'bee... ball!', 'No! It is a horse.', 'Try again! hair', 'This is my book.', 'Is she a doctor?']) if(!r[t].ok || r[t].ms < 300) fail(`"${t}" did not play from the recording`);
   if(r.cut !== true) fail('hush() did not stop the recording cleanly');
   if(r.unknown !== false || !r.device.includes('Something we never recorded.')) fail('a line that is not recorded should go to the device voice');
   if(errors.length) fail(errors.join('\n'));

@@ -212,8 +212,8 @@ function parentsDash(el, P){
     homeSub = `${t.now}% הצלחה${T.fromLog ? ' בניסיון ראשון' : ''} ב${PD_FAMNAME[fam]}. משחק קצר בבית מחבר את זה לחיים.`;
     acts = PD_ACTS[fam];
   } else if(anyEn){
-    // the child's own level (english-levels.js); with every stage done, the level's first world (as before levels)
-    const lv = enLvOf(P), path = levelPath(lv), ci = currentIndex(lv, P), u = unitOf(path[ci < path.length ? ci : 0]);
+    // the level the child plays now on the road (english-levels.js); with every stage done, the level's first world (as before levels)
+    const lv = roadLv(P), path = levelPath(lv), ci = currentIndex(lv, P), u = unitOf(path[ci < path.length ? ci : 0]);
     homeTitle = `מה לתרגל יחד בבית: ${u.name} באנגלית`;
     homeSub = due ? `${due} מילים מחכות לחזרה. חזרה קצרה ושמחה בבית עוזרת למילים להישאר.` : 'חזרה קצרה ושמחה בבית עוזרת למילים להישאר.';
     acts = [[`${u.name} (${u.en})`, u.home, '5 דקות, בבית', true], ...PD_ACTS.en];
