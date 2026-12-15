@@ -4,8 +4,11 @@
    its stars line counts as heard; a line with a sentence that is not recorded goes whole to the device's Hebrew voice (and is quiet but
    safe without one); a newer line or hush() cuts a recorded one; the English speed setting leaves Hebrew alone; each area's pack loads
    only when it is needed; and with no voice/he.js, or a pack that fails, the game speaks as before the recordings (the device voice).
-   Also: the store build stops when a recorded Hebrew sentence names a real player. With the real recordings present: their files and
-   rows are whole, a line plays from them, and (when tools/voice/he/collect-he.js exists) every line the game says is recorded.
+   On a slow connection a pack on its way holds a cue's English word up only briefly and each pack is waited for once, and a new child's
+   tour pack loads before the rest; on iPhone and iPad the first tap speaks an empty line (so the device voice works later).
+   Also: the store build stops when a recorded Hebrew sentence names a real player. The real recordings (robi/voice/he.js, required):
+   their files and rows are whole; in the real game with no Hebrew device voice, a new child's first tour line and first-time coaching
+   line play from them; and tools/voice/he/collect-he.js --check finds every line the game says (with no digits) recorded.
    Usage: node voice-he.js   ("voice he ok" at the end) */
 const path = require('path'), http = require('http'), fs = require('fs'), os = require('os'), crypto = require('crypto');
 const { execFileSync } = require('child_process');
@@ -15,7 +18,7 @@ const errs = [], fail = m => errs.push(m);
 const sha8 = b => crypto.createHash('sha1').update(b).digest('hex').slice(0, 8);
 
 /* the server: the game's files, except what a scenario puts in place of the Hebrew (he: the text of voice/he.js, or null for a 404;
-   packs: file name -> bytes; broken: file names answered with a 500). hits: every path asked for */
+   packs: file name -> bytes; broken: file names answered with a 500; hold: file name -> a promise the answer waits for). hits: every path asked for */
 let SV = { he:undefined, packs:{}, broken:new Set() }; const hits = [];
 const TYPES = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.mp3':'audio/mpeg', '.png':'image/png', '.webmanifest':'application/manifest+json', '.woff2':'font/woff2' };
 const server = http.createServer((req, res) => {
@@ -24,7 +27,8 @@ const server = http.createServer((req, res) => {
   if(u === '/voice/he.js' && SV.he !== undefined) { if(SV.he === null){ res.writeHead(404); return res.end(); } return send(SV.he, '.js'); }
   if(/^\/voice\/h[a-z0-9]+-[0-9a-f]+\.mp3$/.test(u) && SV.he !== undefined) {
     if(SV.broken.has(name)){ res.writeHead(500); return res.end(); }
-    if(SV.packs[name]) return send(SV.packs[name], '.mp3'); res.writeHead(404); return res.end(); }
+    if(SV.packs[name]) return SV.hold && SV.hold[name] ? SV.hold[name].then(() => send(SV.packs[name], '.mp3')) : send(SV.packs[name], '.mp3');
+    res.writeHead(404); return res.end(); }
   const f = path.join(ROBI, u);
   if(!f.startsWith(ROBI) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
   send(fs.readFileSync(f), path.extname(f));
@@ -223,6 +227,54 @@ server.listen(0, async () => {
     await p.context().close();
   });
 
+  // (g) a slow connection, no Hebrew voice on the device. A pack still on its way holds a cue's English word up only briefly (before the
+  // recordings it came at once), and once a line has waited for a pack, the next lines do not wait for it again. A new child's tour pack
+  // loads alone: the core pack and the English start only once it is there (they would share the connection with it)
+  await check('(g) slow packs', async () => {
+    let free; SV = { he:ST.js, packs:ST.packs, broken:new Set(), hold:{ [FILE.c]:new Promise(r => free = r) } };
+    let p = await mk(false, '(g)');
+    const r = await p.evaluate(async () => { S = newProfile({ name:'x', gender:'m', grade:1 }); S.settings.heAudio = true;
+      const C = coachLines(), b = document.createElement('div'); b.className = 'prompt'; b.innerHTML = '<div class="bubble"></div>'; b.firstChild.dataset.he = C.listen; app.appendChild(b);
+      L = { heCue:true }; let t0 = Date.now(); await cue('hello'); const cueMs = Date.now() - t0;
+      const en = window.__device.includes('en-US: hello') || window.__voiceLog.includes('rec en: hello');
+      t0 = Date.now(); const next = await sayHe(C.picword), nextMs = Date.now() - t0;
+      L = null; b.remove(); return { cueMs, en, next, nextMs, ready:!!VOICE.ready.c }; });
+    free();
+    if(r.ready) fail('(g) the held core pack was ready: the test proves nothing');
+    if(!r.en || r.cueMs > 6000) fail('(g) a cue\'s English word waited long for a Hebrew pack on its way: ' + JSON.stringify(r));
+    if(r.next !== false || r.nextMs > 1000) fail('(g) a second line waited again for a pack still on its way: ' + JSON.stringify(r));
+    await p.context().close();
+
+    let freeT; SV = { he:ST.js, packs:ST.packs, broken:new Set(), hold:{ [FILE.t]:new Promise(r => freeT = r) } };
+    p = await mk(false, '(g) order'); hits.length = 0;
+    await form(p); await p.waitForSelector('.tour'); await p.waitForTimeout(1500);
+    const later = ['/voice/' + FILE.c, '/voice/' + EN.files.n], early = hits.filter(u => later.includes(u));
+    freeT(); await p.waitForTimeout(1500);
+    if(early.length) fail('(g) a new child: asked for while the tour pack was still loading: ' + early.join(', '));
+    const after = later.filter(u => !hits.includes(u));
+    if(after.length) fail('(g) a new child: not asked for after the tour pack arrived: ' + after.join(', '));
+    await p.context().close();
+  });
+
+  // (h) iPhone and iPad: Safari says nothing until the page has spoken during a tap, and the recorded lines play as sound, so the first tap
+  // speaks one empty, silent line (only there: Safari itself is not in the tests, so this checks that it is wired, by the platform name)
+  await check('(h) iPad speech unlock', async () => {
+    SV = { he:ST.js, packs:ST.packs, broken:new Set() };
+    for(const plat of ['iPad', 'Linux x86_64']){
+      const ctx = await browser.newContext({ viewport:{ width:390, height:844 }, hasTouch:true });
+      await ctx.addInitScript(plat => { Object.defineProperty(Navigator.prototype, 'platform', { get:() => plat });
+        window.__utt = []; window.SpeechSynthesisUtterance = class { constructor(t){ this.text = t; } };
+        const ss = window.speechSynthesis; if(ss){ ss.getVoices = () => []; ss.cancel = () => {};
+          ss.speak = u => { window.__utt.push({ text:u.text, volume:u.volume }); setTimeout(() => u.onend && u.onend(), 10); }; } }, plat);
+      const p = await ctx.newPage(); p.on('pageerror', e => fail(`(h) ${plat}: page error: ${e.message}`));
+      await p.goto(base + 'index.html'); await p.waitForTimeout(300);
+      await p.mouse.click(3, 3); await p.mouse.click(3, 3);
+      const u = await p.evaluate(() => window.__utt);
+      if(plat === 'iPad' ? JSON.stringify(u) !== '[{"text":"","volume":0}]' : u.length) fail(`(h) ${plat}: what the first taps said: ${JSON.stringify(u)}`);
+      await ctx.close();
+    }
+  });
+
   // (e) the store build: a recorded Hebrew sentence with a real player's name stops it
   await check('(e) store build', async () => {
     const { twistNames } = await import(path.join(__dirname, '..', 'android-app', 'scripts', 'store-names.mjs'));
@@ -240,9 +292,12 @@ server.listen(0, async () => {
     } finally { fs.rmSync(T, { recursive:true, force:true }); }
   });
 
-  // (f) the real recordings, once they exist: every file there, every row inside its file, a line plays from them
+  // (f) the real recordings (robi/voice/he.js and its packs, made by tools/voice/he): every file there and named by its content, every row
+  // inside its file, and in the real game with no Hebrew voice on the device a new child's first tour line and first-time coaching line
+  // play from them
   const REAL = path.join(ROBI, 'voice', 'he.js');
-  if(fs.existsSync(REAL)) await check('(f) the real recordings', async () => {
+  if(!fs.existsSync(REAL)) fail('(f) robi/voice/he.js is missing (tools/voice/he makes it)');
+  else await check('(f) the real recordings', async () => {
     const win = {}; new (require('vm').Script)(fs.readFileSync(REAL, 'utf8')).runInNewContext({ window:win }); const H = win.VOICE_HE;
     if(!H || !H.v || !H.files || !H.lines) { fail('(f) voice/he.js has no VOICE_HE { v, files, lines }'); return; }
     for(const [id, f] of Object.entries(H.files)){
@@ -254,24 +309,49 @@ server.listen(0, async () => {
     const bad = Object.entries(H.lines).filter(([, r]) => !Array.isArray(r) || r.length !== 3 || !(r[0] in size) || !(r[1] >= 0 && r[2] > 0 && r[1] + r[2] <= size[r[0]]));
     if(bad.length) fail(`(f) ${bad.length} rows outside their files, e.g. ${JSON.stringify(bad.slice(0, 3))}`);
     SV = { he:undefined, packs:{}, broken:new Set() };
-    const p = await mk(false, '(f)');
-    const r = await p.evaluate(async () => { const keys = heParts('שלום! אני רובי.'); if(!keys.every(k => VOICE_HE.lines[k])) return { skip:true };
+    let p = await mk(false, '(f)');
+    const r = await p.evaluate(async () => { const keys = heParts('שלום! אני רובי.'); if(!keys.every(k => VOICE_HE.lines[k])) return { missing:keys };
       const t0 = performance.now(), ok = await sayHe('שלום! אני רובי.'); return { ok, ms:performance.now() - t0, log:window.__voiceLog.slice() }; });
-    if(!r.skip && (r.ok !== true || r.ms < 300 || !r.log.includes('rec he: שלום! אני רובי.'))) fail('(f) the real recording of "שלום! אני רובי." did not play: ' + JSON.stringify(r));
+    if(r.missing || r.ok !== true || r.ms < 300 || !r.log.includes('rec he: שלום! אני רובי.')) fail('(f) the real recording of "שלום! אני רובי." did not play: ' + JSON.stringify(r));
+    await p.context().close();
+
+    // the real game, a new child, no Hebrew voice on the device: the tour's first line, then the first lesson's first-time line (its
+    // coaching), each whole from the real packs (decoded clips of real length), and nothing asked of the device voice
+    hits.length = 0;
+    p = await mk(false, '(f) game');
+    await form(p); await p.waitForSelector('.tour');
+    const heard = (p, want) => p.evaluate(async want => { const t0 = Date.now(), ks = heParts(want), same = s => heParts(s).join('|') === ks.join('|');
+      while(!window.__voiceLog.some(s => s.startsWith('rec he: ') && same(s.slice(8))) && Date.now() - t0 < 15000) await wait(50);
+      const clips = ks.map(k => VOICE.bufs.get('he|' + k)).map(b => b ? +b.duration.toFixed(2) : 0);
+      return { ok:window.__voiceLog.some(s => s.startsWith('rec he: ') && same(s.slice(8))), clips, starts:window.__starts.length, log:window.__voiceLog.slice(-3) }; }, want);
+    const tour = await p.evaluate(() => { const s = TOUR && TOUR.list[TOUR.step()]; return s ? cleanHe(s.sp || s.t) : document.querySelector('.tour-line').textContent; });
+    const t1 = await heard(p, tour);
+    if(!t1.ok || !t1.starts || t1.clips.some(d => d < 0.3)) fail('(f) the first tour line of a new child did not play from the real recording: ' + JSON.stringify(Object.assign({ tour }, t1)));
+    if(!hits.includes('/voice/' + H.files.t)) fail('(f) the real tour pack was not fetched: ' + hits.filter(u => /voice/.test(u)).join(', '));
+    if(await p.evaluate(() => document.querySelector('.tour-spk').hidden)) fail('(f) the tour shows no 🔊 though its line is recorded');
+    await p.evaluate(() => { tourClose(); runEnglish(PATH[0]); });
+    await p.waitForSelector('.prompt .bubble.coach', { timeout:5000 }).catch(() => {});
+    const co = await p.evaluate(() => { const b = document.querySelector('.prompt .bubble.coach'); return b ? b.dataset.he : ''; });
+    if(!co) fail('(f) the first lesson of a new child has no first-time line');
+    else {
+      const c1 = await heard(p, co);
+      if(!c1.ok || c1.clips.some(d => d < 0.3)) fail('(f) the first-time coaching line did not play from the real recording: ' + JSON.stringify(Object.assign({ co }, c1)));
+      if(!hits.includes('/voice/' + H.files.c)) fail('(f) the real core pack was not fetched');
+    }
+    if((await devHe(p)).length) fail('(f) the device voice was asked for Hebrew though there is none: ' + JSON.stringify(await devHe(p)));
     await p.context().close();
   });
-  else console.log('note: robi/voice/he.js is not there yet: the checks of the real recordings were skipped');
 
-  /* ---- PLACEHOLDER: coverage of the real recordings ----
-     tools/voice/he/collect-he.js (written with the recording pipeline) asks the game for every Hebrew line it can say, through its own
-     heParts, and with --check <he.js> fails (exit 1, listing them) when a line that should be recorded (no digits) has a sentence missing
-     from robi/voice/he.js. Without the path it would rewrite tools/voice/he/phrases-he.json instead, so the path is always given.
-     It runs here once both exist. */
+  /* coverage of the real recordings, as voice.js does for the English: tools/voice/he/collect-he.js asks the game for every Hebrew line it
+     can say, through its own heParts, and with --check <he.js> fails (exit 1, listing them) when a line that should be recorded (no
+     digits) has a sentence missing from robi/voice/he.js. Without the path it would rewrite tools/voice/he/phrases-he.json instead, so
+     the path is always given */
   const COLLECT = path.join(__dirname, '..', 'tools', 'voice', 'he', 'collect-he.js');
-  if(fs.existsSync(REAL) && fs.existsSync(COLLECT)){
+  if(!fs.existsSync(COLLECT)) fail('tools/voice/he/collect-he.js is missing');
+  else if(fs.existsSync(REAL)){
     try{ execFileSync('node', [COLLECT, '--check', REAL], { stdio:'inherit', cwd:__dirname }); }
     catch(e){ fail('collect-he.js --check: a Hebrew line the game says is not recorded (see above)'); }
-  } else console.log('note: the coverage check (tools/voice/he/collect-he.js --check) was skipped: ' + (fs.existsSync(REAL) ? 'the script' : 'voice/he.js') + ' is not there yet');
+  }
 
   await browser.close(); server.close();
   if(errs.length){ errs.forEach(e => console.error('FAIL', e)); process.exitCode = 1; }

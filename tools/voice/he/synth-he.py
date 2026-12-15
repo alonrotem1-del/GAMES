@@ -18,6 +18,9 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VOICE, SPEED, STEPS, CFG = 'maya', 0.85, 8, 4.0
+# the main step model in int8, on every computer: blue_onnx would pick it by itself only on x86 and ARM Linux (float32 on macOS), and
+# float32 gives different audio for the same take id. All the takes were made in int8
+PRECISION = 'int8'
 PAD, TARGET_LUFS, PEAK = 0.06, -16.0, 0.89      # 60 ms of silence each side; -16 LUFS; peaks under -1 dBFS
 VOWELS = re.compile(r'[aeiouəɛɪɔʊæɑʌ]+')
 
@@ -69,7 +72,8 @@ class Voice:
         os.environ.setdefault('POLYG2P_DATA', os.path.join(models, 'frontend', 'polyg2p_data'))
         import blue_onnx
         self.blue = blue_onnx
-        self.tts = blue_onnx.BlueTTS(onnx_dir=os.path.join(models, 'onnx'), style_json=os.path.join(models, 'voices', voice + '.json'))
+        self.tts = blue_onnx.BlueTTS(onnx_dir=os.path.join(models, 'onnx'), style_json=os.path.join(models, 'voices', voice + '.json'),
+                                     precision=PRECISION)      # given here, so BLUE_ONNX_PRECISION cannot change it
         self.sr = self.tts.sample_rate
         self.voice, self.speed = voice, speed
 
@@ -241,7 +245,8 @@ def main():
     with open(out_path, 'w', encoding='utf-8') as f:
         json.dump(lines, f, ensure_ascii=False, indent=1)
     with open(os.path.join(a.out, 'voice.json'), 'w', encoding='utf-8') as f:      # the voice's name in he.js
-        json.dump({'id': f'blue-{a.voice}-{a.speed:g}', 'model': 'notmax123/BlueV3-onnx v3.0.1', 'voice': a.voice, 'speed': a.speed, 'steps': STEPS, 'cfg': CFG}, f)
+        json.dump({'id': f'blue-{a.voice}-{a.speed:g}', 'model': 'notmax123/BlueV3-onnx v3.0.1', 'voice': a.voice, 'speed': a.speed, 'steps': STEPS, 'cfg': CFG,
+                   'precision': PRECISION}, f)
     sp = [r['syl'] / r['speech'] for r in lines.values() if r['speech'] > 0.6 and r['syl'] >= 4]
     print(f'{len(keys)} sentences, {made} new takes in {time.time() - t0:.0f} s; audio {sum(r["dur"] for r in lines.values()) / 60:.1f} min; '
           f'pace median {np.median(sp):.2f} syllables/s' if sp else '')

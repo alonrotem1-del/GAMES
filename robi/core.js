@@ -23,8 +23,13 @@ function fitScreen(){
 }
 fitScreen(); addEventListener('orientationchange', ()=>setTimeout(fitScreen, 250));
 /* web version on a real site (not the Android app, not a preview frame): keep a copy for playing without internet */
-if('serviceWorker' in navigator && !window.Capacitor && window.top === window && (location.protocol === 'https:' || location.hostname === 'localhost'))
+if('serviceWorker' in navigator && !window.Capacitor && window.top === window && (location.protocol === 'https:' || location.hostname === 'localhost')){
   addEventListener('load', ()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  // the first visit: the voice files asked for before the offline copy took over the page did not pass through it, so they are asked
+  // again through it (it saves them; the browser usually still has them)
+  if(!navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', ()=>Object.keys(VOICE.packs)
+    .forEach(id=>VOICE.packs[id].then(()=>{ const f = voiceFile(id); if(f) fetch('voice/' + f).catch(()=>{}); }, ()=>{})), {once:true});
+}
 const clone = o => JSON.parse(JSON.stringify(o));
 function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 const GRADES = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳'];
@@ -362,16 +367,18 @@ function voiceStop(){
   if(VOICE.done){ const d = VOICE.done; VOICE.done = null; d(); }
 }
 /* true when the line was played (or cut short by a newer line), false when the device voice should say it.
-   he: a Hebrew line (VOICE_HE, at its own one speed: the speech-rate setting is for English only) */
-async function playVoice(text, rate, he){
+   he: a Hebrew line (VOICE_HE, at its own one speed: the speech-rate setting is for English only).
+   quick: more is said right after it (a cue's English word), so it never waits long for its file */
+async function playVoice(text, rate, he, quick){
   const I = he ? window.VOICE_HE : window.VOICE_INDEX, parts = he ? heParts(text).map(k=>({ k, long:/[…:]$/.test(k) })) : voiceParts(text);
   if(!I || !I.lines || !parts.length || !parts.every(p=>hasKey(I.lines, p.k))) return false;
   const ctx = ac(); if(!ctx || !ctx.decodeAudioData) return false;
   voiceStop(); const my = VOICE.seq, sp = he ? 'he' : voiceSpeed(rate), pr = !he && rate > 0.9 ? 1.12 : 1;
   const packs = he ? [...new Set(parts.map(p=>I.lines[p.k][0]))] : [sp];      // a Hebrew line may span areas
-  // no voice of the device to say it instead (many computers, some phones): wait for the recording rather than say nothing
-  const noDev = he ? !heVoice : NATIVE ? !!ttsError : !(window.speechSynthesis && (voice || (pickVoices(), voice)));
-  if(!noDev && packs.some(id=>!VOICE.ready[id] && VOICE.waited[id])){ packs.forEach(id=>voicePack(id).catch(()=>{})); return false; }   // still downloading: don't keep the child waiting
+  // no voice of the device to say it instead (many computers, some phones): wait for the recording rather than say nothing.
+  // Hebrew waits so only once for each file (with no device voice it was silent before): a slow or stuck download holds up one line, not every line
+  const noDev = !quick && (he ? !heVoice : NATIVE ? !!ttsError : !(window.speechSynthesis && (voice || (pickVoices(), voice))));
+  if((!noDev || he) && packs.some(id=>!VOICE.ready[id] && VOICE.waited[id])){ packs.forEach(id=>voicePack(id).catch(()=>{})); return false; }   // still downloading: don't keep the child waiting
   packs.forEach(id=>{ VOICE.waited[id] = true; });            // each file: wait once
   let bufs = null;
   try{ bufs = await Promise.race([ Promise.all(parts.map(p=>voiceClip(sp, p.k, he))), wait(noDev ? 15000 : 2500).then(()=>null) ]); }catch(e){}
@@ -395,10 +402,10 @@ async function playVoice(text, rate, he){
   return true;
 }
 /* Hebrew resolves true when Robi said it (or a newer line cut it), false when there was no voice to say it */
-function speak(text, lang, rate){
+function speak(text, lang, rate, quick){
   if(lang === 'he'){
     if(!heRec(text)){ voiceStop(); return deviceSpeak(text, lang, rate).then(()=>true); }
-    const p = playVoice(text, 1, true), my = VOICE.seq;      // stopped the line before it at once (tour.js reads VOICE.seq right after)
+    const p = playVoice(text, 1, true, quick), my = VOICE.seq;      // stopped the line before it at once (tour.js reads VOICE.seq right after)
     const dev = ()=>my !== VOICE.seq ? true : heVoice ? deviceSpeak(text, lang, rate).then(()=>true)      // the recording could not play
       : NATIVE ? heCheck().then(ok=>ok && my === VOICE.seq ? deviceSpeak(text, lang, rate).then(()=>true) : false) : false;
     return p.then(ok=>ok || dev(), dev);
@@ -414,7 +421,7 @@ const heTourDue = p => !p || !isObj(p.tips) || !p.tips.tour || !p.tips.gift;
 // as the game opens: the tour's Hebrew (a new child hears it first), the rest of the Hebrew, then the normal-speed English,
 // so the first words of the first lesson are already there
 addEventListener('load', ()=>setTimeout(()=>{
-  (!STORE.profiles.length || STORE.profiles.some(heTourDue) ? heFetch('t') : Promise.resolve()).then(()=>heFetch('c'))
+  (!STORE.profiles.length || STORE.profiles.some(heTourDue) ? Promise.race([heFetch('t'), wait(20000)]) : Promise.resolve()).then(()=>heFetch('c'))   // a stuck download doesn't hold up the next
     .then(()=>{ if(window.VOICE_INDEX) voicePack('n').catch(()=>{}); });
 }, 800));
 function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
@@ -445,9 +452,9 @@ function heRec(t){
 /* can Robi say this Hebrew line here (the recording, or the device's Hebrew voice)? For what the screen does around a line: a speaker button, a scroll after it */
 const heCan = t => heRec(t) || !!heVoice;
 /* resolves true when the line was said (or cut by a newer one), false when nothing could say it.
-   A recorded line never waits for heCheck: it stops the line before it at once */
-const sayHe = t => { const s = cleanHe(t);
-  return heRec(s) || heVoice ? speak(s,'he') : NATIVE ? heCheck().then(ok=>ok ? speak(s,'he') : false) : Promise.resolve(false); };
+   A recorded line never waits for heCheck: it stops the line before it at once. quick: see playVoice */
+const sayHe = (t, quick) => { const s = cleanHe(t);
+  return heRec(s) || heVoice ? speak(s,'he',undefined,quick) : NATIVE ? heCheck().then(ok=>ok ? speak(s,'he',undefined,quick) : false) : Promise.resolve(false); };
 /* a time read aloud. The device's Hebrew voice may read "4:00" as "ארבע אפס אפס": 4:00 → 4, 4:30 → 4 וחצי, 4:15 → 4 ורבע, 4:05 → 4 ו-5 דקות */
 const heTime = t => String(t).replace(/(\d{1,2}):(\d\d)(?!\d)/g, (_, h, m) => +m===0 ? h : +m===30 ? `${h} וחצי` : +m===15 ? `${h} ורבע` : `${h} ו-${+m} דקות`);
 /* maths read aloud (a question, a hint): a stacked fraction is "1 חלקי 6" (its two numbers would run together as 16), a mixed number
@@ -467,7 +474,7 @@ async function cue(enText){
   const my = ++CUE, c = L && L.coach && !L.coach.on ? L.coach : null;
   if(c && typeof coachMark==='function'){ c.on = true; coachMark(c); }
   await wait(380); if(my !== CUE || !L) return;
-  if(L.heCue){ L.heCue=false; const b=document.querySelector('.prompt .bubble'); if(b) await sayHe(b.dataset.he||b.textContent); if(my !== CUE || !L) return; }
+  if(L.heCue){ L.heCue=false; const b=document.querySelector('.prompt .bubble'); if(b) await sayHe(b.dataset.he||b.textContent, true); if(my !== CUE || !L) return; }
   if(enText) await say(enText);
   if(c && my === CUE && L && L.coach === c && typeof coachShow==='function') coachShow(c);      // a short phone: the button the line named comes into view
 }
@@ -481,6 +488,13 @@ function mathCue(p, c){
 
 let AC=null;
 document.addEventListener('pointerdown', ()=>{ try{ ac(); }catch(e){} }, {passive:true});   // wake sound on the first touch
+/* iPhone and iPad (Safari) say nothing until the page has spoken once during a tap. The recorded lines play as sound, so the first tap
+   speaks an empty, silent line: the lines the device voice says later (maths with numbers) are heard */
+if(!NATIVE && 'speechSynthesis' in window && (/iP(hone|ad|od)/.test(navigator.platform) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))){
+  const unlock = ()=>{ removeEventListener('touchend', unlock, true); removeEventListener('click', unlock, true);
+    try{ const u = new SpeechSynthesisUtterance(''); u.volume = 0; speechSynthesis.speak(u); }catch(e){} };
+  addEventListener('touchend', unlock, true); addEventListener('click', unlock, true);
+}
 function ac(){
   if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; }
     try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){} }   // iPad: sound plays like a video app, also with the silent switch on
@@ -1260,9 +1274,12 @@ function enterProfile(p){
   ac(); SFX.tap();
   actTick(); ACT = null;      // the last child's time ends here
   S = p; STORE.cur = p.id; save(); clockTo(p.id);
-  if(heTourDue(p)) heFetch('t');                              // start loading this child's voice: the tour's Hebrew if it is still due,
-  heFetch('c'); voicePack(voiceSpeed(p.settings.rate)).catch(()=>{});      // the rest of the Hebrew, and the English at the child's speed
-  Promise.race([say('Hello!'), wait(1500)]);
+  // start loading this child's voice, one file after another as the game opens (they would share a slow connection): the tour's Hebrew
+  // if it is still due, then the rest of the Hebrew, then the English at the child's speed
+  const tour = heTourDue(p) && Promise.race([heFetch('t'), wait(20000)]);      // a stuck download doesn't hold up the next
+  (tour || Promise.resolve()).then(()=>heFetch('c')).then(()=>voicePack(voiceSpeed(p.settings.rate)).catch(()=>{}));
+  // while the tour's Hebrew is still loading on the web, a device with an English voice says the greeting itself (the recording would load now)
+  Promise.race([tour && !NATIVE && !VOICE.ready.t && VOICE.packs.t && (voice || (pickVoices(), voice)) ? deviceSpeak('Hello!', 'en') : say('Hello!'), wait(1500)]);
   hub();
 }
 /* the free part has room for FREE_KIDS children: a new one waits for the full game (a parent unlocks it in the parents' zone) */

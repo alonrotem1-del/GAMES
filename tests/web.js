@@ -12,7 +12,9 @@ const TYPES = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css',
 const broken = new Set();   // paths the server answers with 404
 const extra = new Map();    // paths the server answers with this text instead (a stand-in voice/he.js, Hebrew sound files)
 let pretty = false;         // like hosts with "pretty URLs": /index.html is sent to /
-const server = http.createServer((req, res) => {
+let slowSw = 0;             // ms the answer for sw.js waits (the offline copy takes over the page late, as on a real network)
+const server = http.createServer((req, res) => slowSw && req.url.startsWith('/sw.js') ? setTimeout(() => answer(req, res), slowSw) : answer(req, res));
+function answer(req, res){
   const raw = decodeURIComponent(req.url.split('?')[0]);
   if(pretty && raw.endsWith('/index.html')) { res.writeHead(301, { Location: raw.slice(0, -10) }); return res.end(); }
   const u = raw.replace(/^\/$/, '/index.html'), f = path.join(ROOT, u);
@@ -20,7 +22,7 @@ const server = http.createServer((req, res) => {
   if(!broken.has(u) && f.startsWith(ROOT) && fs.existsSync(f) && fs.statSync(f).isDirectory() && !u.endsWith('/')) { res.writeHead(301, { Location: u + '/' }); return res.end(); }   // a folder without its slash
   if(broken.has(u) || !f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
-});
+}
 server.listen(0, async () => {
   const base = `http://localhost:${server.address().port}/`;
   const fail = m => { console.error('FAIL', m); process.exitCode = 1; };
@@ -132,6 +134,20 @@ server.listen(0, async () => {
       let err = ''; await go().catch(e => { err = e.message.split('\n')[0]; }); await p3.waitForTimeout(400);
       if(err || !await p3.$('#app .plist')) fail(`pretty URLs, ${where}: the saved game did not show (${err || p3.url()})`); }
     await ctx2.close(); pretty = false;
+    // a first visit where the offline copy takes over the page only after the voice files were asked for: they are saved all the same
+    slowSw = 2500;
+    const ctx3 = await browser.newContext({ viewport:{ width:405, height:760 } }), p4 = await ctx3.newPage();
+    await p4.goto(base);
+    const fv = await p4.evaluate(async () => { const t0 = Date.now(), want = () => Object.keys(VOICE.ready).map(id => '/voice/' + voiceFile(id));
+      let w = [], have = [];
+      while(Date.now() - t0 < 15000){ await new Promise(r => setTimeout(r, 300));
+        w = want(); have = (await caches.keys()).includes('robi-web-v8') ? (await (await caches.open('robi-web-v8')).keys()).map(r => new URL(r.url).pathname) : [];
+        if(navigator.serviceWorker.controller && w.length && w.every(f => have.includes(f))) break; }
+      return { controlled:!!navigator.serviceWorker.controller, want:w, missing:w.filter(f => !have.includes(f)) }; });
+    if(!fv.controlled) fail('first visit with a slow service worker: the page was never taken over');
+    else if(!fv.want.length) fail('first visit: no voice file was loaded');
+    else if(fv.missing.length) fail('first visit: voice files loaded before the service worker took over were not saved for offline: ' + fv.missing.join(', '));
+    await ctx3.close(); slowSw = 0;
   } catch(e) { fail(e.message.split('\n')[0]); }
   if(csp.length) fail('CSP violations: ' + csp.join(', '));
   if(outside.length) fail('requests outside the site: ' + [...new Set(outside)].join(', '));

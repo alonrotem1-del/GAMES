@@ -6,9 +6,10 @@ no Hebrew voice of its own. A line plays from the recording only when every sent
 the device's Hebrew voice, as before (never a mix inside one line). Lines with numbers in them (most maths questions, hints and answers)
 stay with the device voice for now.
 
-Voice: **BlueV3** (BlueTTS, flow matching, ONNX), voice **maya**, read at **0.85** of its normal speed for young children (about 4.5
-syllables a second), 8 flow steps, CFG 4. Each sentence: silence trimmed with 60 ms pads, -16 LUFS, peaks under -1 dBFS, then MP3
-24 kHz mono at a constant bit rate (32 kb/s; 40 kb/s, like the English voice, when the Hebrew total would stay under 7 MB).
+Voice: **BlueV3** (BlueTTS, flow matching, ONNX), voice **maya**, read at **0.85** of its normal speed for young children (about 4.3
+syllables a second; 0.88 and 0.92 were tried and were faster than wanted), 8 flow steps, CFG 4. Each sentence: silence trimmed with 60 ms pads, -16 LUFS, peaks under -1 dBFS, then MP3
+24 kHz mono at a constant bit rate (32 kb/s; 40 kb/s, like the English voice, when the Hebrew total would stay under 7 MB). Now: 740
+sentences, 660 takes, 28.6 minutes, 6.5 MB at 32 kb/s, he.js about 48 KB.
 
 ## Files
 
@@ -18,7 +19,7 @@ syllables a second), 8 flow steps, CFG 4. Each sentence: silence trimmed with 60
 | `phrases-he.json` | `{sentence: {area, input, src}}`: the pack it goes in, what the voice reads, where the game says it (generated) |
 | `fixes-he.json` | hand-made: `sentence -> "what to read instead"` or `{input, words, ipa, take}`, and `_words`, the words the G2P misreads (see below) |
 | `synth-he.py` | records every sentence into a work folder (`wav/` + `lines.json`); only new or changed sentences are made again |
-| `check-he.py` | hears every take with a Hebrew speech recogniser, retakes what it hears wrong with other seeds, reports what is still doubtful |
+| `check-he.py` | hears every take with a Hebrew speech recogniser, retakes what it hears wrong with other seeds, reports what is still doubtful (homophones such as טרפז/תרפז count as heard right) |
 | `pack-he.py` | writes `robi/voice/he.js` and the area files `robi/voice/h<area>-<sha1:8>.mp3` (removes old ones) |
 
 Areas: `t` the tour, tips and gift lines; `c` every other fixed line (first-time coaching, instruction bubbles and arenas, lock
@@ -83,16 +84,22 @@ cd tests && node ../tools/voice/he/collect-he.js --check ../robi/voice/he.js
 - **A take sounds wrong** but reads right: `{"take": 2}` (or a different number) picks another seed; check-he.py does this itself for
   what it hears wrong.
 
-The same IPA, take, voice and speed always give the same audio (fixed seed), so a re-run changes nothing that was not changed. Two
+The same IPA, take, voice and speed always give the same audio (fixed seed), so a re-run changes nothing that was not changed. That
+holds because synth-he.py runs the model's main step in int8 on every computer (`PRECISION`; `BLUE_ONNX_PRECISION` does not change it):
+blue_onnx on its own picks float32 on macOS, which makes different audio under the same take ids. Two
 sentences that read the same (a skill name with and without its final dot) share one take and one place in the pack.
 
 ## Licences and credit
 
 - BlueTTS code (`blue-onnx`) and the BlueV3 weights: MIT, by Maxim Melichov (https://huggingface.co/notmax123/BlueV3-onnx,
   https://github.com/maxmelichov/BlueTTS).
-- The BlueV3 audio decoder is derived from Supertone's supertonic-3 vocoder and is under the BigScience OpenRAIL-M licence (use-based
-  restrictions apply to the model, which the game does not ship; it ships only the audio).
-- The "maya" voice style comes from LibriTTS-R speaker 6135 (LibriTTS-R, Koizumi et al. 2023, CC BY 4.0): credit LibriTTS-R.
+- The BlueV3 audio decoder is derived from Supertone's supertonic-3 vocoder and is under the BigScience OpenRAIL-M licence. The game
+  ships only the audio, but the licence also binds its output (section 6: "No use of the output can contravene any provision"), and
+  Attachment A(e) asks that generated content say plainly that it is machine generated. So licenses.html and privacy.html say that the
+  Hebrew voice is computer-generated; keep that sentence when you edit them.
+- The "maya" voice style comes from LibriTTS-R speaker 6135 (CC BY 4.0). Credit the creators and link the licence, as licenses.html does:
+  LibriTTS-R, Y. Koizumi et al., Interspeech 2023, derived from LibriTTS (H. Zen et al., 2019) and LibriVox;
+  https://creativecommons.org/licenses/by/4.0/.
 - RenikudPlus (Hebrew grapheme-to-phoneme): weights Apache-2.0, `renikud-plus` package MIT (Maxim Melichov, Yakov Kolani, Morris Alper).
   It only makes phonemes; nothing of it is in the audio.
 - The English pronunciation data (polyg2p, CMU Pronouncing Dictionary) is used only for the few English words inside Hebrew lines.

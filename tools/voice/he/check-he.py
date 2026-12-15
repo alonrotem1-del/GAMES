@@ -37,6 +37,17 @@ def skel(w):
     return w if len(w) < 3 else w[0] + re.sub('[ויא]', '', w[1:-1]) + w[-1]
 
 
+SOUND = str.maketrans('טקעח', 'תכאכ')
+
+
+def sound(w):
+    """a word as it sounds: letters read alike made one (ט/ת, ק/כ, ע/א, ח/כ), a silent final ה/א dropped, ו/י inside dropped
+    (טרפז / תרפז, מצולע / מצולה, אם / עם, מאונכים / מאונחים are the same; מאונכים / מונחים are not)"""
+    w = w.translate(SOUND)
+    w = w[:-1] if len(w) > 2 and w[-1] in 'הא' else w
+    return w if len(w) < 3 else w[0] + re.sub('[וי]', '', w[1:-1]) + w[-1]
+
+
 def lev(a, b):
     d = list(range(len(b) + 1))
     for i in range(1, len(a) + 1):
@@ -47,12 +58,15 @@ def lev(a, b):
 
 
 def judge(ref, hyp):
-    """(rank, distance): 0 same words, 1 same words but spelling, 2 wrong (distance in letters of the skeletons)"""
+    """(rank, distance): 0 same words, 1 same words but spelling or the same sounds, 2 wrong (distance in letters of the skeletons)"""
     r, h = words(ref), words(hyp)
     if r == h:
         return 0, 0
     rs, hs = [skel(w) for w in r], [skel(w) for w in h]
     if rs == hs or ''.join(rs) == ''.join(hs):      # spelling, or a word split differently ("בכל" / "ב כל")
+        return 1, 0
+    rz, hz = [sound(w) for w in r], [sound(w) for w in h]
+    if rz == hz or ''.join(rz) == ''.join(hz):      # a homophone: the recogniser wrote other letters for the same sounds
         return 1, 0
     return 2, lev(''.join(rs), ''.join(hs))
 
