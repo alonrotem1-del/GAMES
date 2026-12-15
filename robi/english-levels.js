@@ -8,9 +8,12 @@ const heOf = x => Array.isArray(x.he) ? G(x.he[0], x.he[1]) : x.he;      // [m,f
 const unitOf = x => x.u || UNITS[x.unit];                                // level-1 words and nodes have no .u; levels 2-3 carry their unit
 const gradeLevel = g => g>=5 ? 3 : g===4 ? 2 : 1;
 const enLevel = () => enLvOf(S);
-/* pictures that look alike are never options together (each pair has a level-2 member, so level-1 option sets never change) */
-const LOOKALIKE = [['⛵','🚢'],['☀️','🌞'],['📖','📓'],['🌧️','⛈️'],['☁️','🌫️'],['☁️','🌬️']];
+/* pictures that look alike are never on screen together: options, a memory board, a yes/no picture (each pair has a level-2 member, so
+   level-1 sets never change). In Noto Color Emoji the sofa has a floor lamp, the bath a shower head, and the rain and storm are clouds */
+const LOOKALIKE = [['⛵','🚢'],['☀️','🌞'],['📖','📓'],['🌧️','⛈️'],['☁️','🌫️'],['☁️','🌬️'],['☁️','🌧️'],['☁️','⛈️'],['🛋️','💡'],['🛁','🚿']];
 const lookalike = (a, list) => list.some(b => LOOKALIKE.some(([x,y]) => (x===a&&y===b)||(x===b&&y===a)));
+/* the first n of a list (in its order) with no two look-alike pictures: a list with none gives its first n, unchanged */
+const noLook = (list, n) => { const out = []; for(const w of list){ if(out.length>=n) break; if(!lookalike(w.e, out.map(o=>o.e))) out.push(w); } return out; };
 
 /* =========================================================
    LEVEL 2 (grade 4): eight worlds, 62 words. look: the WORLD_LOOK landscape the world borrows; q: its yes/no question form
@@ -34,8 +37,8 @@ const UNITS2 = [
    fr:'Robi is wearing {a}.',
    words:[ W('dress','👗','שמלה','דְרֶס',{frHe:'רובי לובש שמלה.'}), W('coat','🧥','מעיל','קוֹאוּט',{frHe:'רובי לובש מעיל.'}),
      W('hat','👒','כובע','הֶט',{frHe:'רובי חובש כובע.'}), W('socks','🧦','גרביים','סוֹקְס',{pl:1, frHe:'רובי לובש גרביים.'}),
-     W('jeans','👖','ג׳ינס','ג׳ִינְז',{pl:1, frHe:'רובי לובש ג׳ינס.'}), W('scarf','🧣','צעיף','סְקַארְף',{frHe:'רובי עוטף צעיף.'}),
-     W('boots','👢','מגפיים','בּוּטְס',{pl:1, frHe:'רובי נועל מגפיים.'}), W('glasses','👓','משקפיים','גְלַאסֶז',{pl:1, frHe:'רובי מרכיב משקפיים.'}) ] },
+     W('jeans','👖','ג׳ינס','ג׳ִינְז',{pl:1, frHe:'רובי לובש ג׳ינס.'}), W('scarf','🧣','צעיף','סְקַארְף',{frHe:'רובי עוטה צעיף.'}),
+     W('boots','👢','מגפיים','בּוּטְס',{pl:1, frHe:'רובי נועל מגפיים.'}), W('glasses','👓','משקפיים','גְלֶסֶז',{pl:1, frHe:'רובי מרכיב משקפיים.'}) ] },
  { id:'weather', name:'מזג אוויר', en:'Weather', icon:'🌦️', color:'#7fd3ff', fly:'💧', look:'feelings', q:'none',
    home:'כל בוקר, הסתכלו מהחלון ושאלו: <b>Is it sunny?</b> והוא עונה: <b>It is cloudy today.</b>',
    fr:'It is {w} today.', frHe:'היום {ith}.',
@@ -47,13 +50,13 @@ const UNITS2 = [
    home:'כל ערב, שאלו <b>What day is it today?</b> והוא עונה <b>Today is Monday.</b>',
    fr:'Today is {w}.', frHe:'היום {h}.',
    words:[ W('Sunday','א׳','יום ראשון','סַאנְדֵיי',{day:1}), W('Monday','ב׳','יום שני','מַאנְדֵיי',{day:1}),
-     W('Tuesday','ג׳','יום שלישי','טְיוּזְדֵיי',{day:1}), W('Wednesday','ד׳','יום רביעי','וֶנְזְדֵיי',{day:1}),
+     W('Tuesday','ג׳','יום שלישי','טוּזְדֵיי',{day:1}), W('Wednesday','ד׳','יום רביעי','וֶנְזְדֵיי',{day:1}),
      W('Thursday','ה׳','יום חמישי','תֶ׳רְזְדֵיי',{day:1}), W('Friday','ו׳','יום שישי','פְרַיידֵיי',{day:1}),
      W('Saturday','ש׳','שבת','סֶטֶרְדֵיי',{day:1}) ] },
  { id:'house', name:'הבית שלי', en:'My Home', icon:'🏡', color:'#ffc93c', fly:'⭐', look:'hello', q:'a',
    home:'מחבואים: מחביאים מפתח ושואלים <b>Where is the key?</b> והוא מחפש ועונה.',
    fr:'Where is the {w}?', frHe:'איפה ה{h}?',
-   words:[ W('bed','🛏️','מיטה','בֶּד'), W('door','🚪','דלת','דוֹר'), W('sofa','🛋️','ספה','סוֹפָה'), W('bath','🛁','אמבטיה','בָּאת׳'),
+   words:[ W('bed','🛏️','מיטה','בֶּד'), W('door','🚪','דלת','דוֹר'), W('sofa','🛋️','ספה','סוֹפָה'), W('bath','🛁','אמבטיה','בֶּת׳'),
      W('shower','🚿','מקלחת','שָׁאוּאֶר'), W('lamp','💡','מנורה','לֶמְפּ'), W('clock','🕰️','שעון','קְלוֹק'), W('key','🔑','מפתח','קִי') ] },
  { id:'lunch', name:'ארוחת צהריים', en:'Lunch Time', icon:'🥪', color:'#38d88f', fly:'🍴', look:'food', q:'a',
    home:'בארוחה, כל אחד אומר משפט: <b>I like rice.</b> <b>I don\'t like soup.</b>',
@@ -96,12 +99,12 @@ const SND = [
    words:['bed','pen','hen','six','pig','web'] },
  { face:'o u', name:'הצלילים o ו-u',        hi:/[ou]/,          tip:['o כמו ב-dog, ו-u כמו ב-sun. הקשב וחזור אחריי','o כמו ב-dog, ו-u כמו ב-sun. הקשיבי וחזרי אחריי'],
    words:['dog','box','fox','sun','bus','bug'] },
- { face:'sh',  name:'sh · ch · th',         hi:/sh|ch|th/,      tip:['שתי אותיות, צליל אחד: sh כמו ב-ship, ch כמו ב-chips. הקשב טוב!','שתי אותיות, צליל אחד: sh כמו ב-ship, ch כמו ב-chips. הקשיבי טוב!'],
+ { face:'sh',  name:'sh · ch · th',         hi:/sh|ch|th/,      tip:['שתי אותיות, צליל אחד: sh כמו ב-ship, ch כמו ב-chips, ו-th כמו ב-teeth, עם הלשון בין השיניים. הקשב טוב!','שתי אותיות, צליל אחד: sh כמו ב-ship, ch כמו ב-chips, ו-th כמו ב-teeth, עם הלשון בין השיניים. הקשיבי טוב!'],
    words:['ship','shell','fish','sheep','chips','cheese','bath','teeth'] },
- { face:'a‿e', name:'ה-e השקטה',            hi:/[aeiou](?=[a-z]e$)|e$/, tip:['e בסוף המילה לא נשמעת, אבל היא משנה את התנועה. הקשב טוב!','e בסוף המילה לא נשמעת, אבל היא משנה את התנועה. הקשיבי טוב!'],
+ { face:'a‿e', name:'ה-e השקטה',            hi:/[aeiou](?=[a-z]e$)|e$/, tip:['ה-e בסוף המילה לא נשמעת, אבל היא משנה את התנועה, כמו מ-kit ל-kite. הקשב טוב!','ה-e בסוף המילה לא נשמעת, אבל היא משנה את התנועה, כמו מ-kit ל-kite. הקשיבי טוב!'],
    words:['cake','bike','five','nose','kite','bone','rose','plane'] },
  { face:'ee',  name:'שתי תנועות, צליל אחד',  hi:/ee|oo|ai|oa/,  tip:['ee כמו ב-tree, oo כמו ב-moon, ai כמו ב-train, oa כמו ב-boat. הקשב וחזור אחריי','ee כמו ב-tree, oo כמו ב-moon, ai כמו ב-train, oa כמו ב-boat. הקשיבי וחזרי אחריי'],
-   words:['tree','green','moon','book','train','boat','coat','goat'] },
+   words:['tree','green','moon','boots','train','boat','coat','goat'] },
  { face:'👂',  name:'אוזניים באנגלית',      tip:['מילים כמעט זהות! ship או sheep? הקשב טוב!','מילים כמעט זהות! ship או sheep? הקשיבי טוב!'],
    pairs:[['ship','sheep'],['bear','pear'],['hat','hot'],['bag','bug']], words:['ship','sheep','bear','pear','hat','hot','bag','bug'] } ];
 /* the written wrong options of EX.sound: spellings only, never said and never stored */
@@ -111,7 +114,7 @@ const FOILS = {
   dog:['dig','dug'], box:['bag','buzz'], fox:['fix','fax'], sun:['sin','sat'], bus:['boss','bees'], bug:['big','bag'],
   ship:['chip','sip'], shell:['sell','bell'], fish:['fist','dish'], sheep:['cheap','seep'], chips:['ships','sips'], cheese:['chess','choose'], bath:['bat','path'], teeth:['tea','teach'],
   cake:['cap','coke'], bike:['bit','bake'], five:['fin','fire'], nose:['nod','noise'], kite:['kit','cat'], bone:['bun','bin'], rose:['rod','rise'], plane:['plan','plant'],
-  tree:['three','try'], green:['grin','grain'], moon:['man','mean'], book:['back','bake'], train:['tray','tree'], boat:['bat','beat'], coat:['cat','cot'], goat:['get','gate'] };
+  tree:['three','try'], green:['grin','grain'], moon:['man','mean'], boots:['boats','beets'], train:['tray','tree'], boat:['bat','beat'], coat:['cat','cot'], goat:['get','gate'] };
 const UNITS3 = [];      // level 3 comes later
 
 /* =========================================================
@@ -170,6 +173,9 @@ function roadLevels(P){ P = P||S; const lv = roadLv(P), out = [];
   return out; }
 /* the road's stages in order: {n, i (its place on its level), k (its level)} */
 const roadNodes = P => roadLevels(P).flatMap(k=>levelPath(k).map((n,i)=>({n, i, k})));
+/* the words of the levels on the road, in ALLWORDS's order: a child on level 1 gets level 1's 104 words, exactly the list from before level 2
+   (the football drill and teaching a creature take their wrong pictures from it, rewards.js and creatures.js) */
+const roadWords = P => { const ks = roadLevels(P); return ALLWORDS.filter(w=>ks.includes(w.lvl||1)); };
 /* the parents' zone (core.js parents()): the level the child plays now, with its grades, and why */
 function lvNote(P){ const e = isObj(P.eng) ? P.eng : null, lv = enLvOf(P), r = roadLv(P);
   const why = r>lv ? `רמה ${lv} הושלמה` : !e ? 'כמו עד היום' : e.by==='parent' ? 'נבחרה כאן' : e.by==='up' ? 'נפתחה בסוף הרמה הקודמת'
@@ -187,7 +193,7 @@ function buildItems2(node){
     const W = node.idx.map(i=>u.words[i]), items = [{t:'intro', words:W, noStar:true}];
     W.forEach(w=>items.push({t:'listen', w, n:3, prefer:W}));
     shuffle(W).slice(0,3).forEach(w=>items.push({t:'read', w, prefer:W}));
-    const mem = W.filter(w=>w.en.length<=8); if(mem.length>=3) items.push({t:'memory', words:mem});
+    const mem = noLook(shuffle(W.filter(w=>w.en.length<=8)), 4); if(mem.length>=3) items.push({t:'memory', words:mem});
     items.push(...shuffle(shuffle(W).map((w,i)=>({t: i===0 ? 'kick' : pick(['listen4','bubbles','yesno']), w, prefer:W}))));
     const f = pick(W); items.push({t:'listen', w:f, n:3, prefer:W, say:frameOf(f)});          // the word inside its sentence
     if(u.tpr) items.push({t:'robot', w:pick(W)});
@@ -197,7 +203,7 @@ function buildItems2(node){
     return items;
   }
   // challenge: the whole world
-  const W = u.words, items = [{t:'memory', words:shuffle(W.filter(w=>w.en.length<=8)).slice(0,4)}];
+  const W = u.words, items = [{t:'memory', words:noLook(shuffle(W.filter(w=>w.en.length<=8)), 4)}];
   const types = ['kick','listen4','read','picword','yesno','bubbles'];
   items.push(...shuffle(shuffle(W).map((w,i)=>({t:types[i%types.length], w}))));
   shuffle(W.filter(spellable)).slice(0,2).forEach(w=>items.push({t:'spell', w}));
@@ -217,13 +223,13 @@ function buildSnd(node){
   if(grp.pairs){
     shuffle(grp.pairs).forEach(pr=>{ const [a,b] = shuffle(pr.map(en=>WORDMAP.get(en)));
       items.push({t:'listen', w:a, opts:[a,b], pair:1}, {t:'read', w:pick([a,b]), opts:[a,b]}); });
-    items.push({t:'memory', words:shuffle(W).slice(0,4)});
+    items.push({t:'memory', words:noLook(shuffle(W), 4)});
     items.push(...reviewItems(2, W));
     return items;
   }
   const snd = shuffle(W).map(w=>({t:'sound', w})), rd = shuffle(W).slice(0,3).map(w=>({t:'read', w, prefer:W}));
   items.push(...snd.slice(0,2), ...shuffle(snd.slice(2).concat(rd)));
-  items.push({t:'memory', words:shuffle(W).slice(0,4)});
+  items.push({t:'memory', words:noLook(shuffle(W), 4)});
   shuffle(W.filter(spellable)).slice(0,2).forEach(w=>items.push({t:'spell', w}));
   items.push(...reviewItems(1, W));
   return items;
@@ -234,6 +240,10 @@ function buildSnd(node){
    one short line for a right answer, "Try again! <target>" for a miss
    ========================================================= */
 const hiHTML = (en, re) => esc(en).replace(new RegExp(re.source, 'g'), m=>`<span class="first">${m}</span>`);      // an intro card's sound letters
+/* a Hebrew line with English words in it, for the screen: each Latin word is isolated (U+2066 … U+2069), so two of them with a comma
+   between ("ב-ship, ch") are never drawn as one left-to-right run that moves "ב-" to the wrong word. cleanHe (core.js) drops the marks,
+   so the line is said, and keyed for its recording, as written */
+const ltrRuns = s => String(s).replace(/[A-Za-z]+/g, m=>'\u2066' + m + '\u2069');
 
 /* read: a word (or a sentence, it.text) to read, then its picture. Nothing is said before the answer */
 EX.read = (st, it, done) => {
@@ -261,22 +271,24 @@ function tileHead(st, pic, line, he){
   const hd = h('div','tilehead', `<span class="tpic">${pic}</span>`); const sb = sayButton(line); sb.classList.add('mid'); hd.appendChild(sb); st.appendChild(hd);
   if(he) st.appendChild(h('div','tilehe', esc(he)));
 }
-/* tiles to tap in order into the slots (left to right). parts: the answer; decoys: tiles that are not in it. A tap is right when the
-   tile reads what the next slot needs (so either of two same letters works). A miss wobbles the tile; the first miss says "Try again!"
-   with the target, and after two misses in a row the next tile glows. Answer tiles carry data-k (their place), decoys none */
-function tileGame(st, it, done, parts, decoys, line, target){
-  const words = it.t==='order';
-  const slots = h('div','slots'+(words?' words':''), parts.map(()=>'<span class="slot"></span>').join('')); slots.dir = 'ltr';
+/* tiles to tap in order into the slots (left to right). parts: the answer as the slots show it; decoys: tiles that are not in it; face: a
+   tile's own text (the order game's words with no capital or full stop, see EX.order). A tap is right when the tile reads what the next slot
+   needs (so either of two same letters works). A miss wobbles the tile; the first miss says "Try again!" with the target, and after two misses
+   in a row the next tile glows. Answer tiles carry data-k (their place), decoys none. The classes are the game's own (tslot: the album's
+   stickers are .slot) */
+function tileGame(st, it, done, parts, decoys, line, target, face){
+  const words = it.t==='order', fc = face || parts;
+  const slots = h('div','tslots'+(words?' words':''), parts.map(()=>'<span class="tslot"></span>').join('')); slots.dir = 'ltr';
   const tiles = h('div','tiles'+(words?' words':'')); tiles.dir = 'ltr';
   st.appendChild(slots); st.appendChild(tiles);
   const sl = [...slots.children], els = [];
   let pos = 0, wrong = 0, miss = 0, said = false, locked = false;
-  const glow = () => { const t = els.find(b=>!b.disabled && b.textContent===parts[pos]); if(t) t.classList.add('hint'); return !!t; };
-  shuffle(parts.map((p,k)=>({p,k})).concat(decoys.map(p=>({p})))).forEach(o=>{
+  const glow = () => { const t = els.find(b=>!b.disabled && b.textContent===fc[pos]); if(t) t.classList.add('hint'); return !!t; };
+  shuffle(fc.map((p,k)=>({p,k})).concat(decoys.map(p=>({p})))).forEach(o=>{
     const b = h('button','tile en', esc(o.p)); if(o.k!=null) b.dataset.k = o.k; b._o = o; els.push(b);
     b.onclick = async ()=>{
       if(locked || b.disabled) return;
-      if(b.textContent===parts[pos]){
+      if(b.textContent===fc[pos]){
         SFX.pop(); b.classList.add('used'); b.disabled = true; els.forEach(x=>x.classList.remove('hint'));
         sl[pos].textContent = parts[pos]; sl[pos].classList.add('on'); pos++; miss = 0;
         if(pos===parts.length){ locked = true; setPowers({}); await success(slots, line, {fly:flyE()}); done(wrong===0); }
@@ -301,11 +313,14 @@ EX.spell = (st, it, done) => {
   tileGame(st, it, done, parts, decoys, `${cap(w.en)}! Great job!`, w.en);
   cue(w.en);
 };
-/* order: hear a sentence (the word's frame), see its meaning in Hebrew, build it from its words (the full stop stays on the last one) */
+/* order: hear a sentence (the word's frame), see its meaning in Hebrew, build it from its words. The tiles give nothing away: no full stop
+   and no capital letter (but I, Robi and the days); the slots show the sentence as it is written, its capital and its full stop */
+const tileWord = (p, k, n) => { const t = k===n-1 ? p.replace(/[.?!]+$/, '') : p;
+  return k===0 && !/^(I|Robi|[A-Z][a-z]+day)$/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t; };
 EX.order = (st, it, done) => {
-  const w = it.w, line = it.text || w.en, parts = line.split(/\s+/);
-  st.appendChild(prompt(G('בנה את המשפט 🧩','בני את המשפט 🧩'), '', coach('order')));
+  const w = it.w, line = it.text || w.en, parts = line.split(/\s+/), face = parts.map((p,k)=>tileWord(p, k, parts.length));
+  st.appendChild(prompt('בונים את המשפט 🧩', '', coach('order')));      // the same for a boy and a girl: the voice's בנה and בני sounded alike
   tileHead(st, w.e, line, it.text ? frameHe(w) : heOf(w));
-  tileGame(st, it, done, parts, [], line, line);
+  tileGame(st, it, done, parts, [], line, line, face);
   cue(line);
 };

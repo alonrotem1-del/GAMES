@@ -9,8 +9,8 @@
 
    What is walked, for a boy and a girl: tourLines (every value of a counted line) and tourSteps in all modes, coachLines (sp || t), the
    real instruction bubbles of every English exercise and arena (window.prompt is wrapped), the flip line of the real pack and card overlays,
-   the real locked map stages, the paid and gold sheets, the worked example's lines for every skill, the warm-up's end lines and the voice
-   test. Maths: every skill of every grade (its warm-up skills at their levels) is sampled with a fixed seed; a question, hint, answer or
+   the real locked map stages, the paid and gold sheets, a real level-up in English (the last stage of level 1), the worked example's lines
+   for every skill, the warm-up's end lines and the voice test. Maths: every skill of every grade (its warm-up skills at their levels) is sampled with a fixed seed; a question, hint, answer or
    worked example is kept when no sentence of it has a digit (sentences with numbers stay with the device voice for now).
 
    Usage (the tests folder's Playwright):
@@ -137,6 +137,9 @@ async function walkStatic(page){
       fresh(g); let done = said('sheet', 'paid', () => paidSheet()); await tick(20); done(); closeAll();
       fresh(g); done = said('sheet', 'gold', () => goldSheet(() => {})); await tick(20); done(); closeAll();
       done = said('sheet', 'gold.again', () => goldSheet(() => {})); await tick(20); done(); closeAll();
+      /* the level-up (english.js englishFinish): the last stage of level 1 finished, said after "You did it!" */
+      fresh(g, { tips:Object.assign({ v143:true, tour:true, gift:true }, coachMarks()) }); PATH.slice(0, -1).forEach(n => S.done[n.id] = true);
+      done = said('levelup', 'news', () => { runEnglish(PATH[PATH.length - 1]); englishFinish(L); }); await tick(2500); done(); closeAll(); L = null;
       hush();
     }
     /* the end of the warm-up (math.js mathFinish: said), its three spoken forms */

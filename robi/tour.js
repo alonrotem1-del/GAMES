@@ -63,8 +63,9 @@ function tourLines(){
 let TOUR = null, TIP = null;        // the open tour and the open tip (or offer), each with its own clean-up
 const tourLegends = () => LEGENDS.filter(p=>S.cards[p.id]).length;   // the team screen shows each player once: copies don't count
 function matchReady(){ return !!S && tourLegends() >= MATCH_MIN && S.matchDay !== today(); }
-/* the marks of a child who already plays: no gift, no first-time explanations (they know the games), and nothing about places already used */
-const tourOld = () => Object.assign({tour:true, gift:true, v143:true}, coachMarks(), S.matchDay ? {team:true, match5:true} : {}, S.slime !== undefined ? {slime:true} : {},
+/* the marks of a child who already plays: no gift, no first-time explanations (they know the games), and nothing about places already used.
+   English level 2's kinds of exercise came later: no child knew them, so their first-time lines stay due (oldMarks) */
+const tourOld = () => Object.assign({tour:true, gift:true, v143:true}, oldMarks(), S.matchDay ? {team:true, match5:true} : {}, S.slime !== undefined ? {slime:true} : {},
   isObj(S.crea) && Object.keys(S.crea).length ? {crea:true} : {});
 const tourFresh = () => !S.total && !ownedCount();
 /* anything goes wrong: no tour layer or tip is left on screen, the tour never comes back by itself, and a child in the tour lands on the home screen */
@@ -397,7 +398,7 @@ function tourHub(){
 }
 /* a 1.4.2 child: a child who already plays knows the exercises, so no first-time explanations; one who has not played gets them */
 function tourMigrate(){ try{ if(!S || !isObj(S.tips) || S.tips.v143) return;
-  if(!tourFresh()) Object.assign(S.tips, coachMarks());
+  if(!tourFresh()) Object.assign(S.tips, oldMarks());
   S.tips.v143 = true; save(); }catch(e){ console.warn(e); } }
 /* a child who already plays: one card, once. Either answer, or a tap elsewhere, and it never comes back */
 function tourOffer(){
@@ -497,7 +498,7 @@ function coachLines(){
     read: `${G('קרא','קראי')} את המילה, ואז ${tap} על התמונה שמתאימה לה.`,
     sound: `${lis} למילה, ואז ${tap} על המילה הכתובה שמתאימה לצליל.`,
     spell: `${lis} למילה, ואז ${tap} על האותיות לפי הסדר.`,
-    order: `${tap} על המילים לפי הסדר ${G('ובנה','ובני')} משפט.`,
+    order: `${tap} על המילים לפי הסדר כדי לבנות משפט.`,      // not ובנה / ובני: the voice said them alike
     mexample: 'זאת דוגמה פתורה. קוראים איך פותרים, ואז לוחצים על הכפתור הירוק ומנסים לבד.',
     num: 'כותבים את התשובה במקשים, ובסוף תמיד לוחצים על הכפתור הירוק כדי לבדוק.',
     fields: 'יש פה כמה תיבות. לוחצים על תיבה וכותבים בה. בסוף לוחצים על הכפתור הירוק.',
@@ -522,9 +523,11 @@ const COACH_AT = { intro:['.btn-go','in'], abcintro:['.btn-go','in'], listen:['.
   bubbles:[,,'.pond'], yesno:[,,'.yn'], memory:[,,'.mem'], robot:['.btn-go','in'], speak:['.mic','side'], letterListen:[,,'.choices'],
   letterPic:['.bigpic.letter','side','.choices'], mexample:['.btn-go','in'], num:['.btn.check','in','.numpad'], fields:['.btn.check','in','.mfields'],
   frac:['.btn.check','in','.mfields'], col:[], mc:[,,'.choices'], mkick:[,,'.pitch'], cmp:[,,'.choices'], yn:[,,'.choices'], nl:['.btn.check','in','.nlwrap'], msol:['.sol-go','in'],
-  read:[,,'.choices'], sound:['.saybig','side','.choices'], spell:['.saybig','side','.tiles'], order:[,,'.tiles'] };      // English level 2 (english-levels.js)
+  read:[,,'.choices'], sound:[,,'.choices'], spell:[,,'.tiles'], order:[,,'.tiles'] };      // English level 2 (english-levels.js): their lines name no speaker
 const COACH_KEYS = () => Object.keys(COACH_AT).map(k=>'c.' + k).concat('cele', 'chooser', 'flip');
 const coachMarks = () => { const o = {}; COACH_KEYS().forEach(k=>{ o[k] = true; }); return o; };
+const COACH_L2 = ['read', 'sound', 'spell', 'order'];      // English level 2's kinds: newer than every child who played before 1.4.3
+const oldMarks = () => { const o = coachMarks(); COACH_L2.forEach(k=>{ delete o['c.' + k]; }); return o; };
 /* the first time only (per child): marks it, and gives the line with its hand and glow; null otherwise (a child from before 1.4.3, or seen) */
 function coachFor(kind, v){ try{
   const key = COACH_AT[kind] ? 'c.' + kind : kind;

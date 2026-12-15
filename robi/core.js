@@ -425,7 +425,7 @@ addEventListener('load', ()=>setTimeout(()=>{
     .then(()=>{ if(window.VOICE_INDEX) voicePack('n').catch(()=>{}); });
 }, 800));
 function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
-const cleanHe = t => String(t).replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/\s+/g,' ').trim();
+const cleanHe = t => String(t).replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/[\u200e\u200f\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();      // bidi marks are for the screen only (ltrRuns, english-levels.js)
 /* the recorded Hebrew sentences of a line (the keys of voice/he.js; tools/voice/he collects them with this very function): no tags or emoji,
    no vowel marks (the maqaf stays), no space before a sign, split after . ! ? … and after ':' when a space follows ("נושא חדש:", "התשובה:") */
 const heParts = t => cleanHe(t).replace(/[֑-ֽֿ-ׇ]/g,'').replace(/\s+([.,!?:;…])/g,'$1').replace(/\s+/g,' ').trim()
@@ -999,7 +999,7 @@ function freeStage(n, P){
   P = P || S;
   if(n.kind==='review' || n.kind==='mmix') return true;
   if(n.kind==='place') return true;      // Robi's tower
-  if(n.lvl>1 && n.lvl!==enLvOf(P)) return false;      // levels 2 and 3: their first worlds are free on the child's own level only
+  if(n.lvl>1 && n.lvl!==roadLv(P)) return false;      // levels 2 and 3: their first worlds are free on the level the child plays now only (the road's, as the map shows it)
   if(n.grade){
     if(P && n.grade !== P.grade) return false;
     if(n.track==='warm') return true;
@@ -1604,8 +1604,10 @@ function parents(pid){
      (the levels before it stay open); lowering it never takes away what was done; a level already finished goes on to the next */
   const lvPaint = () => { const r = roadLv(P); app.querySelectorAll('#s-lv [data-v]').forEach(b=>b.classList.toggle('on', +b.dataset.v===r));
     document.getElementById('lv-note').textContent = lvNote(P); };
-  app.querySelectorAll('#s-lv [data-v]').forEach(b=>b.onclick=()=>{ const v = +b.dataset.v; SFX.tap();
-    if(v===roadLv(P)){ toastLite('זו הרמה שבה משחקים עכשיו.'); return; }
+  app.querySelectorAll('#s-lv [data-v]').forEach(b=>b.onclick=()=>{ const v = +b.dataset.v, r = roadLv(P); SFX.tap();
+    if(v===r){ toastLite('זו הרמה שבה משחקים עכשיו.'); return; }
+    // a level below the one played now that is already finished: nothing is saved (the child would play on in the same level anyway)
+    if(v<r && lvDone(v, P)){ toastLite(`רמה ${v} כבר הושלמה, אז ממשיכים ברמה ${r}. ההתקדמות בכל הרמות נשמרת.`); return; }
     if(v!==enLvOf(P)) setEnLevel(v, 'parent', P);
     toastLite(roadLv(P)===v ? 'הרמה עודכנה. ההתקדמות בכל הרמות נשמרת.' : `רמה ${v} כבר הושלמה, אז ממשיכים ברמה ${roadLv(P)}. ההתקדמות בכל הרמות נשמרת.`); lvPaint(); });
   lvPaint();

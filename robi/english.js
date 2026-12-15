@@ -158,7 +158,7 @@ function buildItems(node){
   if(node.kind==='abc') return buildAbc(node);
   if(node.kind==='review'){
     const {W, early} = reviewWords(); node.early = early; const items=[];
-    if(W.length>=3) items.push({t:'memory', words:shuffle(W).slice(0,Math.min(4,W.length))});
+    if(W.length>=3){ const m = noLook(shuffle(W), 4); if(m.length>=3) items.push({t:'memory', words:m}); }      // no look-alikes (a level-1 list has none: as before)
     W.forEach((w,i)=>items.push({t: i===0 ? 'kick' : pick(['listen4','picword','bubbles','kick']), w}));
     shuffle(W).slice(0,3).forEach(w=>items.push({t:pick(['listen4','picword']), w}));
     return items;
@@ -269,7 +269,9 @@ function englishMap(){
         aria: n.kind==='abc' ? 'אותיות' : n.kind==='snd' ? 'צלילים' : n.kind==='challenge' ? 'אתגר '+u.name : 'שיעור '+u.name,
         go: ()=>runEnglish(n), lockMsg: 'קודם מסיימים את השלב המסומן' }; }) }));
   }));
-  map.appendChild(h('div','mapend', cur>=P.length ? 'סיימת את כל המסע! אפשר לחזור לכל שלב ולשחק שוב.' : 'עוד עולמות מחכים בהמשך המסע...'));
+  // the whole journey is done when the child's level is, and every stage of the levels before it too (a parent may have chosen a higher level)
+  const all = cur>=P.length && road.every(x=>x.k>=lv || S.done[x.n.id]);
+  map.appendChild(h('div','mapend', all ? 'סיימת את כל המסע! אפשר לחזור לכל שלב ולשחק שוב.' : 'עוד עולמות מחכים בהמשך המסע...'));
   layoutWorlds(map);
 }
 function englishFinish(L){
@@ -281,23 +283,29 @@ function englishFinish(L){
   if(n.kind==='challenge'){ bonus = 8; const u = unitOf(n); if(!S.stickers[u.id]){ S.stickers[u.id]=true; sticker = u.icon; pack = true; } }
   if(n.kind==='abc' && !S.stickers['abc-'+n.group]){ S.stickers['abc-'+n.group]=true; sticker = ABC_GROUPS[n.group].join(''); }
   if(n.kind==='snd' && !S.stickers['snd-'+n.group]){ S.stickers['snd-'+n.group]=true; sticker = SND[n.group].face; }
-  /* the child's level finished: the next level's worlds join the road, and the level is saved (by:'up'). Only ever up: done stays done */
-  const lvNow = roadLv(), opened = lvNow > lvWas;
-  if(n.kind!=='review' && lvNow > enLvOf(S)) setEnLevel(lvNow, 'up');
+  /* the child's level finished: the next level's worlds join the road, and the level is saved (by:'up'). Only ever up: done stays done,
+     and a saved level this version does not have (a code from a newer version, played here as level 1) is kept as it is */
+  const lvNow = roadLv(), opened = lvNow > lvWas, saved = isObj(S.eng) && typeof S.eng.lv==='number' ? S.eng.lv : 0;
+  if(n.kind!=='review' && lvNow > enLvOf(S) && saved < lvNow) setEnLevel(lvNow, 'up');
   const got = rewardLesson(bonus, firstTime && n.kind!=='review');
   const words = n.kind==='learn' ? n.idx.map(i=>unitOf(n).words[i]) : n.kind==='snd' ? SND[n.group].words.map(en=>WORDMAP.get(en)) : [];
   const coplay = (n.kind==='challenge' || (n.kind==='learn' && firstTime && n.idx[0]===0)) ? unitOf(n).home : null;
   let chips = '';
   if(words.length) chips = `<div class="chips">${words.map(w=>`<button class="chip" data-w="${w.en}">${w.e} <span class="en">${w.en}</span></button>`).join('')}</div>`;
   if(n.kind==='abc') chips = `<div class="chips" dir="ltr">${ABC_GROUPS[n.group].map(Lt=>`<button class="chip" data-l="${Lt}"><span class="en">${Lt}${Lt.toLowerCase()}</span> ${LETTERS[Lt][1]}</button>`).join('')}</div>`;
-  celebrate({ stars:got, title:'<span class="en">You did it!</span><br><span class="sub">הצלחת!</span>', sticker, stickerSmall: !!sticker && (sticker.length>2 || n.kind==='snd' && /[a-z]/.test(sticker)),
-    chips, coplay, pack, back: englishMap, news: opened ? '🎉 עולמות חדשים נפתחו!' : '',      // right under the title, no level number
+  const spoke = celebrate({ stars:got, title:'<span class="en">You did it!</span><br><span class="sub">הצלחת!</span>', sticker, stickerSmall: !!sticker && (sticker.length>2 || n.kind==='snd' && /[a-z]/.test(sticker)),
+    chips, coplay, pack, back: englishMap, news: opened ? '🎉 ' + LV_NEWS : '',      // right under the title, no level number
     onBind: o=>{
       o.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>say(b.dataset.w));
       o.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{ const [w,,,sn]=LETTERS[b.dataset.l]; say(`${sn}... ${w}!`); });
     }});
-  say('You did it!');
+  const yay = say('You did it!'), my = VOICE.seq;
+  // the level-up is said too, after "You did it!" (Hebrew instructions on, as the warm-up's end in maths); not over a word the child tapped,
+  // a first-time line of the celebration, or the gift pack
+  if(opened && S.settings.heAudio && !spoke) yay.then(()=>wait(300)).then(()=>{
+    if(my===VOICE.seq && document.querySelector('.celebrate .lvup') && !app.querySelector('.overlay:not(.celebrate)')) sayHe(LV_NEWS); });
 }
+const LV_NEWS = 'עולמות חדשים נפתחו!';      // the level-up (the owner's words): shown under the celebration's title and said
 function album(tab){
   clearFx();
   app.innerHTML = ''; app.appendChild(topbar('האלבום שלי', englishMap));
@@ -370,7 +378,7 @@ EX.intro = (st, it, done) => introCards(st, it, done, it.words, (w,k)=>{
     ${S.settings.tr && w.tr ? `<div class="tr">אומרים: ${w.tr}</div>` : ''}`;
   c.appendChild(sayButton(w.en));
   c.querySelector('.pic').onclick = ()=>{ SFX.tap(); say(w.en); };
-  return { card:c, speech:w.en, c: k===0 ? coach('intro') : null, bubble: k>0 ? G('עוד מילה! אמור אותה בקול','עוד מילה! אמרי אותה בקול') : snd ? G(snd.tip[0], snd.tip[1]) : G('מילים חדשות! הקשב וחזור אחריי בקול רם 🗣️','מילים חדשות! הקשיבי וחזרי אחריי בקול רם 🗣️') };
+  return { card:c, speech:w.en, c: k===0 ? coach('intro') : null, bubble: k>0 ? G('עוד מילה! אמור אותה בקול','עוד מילה! אמרי אותה בקול') : snd ? ltrRuns(G(snd.tip[0], snd.tip[1])) : G('מילים חדשות! הקשב וחזור אחריי בקול רם 🗣️','מילים חדשות! הקשיבי וחזרי אחריי בקול רם 🗣️') };
 });
 EX.abcintro = (st, it, done) => introCards(st, it, done, it.letters, (Lt,k)=>{
   const [word, e, heName, sayName] = LETTERS[Lt];
@@ -402,7 +410,7 @@ EX.listen4 = (st,it,done) => listenGame(st,it,done,4);
 EX.picword = (st, it, done) => {
   const w = it.w; const opts = shuffle([w, ...distractors(w, 2, it.prefer)]);
   st.appendChild(prompt(G('איך כותבים את זה באנגלית? לחץ על המילה','איך כותבים את זה באנגלית? לחצי על המילה'), '', coach('picword')));
-  st.appendChild(h('div','bigpic', w.e));
+  st.appendChild(h('div', bigCls(w), w.e));
   const grid = h('div','choices words'); st.appendChild(grid);
   choices(grid, opts, w, o=>`<span class="en">${o.en}</span>`, o=>{ if(o!==w) say(o.en); },
     b=>success(b, `${cap(w.en)}! Great job!`, {fly:flyE()}), ()=>tryAgain(), done);
@@ -445,12 +453,16 @@ EX.bubbles = (st, it, done) => {
   cue(w.en);
 };
 
+/* the big picture card: a day's picture is a Hebrew letter, drawn dark on the light card like a letter (an emoji card is unchanged) */
+const bigCls = w => w.day ? 'bigpic day' : 'bigpic';
 EX.yesno = (st, it, done) => {
   const w = it.w; const isYes = 'yes' in it ? it.yes : Math.random()<0.5;      // it.yes / it.shown: a fixed question
-  const shown = it.shown || (isYes ? w : distractors(w,1,unitOf(w).words)[0]);
+  // "Is she a doctor?": a "no" picture of a person the question's he/she fits (a man under "Is she..." would answer itself)
+  const u = unitOf(w), pool = u.q==='job' ? u.words.filter(x=>x.who===w.who) : u.words;
+  const shown = it.shown || (isYes ? w : distractors(w,1,pool)[0]);
   const q = qText(w);
   st.appendChild(prompt('רובי שואל באנגלית. התשובה <bdi class="en-in">Yes</bdi> או <bdi class="en-in">No</bdi>?', q, coach('yesno')));
-  st.appendChild(h('div','bigpic', shown.e));
+  st.appendChild(h('div', bigCls(shown), shown.e));
   const yn = h('div','yn');
   yn.innerHTML = `<button class="btn yes"><span class="e">👍</span><span class="en">Yes</span></button><button class="btn no"><span class="e">👎</span><span class="en">No</span></button>`;
   st.appendChild(yn);

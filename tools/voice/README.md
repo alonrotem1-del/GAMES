@@ -38,6 +38,10 @@ How a line is recorded: each sentence is said on its own after a short lead-in w
 using the model's own timing. Said cold, a short word starts with a buzz ("duck" was heard as "zduck"). The game joins a
 line's sentences with a short pause, and a longer one after "...", as in "bee... ball!".
 
+A sentence a speech recogniser mishears is taken again (`retake.py`, which keeps the take in `fixes.json`). Hear a changed
+word as the game plays it too, after `pack.py` (the MP3 can sound different from the WAV): "bed" said with ɛ was heard as
+"bad" in the MP3s, one of its look-alike spellings in the sounds game, so `synth.py` spells it with ᵻ.
+
 ## The Hebrew voice
 
 Robi's Hebrew lines (tour, tips, first-time explanations, instruction bubbles, lock messages, sheets, skill names and the maths sentences

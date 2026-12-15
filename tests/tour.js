@@ -96,7 +96,7 @@ const COACH = g => { const lis = G(g, 'הקשב', 'הקשיבי'), tap = G(g, '�
     read: `${G(g, 'קרא', 'קראי')} את המילה, ואז ${tap} על התמונה שמתאימה לה.`,
     sound: `${lis} למילה, ואז ${tap} על המילה הכתובה שמתאימה לצליל.`,
     spell: `${lis} למילה, ואז ${tap} על האותיות לפי הסדר.`,
-    order: `${tap} על המילים לפי הסדר ${G(g, 'ובנה', 'ובני')} משפט.`,
+    order: `${tap} על המילים לפי הסדר כדי לבנות משפט.`,
     mexample: 'זאת דוגמה פתורה. קוראים איך פותרים, ואז לוחצים על הכפתור הירוק ומנסים לבד.',
     num: 'כותבים את התשובה במקשים, ובסוף תמיד לוחצים על הכפתור הירוק כדי לבדוק.',
     fields: 'יש פה כמה תיבות. לוחצים על תיבה וכותבים בה. בסוף לוחצים על הכפתור הירוק.',
@@ -111,13 +111,14 @@ const COACH = g => { const lis = G(g, 'הקשב', 'הקשיבי'), tap = G(g, '�
   Object.keys(ARENA).forEach(a => { o['kick.' + a] = `${lis} למילה באנגלית, ו${tap} על התמונה הנכונה. ${ARENA[a]}`; o['mkick.' + a] = 'לוחצים על התשובה הנכונה. ' + ARENA[a]; });
   return o; };
 /* where each kind's hand goes (selector, side / in) and what glows: the spec's table, kept here so a change in tour.js shows. The hand is on the speaker
-   only in listen, whose line asks for the speaker; kick, bubbles and letterListen only glow (a hand means "tap here") */
+   only in listen, whose line asks for the speaker; kick, bubbles, letterListen, sound and spell only glow (a hand means "tap here"; in spell it covered the
+   picture beside the speaker) */
 const AT = { intro:['.btn-go', 'in'], abcintro:['.btn-go', 'in'], listen:['.saybig', 'side', '.choices'], picword:[null, null, '.choices'], kick:[null, null, '.pitch'],
   bubbles:[null, null, '.pond'], yesno:[null, null, '.yn'], memory:[null, null, '.mem'], robot:['.btn-go', 'in'], speak:['.mic', 'side'],
   letterListen:[null, null, '.choices'], letterPic:['.bigpic.letter', 'side', '.choices'], mexample:['.btn-go', 'in'], num:['.btn.check', 'in', '.numpad'],
   fields:['.btn.check', 'in', '.mfields'], frac:['.btn.check', 'in', '.mfields'], col:[null, null, null], mc:[null, null, '.choices'], mkick:[null, null, '.pitch'],
   cmp:[null, null, '.choices'], yn:[null, null, '.choices'], nl:['.btn.check', 'in', '.nlwrap'], msol:['.sol-go', 'in'],
-  read:[null, null, '.choices'], sound:['.saybig', 'side', '.choices'], spell:['.saybig', 'side', '.tiles'], order:[null, null, '.tiles'] };
+  read:[null, null, '.choices'], sound:[null, null, '.choices'], spell:[null, null, '.tiles'], order:[null, null, '.tiles'] };
 const BAD = [/₪/, /כסף/, /שקל/, /הורים/, /אמא/, /אבא/, /רק היום/, /(^|[^א-ת])מהר([^א-ת]|$)/, /(^|[^א-ת])(ש?לך)([^א-ת]|$)/, /דני|נועה/, /\p{Extended_Pictographic}/u, /\d/];
 const NAMED = (t, n) => n !== 'נסי' && new RegExp('(^|[^א-ת])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^א-ת]|$)').test(t);      // a name as a whole word, not inside one; the store name נסי is also "try" to a girl
 const BOYW = /(^|[\s,]ו?)(מוכן|בוא|משוך|לחץ|הקשב|אמור|הפוך|מצא|נסה|עשה|קרא|בחר|בנה)(?=[\s?!.,:]|$)/, GIRLW = /(^|[\s,]ו?)(מוכנה|בואי|משכי|לחצי|הקשיבי|אמרי|הפכי|מצאי|נסי|עשי|קראי|בחרי|בני)(?=[\s?!.,:]|$)/;
@@ -388,8 +389,8 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     if(await p.$('.tour') || !await p.$('.tour-offer')) fail('(e) a player with progress did not get the offer (and only the offer)');
     else if((await p.textContent('.tour-offer .tour-line')) !== OFFER) fail('(e) the offer line is wrong');
     if(!(await he(p)).includes(OFFER)) fail('(e) the offer was not read aloud');
-    const t = await p.evaluate(() => ({ tips:S.tips, keys:COACH_KEYS() }));
-    if(!t.tips.tour || !t.tips.gift || !t.tips.v143 || t.keys.some(k => t.tips[k] !== true) || !t.tips.team || t.tips.slime) fail('(e) tourOld() marks: ' + JSON.stringify(t.tips));
+    const t = await p.evaluate(() => ({ tips:S.tips, keys:COACH_KEYS() })), L2 = ['c.read', 'c.sound', 'c.spell', 'c.order'];      // English level 2's kinds came later: still due
+    if(!t.tips.tour || !t.tips.gift || !t.tips.v143 || t.keys.some(k => !!t.tips[k] !== !L2.includes(k)) || !t.tips.team || t.tips.slime) fail('(e) tourOld() marks: ' + JSON.stringify(t.tips));
     await p.click('.tour-no'); await p.waitForTimeout(200);
     await p.evaluate(() => hub()); await p.waitForTimeout(200);
     if(await p.$('.tour-offer, .tour')) fail('(e) "לא, תודה" did not end it');
@@ -923,17 +924,19 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     });
   }
 
-  // (t) migration: a 1.4.2 child who plays knows the exercises (all marked, no coaching); one who has not played gets them; a child from before gets tourOld()
+  // (t) migration: a 1.4.2 child who plays knows the exercises (all marked, no coaching) but English level 2's, which came later (still due);
+  // one who has not played gets them all; a child from before gets tourOld()
   await check('(t) migration', async () => {
     const p = await mk({ voice:false });
     await saved(p, { name:'x', grade:3, fav:'ball', total:30, tips:{ tour:true, gift:true } });
-    const a = await p.evaluate(() => ({ v:S.tips.v143, all:COACH_KEYS().every(k => S.tips[k] === true) }));
+    const known = "COACH_KEYS().every(k => ['c.read', 'c.sound', 'c.spell', 'c.order'].includes(k) ? !S.tips[k] : S.tips[k] === true)";
+    const a = await p.evaluate(known => ({ v:S.tips.v143, all:eval(known) }), known);
     if(!a.v || !a.all) fail('(t) a 1.4.2 child who plays: ' + JSON.stringify(a));
     await saved(p, { name:'y', grade:3, fav:'ball', tips:{ tour:true, gift:true } });
     const b = await p.evaluate(() => JSON.stringify(S.tips));
     if(b !== '{"tour":true,"gift":true,"v143":true}') fail('(t) a 1.4.2 child who has not played: ' + b);
     await saved(p, { name:'z', grade:3, fav:'ball', total:30 });
-    const c = await p.evaluate(() => ({ offer:!!document.querySelector('.tour-offer'), v:S.tips && S.tips.v143, all:!!S.tips && COACH_KEYS().every(k => S.tips[k] === true) }));
+    const c = await p.evaluate(known => ({ offer:!!document.querySelector('.tour-offer'), v:S.tips && S.tips.v143, all:!!S.tips && eval(known) }), known);
     if(!c.offer || !c.v || !c.all) fail('(t) a child from before the tour: ' + JSON.stringify(c));
     await p.context().close();
   });

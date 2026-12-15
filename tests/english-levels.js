@@ -20,12 +20,21 @@
    K. the road (the owner's decisions): one map, level 1's worlds then level 2's once the child is there; finishing level 1 says "עולמות
       חדשים נפתחו!" and saves level 2 (it only opens more); the sounds stages on the map, the home screen, the celebration and the album;
       a child who finished level 1 before the levels; the child never sees a level's number
+   F. the review of level 2, kept fixed: the store build's free part follows the level played now (a finished level chosen by a parent
+      saves nothing); a saved level this version lacks is kept; the drill and the creature show the child's own levels' pictures, never
+      two look-alikes; no look-alikes in memory, yes/no or options, and the jobs' he/she fits the picture; the map's last line; old
+      players keep level 2's first-time lines; the album's stickers and the tiles' slots apart; the days' letters readable; the sounds
+      tips in order (th, the silent e's example); the level-up said; no hand on the picture to spell, no toast over the tiles; order tiles
+      give nothing away; the oo group, the scarf, the transliterations
    Usage: node english-levels.js   ("english levels ok" at the end) */
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 const ROBI = path.join(__dirname, '..', 'robi'), GAME = 'file://' + path.join(ROBI, 'index.html');
 const SNAP = JSON.parse(fs.readFileSync(path.join(__dirname, 'english-l1.snapshot.json'), 'utf8'));
 const errs = [], fail = m => errs.push(m);
+/* the voice collectors' lists (tools/voice): what the recordings cover. The Hebrew list is made once (it walks the whole game) */
+const tool = (...a) => JSON.parse(execFileSync(process.execPath, a, { cwd: path.join(__dirname, '..'), maxBuffer: 1 << 26 }).toString());
+let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('tools/voice/he/collect-he.js', '--list', '--n', '1')));
 
 (async () => {
   const browser = await chromium.launch();
@@ -334,17 +343,17 @@ const errs = [], fail = m => errs.push(m);
       const run = async (name, it, act, node) => { let ok = null, keys = null; said.length = 0;
         runLesson(Object.assign({ id:'t-' + name, kind:'test' }, node || {}), [it], { finish: L => { keys = Object.keys(L.res); }, back: () => {}, after: (x, k) => { ok = k; } });
         await wait(800); const o = { start: said.slice(), readme: txt('.readme'), bubble: txt('.prompt .bubble'), he: txt('.tilehe'), grid: (document.querySelector('#stage .choices') || {}).className,
-          opts: $$('.choice').map(b => b.textContent.trim()), tiles: $$('.tile').map(b => b.textContent), keyed: $$('.tile[data-k]').length, slots: $$('.slot').length };
+          opts: $$('.choice').map(b => b.textContent.trim()), tiles: $$('.tile').map(b => b.textContent), keyed: $$('.tile[data-k]').length, slots: $$('.tslot').length };
         said.length = 0; const x = await act(o); await wait(1600); Object.assign(o, { ok, said: said.slice(), keys }, x || {}); out[name] = o; return o; };
       const pencil = W('pencil'), cheese = W('cheese'), fire = W('firefighter'), pilot = W('pilot'), ship = W('ship'), sheep = W('sheep');
       await run('read', { t:'read', w:pencil, prefer:UNITS2[0].words }, () => { pickC(pencil, true); });
       await run('readMiss', { t:'read', w:pencil, prefer:UNITS2[0].words }, async () => { pickC(pencil, false); await wait(500); pickC(pencil, true); });
       await run('sound', { t:'sound', w:cheese }, o => { o.word = $$('.choices.words .choice.word').length; pickC(cheese, true); });
       await run('soundMiss', { t:'sound', w:cheese }, async () => { pickC(cheese, false); await wait(500); pickC(cheese, true); });
-      await run('spell', { t:'spell', w:pencil }, () => { tiles(); return { built: $$('.slot.on').map(x => x.textContent).join('') }; });
+      await run('spell', { t:'spell', w:pencil }, () => { tiles(); return { built: $$('.tslot.on').map(x => x.textContent).join('') }; });
       await run('spellMiss', { t:'spell', w:pencil }, async () => { const d = $$('.tile:not([data-k])'); d[0].click(); await wait(400); d[1].click(); await wait(400);
         const glow = $$('.tile.hint').map(b => b.textContent).join(); tiles(); return { glow }; });
-      await run('order', { t:'order', w:fire, text:frameOf(fire) }, () => { tiles(); return { built: $$('.slot.on').map(x => x.textContent).join(' ') }; });
+      await run('order', { t:'order', w:fire, text:frameOf(fire) }, () => { tiles(); return { built: $$('.tslot.on').map(x => x.textContent).join(' ') }; });
       await run('orderMiss', { t:'order', w:fire, text:frameOf(fire) }, async () => { document.querySelector('#stage .tile[data-k="1"]').click(); await wait(400); tiles(); });
       await run('frame', { t:'listen', w:pilot, n:3, prefer:UNITS2[6].words, say:frameOf(pilot) }, async () => { pickC(pilot, false); await wait(500); pickC(pilot, true); });
       await run('pair', { t:'listen', w:ship, opts:[ship, sheep], pair:1 }, () => { pickC(ship, true); });
@@ -437,8 +446,7 @@ const errs = [], fail = m => errs.push(m);
     if(r.stickers.length) fail('H road: worlds with no sticker after their challenge: ' + r.stickers.join(', '));
     if(r.eng !== '{"lv":2,"sk":0,"pl":1,"by":"test"}') fail('H road: the English level changed: ' + r.eng);
     // the lines said: every English sentence is one tools/voice/phrases.js lists (the recordings' list), every Hebrew sentence one collect-he.js lists
-    const tool = (...a) => JSON.parse(execFileSync(process.execPath, a, { cwd: path.join(__dirname, '..'), maxBuffer: 1 << 26 }).toString());
-    const enList = tool('tools/voice/phrases.js', '--list'), heList = new Set(tool('tools/voice/he/collect-he.js', '--list', '--n', '1'));
+    const enList = tool('tools/voice/phrases.js', '--list'), heList = heListAll();
     const enKeys = new Set(await q.evaluate(list => list.flatMap(t => voiceParts(t).map(v => v.k)), enList));
     const missEn = [...new Set(r.enSplit.flat().filter(k => !enKeys.has(k)))], missHe = [...new Set(r.heParts.flat().filter(k => !heList.has(k)))];
     if(missEn.length) fail('H road: English said that the voice list does not have: ' + missEn.join(' | '));
@@ -665,6 +673,218 @@ const errs = [], fail = m => errs.push(m);
     // 6, 7
     if(!r.home.includes(r.homeWant) || !/מזג אוויר/.test(r.homeWant)) fail("K: the parents' home activity is not the level-2 world the child is on: " + r.homeWant);
     if(r.lockToast !== 'קודם מסיימים את השלב המסומן') fail('K: a locked level-2 stage says ' + r.lockToast);
+  });
+
+  /* ---------- F. the review of level 2: what it found, fixed and kept fixed ---------- */
+  await check('F. the review of level 2', async () => {
+    await fresh();
+    const tipsAll = () => Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks());
+    // 1. the store build: level 2's free worlds follow the level the child plays now (the road), as the map and the parents' zone do
+    const st = await p.evaluate(async tipsSrc => { const keep = [window.ROBI_STORE, ENT]; window.ROBI_STORE = true; ENT = '';
+      try{ const tips = () => JSON.parse(tipsSrc), o = {}, toast = () => { const t = [...document.querySelectorAll('.toast')].pop(); return t ? t.textContent : ''; };
+        // (a) level 2 opened at the end of level 1, inside its free part: the parent taps level 1 (finished). Nothing is saved, the free part stays
+        const k = newProfile({ name:'רון', gender:'m', grade:4, fav:'ball', tips:tips() }); PATH.forEach(n => k.done[n.id] = true);
+        k.eng = { lv:2, sk:0, by:'up', pl:1 }; PATH2.slice(0, 3).forEach(n => k.done[n.id] = true); STORE.profiles = [k]; save(); enterProfile(k);
+        const before = JSON.stringify(k.eng); PSEC = 'set'; parents(k.id); document.querySelector('#s-lv [data-v="1"]').click(); await wait(50);
+        o.a = { same: JSON.stringify(k.eng) === before && JSON.stringify(JSON.parse(localStorage.getItem('robi-app-v2')).profiles[0].eng) === before,
+          toast: toast(), free: PATH2.filter(n => freeStage(n)).length, nx: (nextStep() || { node:{} }).node.id };
+        runEnglish(PATH2[3]); o.a.lesson = !!L && L.node === PATH2[3]; L = null; document.querySelectorAll('.overlay').forEach(x => x.remove());
+        // (b) no level saved and level 1 finished (progress moved from the full game): level 2's first worlds are free, it starts at school-0
+        const d = newProfile({ name:'גיל', gender:'m', grade:3, fav:'ball', tips:tips() }); PATH.forEach(n => d.done[n.id] = true); STORE.profiles.push(d); save(); enterProfile(d);
+        englishMap(); const cur = document.querySelector('#map .wnode.cur');
+        o.b = { free: PATH2.filter(n => freeStage(n)).length, nx: (nextStep() || { node:{} }).node.id, eng: 'eng' in d, cur: cur && cur.getAttribute('aria-label'),
+          paid: [...document.querySelectorAll('#map section.world')].slice(13, 16).map(w => w.querySelector('.wpr').textContent).filter(t => /🔒/.test(t)).length };
+        runEnglish(PATH2[0]); o.b.lesson = !!L && L.node === PATH2[0]; L = null; document.querySelectorAll('.overlay').forEach(x => x.remove());
+        return o; }
+      finally{ [window.ROBI_STORE, ENT] = keep; } }, JSON.stringify(await p.evaluate(() => Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()))));
+    if(!st.a.same || !/כבר הושלמה/.test(st.a.toast) || st.a.free !== 11 || st.a.nx !== 'clothes-0' || !st.a.lesson) fail('F1: store build, a finished level chosen by the parent: ' + JSON.stringify(st.a));
+    if(st.b.free !== 11 || st.b.nx !== 'school-0' || st.b.eng || st.b.cur !== 'שיעור בית הספר' || st.b.paid || !st.b.lesson) fail('F1: store build, level 1 finished with no level saved: ' + JSON.stringify(st.b));
+
+    // 2. a saved level this version does not have (a code from a newer version) is kept, even when level 1 is finished and lessons go on
+    const lv3 = await p.evaluate(() => { const k = newProfile({ name:'רון', gender:'m', grade:6, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
+      PATH.forEach(n => k.done[n.id] = true); k.eng = { lv:3, sk:0, by:'test', pl:1, at:1765000000000 };
+      const loaded = fixProfile(JSON.parse(JSON.stringify(k))); STORE.profiles = [loaded]; save(); enterProfile(loaded); const o = { road: roadLv() };
+      runEnglish(PATH[0]); englishFinish(L); document.querySelectorAll('.overlay').forEach(x => x.remove());
+      runEnglish(PATH2[0]); englishFinish(L); document.querySelectorAll('.overlay').forEach(x => x.remove()); L = null;
+      o.eng = JSON.stringify(S.eng); o.saved = JSON.stringify(JSON.parse(localStorage.getItem('robi-app-v2')).profiles[0].eng); return o; });
+    const want3 = JSON.stringify({ lv:3, sk:0, pl:1, by:'test', at:1765000000000 });
+    if(lv3.road !== 2 || lv3.eng !== want3 || lv3.saved !== want3) fail('F2: a saved level 3 was changed by a lesson: ' + JSON.stringify(lv3));
+
+    // 3. the football drill and teaching a creature: a child on level 1 sees level 1's pictures only (as before level 2 existed),
+    //    and no two look-alike pictures are ever options together
+    const pool = await p.evaluate(() => { const o = { drill1:0, teach1:0, look:0, n:0 };
+      const mk = eng => { const k = Object.assign(newProfile({ name:'דן', gender:'m', grade:2, fav:'ball' }), eng ? { eng } : {}); STORE.profiles = [k]; save(); enterProfile(k); return k; };
+      const l1 = new Set(ALLWORDS.slice(0, 104).map(w => w.e)), look = es => es.some((a, i) => lookalike(a, es.filter((_, j) => j !== i)));
+      mk(null); ['sun', 'dog', 'cat', 'red', 'boat'].forEach(en => S.words[en] = { s:2, due:Date.now() + 864e5, up:'' });
+      for(let i = 0; i < 1500; i++){ const q = drillQ('en'); if(q.opts.some(e => !l1.has(e))) o.drill1++; }
+      mk(null); S.lastSubj = 'en'; ['hello', 'yes', 'no'].forEach(en => S.words[en] = { s:1, due:Date.now() + 864e5, up:'' });
+      for(let i = 0; i < 800; i++) teachTries({ res:{ hello:true, yes:true, no:true } }).forEach(t => { if(t.opts && t.opts.some(e => !l1.has(e))) o.teach1++; });
+      mk({ lv:2, sk:0, by:'parent', pl:1 }); S.lastSubj = 'en'; ['sun', 'sunny', 'boat', 'ship', 'book', 'notebook', 'cloudy', 'rainy', 'lamp', 'sofa'].forEach(en => S.words[en] = { s:2, due:Date.now() + 864e5, up:'' });
+      for(let i = 0; i < 2000; i++){ const q = drillQ('en'); o.n++; if(look(q.opts)) o.look++; }
+      for(let i = 0; i < 800; i++) teachTries({ res:{ sun:true, boat:true, book:true } }).forEach(t => { if(t.opts && look(t.opts)) o.look++; });
+      return o; });
+    if(pool.drill1 || pool.teach1) fail(`F3: a level-1 child saw level-2 pictures: ${pool.drill1} drills, ${pool.teach1} creature tries`);
+    if(pool.look) fail(`F3: look-alike pictures together in the drill or the creature's tries: ${pool.look}`);
+
+    // 4. look-alike pictures are never on screen together: memory boards, the yes/no picture, the options (the house and the weather);
+    //    the jobs' yes/no shows a person the question's he/she fits
+    const lk = await p.evaluate(() => { const o = { mem:[], yn:[], opts:[], who:0, n:0 };
+      const k = newProfile({ name:'דן', gender:'m', grade:4, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
+      k.eng = { lv:2, sk:0, by:'parent', pl:1 }; STORE.profiles = [k]; save(); enterProfile(k);
+      const look = ws => ws.some((a, i) => lookalike(a.e, ws.filter((_, j) => j !== i).map(b => b.e)));
+      for(const n of PATH2) for(let i = 0; i < 40; i++) buildItems(n).filter(it => it.t === 'memory').forEach(it => { if(look(it.words)) o.mem.push(n.id + ': ' + it.words.map(w => w.en).join(' ')); });
+      ALLWORDS.forEach(w => S.words[w.en] = { s:2, due:Date.now() - 1, up:'' });
+      for(let i = 0; i < 200; i++) buildItems({ id:'review', kind:'review' }).filter(it => it.t === 'memory').forEach(it => { if(look(it.words)) o.mem.push('review: ' + it.words.map(w => w.en).join(' ')); });
+      const pairs = [['lamp', 'sofa'], ['sofa', 'lamp'], ['shower', 'bath'], ['bath', 'shower'], ['cloudy', 'rainy'], ['cloudy', 'stormy']];
+      for(const [a, b] of pairs) for(let i = 0; i < 300; i++) if(distractors(WORDMAP.get(a), 3).some(x => x.en === b)) { o.opts.push(a + '+' + b); break; }
+      const st = document.getElementById('stage') || document.body.appendChild(Object.assign(document.createElement('div'), { id:'stage' }));
+      const shownOf = w => { st.innerHTML = ''; EX.yesno(st, { t:'yesno', w, yes:false }, () => {}); const e = st.querySelector('.bigpic').textContent; return UNITS2.flatMap(u => u.words).find(x => x.e === e); };
+      for(const en of ['cloudy', 'lamp', 'sofa', 'bath', 'shower', 'book', 'notebook']) for(let i = 0; i < 150; i++){ const s = shownOf(WORDMAP.get(en)); if(s && lookalike(s.e, [WORDMAP.get(en).e])){ o.yn.push(en + ' over ' + s.en); break; } }
+      for(const w of UNITS2.find(u => u.id === 'jobs').words) for(let i = 0; i < 60; i++){ const s = shownOf(w); o.n++; if(!s || s.who !== w.who) o.who++; }
+      CUE++; hush(); return o; });
+    if(lk.mem.length) fail('F4: look-alike pictures in one memory board: ' + [...new Set(lk.mem)].slice(0, 6).join(' | '));
+    if(lk.opts.length) fail('F4: look-alike pictures offered together: ' + lk.opts.join(', '));
+    if(lk.yn.length) fail('F4: a yes/no question over a look-alike picture: ' + lk.yn.join(', '));
+    if(lk.who) fail(`F4: the jobs' yes/no showed the other gender for the question's he/she ${lk.who} times of ${lk.n}`);
+
+    // 5. the map's last line: the whole journey is done only when every stage on the road is (a stage of level 1 left: more to do)
+    const end = await p.evaluate(() => { const o = {}, mk = () => { const k = newProfile({ name:'נועה', gender:'f', grade:4, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
+        k.eng = { lv:2, sk:0, by:'parent', pl:1 }; STORE.profiles = [k]; save(); enterProfile(k); return k; };
+      const k = mk(); PATH.slice(0, 3).forEach(n => k.done[n.id] = true); PATH2.forEach(n => k.done[n.id] = true); save();
+      englishMap(); o.some = document.querySelector('#map .mapend').textContent;
+      PATH.forEach(n => k.done[n.id] = true); save(); englishMap(); o.all = document.querySelector('#map .mapend').textContent; return o; });
+    if(/סיימת/.test(end.some) || !/סיימת את כל המסע/.test(end.all)) fail('F5: the map\'s last line: ' + JSON.stringify(end));
+
+    // 6. a child from before 1.4.3 who already plays knows level 1's exercises, not level 2's: their first-time lines stay due
+    const tm = await p.evaluate(() => { const o = {};
+      const k = newProfile({ name:'דן', gender:'m', grade:4, fav:'ball' }); k.tips = { tour:true, gift:true }; k.total = 50; PATH.slice(0, 5).forEach(n => k.done[n.id] = true);
+      STORE.profiles = [k]; save(); enterProfile(k); tourMigrate();
+      o.mig = ['read', 'sound', 'spell', 'order'].filter(x => S.tips['c.' + x]); o.migL1 = ['listen', 'memory', 'yesno', 'intro'].every(x => S.tips['c.' + x]);
+      const old = tourOld(); o.old = ['read', 'sound', 'spell', 'order'].filter(x => old['c.' + x]); o.oldL1 = ['listen', 'memory', 'yesno', 'intro'].every(x => old['c.' + x]);
+      return o; });
+    if(tm.mig.length || tm.old.length || !tm.migL1 || !tm.oldL1) fail('F6: the marks of a child from before 1.4.3: ' + JSON.stringify(tm));
+
+    // 7. the album's stickers (every child) and the tile games' slots are their own: an album sticker is a big square with its name inside,
+    //    a placed word fits its slot (320 px), and no two slots overlap
+    await p.setViewportSize({ width:393, height:851 });
+    const al = await p.evaluate(() => { const k = newProfile({ name:'דן', gender:'m', grade:2, fav:'ball' }); k.stickers = { hello:true, 'abc-0':true }; STORE.profiles = [k]; save(); enterProfile(k);
+      album('stickers'); return [...document.querySelectorAll('.album .slot')].map(s => { const r = s.getBoundingClientRect(), n = s.querySelector('.n').getBoundingClientRect(), e = s.querySelector('.e');
+        return { w: Math.round(r.width), h: Math.round(r.height), inside: n.top >= r.top - 1 && n.bottom <= r.bottom + 1, fits: e.scrollWidth <= Math.ceil(r.width) }; }); });
+    const badAl = al.filter(s => s.w < 100 || Math.abs(s.w - s.h) > 2 || !s.inside || !s.fits);
+    if(!al.length || badAl.length) fail('F7: the album\'s stickers at 393 px: ' + JSON.stringify(badAl.slice(0, 3)));
+    await p.setViewportSize({ width:320, height:568 });
+    const tl = await p.evaluate(async () => { const out = [], keepS = success; success = () => new Promise(() => {});    // the praise never ends: a lesson left here does not move the next one on
+      const k = newProfile({ name:'נועה', gender:'f', grade:4, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
+      k.eng = { lv:2, sk:0, by:'parent', pl:1 }; STORE.profiles = [k]; save(); enterProfile(k);
+      for(const en of ['glasses', 'firefighter', 'Wednesday', 'scissors', 'sandwich', 'computer']){ const w = WORDMAP.get(en);
+        runLesson(PATH2[0], [{ t:'order', w, text:frameOf(w) }, { t:'spell', w:WORDMAP.get('notebook') }], { finish:()=>{}, back:()=>{} }); await wait(30);
+        const n = document.querySelectorAll('.tiles .tile[data-k]').length; for(let i = 0; i < n; i++){ document.querySelector(`.tiles .tile[data-k="${i}"]`).click(); await wait(5); }
+        const sl = [...document.querySelectorAll('#stage .tslots .tslot')], rs = sl.map(s => s.getBoundingClientRect());
+        out.push({ en, n: sl.length, text: sl.map(s => s.textContent).join(' '), want: frameOf(w), over: sl.filter(s => s.scrollWidth > s.clientWidth + 1).map(s => s.textContent),
+          clash: rs.some((a, i) => rs.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)),
+          out: rs.some(r => r.left < 0 || r.right > innerWidth) });
+        CUE++; hush(); L = null; }
+      success = keepS; return out; });
+    tl.forEach(t => { if(!t.n || t.text !== t.want || t.over.length || t.clash || t.out) fail('F7: an order item at 320 px: ' + JSON.stringify(t)); });
+
+    // 8. the days' pictures are Hebrew letters: on the big picture card they are dark on light, as everywhere else
+    const dy = await p.evaluate(() => { const st = document.createElement('div'); st.id = 'stage'; document.getElementById('app').appendChild(st);
+      const lum = c => { const [r, g, b] = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+      const ratio = el => { const cs = getComputedStyle(el), a = lum(cs.color), b = lum(cs.backgroundColor); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); };
+      const o = {}; const w = WORDMAP.get('Saturday');
+      st.innerHTML = ''; EX.yesno(st, { t:'yesno', w, yes:true }, () => {}); o.yesno = ratio(st.querySelector('.bigpic'));
+      st.innerHTML = ''; EX.picword(st, { t:'picword', w }, () => {}); o.picword = ratio(st.querySelector('.bigpic'));
+      st.innerHTML = ''; EX.yesno(st, { t:'yesno', w:WORDMAP.get('pig'), yes:true }, () => {}); o.emoji = st.querySelector('.bigpic').className;
+      st.remove(); CUE++; hush(); return o; });
+    if(!(dy.yesno >= 4.5) || !(dy.picword >= 4.5)) fail('F8: a day\'s letter on the big picture card is hard to see: contrast ' + JSON.stringify(dy));
+    if(dy.emoji !== 'bigpic') fail('F8: an emoji picture card changed its class: ' + dy.emoji);
+
+    // 9. the sounds tips: the Latin words keep their place in the Hebrew line (ב-ship next to ship); the voice reads the plain line;
+    //    every letter pair the group lights is explained, and the silent e has its example
+    const bi = await p.evaluate(async () => { const o = { near:[], order:[], he:[], th:false, ex:false };
+      const k = newProfile({ name:'דן', gender:'m', grade:4, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
+      k.eng = { lv:2, sk:0, by:'parent', pl:1 }; STORE.profiles = [k]; save(); enterProfile(k);
+      for(let g = 0; g < SND.length; g++){
+        runLesson(PATH2.find(n => n.kind === 'snd' && n.group === g), [{ t:'intro', words:SND[g].words.slice(0, 2).map(en => WORDMAP.get(en)), snd:g, noStar:true }], { finish:()=>{}, back:()=>{} }); await wait(20);
+        const b = document.querySelector('.prompt .bubble'), tip = G(SND[g].tip[0], SND[g].tip[1]);
+        if(b.dataset.he !== cleanHe(tip).replace(/[⁦-⁩]/g, '') || heParts(b.dataset.he).some(x => /[⁦-⁩‎‏]/.test(x))) o.he.push(g);
+        // where each piece of text is drawn
+        const tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), runs = []; let t;
+        while((t = tw.nextNode())){ const s = t.textContent, re = /[A-Za-z]+|ב-|כמו/g; let m;
+          while((m = re.exec(s))){ const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length); const rc = r.getClientRects(); if(rc.length) runs.push({ s:m[0], r:rc[0] }); } }
+        runs.forEach((x, i) => { if(x.s !== 'ב-') return; const nx = runs[i + 1]; if(!nx || !/^[a-z]+$/.test(nx.s)) return;
+          if(Math.abs(nx.r.top - x.r.top) < 4 && !(x.r.left >= nx.r.right - 2 && x.r.left - nx.r.right < 14)) o.near.push(g + ': ב-' + nx.s); });
+        const lat = runs.filter(x => /^[A-Za-z]+$/.test(x.s));
+        lat.forEach((x, i) => { const y = lat[i + 1]; if(y && Math.abs(y.r.top - x.r.top) < 4 && x.r.left < y.r.right - 2) o.order.push(g + ': ' + x.s + ' before ' + y.s); });
+        CUE++; hush(); L = null;
+      }
+      o.th = SND.find(s => s.name.includes('th')).tip.every(t => /\bth\b/.test(t));
+      const se = SND.find(s => s.name.includes('e השקטה')); o.ex = se.tip.every(t => se.words.some(w => new RegExp('\\b' + w + '\\b').test(t)));
+      return o; });
+    if(bi.near.length || bi.order.length) fail('F9: the sounds tips draw their Latin words out of place: ' + bi.near.concat(bi.order).join(', '));
+    if(bi.he.length) fail('F9: a sounds tip is not read as its plain line (groups ' + bi.he.join() + ')');
+    if(!bi.th) fail('F9: the sh · ch · th tip does not say what th sounds like');
+    if(!bi.ex) fail('F9: the silent-e tip has no example word');
+
+    // 10. finishing a level says "עולמות חדשים נפתחו!" after "You did it!" (Hebrew instructions on); and the Hebrew collector lists it
+    const up = await p.evaluate(async () => { const o = {}, sp0 = speak, hv = heVoice;
+      try{ heVoice = heVoice || { name:'FakeHebrew', lang:'he-IL' }; window.__said = []; speak = (t, lang) => { __said.push([lang, t]); return Promise.resolve(lang === 'he' ? true : undefined); };
+        for(const heAudio of [true, false]){
+          const k = newProfile({ name:'דן', gender:'m', grade:3, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
+          k.settings.heAudio = heAudio; PATH.slice(0, 46).forEach(n => k.done[n.id] = true); STORE.profiles = [k]; save(); enterProfile(k); __said.length = 0;
+          runEnglish(PATH[46]); englishFinish(L); await wait(3500);
+          o[heAudio ? 'on' : 'off'] = __said.map(x => x[0] + ':' + x[1]); document.querySelectorAll('.overlay').forEach(x => x.remove()); L = null; }
+      } finally { speak = sp0; heVoice = hv; }
+      return o; });
+    const iy = up.on.indexOf('en:You did it!'), iu = up.on.indexOf('he:עולמות חדשים נפתחו!');
+    if(!(iy >= 0 && iu > iy)) fail('F10: the level-up line is not said after "You did it!": ' + JSON.stringify(up.on));
+    if(up.off.some(x => /^he:/.test(x))) fail('F10: with Hebrew instructions off, Hebrew was said at the level-up: ' + JSON.stringify(up.off));
+    if(!heListAll().has('עולמות חדשים נפתחו!')) fail('F10: the Hebrew collector does not list the level-up line');
+
+    // 11. the first-time spell line puts no hand over the picture to spell; a miss's toast does not cover the tiles (320 x 568)
+    const sp = await p.evaluate(async () => { const o = {};
+      const k = newProfile({ name:'דן', gender:'m', grade:4, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
+      delete k.tips['c.spell']; k.eng = { lv:2, sk:0, by:'parent', pl:1 }; STORE.profiles = [k]; save(); enterProfile(k);
+      runLesson(PATH2[0], [{ t:'spell', w:WORDMAP.get('pencil') }, { t:'order', w:WORDMAP.get('firefighter'), text:frameOf(WORDMAP.get('firefighter')) }], { finish:()=>{}, back:()=>{} }); await wait(50);
+      o.hand = !!document.querySelector('.tilehead .coach-pt, .tilehead.coach-pt');      // the hand beside the speaker sits on the picture next to it
+      CUE++; hush(); L = null;
+      runLesson(PATH2[0], [{ t:'order', w:WORDMAP.get('firefighter'), text:frameOf(WORDMAP.get('firefighter')) }, { t:'spell', w:WORDMAP.get('pencil') }], { finish:()=>{}, back:()=>{} }); await wait(50);
+      const ts = [...document.querySelectorAll('.tiles .tile')], k0 = ts.find(b => b.dataset.k === '0'); ts.find(b => b.textContent !== k0.textContent).click(); await wait(500);
+      const cover = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const tr = document.querySelector('.tiles').getBoundingClientRect(), to = document.querySelector('.toast.show'); o.toast = !!to;
+      o.covers = to ? cover(to.getBoundingClientRect(), tr) || cover(to.getBoundingClientRect(), (document.querySelector('#stage .tslots') || document.querySelector('#stage .slots')).getBoundingClientRect()) : false;
+      CUE++; hush(); L = null; return o; });
+    if(sp.hand) fail('F11: the first-time spell line puts the hand over the picture');
+    if(!sp.toast || sp.covers) fail('F11: after a miss in a tile game, the toast ' + (sp.toast ? 'covers the tiles at 320 x 568' : 'did not show'));
+    await p.setViewportSize({ width:360, height:740 });
+
+    // 12. a sentence to build: its tiles do not give away the first and last word (no capital but I, Robi and the days; no full stop),
+    //     and the built sentence shows them; the order prompt is the same words for a boy and a girl (the voice blurred בנה and בני)
+    const od = await p.evaluate(async () => { const o = { tiles:[], built:[], gen:null }, keepS = success; success = () => new Promise(() => {});
+      const k = newProfile({ name:'דן', gender:'m', grade:4, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
+      k.eng = { lv:2, sk:0, by:'parent', pl:1 }; STORE.profiles = [k]; save(); enterProfile(k);
+      for(const w of UNITS2.flatMap(u => u.words)){ const text = frameOf(w);
+        runLesson(PATH2[0], [{ t:'order', w, text }, { t:'spell', w:WORDMAP.get('pencil') }], { finish:()=>{}, back:()=>{} }); await wait(5);
+        const ts = [...document.querySelectorAll('.tiles .tile')].map(b => b.textContent);
+        ts.forEach(t => { if(/[.?!]$/.test(t) || (/^[A-Z]/.test(t) && !/^(I|Robi|[A-Z][a-z]+day)$/.test(t))) o.tiles.push(w.en + ': ' + t); });
+        const n = ts.length; for(let i = 0; i < n; i++) document.querySelector(`.tiles .tile[data-k="${i}"]`).click();
+        const got = [...document.querySelectorAll('#stage .tslots .tslot')].map(s => s.textContent).join(' '); if(got !== text) o.built.push(w.en + ': ' + got);
+        CUE++; hush(); L = null; }
+      const he = g => { S.gender = g; runLesson(PATH2[0], [{ t:'order', w:WORDMAP.get('pen'), text:frameOf(WORDMAP.get('pen')) }, { t:'spell', w:WORDMAP.get('pencil') }], { finish:()=>{}, back:()=>{} });
+        const t = document.querySelector('.prompt .bubble').dataset.he; CUE++; hush(); L = null; return t; };
+      o.gen = [he('m'), he('f')]; S.gender = 'm';
+      const C = g => { S.gender = g; const c = coachLines().order; return typeof c === 'string' ? c : c.sp || c.t; }; o.coach = [C('m'), C('f')]; S.gender = 'm';
+      success = keepS; return o; });
+    if(od.tiles.length) fail('F12: order tiles that give away their place: ' + od.tiles.slice(0, 6).join(' | '));
+    if(od.built.length) fail('F12: a built sentence is not the sentence: ' + od.built.slice(0, 4).join(' | '));
+    if(od.gen[0] !== od.gen[1] || od.coach.some(t => /(^|\s)ו?(בנה|בני)(\s|$)/.test(t))) fail('F12: the order prompt or its first-time line: ' + JSON.stringify([od.gen, od.coach]));
+
+    // 13. the content: the sounds' oo group has only the long oo, the scarf is worn, and the Hebrew spellings of the sounds follow the US voice
+    const ct = await p.evaluate(() => ({ oo: SND.find(s => /ee/.test(s.face)).words, scarf: frameHe(WORDMAP.get('scarf')),
+      tr: ['bath', 'glasses', 'Tuesday'].map(en => WORDMAP.get(en).tr) }));
+    if(ct.oo.some(en => ['book', 'cook', 'foot', 'good', 'look'].includes(en))) fail('F13: the long-oo group has a short oo word: ' + ct.oo.join(', '));
+    if(ct.scarf !== 'רובי עוטה צעיף.') fail('F13: the scarf\'s sentence: ' + ct.scarf);
+    if(JSON.stringify(ct.tr) !== JSON.stringify(['בֶּת׳', 'גְלֶסֶז', 'טוּזְדֵיי'])) fail('F13: the transliterations of bath, glasses, Tuesday: ' + ct.tr.join(', '));
   });
 
   await browser.close();

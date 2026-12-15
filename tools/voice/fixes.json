@@ -11,11 +11,11 @@
    "shift": 15,
    "speed": 0.92
   },
-  "Bed!": {
-   "shift": 3
-  },
   "Book!": {
    "shift": 3
+  },
+  "Cheese!": {
+   "shift": -10
   },
   "Duck!": {
    "shift": -3
@@ -42,11 +42,11 @@
   "I have a turkey.": {
    "shift": 3
   },
-  "Is it a bed?": {
-   "speed": 1.08
-  },
   "Is it a duck?": {
    "shift": 10
+  },
+  "Is it chicken?": {
+   "ph": "ˈɪz ˌɪt ʧˈɪːkən?"
   },
   "Is it six?": {
    "shift": 10
@@ -55,7 +55,7 @@
    "shift": -3
   },
   "It is a bed.": {
-   "shift": 10
+   "shift": 3
   },
   "It is a duck.": {
    "shift": 3
@@ -91,11 +91,11 @@
   "baby": {
    "shift": -3
   },
-  "bed": {
-   "shift": -3
-  },
   "book": {
    "shift": 6
+  },
+  "cheese": {
+   "shift": -6
   },
   "duck": {
    "shift": -3
@@ -151,15 +151,15 @@
   },
   "truck": {
    "shift": 6
+  },
+  "windy": {
+   "shift": -3
   }
  },
  "0.85": {
   "An egg!": {
    "shift": 6,
    "speed": 1.08
-  },
-  "Bed!": {
-   "shift": 3
   },
   "Cheese!": {
    "shift": -3
@@ -175,10 +175,6 @@
   },
   "I have a hen.": {
    "shift": -3
-  },
-  "Is it a bed?": {
-   "shift": 6,
-   "speed": 0.92
   },
   "Is it a boat?": {
    "shift": 3,

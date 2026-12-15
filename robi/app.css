@@ -206,6 +206,7 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 /* yes / no + robot says */
 .bigpic{align-self:center;font-size:130px;line-height:1.1;background:var(--paper);border-radius:32px;width:200px;height:200px;display:grid;place-items:center;box-shadow:0 8px 0 var(--paper-deep);border:none}
 .bigpic.letter{font-family:var(--display);font-weight:700;color:var(--ink);font-size:96px}
+.bigpic.day{font-weight:700;color:var(--ink);font-size:96px}   /* a day's picture: its Hebrew letter (english-levels.js) */
 .yn{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .yn button{font-size:30px;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .yn .yes{background:var(--mint);color:var(--on-mint);box-shadow:0 7px 0 var(--mint-deep)}
@@ -293,11 +294,14 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .tilehead{display:flex;align-items:center;justify-content:center;gap:18px}
 .tilehead .tpic{font-size:72px;line-height:1;width:108px;height:108px;flex:none;display:grid;place-items:center;background:var(--paper);color:var(--ink);border-radius:var(--r-l);box-shadow:0 7px 0 var(--paper-deep);font-weight:700}
 .tilehe{text-align:center;font-size:21px;line-height:1.35;margin-top:-4px}
-.slots{display:flex;justify-content:center;gap:6px}
-.slot{flex:0 1 46px;min-width:0;height:56px;display:grid;place-items:center;border-radius:var(--r-s);background:var(--sky-lift);border-bottom:4px solid var(--sky-line);font-family:var(--display);font-weight:700;font-size:min(30px,8vw);color:var(--fg)}
-.slot.on{background:var(--paper);color:var(--ink);border-bottom-color:var(--mint);animation:boing .4s ease}
-.slots.words{flex-wrap:wrap;gap:8px}
-.slots.words .slot{flex:0 0 auto;min-width:54px;height:48px;padding:0 10px;font-size:24px}
+/* the tile games' slots: their own classes (.slot is the album's sticker) */
+.tslots{display:flex;justify-content:center;gap:6px}
+.tslot{flex:0 1 46px;min-width:0;height:56px;display:grid;place-items:center;border-radius:var(--r-s);background:var(--sky-lift);border-bottom:4px solid var(--sky-line);font-family:var(--display);font-weight:700;font-size:min(30px,8vw);color:var(--fg)}
+.tslot.on{background:var(--paper);color:var(--ink);border-bottom-color:var(--mint);animation:boing .4s ease}
+.tslots.words{flex-wrap:wrap;gap:8px}
+.tslots.words .tslot{flex:0 0 auto;min-width:54px;max-width:100%;height:48px;padding:0 10px;font-size:24px;white-space:nowrap}
+#app:has(.tiles) .toast{bottom:auto;top:8px;transform:translateY(-160%)}   /* a tile game: over the top bar, never over the tiles and slots */
+#app:has(.tiles) .toast.show{transform:none}
 .tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .tile{min-width:54px;height:58px;padding:0 12px;border:none;border-radius:var(--r-s);background:var(--paper);color:var(--ink);font-size:32px;font-weight:700;box-shadow:0 6px 0 var(--paper-deep);transition:transform .08s,opacity .2s}
 .tile:active{transform:translateY(4px);box-shadow:0 2px 0 var(--paper-deep)}

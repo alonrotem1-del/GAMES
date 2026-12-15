@@ -298,7 +298,9 @@ function leagueHTML(){
 function drillQ(kind){
   const shuf = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   if(kind === 'en'){
-    const w = shuf(known())[0], opts = shuf([w].concat(shuf(ALLWORDS.filter(x => x.e !== w.e && x.en !== w.en)).slice(0, 2)));
+    // the wrong pictures: words of the child's own levels (a child on level 1: level 1's, as before level 2), never a look-alike of another option
+    const pool = typeof roadWords === 'function' ? roadWords() : ALLWORDS, w = shuf(known())[0], others = shuf(pool.filter(x => x.e !== w.e && x.en !== w.en));
+    const opts = shuf([w].concat(typeof noLook === 'function' ? noLook([w].concat(others), 3).slice(1) : others.slice(0, 2)));
     return { q:`<span class="en">${w.en}</span>`, say:w.en, he:'מה זה?', opts: opts.map(x => x.e), ans: opts.indexOf(w), big:true };
   }
   const g = S.grade, R = n => 1 + Math.floor(Math.random() * n); let a, b, op, ans;

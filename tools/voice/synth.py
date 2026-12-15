@@ -19,6 +19,7 @@ EXTRA = {
     'great': 'ɡɹˈAt', 'wow': 'wˈW', 'bye': 'bˈI', 'jee': 'ʤˈi', 'ee': 'ˈi', 'dee': 'dˈi', 'splat': 'splˈæt',
     'no': 'nˈOː',      # a long o: with the short one, "no" was heard as "now"
     'close': 'klˈOz',  # the verb ("Close your eyes!"), not the dictionary's "near" (klˈOs)
+    'bed': 'bˈᵻd',     # with ɛ the voice said "bad" (one of bed's look-alike spellings in the sounds game); ᵻ is heard as "bed"
     'sandwiches': 'sˈændwˌɪʧᵻz', 'carrots': 'kˈɛɹəts',
 }
 # letter names as the game passes them (LETTERS[..][3]) -> stressed letter name
