@@ -197,8 +197,12 @@ function buildAbc(node){
   return items;
 }
 
+/* the yes/no question about a picture, and its answer. Level 2 adds 'this' ("Is this a book?", "Are these scissors?") and
+   'job' ("Is she a doctor?"): the other forms are level 1's, unchanged */
 function qText(w){
-  const u = unitOf(w);
+  const u = unitOf(w), art = /^[aeiou]/.test(w.en) ? 'an' : 'a';
+  if(u.q==='this') return w.pl ? `Are these ${w.en}?` : `Is this ${art} ${w.en}?`;
+  if(u.q==='job') return `Is ${w.who} ${art} ${w.en}?`;
   if(w.pl) return `Are they ${w.en}?`;
   if(u.q==='feel') return `Is he ${w.en}?`;
   if(u.q==='none' || w.a===0) return `Is it ${w.en}?`;
@@ -206,7 +210,9 @@ function qText(w){
   return `Is it ${/^[aeiou]/.test(w.en)?'an':'a'} ${w.en}?`;
 }
 function itText(w){
-  const u = unitOf(w);
+  const u = unitOf(w), art = /^[aeiou]/.test(w.en) ? 'an' : 'a';
+  if(u.q==='this') return w.pl ? `These are ${w.en}.` : `This is ${art} ${w.en}.`;
+  if(u.q==='job') return `${cap(w.who)} is ${art} ${w.en}.`;
   if(w.pl) return `They are ${w.en}.`;
   if(u.q==='feel') return `He is ${w.en}.`;
   if(u.q==='none' || w.a===0) return `It is ${w.en}.`;
@@ -214,7 +220,7 @@ function itText(w){
   return `It is ${/^[aeiou]/.test(w.en)?'an':'a'} ${w.en}.`;
 }
 const FEEL_HE = { hot:'חם לו', cold:'קר לו' };
-function itHe(w){ const u=unitOf(w); return FEEL_HE[w.en] || (u.q==='feel'?'הוא ':w.pl?'אלה ':'זה ')+w.he; }
+function itHe(w){ const u=unitOf(w); return FEEL_HE[w.en] || w.ith || (u.q==='job' ? (w.who==='she'?'היא ':'הוא ')+w.he : (u.q==='feel'?'הוא ':w.pl?'אלה ':'זה ')+w.he); }      // w.ith: the weather's own "it is" (יש שמש)
 function qHe(w){ return itHe(w)+'?'; }
 function wordHTML(en, hiFirst){ return hiFirst ? `<span class="first">${en[0]}</span>${en.slice(1)}` : en; }
 /* =========================================================
@@ -318,7 +324,7 @@ function album(tab){
    Audio rule: the target is said once when the exercise opens;
    a right answer gets ONE short line; a miss gets "Try again! <target>".
    ========================================================= */
-const flyE = () => (L && (L.node.kind==='learn'||L.node.kind==='challenge')) ? unitOf(L.node).fly : '⭐';
+const flyE = () => !L ? '⭐' : L.node.kind==='snd' ? SND_UNIT.fly : (L.node.kind==='learn'||L.node.kind==='challenge') ? unitOf(L.node).fly : '⭐';
 const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
 
 function introCards(st, it, done, list, render){
@@ -337,15 +343,16 @@ function introCards(st, it, done, list, render){
   };
   show();
 }
+/* it.snd: a sounds stage's intro (english-levels.js): the group's letters light up in each word, and its first card says what the sound is */
 EX.intro = (st, it, done) => introCards(st, it, done, it.words, (w,k)=>{
-  const c = h('div','card');
+  const c = h('div','card'), snd = it.snd!=null ? SND[it.snd] : null;
   c.innerHTML = `<button class="pic" aria-label="שמע">${w.e}</button>
-    <div class="word en">${w.en}</div>
-    ${S.settings.he ? `<div class="he">${w.he}</div>` : ''}
-    ${S.settings.tr ? `<div class="tr">אומרים: ${w.tr}</div>` : ''}`;
+    <div class="word en">${snd && snd.hi ? hiHTML(w.en, snd.hi) : w.en}</div>
+    ${S.settings.he ? `<div class="he">${heOf(w)}</div>` : ''}
+    ${S.settings.tr && w.tr ? `<div class="tr">אומרים: ${w.tr}</div>` : ''}`;
   c.appendChild(sayButton(w.en));
   c.querySelector('.pic').onclick = ()=>{ SFX.tap(); say(w.en); };
-  return { card:c, speech:w.en, c: k===0 ? coach('intro') : null, bubble: k===0 ? G('מילים חדשות! הקשב וחזור אחריי בקול רם 🗣️','מילים חדשות! הקשיבי וחזרי אחריי בקול רם 🗣️') : G('עוד מילה! אמור אותה בקול','עוד מילה! אמרי אותה בקול') };
+  return { card:c, speech:w.en, c: k===0 ? coach('intro') : null, bubble: k>0 ? G('עוד מילה! אמור אותה בקול','עוד מילה! אמרי אותה בקול') : snd ? G(snd.tip[0], snd.tip[1]) : G('מילים חדשות! הקשב וחזור אחריי בקול רם 🗣️','מילים חדשות! הקשיבי וחזרי אחריי בקול רם 🗣️') };
 });
 EX.abcintro = (st, it, done) => introCards(st, it, done, it.letters, (Lt,k)=>{
   const [word, e, heName, sayName] = LETTERS[Lt];
@@ -365,7 +372,7 @@ EX.abcintro = (st, it, done) => introCards(st, it, done, it.letters, (Lt,k)=>{
 function listenGame(st, it, done, n){
   const w = it.w; const opts = shuffle(it.opts ? it.opts.slice() : [w, ...distractors(w, n-1, it.prefer)]);      // it.opts: a fixed set of options
   const line = it.say || w.en;      // it.say: a sentence with the word in it, said instead of the word
-  st.appendChild(prompt(G('הקשב 👂 ובחר את התמונה הנכונה','הקשיבי 👂 ובחרי את התמונה הנכונה'), '', coach('listen')));
+  st.appendChild(prompt(it.pair ? G('הקשב טוב! המילים דומות 👂','הקשיבי טוב! המילים דומות 👂') : G('הקשב 👂 ובחר את התמונה הנכונה','הקשיבי 👂 ובחרי את התמונה הנכונה'), '', coach('listen')));      // it.pair: two words that sound almost the same
   st.appendChild(sayButton(line));
   const grid = h('div', 'choices c'+opts.length); st.appendChild(grid);
   choices(grid, opts, w, o=>o.e, null, b=>success(b, null, {fly:flyE()}), ()=>tryAgain(line), done);

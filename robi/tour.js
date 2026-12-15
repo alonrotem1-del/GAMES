@@ -494,6 +494,10 @@ function coachLines(){
     letterListen: `${lis} לשם של האות באנגלית, ו${tap} על האות הנכונה.`,
     letterPic: `איזו תמונה מתחילה באות הזאת? ${tap} על האות כדי לשמוע אותה, ואז על התמונה הנכונה.`,
     'letterPic.x': `באיזו מילה יש את האות הזאת? ${tap} על האות כדי לשמוע אותה, ואז על התמונה הנכונה.`,
+    read: `${G('קרא','קראי')} את המילה, ואז ${tap} על התמונה שמתאימה לה.`,
+    sound: `${lis} למילה, ואז ${tap} על המילה הכתובה שמתאימה לצליל.`,
+    spell: `${lis} למילה, ואז ${tap} על האותיות לפי הסדר.`,
+    order: `${tap} על המילים לפי הסדר ${G('ובנה','ובני')} משפט.`,
     mexample: 'זאת דוגמה פתורה. קוראים איך פותרים, ואז לוחצים על הכפתור הירוק ומנסים לבד.',
     num: 'כותבים את התשובה במקשים, ובסוף תמיד לוחצים על הכפתור הירוק כדי לבדוק.',
     fields: 'יש פה כמה תיבות. לוחצים על תיבה וכותבים בה. בסוף לוחצים על הכפתור הירוק.',
@@ -517,7 +521,8 @@ function coachLines(){
 const COACH_AT = { intro:['.btn-go','in'], abcintro:['.btn-go','in'], listen:['.saybig','side','.choices'], picword:[,,'.choices'], kick:[,,'.pitch'],
   bubbles:[,,'.pond'], yesno:[,,'.yn'], memory:[,,'.mem'], robot:['.btn-go','in'], speak:['.mic','side'], letterListen:[,,'.choices'],
   letterPic:['.bigpic.letter','side','.choices'], mexample:['.btn-go','in'], num:['.btn.check','in','.numpad'], fields:['.btn.check','in','.mfields'],
-  frac:['.btn.check','in','.mfields'], col:[], mc:[,,'.choices'], mkick:[,,'.pitch'], cmp:[,,'.choices'], yn:[,,'.choices'], nl:['.btn.check','in','.nlwrap'], msol:['.sol-go','in'] };
+  frac:['.btn.check','in','.mfields'], col:[], mc:[,,'.choices'], mkick:[,,'.pitch'], cmp:[,,'.choices'], yn:[,,'.choices'], nl:['.btn.check','in','.nlwrap'], msol:['.sol-go','in'],
+  read:[,,'.choices'], sound:['.saybig','side','.choices'], spell:['.saybig','side','.tiles'], order:[,,'.tiles'] };      // English level 2 (english-levels.js)
 const COACH_KEYS = () => Object.keys(COACH_AT).map(k=>'c.' + k).concat('cele', 'chooser', 'flip');
 const coachMarks = () => { const o = {}; COACH_KEYS().forEach(k=>{ o[k] = true; }); return o; };
 /* the first time only (per child): marks it, and gives the line with its hand and glow; null otherwise (a child from before 1.4.3, or seen) */

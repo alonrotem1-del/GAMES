@@ -93,6 +93,10 @@ const COACH = g => { const lis = G(g, 'הקשב', 'הקשיבי'), tap = G(g, '�
     letterListen: `${lis} לשם של האות באנגלית, ו${tap} על האות הנכונה.`,
     letterPic: `איזו תמונה מתחילה באות הזאת? ${tap} על האות כדי לשמוע אותה, ואז על התמונה הנכונה.`,
     'letterPic.x': `באיזו מילה יש את האות הזאת? ${tap} על האות כדי לשמוע אותה, ואז על התמונה הנכונה.`,
+    read: `${G(g, 'קרא', 'קראי')} את המילה, ואז ${tap} על התמונה שמתאימה לה.`,
+    sound: `${lis} למילה, ואז ${tap} על המילה הכתובה שמתאימה לצליל.`,
+    spell: `${lis} למילה, ואז ${tap} על האותיות לפי הסדר.`,
+    order: `${tap} על המילים לפי הסדר ${G(g, 'ובנה', 'ובני')} משפט.`,
     mexample: 'זאת דוגמה פתורה. קוראים איך פותרים, ואז לוחצים על הכפתור הירוק ומנסים לבד.',
     num: 'כותבים את התשובה במקשים, ובסוף תמיד לוחצים על הכפתור הירוק כדי לבדוק.',
     fields: 'יש פה כמה תיבות. לוחצים על תיבה וכותבים בה. בסוף לוחצים על הכפתור הירוק.',
@@ -112,10 +116,11 @@ const AT = { intro:['.btn-go', 'in'], abcintro:['.btn-go', 'in'], listen:['.sayb
   bubbles:[null, null, '.pond'], yesno:[null, null, '.yn'], memory:[null, null, '.mem'], robot:['.btn-go', 'in'], speak:['.mic', 'side'],
   letterListen:[null, null, '.choices'], letterPic:['.bigpic.letter', 'side', '.choices'], mexample:['.btn-go', 'in'], num:['.btn.check', 'in', '.numpad'],
   fields:['.btn.check', 'in', '.mfields'], frac:['.btn.check', 'in', '.mfields'], col:[null, null, null], mc:[null, null, '.choices'], mkick:[null, null, '.pitch'],
-  cmp:[null, null, '.choices'], yn:[null, null, '.choices'], nl:['.btn.check', 'in', '.nlwrap'], msol:['.sol-go', 'in'] };
+  cmp:[null, null, '.choices'], yn:[null, null, '.choices'], nl:['.btn.check', 'in', '.nlwrap'], msol:['.sol-go', 'in'],
+  read:[null, null, '.choices'], sound:['.saybig', 'side', '.choices'], spell:['.saybig', 'side', '.tiles'], order:[null, null, '.tiles'] };
 const BAD = [/₪/, /כסף/, /שקל/, /הורים/, /אמא/, /אבא/, /רק היום/, /(^|[^א-ת])מהר([^א-ת]|$)/, /(^|[^א-ת])(ש?לך)([^א-ת]|$)/, /דני|נועה/, /\p{Extended_Pictographic}/u, /\d/];
 const NAMED = (t, n) => n !== 'נסי' && new RegExp('(^|[^א-ת])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^א-ת]|$)').test(t);      // a name as a whole word, not inside one; the store name נסי is also "try" to a girl
-const BOYW = /(^|[\s,]ו?)(מוכן|בוא|משוך|לחץ|הקשב|אמור|הפוך|מצא|נסה|עשה)(?=[\s?!.,:]|$)/, GIRLW = /(^|[\s,]ו?)(מוכנה|בואי|משכי|לחצי|הקשיבי|אמרי|הפכי|מצאי|נסי|עשי)(?=[\s?!.,:]|$)/;
+const BOYW = /(^|[\s,]ו?)(מוכן|בוא|משוך|לחץ|הקשב|אמור|הפוך|מצא|נסה|עשה|קרא|בחר|בנה)(?=[\s?!.,:]|$)/, GIRLW = /(^|[\s,]ו?)(מוכנה|בואי|משכי|לחצי|הקשיבי|אמרי|הפכי|מצאי|נסי|עשי|קראי|בחרי|בני)(?=[\s?!.,:]|$)/;
 const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '').replace(/\s+/g, ' ').trim()).filter(x => x.split(' ').length >= 3);
 
 (async () => {
@@ -868,6 +873,12 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
       await one('letterPic', () => __en([{ t:'letterPic', L:'B', pool:['A', 'B', 'C'] }]), C.letterPic);
       await p.evaluate(() => { delete S.tips['c.letterPic']; });
       await one('letterPic', () => __en([{ t:'letterPic', L:'X', pool:['A', 'X', 'C'] }]), C['letterPic.x'], { v:'x' });
+      // English level 2 (english-levels.js): read a word, pick a spelling by its sound, build a word from letters and a sentence from words
+      await one('read', () => __en([{ t:'read', w:WORDMAP.get('pencil'), prefer:UNITS2[0].words.slice(0, 4) }]), C.read, { shot:'read' });
+      await one('sound', () => __en([{ t:'sound', w:WORDMAP.get('cheese') }]), C.sound, { en:'cheese', shot:'sound' });
+      await one('spell', () => __en([{ t:'spell', w:WORDMAP.get('pencil') }]), C.spell, { en:'pencil', shot:'spell' });
+      await one('order', () => __en([{ t:'order', w:WORDMAP.get('pilot'), text:frameOf(WORDMAP.get('pilot')) }]), C.order, { en:'I want to be a pilot.', shot:'order' });
+      await again('spell', () => __en([{ t:'spell', w:WORDMAP.get('ruler') }]));
       for(const a of Object.keys(ARENA)){
         await p.evaluate(a => { S.fav = a; delete S.tips['c.kick']; delete S.tips['c.mkick']; }, a);
         await one('kick', () => __en([{ t:'kick', w:__W[0], prefer:__W }]), C['kick.' + a], { en:w0, shot:a === 'ball' ? 'kick' : '' });
@@ -1014,7 +1025,9 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     await saved(p, { name:'טל', grade:3, fav:'ball', tips:{ tour:true, gift:true, v143:true } });
     await p.evaluate(RUN);
     for(const [kind, start, main, arg] of [['listen', () => __en([{ t:'listen', w:__W[0], n:3, prefer:__W }]), '.choices'], ['kick', () => __en([{ t:'kick', w:__W[0], prefer:__W }]), '.pitch'],
-      ['num', k => __ma(k), '.numpad', 'num'], ['col', k => __ma(k), '.colg', 'col'], ['frac', k => __ma(k), '.mfields', 'frac.w'], ['nl', k => __ma(k), '.nlwrap', 'nl']]){
+      ['num', k => __ma(k), '.numpad', 'num'], ['col', k => __ma(k), '.colg', 'col'], ['frac', k => __ma(k), '.mfields', 'frac.w'], ['nl', k => __ma(k), '.nlwrap', 'nl'],
+      ['sound', () => __en([{ t:'sound', w:WORDMAP.get('cheese') }]), '.choices'], ['spell', () => __en([{ t:'spell', w:WORDMAP.get('notebook') }]), '.tiles'],
+      ['order', () => __en([{ t:'order', w:WORDMAP.get('firefighter'), text:frameOf(WORDMAP.get('firefighter')) }]), '.tiles']]){
       await p.evaluate(start, arg); await p.waitForTimeout(900);
       const r = await p.evaluate(([main, pt]) => { const st = document.getElementById('stage').getBoundingClientRect(), b = document.querySelector('#stage .prompt .bubble').getBoundingClientRect(), out = [];
         const dock = document.querySelector('#stage .dock'), dt = dock ? dock.getBoundingClientRect().top : st.bottom, m = document.querySelector('#stage ' + main);

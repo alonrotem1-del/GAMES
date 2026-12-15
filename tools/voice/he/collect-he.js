@@ -16,6 +16,7 @@
    Usage (the tests folder's Playwright):
      cd tests && node ../tools/voice/he/collect-he.js                       -> writes phrases-he.json
      cd tests && node ../tools/voice/he/collect-he.js --check ../robi/voice/he.js   -> exit 1 and list every key that he.js lacks
+     cd tests && node ../tools/voice/he/collect-he.js --list --n 1           -> writes nothing, prints every key as a JSON array (the tests)
    Options: --n N   maths samples per skill, level and gender (default 2000; the same N gives the same list) */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const pw = (() => { for(const p of [path.join(__dirname, '..', '..', '..', 'tests'), '/opt/node-tools/node_modules', '/usr/local/lib/node_modules_global']){
@@ -25,7 +26,7 @@ const OUT = path.join(__dirname, 'phrases-he.json');
 const FIXES = path.join(__dirname, 'fixes-he.json');
 const AREAS = ['t', 'c', 'm1', 'm2', 'm3', 'm4', 'm5', 'm6'];
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
-const N = +(arg('--n') || 2000), CHECK = arg('--check');
+const N = +(arg('--n') || 2000), CHECK = arg('--check'), LIST = process.argv.includes('--list');
 
 /* ---------- inside the game: the fixed lines ---------- */
 async function walkStatic(page){
@@ -94,6 +95,21 @@ async function walkStatic(page){
         }
         for(const fav of Object.keys(ARENAS)){ S.fav = fav; window.__ex = 'kick.' + fav; st().innerHTML = ''; try{ EX.kick(st(), { t:'kick', w:W0 }, () => {}); }catch(e){ add('ERROR', 'kick', e.message); } }
         S.fav = 'ball';
+        /* the other levels (english-levels.js): every stage's real lesson, one item of each kind of screen (a sounds stage's intro: each group's own
+           first card; listen: also with two look-alike words; read: a word or a sentence) */
+        const done1 = new Set();
+        for(const lv of Object.keys(typeof LEVELS === 'object' ? LEVELS : {}).filter(k => +k > 1))
+          for(const n of LEVELS[lv].path){
+            let items = []; try{ items = buildItems(n); }catch(e){ add('ERROR', 'build ' + n.id, e.message); }
+            for(const it of items){
+              const sig = [it.t, it.snd, it.pair ? 1 : '', it.text || (it.w && it.w.kind === 's') ? 's' : '', it.ask ? 'a' : ''].join('|');
+              if(done1.has(sig) || !EX[it.t]) continue; done1.add(sig);
+              window.__ex = `L${lv} ${n.id} ${sig}`; st().innerHTML = '';
+              try{ EX[it.t](st(), it, () => {}); }catch(e){ add('ERROR', 'EX ' + sig, e.message); }
+              if(/intro$/.test(it.t)){ const nb = st().querySelector('.btn-go'); if(nb){ window.__ex += '.next'; nb.click(); } }
+              await tick(20);
+            }
+          }
       }finally{ window.prompt = real; }
       calls.forEach(c => { add('bubble', c.ty, c.c ? (c.c.sp || c.c.t) : c.heText); if(c.c && c.c.sp) add('bubble', c.ty + '.shown', c.c.t); });
       hush(); L = null;
@@ -237,6 +253,7 @@ function loadFixes(){
 (async () => {
   const { K, errors, rare, nLines, nStatic, nMath, all, sk } = await collect();
   if(errors.length){ console.error('page errors:\n  ' + errors.join('\n  ')); process.exit(2); }
+  if(LIST){ process.stdout.write(JSON.stringify([...K.keys()])); return; }
   if(CHECK){
     const sb = { window:{} }; vm.runInNewContext(fs.readFileSync(path.resolve(CHECK), 'utf8'), sb);
     const H = sb.window.VOICE_HE, have = H && H.lines || {};

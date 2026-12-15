@@ -1,7 +1,8 @@
 /* Lists every English line the game can say, by asking the game itself (its word lists, questions,
    letters and fixed lines), so the recorded voice covers all of it. Writes phrases.json next to this file.
    With --check it writes nothing and fails when a line has a sentence that isn't recorded (tests/voice.js).
-   Needs the tests folder's Playwright:  cd tests && node ../tools/voice/phrases.js [--check] */
+   With --list it writes nothing and prints the lines as a JSON array (tests/english-levels.js checks that every line a lesson says is here).
+   Needs the tests folder's Playwright:  cd tests && node ../tools/voice/phrases.js [--check | --list] */
 const path = require('path'), fs = require('fs');
 const { chromium } = require(require.resolve('playwright', { paths: [path.join(__dirname, '..', '..', 'tests')] }));
 const ROOT = path.join(__dirname, '..', '..', 'robi');
@@ -33,8 +34,9 @@ function literals(){
       add('Try again! ' + w.en, 'try');
       if(u.q){ add(qText(w), 'q'); add(itText(w), 'q'); add('Yes! ' + itText(w), 'q'); add('No! ' + itText(w), 'q'); add('Try again! ' + qText(w), 'try'); }  // yes/no questions: only units with a question form (EX.yesno)
       if(u.tpr) add(w.cmd || cap(w.en) + '!', 'cmd');
+      const f = frameOf(w); if(f){ add(f, 'frame'); add('Try again! ' + f, 'try'); }      // a level-2 word's sentence (english-levels.js: listen and order)
     });
-    UNITS.forEach(u => add(u.en + '!', 'unit'));
+    [...UNITS, ...UNITS2, ...UNITS3].forEach(u => add(u.en + '!', 'unit'));
     Object.entries(LETTERS).forEach(([L, [word, , , sn]]) => {
       add(sn, 'letter'); add(word, 'letterword'); add(`${sn}... ${word}!`, 'letter'); add('Try again! ' + sn, 'tryletter');
     });
@@ -52,6 +54,7 @@ function literals(){
     if(key && !seen.has(key)) seen.set(key, tag);
   }
   const list = [...seen].map(([text, tag]) => ({ text, tag }));
+  if(process.argv.includes('--list')){ process.stdout.write(JSON.stringify(list.map(l => l.text))); return; }
   if(process.argv.includes('--check')){
     const page2 = await (await chromium.launch()).newPage();
     await page2.goto('file://' + path.join(ROOT, 'index.html'));

@@ -285,6 +285,30 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .danger{background:var(--coral);color:var(--paper);box-shadow:0 5px 0 var(--coral-deep);font-size:18px;padding:12px 18px}
 .note{font-size:15px;color:var(--fg-soft);line-height:1.5}
 
+/* English level 2 (english-levels.js): a word to read, spellings to pick, words and sentences built from tiles (left to right) */
+.readme{align-self:center;max-width:100%;background:var(--paper);color:var(--ink);border-radius:var(--r-l);padding:12px 28px;font-size:46px;font-weight:700;line-height:1.15;text-align:center;box-shadow:0 7px 0 var(--paper-deep);overflow-wrap:anywhere}
+.readme.sent{font-size:28px;padding:14px 18px}
+.choices.c2 .choice{min-height:150px;font-size:84px}
+.choice.picked{box-shadow:0 7px 0 var(--paper-deep),0 0 0 5px var(--cyan)}
+.tilehead{display:flex;align-items:center;justify-content:center;gap:18px}
+.tilehead .tpic{font-size:72px;line-height:1;width:108px;height:108px;flex:none;display:grid;place-items:center;background:var(--paper);color:var(--ink);border-radius:var(--r-l);box-shadow:0 7px 0 var(--paper-deep);font-weight:700}
+.tilehe{text-align:center;font-size:21px;line-height:1.35;margin-top:-4px}
+.slots{display:flex;justify-content:center;gap:6px}
+.slot{flex:0 1 46px;min-width:0;height:56px;display:grid;place-items:center;border-radius:var(--r-s);background:var(--sky-lift);border-bottom:4px solid var(--sky-line);font-family:var(--display);font-weight:700;font-size:min(30px,8vw);color:var(--fg)}
+.slot.on{background:var(--paper);color:var(--ink);border-bottom-color:var(--mint);animation:boing .4s ease}
+.slots.words{flex-wrap:wrap;gap:8px}
+.slots.words .slot{flex:0 0 auto;min-width:54px;height:48px;padding:0 10px;font-size:24px}
+.tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.tile{min-width:54px;height:58px;padding:0 12px;border:none;border-radius:var(--r-s);background:var(--paper);color:var(--ink);font-size:32px;font-weight:700;box-shadow:0 6px 0 var(--paper-deep);transition:transform .08s,opacity .2s}
+.tile:active{transform:translateY(4px);box-shadow:0 2px 0 var(--paper-deep)}
+.tile.used{opacity:.22;transform:translateY(4px);box-shadow:none}
+.tile.no{animation:shake .45s ease}
+.tile.hint{animation:hintglow 1s ease-in-out infinite}
+.tile.gone{visibility:visible!important;opacity:.12;pointer-events:none}
+.tiles.words .tile{font-size:24px;height:52px}
+@media (max-width:360px){ .readme{font-size:40px} .tile{min-width:50px;height:54px;font-size:28px} .tiles{gap:8px} .tilehead .tpic{width:96px;height:96px;font-size:64px} }
+@media (max-height:600px){ .tilehead .tpic{width:84px;height:84px;font-size:54px} .tilehead .saybig.mid{width:66px;height:66px} .choices.c2 .choice{min-height:128px} }
+
 .confetti{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall var(--t) linear forwards}
 @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
 .flyer{position:absolute;font-size:44px;left:0;top:0}

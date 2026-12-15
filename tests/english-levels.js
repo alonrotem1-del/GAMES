@@ -1,14 +1,21 @@
-/* English levels (docs/english-levels-plan.md, section 16). So far (phase 1, the groundwork) every player plays exactly as before:
-   A. level 1 is frozen: its worlds, path and words equal the snapshot taken before the work (english-l1.snapshot.json), and every
-      world lookup goes through unitOf
+/* English levels (docs/english-levels-plan.md, section 16). Level 2 is in (its worlds, sounds and new kinds of exercise); a player with
+   no English level plays exactly as before:
+   A. level 1 is frozen: its worlds, path and words equal the snapshot taken before the work (english-l1.snapshot.json), level 2's 78
+      words come after them, and every world lookup goes through unitOf
+   B. level 2's data: words and pictures unique, the sounds groups and their foils, the road's 31 stages, the sentence frames (English and
+      Hebrew, boy and girl), the new question forms, and level 1's questions unchanged; look-alike pictures never side by side
    C. saved players with no English level (grades 1-6) get none: same settings, next stage, "ממשיכים במסע", home door, parents' home
       activity; the parents' reset adds none (and keeps one that is there); the free part is still 11 of 47 stages
    D. a saved or pasted English level is checked: a bad record is cleaned or dropped, a good one is kept as it is, and no record
       can make the check throw (that would drop every player on the device)
    M. the map with a start point: a letter stage that comes back never locks a stage that was open, and done stages stay open
    R. the lesson runner's new seams (one-try questions, the after hook, a fixed progress length) work, and change nothing without them
+   H. level 2's exercises (read, sound, spell, order, a word's sentence in listen, two look-alike words): right, wrong then right, one try;
+      then every level-2 stage played to its end through runEnglish (a fake clock), what it stores, and every line it says (English and
+      Hebrew) is one the voice collectors list (tools/voice/phrases.js, tools/voice/he/collect-he.js), so the recordings can cover it
+   J. the free part of the store build: 11 of level 2's 31 stages on the child's own level 2, none on another level; level 1's 11 for all
    Usage: node english-levels.js   ("english levels ok" at the end) */
-const path = require('path'), fs = require('fs');
+const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 const ROBI = path.join(__dirname, '..', 'robi'), GAME = 'file://' + path.join(ROBI, 'index.html');
 const SNAP = JSON.parse(fs.readFileSync(path.join(__dirname, 'english-l1.snapshot.json'), 'utf8'));
@@ -29,12 +36,14 @@ const errs = [], fail = m => errs.push(m);
   /* ---------- A. level 1 frozen ---------- */
   await check('A. level 1 frozen', async () => {
     const r = await p.evaluate(() => ({ UNITS: JSON.parse(JSON.stringify(UNITS)), PATH: JSON.parse(JSON.stringify(PATH)),
-      ALLWORDS: ALLWORDS.map(w => ({ en:w.en, e:w.e, he:w.he, unit:w.unit })), n: ALLWORDS.length,
+      ALLWORDS: ALLWORDS.slice(0, 104).map(w => ({ en:w.en, e:w.e, he:w.he, unit:w.unit })), n: ALLWORDS.length,
       lv1: LEVELS[1].units === UNITS && LEVELS[1].path === PATH && levelPath(1) === PATH,
-      units: ALLWORDS.every(w => unitOf(w) === UNITS[w.unit]) && PATH.every(n => unitOf(n) === UNITS[n.unit]),
+      units: ALLWORDS.slice(0, 104).every(w => unitOf(w) === UNITS[w.unit]) && PATH.every(n => unitOf(n) === UNITS[n.unit]),
+      lv2: ALLWORDS.slice(104).every(w => w.lvl === 2 && !('unit' in w) && w.u && unitOf(w) === w.u && (UNITS2.includes(w.u) || w.u === SND_UNIT)),
       words: ALLWORDS.every(w => WORDMAP.get(w.en) === w) && WORDMAP.size === ALLWORDS.length }));
     for(const k of ['UNITS', 'PATH', 'ALLWORDS']) if(JSON.stringify(r[k]) !== JSON.stringify(SNAP[k])) fail(`A: level 1's ${k} changed from the snapshot`);
-    if(r.n !== 104) fail('A: ALLWORDS has ' + r.n + ' words (104 until level 2 is added)');
+    if(r.n !== 182) fail('A: ALLWORDS has ' + r.n + ' words (104 of level 1, 62 of level 2\'s worlds, 16 of its sounds)');
+    if(!r.lv2) fail('A: a word after index 103 is not a level-2 word with its world (.u) and no .unit');
     if(!r.lv1) fail('A: LEVELS[1] is not UNITS and PATH');
     if(!r.units) fail('A: unitOf of a level-1 word or stage is not its world');
     if(!r.words) fail('A: WORDMAP does not hold every word');
@@ -171,10 +180,12 @@ const errs = [], fail = m => errs.push(m);
       return saved.map(q => 'eng' in q ? JSON.stringify(q.eng) : 'none'); }, codes);
     TABLE.forEach(([e, want], i) => { const w = want === 'none' ? 'none' : JSON.stringify(want); if(x[i] !== w) fail(`D: a code with eng ${JSON.stringify(e)} gave ${x[i]}, not ${w}`); });
     if(x[TABLE.length] !== 'none') fail('D: a code player with no level got ' + x[TABLE.length]);
-    // a level this version does not have yet (levels 2-3 come later) is kept, and plays as level 1 until then
-    const lv = await p.evaluate(() => { const q = newProfile({ name:'x', grade:4, eng:{ lv:2, sk:3, pl:1, by:'test' } }); PATH.slice(0, 5).forEach(n => q.done[n.id] = true);
-      return { has: !!LEVELS[2], lv: enLvOf(q), ci: currentIndex(0, q) }; });
-    if(!lv.has && (lv.lv !== 1 || lv.ci !== 5)) fail('D: a saved level 2 before level 2 exists: ' + JSON.stringify(lv));
+    // a level this version does not have yet (level 3 comes later) is kept, and plays as level 1 until then; level 2 is there
+    const lv = await p.evaluate(() => { const q = newProfile({ name:'x', grade:5, eng:{ lv:3, sk:3, pl:1, by:'test' } }); PATH.slice(0, 5).forEach(n => q.done[n.id] = true);
+      const q2 = newProfile({ name:'y', grade:4, eng:{ lv:2, sk:0, pl:1, by:'parent' } }); q2.done[PATH2[0].id] = true;
+      return { has: !!LEVELS[3], lv: enLvOf(q), ci: currentIndex(0, q), lv2: enLvOf(q2), ci2: currentIndex(0, q2), kept: JSON.stringify(fixProfile(q).eng) }; });
+    if(!lv.has && (lv.lv !== 1 || lv.ci !== 5 || lv.kept !== '{"lv":3,"sk":3,"pl":1,"by":"test"}')) fail('D: a saved level 3 before level 3 exists: ' + JSON.stringify(lv));
+    if(lv.lv2 !== 2 || lv.ci2 !== 1) fail('D: a saved level 2 does not play level 2: ' + JSON.stringify(lv));
   });
 
   /* ---------- R. the runner's new seams ---------- */
