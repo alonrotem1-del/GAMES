@@ -121,12 +121,15 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
 (async () => {
   const browser = await chromium.launch();
   /* a fresh device; voice: a Hebrew voice (lines are recorded in __spoken) or none; store: the store build's flag.
-     The speech stub ends a line after 15 ms (window.__slow ms for Hebrew when set); a stop while a line is still read records it in __cut */
+     The speech stub ends a line after 15 ms (window.__slow ms for Hebrew when set); a stop while a line is still read records it in __cut.
+     The recorded Hebrew (voice/he.js) is hidden: over file:// its sound files never load, so every line goes to the device voice as it
+     did before the recordings (voice-he.js plays them over http) */
   const mk = async (o = {}) => {
     const vp = o.vp || { width:390, height:844 };
     const ctx = await browser.newContext({ viewport:vp, deviceScaleFactor:1, isMobile:vp.width < 700, hasTouch:true });
     await ctx.addInitScript(([voice, store]) => {
       if(store) window.ROBI_STORE = true;
+      Object.defineProperty(window, 'VOICE_HE', { get:() => undefined, set(){}, configurable:true });
       window.__spoken = []; window.__cut = []; window.__stops = 0; window.SpeechSynthesisUtterance = class { constructor(t){ this.text = t; } };
       const ss = window.speechSynthesis; let cur = null;
       if(ss){ ss.getVoices = () => voice ? [{name:'Carmit', lang:'he-IL'}, {name:'Samantha', lang:'en-US'}] : [];
@@ -136,7 +139,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     }, [o.voice !== false, !!o.store]);
     const p = await ctx.newPage();
     p.on('pageerror', e => fail('pageerror: ' + e.message));
-    p.on('console', m => { if(m.type()==='error' && !/Fetch API cannot load file:.*\/voice\//.test(m.text())) fail('console: ' + m.text()); });
+    p.on('console', m => { if(m.type()==='error' && !/Fetch API cannot load file:.*\/voice\//.test(m.text()) && !/\/voice\/he\.js$/.test(m.location().url)) fail('console: ' + m.text()); });
     await p.goto(GAME); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(250);
     return p;
   };
@@ -622,7 +625,11 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     try{
       fs.mkdirSync(path.join(T, 'android-app', 'scripts'), { recursive:true });
       for(const f of ['build-www.mjs', 'store-names.mjs']) fs.copyFileSync(path.join(__dirname, '..', 'android-app', 'scripts', f), path.join(T, 'android-app', 'scripts', f));
-      fs.symlinkSync(ROBI, path.join(T, 'robi'), 'dir');
+      if(fs.existsSync(path.join(ROBI, 'voice', 'he.js'))) fs.symlinkSync(ROBI, path.join(T, 'robi'), 'dir');
+      else {      // the Hebrew is not recorded yet: the build needs voice/he.js, so a copy of the game gets an empty one
+        fs.cpSync(ROBI, path.join(T, 'robi'), { recursive:true });
+        fs.writeFileSync(path.join(T, 'robi', 'voice', 'he.js'), "window.VOICE_HE = {\"v\":\"none\",\"files\":{},\"lines\":{}};\n");
+      }
       fs.symlinkSync(path.join(__dirname, '..', 'android-app', 'node_modules'), path.join(T, 'android-app', 'node_modules'), 'dir');
       execFileSync('node', [path.join(T, 'android-app', 'scripts', 'build-www.mjs'), '--store'], { encoding:'utf8', stdio:'pipe' });
       if(!fs.existsSync(path.join(T, 'android-app', 'www', 'tour.js')) || !fs.readFileSync(path.join(T, 'android-app', 'www', 'index.html'), 'utf8').includes('tour.js')) fail('(k) the store build has no tour.js');

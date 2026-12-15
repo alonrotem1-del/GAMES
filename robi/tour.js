@@ -314,7 +314,7 @@ function tourBuild(mode, list){
     const pic = $('.tour-pic'); pic.hidden = !s.pic; pic.innerHTML = s.pic || '';
     el.querySelectorAll('.tour-dots i').forEach((d, k)=>d.classList.toggle('on', k <= i)); $('.tour-dots').hidden = !!s.last;
     next.textContent = s.last ? lastLabel : 'הבא ⬅'; next.classList.toggle('tour-last', !!s.last);
-    $('.tour-spk').hidden = !heVoice;
+    $('.tour-spk').hidden = !heCan(s.sp || s.t);
     place();
     sayHe(s.sp || s.t);        // every grade hears it; a new line cuts the one before it
     if(free) watch();
@@ -369,7 +369,7 @@ function tourGift(){ return !!S && isObj(S.tips) && !S.tips.gift; }
    celebrate before "ממשיכים" shows). A tap on "ממשיכים" stops them (hush), and nothing more is said once the screen is gone */
 async function celeTalk(o, cele, gift){ try{
   const away = () => !o.isConnected || !!app.querySelector('.overlay:not(.celebrate)');      // the gift was opened: its chooser and cards speak for themselves
-  let heard = !cele || !heVoice;          // the stars line was read to its end (with no Hebrew voice, its text is all there is)
+  let heard = !cele || !heCan(cele.sp || cele.t);          // the stars line was read to its end (with no voice to say it, its text is all there is)
   const tell = async () => { const p = sayHe(cele.sp || cele.t), my = VOICE.seq; await p; heard = heard || VOICE.seq === my; };      // nothing newer was said or stopped meanwhile
   o.celeBack = () => heard || !o.isConnected ? null : (async () => {
     await wait(700); for(let n = 0; n < 20 && (VOICE.done || (window.speechSynthesis && speechSynthesis.speaking)); n++) await wait(150);      // a card's own cheer (said just after its flip) ends first
@@ -439,7 +439,7 @@ function tipShow(o){
   const at = o.at ? document.querySelector(o.at) : null;
   const el = h('div', 'tour-tip' + (o.cls ? ' ' + o.cls : '')); el.setAttribute('role', 'status');
   el.innerHTML = `${robiSVG('bob')}<div class="tour-tb"><p class="tour-line"></p>${o.pic ? `<div class="tour-pic" aria-hidden="true">${o.pic}</div>` : ''}
-    <div class="tour-bar">${heVoice ? `<button class="tour-spk" type="button" aria-label="לשמוע שוב">${ICON.speaker}</button>` : ''}${o.btns || '<button class="btn btn-sun tour-ok" type="button">הבנתי 👍</button>'}</div></div>`;
+    <div class="tour-bar">${heCan(o.sp || o.t) ? `<button class="tour-spk" type="button" aria-label="לשמוע שוב">${ICON.speaker}</button>` : ''}${o.btns || '<button class="btn btn-sun tour-ok" type="button">הבנתי 👍</button>'}</div></div>`;
   el.querySelector('.tour-line').textContent = o.t;
   app.appendChild(el);
   const T = TIP = { el, at, off:null };
@@ -540,9 +540,9 @@ function coachMark(c, root){ try{
   t.classList.add('coach-pt', fit ? 'coach-' + side : 'coach-dn');
 }catch(e){ console.warn(e); } }
 /* the line is over (it was read aloud): the button it names comes into view if it is below the fold of its panel (a short phone).
-   Not before: the child first sees the card while Robi talks. With no Hebrew voice, the child reads and scrolls */
+   Not before: the child first sees the card while Robi talks. With nothing to say the line (no recording, no Hebrew voice), the child reads and scrolls */
 function coachShow(c, root){ try{
-  if(!c || !c.pt || !heVoice) return;
+  if(!c || !c.pt || !heCan(c.sp || c.t)) return;
   const t = (root || document.getElementById('stage') || document).querySelector(c.pt);
   if(t && t.isConnected && !tourSeen(t)) tourScroll(t, 'nearest', true);
 }catch(e){ console.warn(e); } }

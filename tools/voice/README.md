@@ -3,7 +3,7 @@
 Every English line in the game is recorded in advance, so it sounds the same on every phone and tablet, needs no internet,
 and the short words come out clear (device voices blurred "hair"/"hand" and "B"/"P"). The game plays the recording and
 falls back to the device's speech engine only for a line that isn't recorded (`playVoice` in `robi/core.js`).
-Hebrew instructions still use the device voice.
+Hebrew lines have their own recorded voice: see below.
 
 Voice: **Kokoro-82M**, voice `af_heart`, Apache-2.0 weights (https://huggingface.co/hexgrad/Kokoro-82M).
 Pronunciations: the misaki US dictionaries (Apache-2.0), plus the few words listed in `synth.py`.
@@ -37,3 +37,10 @@ cd tests && node voice.js
 How a line is recorded: each sentence is said on its own after a short lead-in word ("OK."), and the lead-in is cut off
 using the model's own timing. Said cold, a short word starts with a buzz ("duck" was heard as "zduck"). The game joins a
 line's sentences with a short pause, and a longer one after "...", as in "bee... ball!".
+
+## The Hebrew voice
+
+Robi's Hebrew lines (tour, tips, first-time explanations, instruction bubbles, lock messages, sheets, skill names and the maths sentences
+with no numbers) are recorded too, with the BlueV3 voice "maya" a little slower than normal, into `robi/voice/he.js` and one file per
+area (`ht-`, `hc-`, `hm1-`..`hm6-*.mp3`). A Hebrew line with a sentence that isn't recorded (a number in a maths question) is said by the
+device's Hebrew voice. How to make, check and fix them: [he/README.md](he/README.md).

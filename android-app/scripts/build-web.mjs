@@ -11,6 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..');
 const arg = n => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
 const src = resolve(arg('--src') || join(root, '..', 'robi')), out = resolve(arg('--out') || join(root, 'web-store'));
 if (!existsSync(join(src, 'voice', 'index.js'))) throw new Error(`${src}/voice is missing`);
+if (!existsSync(join(src, 'voice', 'he.js'))) throw new Error(`${src}/voice/he.js is missing: record the Hebrew first`);
 rmSync(out, { recursive: true, force: true });
 cpSync(src, out, { recursive: true });
 

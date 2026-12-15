@@ -14,13 +14,14 @@ const out = join(root, 'www');
 const STORE = process.argv.includes('--store');   // Google Play build: twisted player names
 
 if (!existsSync(join(src, 'voice', 'index.js'))) throw new Error('robi/voice is missing: record it first (tools/voice/README.md)');
+if (!existsSync(join(src, 'voice', 'he.js'))) throw new Error('robi/voice/he.js is missing: record the Hebrew first (tools/voice/README.md)');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 // every script and stylesheet of the game (fonts.css too), plus the privacy and licenses pages
 for (const f of readdirSync(src).filter(f => /\.(js|css)$/.test(f) && f !== 'sw.js').concat('privacy.html', 'licenses.html')) cpSync(join(src, f), join(out, f));
 // the font files and their OFL licence texts
 cpSync(join(src, 'fonts'), join(out, 'fonts'), { recursive: true });
-// the recorded English voice (tools/voice)
+// the recorded voice, English and Hebrew (tools/voice)
 cpSync(join(src, 'voice'), join(out, 'voice'), { recursive: true });
 // Capacitor runtime: registers the native plugins (speech, storage, back button) for plain <script> pages
 cpSync(join(root, 'node_modules', '@capacitor', 'core', 'dist', 'capacitor.js'), join(out, 'capacitor.js'));

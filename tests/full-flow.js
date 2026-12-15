@@ -14,8 +14,9 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  // under file:// Chromium refuses fetch() of the recorded voice (the game then uses the device voice): not a game error
-  page.on('console', m => { if (m.type() === 'error' && !/^Fetch API cannot load file:.*\/voice\/[ns]-[0-9a-f]+\.mp3/.test(m.text())) errors.push('console: ' + m.text()); });
+  // under file:// Chromium refuses fetch() of the recorded voice (the game then uses the device voice): not a game error. Nor is a
+  // missing voice/he.js (the Hebrew not recorded yet: the device voice reads it)
+  page.on('console', m => { if (m.type() === 'error' && !/^Fetch API cannot load file:.*\/voice\/([ns]|h[a-z0-9]+)-[0-9a-f]+\.mp3/.test(m.text()) && !/\/voice\/he\.js$/.test(m.location().url)) errors.push('console: ' + m.text()); });
   const shot = async n => { await page.waitForTimeout(350); await page.screenshot({ path: `${OUT}/${n}.png` }); };
   for(const n of ['m-hint', 'm-solution']) fs.rmSync(`${OUT}/${n}.png`, { force:true });      // the wrong-answer path must write them again
   await page.goto(GAME); await page.waitForTimeout(500);

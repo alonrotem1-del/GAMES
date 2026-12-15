@@ -114,7 +114,7 @@ const readGrid = () => { const g = document.querySelector('.colg'), top = {}, sl
     const ss = window.speechSynthesis; if(ss){ ss.getVoices=()=>[]; ss.speak=u=>setTimeout(()=>u.onend&&u.onend(),10); ss.cancel=()=>{}; } });
   const page = await ctx.newPage();
   page.on('pageerror', e => fail('pageerror: ' + e.message));
-  page.on('console', m => { if(m.type()==='error' && !/Fetch API cannot load file:/.test(m.text())) fail('console: ' + m.text()); });
+  page.on('console', m => { if(m.type()==='error' && !/Fetch API cannot load file:/.test(m.text()) && !/\/voice\/he\.js$/.test(m.location().url)) fail('console: ' + m.text()); });
   await page.goto(GAME); await page.waitForTimeout(300);
   await page.evaluate(() => { localStorage.clear(); const p = newProfile({name:'נועה', gender:'f', grade:3}); STORE={profiles:[p],cur:p.id}; save(); });
   await page.reload(); await page.waitForTimeout(300);

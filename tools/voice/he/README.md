@@ -1,0 +1,95 @@
+# The recorded Hebrew voice
+
+Robi's Hebrew lines (the tour, tips, first-time explanations, instruction bubbles, lock messages, sheets, the worked-example titles and
+the maths sentences with no numbers) are recorded in advance with a natural voice, so every computer and phone hears them, even one with
+no Hebrew voice of its own. A line plays from the recording only when every sentence of it is recorded; otherwise the whole line goes to
+the device's Hebrew voice, as before (never a mix inside one line). Lines with numbers in them (most maths questions, hints and answers)
+stay with the device voice for now.
+
+Voice: **BlueV3** (BlueTTS, flow matching, ONNX), voice **maya**, read at **0.85** of its normal speed for young children (about 4.5
+syllables a second), 8 flow steps, CFG 4. Each sentence: silence trimmed with 60 ms pads, -16 LUFS, peaks under -1 dBFS, then MP3
+24 kHz mono at a constant bit rate (32 kb/s; 40 kb/s, like the English voice, when the Hebrew total would stay under 7 MB).
+
+## Files
+
+| file | what |
+|---|---|
+| `collect-he.js` | asks the game for every Hebrew sentence it can say (keys from the game's own `heParts()` in `core.js`) and writes `phrases-he.json`; `--check he.js` lists every sentence he.js lacks and exits 1 |
+| `phrases-he.json` | `{sentence: {area, input, src}}`: the pack it goes in, what the voice reads, where the game says it (generated) |
+| `fixes-he.json` | hand-made: `sentence -> "what to read instead"` or `{input, ipa, take}` (see below) |
+| `synth-he.py` | records every sentence into a work folder (`wav/` + `lines.json`); only new or changed sentences are made again |
+| `check-he.py` | hears every take with a Hebrew speech recogniser, retakes what it hears wrong with other seeds, reports what is still doubtful |
+| `pack-he.py` | writes `robi/voice/he.js` and the area files `robi/voice/h<area>-<sha1:8>.mp3` (removes old ones) |
+
+Areas: `t` the tour, tips and gift lines; `c` every other fixed line (first-time coaching, instruction bubbles and arenas, lock
+messages, the paid and gold sheets, "נושא חדש:" and the skill names, the warm-up's end, the voice test); `m1`..`m6` the maths sentences of
+each grade. A sentence said in several areas is stored once, in the first of t, c, m1..m6, so a grade-3 maths line may also need `m1`
+or `m2` (and `c`, for "רמז:").
+
+## Setup (once)
+
+Python 3.12 (blue-onnx and renikud-plus need >= 3.12), ffmpeg, and Node with the tests folder's Playwright.
+
+```sh
+uv venv --python 3.12 venv-he           # or: python3.12 -m venv venv-he
+VIRTUAL_ENV=$PWD/venv-he uv pip install "blue-onnx==3.1.0" "renikud-plus==0.6.0" "polyg2p==0.1.0" "onnxruntime==1.29.0" \
+    "faster-whisper==1.2.1" "ctranslate2==4.9.1" "numpy==2.5.5" "soundfile==0.14.0" "huggingface_hub"
+```
+
+Models (outside the repository, e.g. `~/robi-models`), with `huggingface_hub.snapshot_download(repo, revision=..., local_dir=...)`:
+
+| Hugging Face repo | revision | files | for |
+|---|---|---|---|
+| `notmax123/BlueV3-onnx` (v3.0.1, checkpoint 702000) | `e9fbcd90b01e0f265c176ce00533bb14fc329944` | `onnx/*` (not `reference_encoder.onnx`), `voices/*`, `frontend/renikud/*`, `frontend/polyg2p_data/*`, `LICENSES.md`, `LICENSE.OpenRAIL-M`, `README.md`, `MANIFEST.json` | the voice; `frontend/polyg2p_data/en*` is needed too (without it "Yes" is spelled letter by letter) |
+| `notmax123/RenikudPlus` | `679c56ca449d41873fb8ff7711ddf7563d28198f` | nothing to fetch: the BlueV3 bundle carries this revision as `frontend/renikud/model.onnx`, and blue-onnx uses it | Hebrew letters to stressed IPA |
+| `ivrit-ai/whisper-large-v3-turbo-ct2` | `72ad623a37947395efcc3933132353790e5a12f5` | all | check-he.py (main ear) |
+| `ivrit-ai/whisper-large-v3-ct2` | `e9ed4a4a98d761b0f617d668303de2c514236c66` | all | check-he.py (second opinion) |
+
+Model files are data: keep these scripts outside the download folders, and run Python with `-I`.
+
+## Making the voice (in this order)
+
+```sh
+M=~/robi-models; REC=~/robi-he-rec; PY="venv-he/bin/python -I"
+# 1. the sentences -> tools/voice/he/phrases-he.json (about a minute; it also lists sentences with digits that need a spoken form)
+cd tests && node ../tools/voice/he/collect-he.js && cd ..
+# 2. record (about 0.6 s a sentence on 4 cores; only new or changed sentences)
+$PY tools/voice/he/synth-he.py --models $M/notmax123__BlueV3-onnx --out $REC
+# 3. hear every take, retake what is misheard (writes {"take": n} into fixes-he.json and REC/check-he.json)
+$PY tools/voice/he/check-he.py --models $M/notmax123__BlueV3-onnx --rec $REC \
+    --asr $M/ivrit-ai__whisper-large-v3-turbo-ct2 --asr2 $M/ivrit-ai__whisper-large-v3-ct2
+# 4. pack into robi/voice (he.js + ht/hc/hm1..hm6 files)
+$PY tools/voice/he/pack-he.py --rec $REC --out robi/voice
+# 5. check: every sentence the game says is in he.js
+cd tests && node ../tools/voice/he/collect-he.js --check ../robi/voice/he.js
+```
+
+## Adding or fixing a line
+
+- **A line changed or was added in the game:** run steps 1-5. Only the new sentences are recorded and heard. The check fails (and so does
+  the test that runs it) until they are packed.
+- **A sentence with digits** (a skill name such as "חיבור וחיסור עד 10", the gold sheet's "3 כתרים"): give its spoken form in
+  `fixes-he.json`, numbers as words in the right gender: `"חיבור וחיסור עד 10": "חיבור וחיסור עד עשר"`. collect-he.js lists the ones
+  missing. Maths sentences with numbers are not recorded at all (they stay with the device voice).
+- **English inside Hebrew:** a Latin word is read as English by itself (`Yes`); Hebrew letters standing for English get a tag:
+  `"לחץ על יס.": "לחץ על <en>Yes</en>."`.
+- **A misread word** (check-he.py says DOUBTFUL, or you hear it): first try plene spelling or a clearer wording in `fixes-he.json`
+  (vowel marks are ignored by the model); if that is not enough, give the IPA itself: `{"ipa": "<he>lˈaχats ʔˈal ...</he>"}` (see
+  `lines.json` in the work folder for the IPA the model was given). Then steps 2-5.
+- **A take sounds wrong** but reads right: `{"take": 2}` (or a different number) picks another seed; check-he.py does this itself for
+  what it hears wrong.
+
+The same IPA, take, voice and speed always give the same audio (fixed seed), so a re-run changes nothing that was not changed. Two
+sentences that read the same (a skill name with and without its final dot) share one take and one place in the pack.
+
+## Licences and credit
+
+- BlueTTS code (`blue-onnx`) and the BlueV3 weights: MIT, by Maxim Melichov (https://huggingface.co/notmax123/BlueV3-onnx,
+  https://github.com/maxmelichov/BlueTTS).
+- The BlueV3 audio decoder is derived from Supertone's supertonic-3 vocoder and is under the BigScience OpenRAIL-M licence (use-based
+  restrictions apply to the model, which the game does not ship; it ships only the audio).
+- The "maya" voice style comes from LibriTTS-R speaker 6135 (LibriTTS-R, Koizumi et al. 2023, CC BY 4.0): credit LibriTTS-R.
+- RenikudPlus (Hebrew grapheme-to-phoneme): weights Apache-2.0, `renikud-plus` package MIT (Maxim Melichov, Yakov Kolani, Morris Alper).
+  It only makes phonemes; nothing of it is in the audio.
+- The English pronunciation data (polyg2p, CMU Pronouncing Dictionary) is used only for the few English words inside Hebrew lines.
+- ivrit-ai Whisper models are used only to check the recordings; nothing of them ships.

@@ -243,7 +243,7 @@ function packChooser(cb){
     <button class="btn btn-ghost" data-s="">🎲 מעורבת</button></div>`);
   app.appendChild(o);
   if(c){ o.querySelector('.col').classList.add('tour-glow');      // the line over, a short phone scrolls to the mixed pack it named (tour.js)
-    sayHe(c.t).then(()=>{ const m = o.querySelector('[data-s=""]'); if(heVoice && o.isConnected && m && typeof tourSeen==='function' && !tourSeen(m)) tourScroll(m, 'nearest', true); }); }
+    sayHe(c.t).then(spoke=>{ const m = o.querySelector('[data-s=""]'); if(spoke && o.isConnected && m && typeof tourSeen==='function' && !tourSeen(m)) tourScroll(m, 'nearest', true); }); }
   o.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ SFX.tap(); if(c) hush(); o.remove(); cb(b.dataset.s||null); });
 }
 /* the first card flip ever (a pack or a bought card): Robi reads the overlay's own instruction, and a hand points at the first card until a card is flipped */

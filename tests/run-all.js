@@ -12,6 +12,7 @@ const steps = [
   ['english-levels.js', /english levels ok/, "English levels: level 1 frozen, old players unchanged (no level, same next step and free part), the saved level checked, the lesson runner's new seams"],
   ['transfer.js',       /no errors/,    'moving players to another device with the copy-and-paste code'],
   ['voice.js',          /voice ok/,     'every English line is recorded, and a line plays from the recording'],
+  ['voice-he.js',       /voice he ok/,  'the recorded Hebrew: a line plays from the recording with no Hebrew voice on the device, a line not fully recorded goes to the device voice, cancelling, packs loaded per area, no he.js or a failed pack, the store build'],
   ['tour.js',           /tour ok/,      "Robi's tour across the real screens, first-time coaching for every exercise, the first celebration and gift (the stars line heard whole), short phones, Hebrew voice defaults, lines boy and girl, sizes, the store build"],
   ['web.js',            /web ok/,       'the web version over http: the CSP blocks nothing, nothing loads from outside, a lesson, the offline copy'],
   ['devices.js',         /no issues/,    'every main screen on a small phone, a phone, a big phone and a tablet; the maths tabs, clocks and shapes at 320, 360 and 412 px'],

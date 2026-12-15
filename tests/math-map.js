@@ -24,7 +24,7 @@ const SEEN = { tour:true, gift:true, team:true, match5:true, slime:true, pet:tru
       ss.speak = u => { window.__spoken.push(u.lang + ': ' + u.text); setTimeout(() => u.onend && u.onend(), 15); }; ss.cancel = () => {}; } });
   const p = await ctx.newPage();
   p.on('pageerror', e => fail('pageerror: ' + e.message));
-  p.on('console', m => { if(m.type()==='error' && !/Fetch API cannot load file:.*\/voice\//.test(m.text())) fail('console: ' + m.text()); });
+  p.on('console', m => { if(m.type()==='error' && !/Fetch API cannot load file:.*\/voice\//.test(m.text()) && !/\/voice\/he\.js$/.test(m.location().url)) fail('console: ' + m.text()); });
   const check = async (what, f) => { try{ await f(); }catch(e){ fail(`${what}: stopped: ${e.message.split('\n')[0]}`); } };
   const wait = ms => p.waitForTimeout(ms || 150);
   /* what the map shows: every stage (its id, open or locked, the current one, done), every world (title, locked, progress), the end text,

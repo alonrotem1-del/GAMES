@@ -326,50 +326,65 @@ function deviceSpeak(text, lang, rate){
    speed, voice/s-*.mp3 slow. So it sounds the same on every phone and tablet, and the short words come out clear
    (device voices blur "hair"/"hand" and "B"/"P"). A line plays as its sentences with short pauses, split exactly as
    tools/voice/synth.py split them. A line that isn't recorded, or a first download that is too slow, uses the
-   device's own speech engine instead. */
-const VOICE = { packs:{}, ready:{}, bufs:new Map(), seq:0, nodes:[], waited:{}, done:null };
+   device's own speech engine instead.
+   The Hebrew lines are recorded too (voice/he.js, VOICE_HE: one file per area, t the tour and tips, c the rest, m1..m6 the maths of
+   a grade), split by heParts. A Hebrew line plays from the recording only when every sentence of it is recorded; otherwise the whole
+   line goes to the device's Hebrew voice (maths with numbers), never half and half. Both languages share this engine, so hush(),
+   VOICE.seq and CUE stop and order them alike. A pack is one file, fetched once: by its id ('n', 's', 't', 'c', 'm1'...) */
+const VOICE = { packs:{}, ready:{}, failed:{}, bufs:new Map(), secs:0, seq:0, nodes:[], waited:{}, done:null };
 function voiceParts(text){
   return String(text).replace(/\.\.\.\s*/g,'…|').replace(/([.!?])\s+/g,'$1|').split('|').map(x=>x.trim()).filter(Boolean)
     .map(x=>({ k:x.replace(/…$/,'').trim(), long:/…$/.test(x) }));
 }
 const voiceSpeed = r => r < 0.72 ? 's' : 'n';
+const voiceFile = id => { const E = window.VOICE_INDEX, H = window.VOICE_HE;
+  return E && E.files && hasKey(E.files, id) ? E.files[id] : H && H.files && hasKey(H.files, id) ? H.files[id] : null; };
 function voicePack(sp){
-  const I = window.VOICE_INDEX; if(!I || !window.fetch) return Promise.reject(new Error('no voice'));
-  return VOICE.packs[sp] || (VOICE.packs[sp] = fetch('voice/' + I.files[sp]).then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-    .then(b=>{ VOICE.ready[sp] = true; return b; }, e=>{ delete VOICE.packs[sp]; throw e; }));
+  const f = voiceFile(sp); if(!f || !window.fetch) return Promise.reject(new Error('no voice'));
+  return VOICE.packs[sp] || (VOICE.packs[sp] = fetch('voice/' + f).then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(b=>{ VOICE.ready[sp] = true; delete VOICE.failed[sp]; return b; }, e=>{ delete VOICE.packs[sp]; VOICE.failed[sp] = Date.now(); throw e; }));
 }
-function voiceClip(sp, key){
-  const id = sp + '|' + key, have = VOICE.bufs.get(id);
+/* a decoded sentence; the decoded ones kept are capped by their length (a Hebrew sentence is seconds long, and decoded sound is big) */
+function voiceClip(sp, key, he){
+  const id = (he ? 'he' : sp) + '|' + key, have = VOICE.bufs.get(id);
   if(have){ VOICE.bufs.delete(id); VOICE.bufs.set(id, have); return Promise.resolve(have); }
-  const row = window.VOICE_INDEX.lines[key], off = row[sp==='s' ? 2 : 0], len = row[sp==='s' ? 3 : 1];
-  return voicePack(sp).then(buf=>new Promise((res, rej)=>ac().decodeAudioData(buf.slice(off, off + len), res, rej))).then(b=>{
-    VOICE.bufs.set(id, b); if(VOICE.bufs.size > 80) VOICE.bufs.delete(VOICE.bufs.keys().next().value); return b; });
+  const row = he ? window.VOICE_HE.lines[key] : window.VOICE_INDEX.lines[key], pack = he ? row[0] : sp;
+  const off = he ? row[1] : row[sp==='s' ? 2 : 0], len = he ? row[2] : row[sp==='s' ? 3 : 1];
+  return voicePack(pack).then(buf=>new Promise((res, rej)=>ac().decodeAudioData(buf.slice(off, off + len), res, rej))).then(b=>{
+    const was = VOICE.bufs.get(id); if(was){ VOICE.secs -= was.duration; VOICE.bufs.delete(id); }
+    VOICE.bufs.set(id, b); VOICE.secs += b.duration;
+    while(VOICE.bufs.size > 1 && (VOICE.secs > 120 || VOICE.bufs.size > 200)){ const k = VOICE.bufs.keys().next().value; VOICE.secs -= VOICE.bufs.get(k).duration; VOICE.bufs.delete(k); }
+    return b; });
 }
 function voiceStop(){
   VOICE.seq++;
   VOICE.nodes.forEach(n=>{ try{ n.onended = null; n.stop(); }catch(e){} }); VOICE.nodes = [];
   if(VOICE.done){ const d = VOICE.done; VOICE.done = null; d(); }
 }
-/* true when the line was played (or cut short by a newer line), false when the device voice should say it */
-async function playVoice(text, rate){
-  const I = window.VOICE_INDEX, parts = voiceParts(text);
-  if(!I || !parts.length || !parts.every(p=>I.lines[p.k])) return false;
+/* true when the line was played (or cut short by a newer line), false when the device voice should say it.
+   he: a Hebrew line (VOICE_HE, at its own one speed: the speech-rate setting is for English only) */
+async function playVoice(text, rate, he){
+  const I = he ? window.VOICE_HE : window.VOICE_INDEX, parts = he ? heParts(text).map(k=>({ k, long:/[…:]$/.test(k) })) : voiceParts(text);
+  if(!I || !I.lines || !parts.length || !parts.every(p=>hasKey(I.lines, p.k))) return false;
   const ctx = ac(); if(!ctx || !ctx.decodeAudioData) return false;
-  voiceStop(); const my = VOICE.seq, sp = voiceSpeed(rate), pr = rate > 0.9 ? 1.12 : 1;
+  voiceStop(); const my = VOICE.seq, sp = he ? 'he' : voiceSpeed(rate), pr = !he && rate > 0.9 ? 1.12 : 1;
+  const packs = he ? [...new Set(parts.map(p=>I.lines[p.k][0]))] : [sp];      // a Hebrew line may span areas
   // no voice of the device to say it instead (many computers, some phones): wait for the recording rather than say nothing
-  const noDev = NATIVE ? !!ttsError : !(window.speechSynthesis && (voice || (pickVoices(), voice)));
-  if(!noDev && !VOICE.ready[sp] && VOICE.waited[sp]){ voicePack(sp).catch(()=>{}); return false; }   // still downloading: don't keep the child waiting
-  VOICE.waited[sp] = true;                                    // each speed has its own file: wait once for each
+  const noDev = he ? !heVoice : NATIVE ? !!ttsError : !(window.speechSynthesis && (voice || (pickVoices(), voice)));
+  if(!noDev && packs.some(id=>!VOICE.ready[id] && VOICE.waited[id])){ packs.forEach(id=>voicePack(id).catch(()=>{})); return false; }   // still downloading: don't keep the child waiting
+  packs.forEach(id=>{ VOICE.waited[id] = true; });            // each file: wait once
   let bufs = null;
-  try{ bufs = await Promise.race([ Promise.all(parts.map(p=>voiceClip(sp, p.k))), wait(noDev ? 15000 : 2500).then(()=>null) ]); }catch(e){}
+  try{ bufs = await Promise.race([ Promise.all(parts.map(p=>voiceClip(sp, p.k, he))), wait(noDev ? 15000 : 2500).then(()=>null) ]); }catch(e){}
   if(my !== VOICE.seq) return true;
   if(!bufs) return false;
   if(ctx.state === 'suspended'){ try{ await ctx.resume(); }catch(e){} }
+  if(my !== VOICE.seq) return true;
   if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel();
+  if(window.__voiceLog) window.__voiceLog.push((he ? 'rec he: ' : 'rec en: ') + text);      // the tests see what played from a recording
   let t = ctx.currentTime + 0.03;
   VOICE.nodes = bufs.map((b, i)=>{
     const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = pr; s.connect(ctx.destination); s.start(t);
-    t += b.duration / pr + (i < bufs.length - 1 ? (parts[i].long ? .34 : .2) * (sp==='s' ? 1.2 : 1) / pr : 0);
+    t += b.duration / pr + (i < bufs.length - 1 ? he ? (parts[i].long ? .35 : .25) : (parts[i].long ? .34 : .2) * (sp==='s' ? 1.2 : 1) / pr : 0);
     return s; });
   const last = VOICE.nodes[VOICE.nodes.length - 1];
   await new Promise(res=>{
@@ -379,15 +394,29 @@ async function playVoice(text, rate){
   });
   return true;
 }
+/* Hebrew resolves true when Robi said it (or a newer line cut it), false when there was no voice to say it */
 function speak(text, lang, rate){
-  if(lang === 'he'){ voiceStop(); return deviceSpeak(text, lang, rate); }
+  if(lang === 'he'){
+    if(!heRec(text)){ voiceStop(); return deviceSpeak(text, lang, rate).then(()=>true); }
+    const p = playVoice(text, 1, true), my = VOICE.seq;      // stopped the line before it at once (tour.js reads VOICE.seq right after)
+    const dev = ()=>my !== VOICE.seq ? true : heVoice ? deviceSpeak(text, lang, rate).then(()=>true)      // the recording could not play
+      : NATIVE ? heCheck().then(ok=>ok && my === VOICE.seq ? deviceSpeak(text, lang, rate).then(()=>true) : false) : false;
+    return p.then(ok=>ok || dev(), dev);
+  }
   const p = playVoice(text, rate || (S ? S.settings.rate : 0.8)), my = VOICE.seq;      // playVoice has already stopped the line before it
   const dev = ()=>my === VOICE.seq ? deviceSpeak(text, lang, rate) : undefined;          // a newer line (or hush) came first: don't cut it with this one
   return p.then(ok=>ok ? undefined : dev(), dev);
 }
 const say = (t,r) => speak(t,'en',r);
-// the normal-speed recording starts downloading as the game opens, so the first words of the first lesson are already there
-addEventListener('load', ()=>setTimeout(()=>{ if(window.VOICE_INDEX) voicePack('n').catch(()=>{}); }, 800));
+/* the recorded Hebrew packs: heFetch starts loading one (nothing when it isn't recorded). A child whose tour is still due needs the tour's */
+const heFetch = id => { const H = window.VOICE_HE; return H && H.files && hasKey(H.files, id) ? voicePack(id).catch(()=>{}) : Promise.resolve(); };
+const heTourDue = p => !p || !isObj(p.tips) || !p.tips.tour || !p.tips.gift;
+// as the game opens: the tour's Hebrew (a new child hears it first), the rest of the Hebrew, then the normal-speed English,
+// so the first words of the first lesson are already there
+addEventListener('load', ()=>setTimeout(()=>{
+  (!STORE.profiles.length || STORE.profiles.some(heTourDue) ? heFetch('t') : Promise.resolve()).then(()=>heFetch('c'))
+    .then(()=>{ if(window.VOICE_INDEX) voicePack('n').catch(()=>{}); });
+}, 800));
 function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
 const cleanHe = t => String(t).replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/\s+/g,' ').trim();
 /* the recorded Hebrew sentences of a line (the keys of voice/he.js; tools/voice/he collects them with this very function): no tags or emoji,
@@ -403,7 +432,22 @@ function heCheck(){
     for(const t of ['he-IL','iw-IL','he','iw']){ try{ const r = await CP.TextToSpeech.isLanguageSupported({lang:t}); if(r && r.supported){ heTag = t; heVoice = {native:true}; break; } }catch(e){} }
     heAsk = null; return !!heVoice; })());
 }
-const sayHe = t => heVoice ? speak(cleanHe(t),'he') : NATIVE ? heCheck().then(ok=>ok ? speak(cleanHe(t),'he') : undefined) : Promise.resolve();
+/* a Hebrew line recorded in full (every sentence, and no file of it failed to load): it plays from the recording, with no device voice needed.
+   A file that failed is asked for again (in the background) after a while: the connection may be back */
+function heRec(t){
+  const H = window.VOICE_HE; if(!H || !H.lines || !H.files || !(window.AudioContext || window.webkitAudioContext)) return false;
+  const ks = heParts(t), now = Date.now();
+  return !!ks.length && ks.every(k=>{ const r = hasKey(H.lines, k) && H.lines[k], id = r && r[0];
+    if(!id || !hasKey(H.files, id)) return false;
+    if(VOICE.failed[id] && now - VOICE.failed[id] > 20000){ VOICE.failed[id] = now; voicePack(id).catch(()=>{}); }
+    return !VOICE.failed[id]; });
+}
+/* can Robi say this Hebrew line here (the recording, or the device's Hebrew voice)? For what the screen does around a line: a speaker button, a scroll after it */
+const heCan = t => heRec(t) || !!heVoice;
+/* resolves true when the line was said (or cut by a newer one), false when nothing could say it.
+   A recorded line never waits for heCheck: it stops the line before it at once */
+const sayHe = t => { const s = cleanHe(t);
+  return heRec(s) || heVoice ? speak(s,'he') : NATIVE ? heCheck().then(ok=>ok ? speak(s,'he') : false) : Promise.resolve(false); };
 /* a time read aloud. The device's Hebrew voice may read "4:00" as "ארבע אפס אפס": 4:00 → 4, 4:30 → 4 וחצי, 4:15 → 4 ורבע, 4:05 → 4 ו-5 דקות */
 const heTime = t => String(t).replace(/(\d{1,2}):(\d\d)(?!\d)/g, (_, h, m) => +m===0 ? h : +m===30 ? `${h} וחצי` : +m===15 ? `${h} ורבע` : `${h} ו-${+m} דקות`);
 /* maths read aloud (a question, a hint): a stacked fraction is "1 חלקי 6" (its two numbers would run together as 16), a mixed number
@@ -1216,7 +1260,8 @@ function enterProfile(p){
   ac(); SFX.tap();
   actTick(); ACT = null;      // the last child's time ends here
   S = p; STORE.cur = p.id; save(); clockTo(p.id);
-  voicePack(voiceSpeed(p.settings.rate)).catch(()=>{});      // start loading this child's voice
+  if(heTourDue(p)) heFetch('t');                              // start loading this child's voice: the tour's Hebrew if it is still due,
+  heFetch('c'); voicePack(voiceSpeed(p.settings.rate)).catch(()=>{});      // the rest of the Hebrew, and the English at the child's speed
   Promise.race([say('Hello!'), wait(1500)]);
   hub();
 }
@@ -1460,7 +1505,7 @@ function parents(pid){
     <form class="form" id="sf">
       <div class="setrow"><label for="s-he">המילה בעברית, בכרטיס של מילה חדשה<small>כשמופיעה מילה חדשה, למשל dog עם תמונה של כלב, כתוב מתחתיה גם "כלב". עוזר בהתחלה. כשהמילים כבר מוכרות, אפשר לכבות ולהשאיר רק תמונה ומילה באנגלית.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
       <div class="setrow"><label for="s-tr">איך אומרים, באותיות עבריות<small>בכרטיס של מילה חדשה כתוב "אומרים: דוֹג", לילדים שעוד לא קוראים אנגלית.</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
-      <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור, ואת שאלות החשבון. אחרי טעות בחשבון רובי מקריא גם את הרמז ואת התשובה, ובמפות גם למה שלב נעול. מופעל מראש בכל פרופיל חדש. את ההסבר בפעם הראשונה של כל סוג תרגיל רובי מקריא תמיד. ${heVoice?'':NATIVE?'⚠️ לא נמצא קול עברי בטלפון הזה. אפשר להתקין: הגדרות ← "המרת טקסט לדיבור" ← מנוע של Google ← עברית.':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small>${!heVoice && NATIVE && CP.TextToSpeech ? '<button class="btn btn-ghost" type="button" id="heinst">התקנת קול עברי</button>' : ''}</label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
+      <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור, ואת שאלות החשבון. אחרי טעות בחשבון רובי מקריא גם את הרמז ואת התשובה, ובמפות גם למה שלב נעול. מופעל מראש בכל פרופיל חדש. את ההסבר בפעם הראשונה של כל סוג תרגיל רובי מקריא תמיד. ${heVoice?'':heRec('שלום! אני רובי.')?(NATIVE?'ההוראות מוקלטות. שאלות חשבון עם מספרים רובי מקריא בקול העברי של הטלפון, ולא נמצא קול כזה. אפשר להתקין: הגדרות ← "המרת טקסט לדיבור" ← מנוע של Google ← עברית.':'ההוראות מוקלטות. שאלות חשבון עם מספרים רובי מקריא בקול העברי של הדפדפן, ולא נמצא קול כזה בדפדפן הזה.'):NATIVE?'⚠️ לא נמצא קול עברי בטלפון הזה. אפשר להתקין: הגדרות ← "המרת טקסט לדיבור" ← מנוע של Google ← עברית.':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small>${!heVoice && NATIVE && CP.TextToSpeech ? '<button class="btn btn-ghost" type="button" id="heinst">התקנת קול עברי</button>' : ''}</label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
       <div class="setrow"><label for="s-rate">מהירות הדיבור באנגלית</label><select id="s-rate"><option value="0.65">איטי</option><option value="0.8">רגיל לילדים</option><option value="0.95">מהיר</option></select></div>
       <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>סופרים רק זמן בתוך שיעורים, לכל ילד בנפרד. רובי מציע לנוח, ולא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
       ${NATIVE ? '' : `<div class="setrow"><label for="s-mic">תרגילי דיבור עם מיקרופון<small>באתגרי האנגלית. עובד רק בדפדפנים שתומכים בזיהוי דיבור. בחלק מהדפדפנים הקול נשלח לזיהוי בשרתים של יצרן הדפדפן.</small></label><input type="checkbox" id="s-mic" ${st.mic?'checked':''}></div>`}

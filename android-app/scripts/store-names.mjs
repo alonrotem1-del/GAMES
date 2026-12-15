@@ -1,7 +1,7 @@
-// The store build's names: the real football players' names out of the game (rewards.js, the recorded voice, comments),
+// The store build's names: the real football players' names out of the game (rewards.js, the recorded English voice, comments; the build stops if the recorded Hebrew has one),
 // and a check that no file in the build still names one. Used by build-www.mjs (Android) and build-web.mjs (the store web version).
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Script } from 'node:vm';
 
@@ -35,6 +35,16 @@ export function twistNames(src, out) {
       V.files[sp] = `${sp}-${createHash('sha1').update(b).digest('hex').slice(0, 8)}.mp3`; writeFileSync(join(vd, V.files[sp]), b);   // the name carries the content
     });
     writeFileSync(vf, vi[1] + JSON.stringify(V) + ';\n');
+  }
+  // the recorded Hebrew (voice/he.js): no line of the game says a player's name in Hebrew, so none is recorded. One that is would be
+  // wrong in the store build either way (dropped: the line goes quiet; twisted: the sound still says the real name), so the build stops
+  const hf = join(vd, 'he.js');
+  if (existsSync(hf)) {
+    const win = {}; new Script(readFileSync(hf, 'utf8'), { filename: 'voice/he.js' }).runInNewContext({ window: win });
+    const H = win.VOICE_HE;
+    if (!H || typeof H.lines !== 'object' || typeof H.files !== 'object') throw new Error('store build: voice/he.js has no VOICE_HE lines and files');
+    const bad = Object.keys(H.lines).filter(named);
+    if (bad.length) throw new Error(`store build: the recorded Hebrew says a real player's name: ${bad.slice(0, 5).join(' | ')} (re-record without it)`);
   }
   for (const f of readdirSync(out, { recursive: true }).filter(f => /\.(js|html|css)$/.test(f))) {
     const t = readFileSync(join(out, f), 'utf8'), m = t.match(REAL) || t.replace(/\bfb-[a-z]+/g, '').match(REAL_I);
