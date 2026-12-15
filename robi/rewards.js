@@ -545,18 +545,70 @@ function bindShip(room){
   const pe = room.querySelector('.sh2-pet'); if(pe) pe.onclick = ()=>{ SFX.good(); float(64, 18, '❤️', 4, 4); };
 }
 
-/* ---------------- SHOP ---------------- */
+/* ---------------- SHOP: "חנות ואוספים" ----------------
+   The home screen has one button for it (core.js hub, #h-shop): a screen of six big tiles (shopHub), one for each part: the cards, the slime
+   lab, the pets, the aids, the ship and Robi's outfits. Every part has the same tab row at its top (shopTabs), the slime lab too, so a child
+   moves from any part to any other. Back from a part leads to this screen when the child came through it, and home when the part was opened
+   from the home screen (shopBack, core.js) */
+/* the parts, in one order everywhere (the tiles, the tab row): a squish fan sees the slime first. ic: the tab's picture, the tile's in
+   small (the aids' bulb on its lilac square, the ship's porthole with the child's own view), so a child who goes by pictures finds the tab
+   of the tile they tapped */
+function shopParts(){
+  const p = [
+    { id:'cards', tab:'קלפים', name:'קלפים', ic:ICON.card },
+    typeof slimeLab==='function' ? { id:'slime', tab:'סליים', name:'סליים', ic:ICON.goo } : null,
+    { id:'pet',   tab:'חיות', name:'חיות', ic:ICON.paw },
+    { id:'power', tab:'עזרים', name:'עזרים', ic:`<span class="help">${ICON.bulb}</span>` },
+    { id:'ship',  tab:'חללית', name:'חללית', ic:`<span class="port">${viewSVG(S.view)}</span>` },
+    { id:'robi',  tab:'רובי', name:'תלבושות לרובי', ic:ICON.bot },
+  ].filter(Boolean);
+  if(S.fav==='squish' && p[1].id==='slime') p.unshift(p.splice(1,1)[0]);
+  return p;
+}
+/* opens a part: the slime lab (its Back follows shopBack), or a shop tab */
+function shopOpen(id){ if(id==='slime') slimeLab(); else shop(id); }
+/* the tab row of every part (rewards.js shop, slime.js SLIME.open): on = the open part; leave = what that screen stops before another part
+   opens (the slime lab's drawing loop). Put on the screen, then shopTabsShow(row). The open part's tab does nothing: the screen stays as it
+   is, its Back too (the slime lab opened from the creatures' home goes back there) */
+function shopTabs(on, leave){
+  const row = h('div', 'tabs scroll pad shoptabs', shopParts().map(x=>`<button data-t="${x.id}" class="${x.id===on?'on':''}"${x.id===on?' aria-current="page"':''}>${x.ic}<span>${x.tab}</span></button>`).join(''));
+  row.setAttribute('role', 'navigation'); row.setAttribute('aria-label', 'חנות ואוספים');
+  row.querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(b.dataset.t===on) return; SFX.tap(); if(leave) leave(); shopOpen(b.dataset.t); });
+  return row;
+}
+/* the open tab in view (the last tabs sit off a phone's screen); scrollBy, not scrollIntoView, which would also scroll the page */
+function shopTabsShow(row){
+  const on = row && row.querySelector('.on'); if(!on) return;
+  const r = on.getBoundingClientRect(), b = row.getBoundingClientRect();
+  if(r.left < b.left || r.right > b.right) row.scrollBy({ left:(r.left + r.right) / 2 - (b.left + b.right) / 2 });
+}
+/* "חנות ואוספים": six big tiles, a picture and a name each (and a small fact where it helps: how many cards, how many aids, the team) */
+function shopHub(){
+  clearFx(); L = null; shopBack = shopHub;
+  const cards = ownedCount(), aids = Object.values(S.power||{}).reduce((a,b)=>a+(+b||0),0), ready = typeof matchReady==='function' && matchReady();
+  const art = {
+    cards: `<span class="fan">${cardFan()}</span>`,
+    slime: '<span class="goo"><i></i></span>',
+    pet:   S.pet ? petHTML(S.pet, 'tilepet') : `<span class="pet tilepet">${petSVG('dragon', 0, 0)}</span>`,
+    power: `<span class="help">${aids ? `<em>${aids}</em>` : ''}${ICON.bulb}</span>`,
+    ship:  `<span class="port">${viewSVG(S.view)}</span>`,
+    robi:  `<span class="tilerobi">${robiSVG('', S.color, S.hat, S.face)}</span>`,
+  };
+  const sub = { cards:`${cards} / ${CARDS.length}` };
+  app.innerHTML = ''; app.appendChild(topbar('חנות ואוספים', hub));
+  app.insertAdjacentHTML('beforeend', `<div class="panel pad shophub"><div class="parts">${shopParts().map(x=>`<button class="item" data-t="${x.id}"><span class="art" aria-hidden="true">${art[x.id]}</span><b>${x.name}</b>${sub[x.id] ? `<small>${sub[x.id]}</small>` : ''}${x.id==='cards' && ready ? '<span class="tour-dot" aria-hidden="true">⚽</span>' : ''}</button>`).join('')}</div></div>`);
+  app.querySelectorAll('.shophub .item').forEach(b=>b.onclick=()=>{ SFX.tap(); shopOpen(b.dataset.t); });
+  if(typeof tourAt==='function') tourAt('shophub');      // Robi's one-time tips (tour.js)
+}
 function shop(tab){
+  if(tab==='slime'){ slimeLab(); return; }      // a part like the others, with its own screen (slime.js)
   clearFx();
-  const tabs = [['robi',ICON.bot+'רובי'],['cards',ICON.card+'קלפים'],['ship',ICON.rocket+'חללית'],['pet',ICON.paw+'חיות'],['power',ICON.bolt+'עזרים']];
-  app.innerHTML = ''; app.appendChild(topbar('החנות של רובי', hub));
-  app.insertAdjacentHTML('beforeend', `<div class="tabs scroll pad">${tabs.map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${l}</button>`).join('')}</div><div class="panel pad shop" id="pn"></div>`);
-  app.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ SFX.tap(); shop(b.dataset.t); });
+  app.innerHTML = ''; app.appendChild(topbar('חנות ואוספים', shopOut));      // Back: to "חנות ואוספים", or home (shopBack, core.js)
+  const row = shopTabs(tab); app.appendChild(row);
+  app.insertAdjacentHTML('beforeend', `<div class="panel pad shop" id="pn"></div>`);
   const pn = document.getElementById('pn');
   ({robi:shopRobi, cards:shopCards, ship:shopShip, pet:shopPet, power:shopPower})[tab](pn);
-  // the open tab in view (the pet and aids tabs sit off a phone's screen); scrollBy, not scrollIntoView, which would also scroll the page
-  const row = app.querySelector('.tabs.scroll'), on = row && row.querySelector('.on');
-  if(on){ const r = on.getBoundingClientRect(), b = row.getBoundingClientRect(); if(r.left < b.left || r.right > b.right) row.scrollBy({ left:(r.left + r.right) / 2 - (b.left + b.right) / 2 }); }
+  shopTabsShow(row);
   if(typeof tourAt==='function') tourAt(tab);      // Robi's one-time tips (tour.js)
 }
 function buy(cost, onOk){

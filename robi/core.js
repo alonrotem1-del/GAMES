@@ -252,6 +252,7 @@ const ICON = {
   bot:   '<svg viewBox="0 0 24 24" class="ic"><path d="M12 2.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="2.6" r="1.6" fill="#ffc93c"/><rect x="4" y="6" width="16" height="12" rx="4.5" fill="currentColor"/><rect x="6.6" y="8.6" width="10.8" height="6.8" rx="3" fill="#22245e"/><circle cx="9.8" cy="12" r="1.5" fill="#53d3f5"/><circle cx="14.2" cy="12" r="1.5" fill="#53d3f5"/><rect x="8" y="18.5" width="8" height="3.5" rx="1.5" fill="currentColor"/></svg>',
   card:  '<svg viewBox="0 0 24 24" class="ic"><rect x="3" y="5" width="11" height="15" rx="2.5" transform="rotate(-12 8.5 12.5)" fill="currentColor" opacity=".55"/><rect x="9" y="3.5" width="11" height="15" rx="2.5" transform="rotate(8 14.5 11)" fill="currentColor"/><path d="M14.6 8.2l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2.1 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="#22245e"/></svg>',
   rocket:'<svg viewBox="0 0 24 24" class="ic"><path d="M14.5 3.5c3-1 5.5-1 6 0s0 3-1 6l-6 6-5-5z" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.8" fill="#22245e"/><path d="M8.5 10.5L5 11l-2 3 4 .5zM13.5 15.5L13 19l-3 2-.5-4z" fill="currentColor" opacity=".7"/><path d="M6.5 17.5c-1 1-1.5 3-1.5 3s2-.5 3-1.5" stroke="#ff7a3d" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+  goo:   '<svg viewBox="0 0 24 24" class="ic"><path d="M2.5 18.2C2.5 11.6 6.6 6 12 6s9.5 5.6 9.5 12.2c0 1.6-1.2 2.3-2.8 2.3H5.3c-1.6 0-2.8-.7-2.8-2.3z" fill="currentColor"/><ellipse cx="8.6" cy="11.2" rx="1.8" ry="2.5" transform="rotate(25 8.6 11.2)" fill="#fff" opacity=".75"/></svg>',
   paw:   '<svg viewBox="0 0 24 24" class="ic"><ellipse cx="12" cy="16" rx="5.2" ry="4.4" fill="currentColor"/><ellipse cx="5.6" cy="10.6" rx="2.2" ry="2.8" fill="currentColor"/><ellipse cx="9.3" cy="6.6" rx="2.2" ry="2.9" fill="currentColor"/><ellipse cx="14.7" cy="6.6" rx="2.2" ry="2.9" fill="currentColor"/><ellipse cx="18.4" cy="10.6" rx="2.2" ry="2.8" fill="currentColor"/></svg>',
   bolt:  '<svg viewBox="0 0 24 24" class="ic"><path d="M13.5 2L5 13.5h6L9.5 22 19 9.5h-6.2z" fill="#ffc93c" stroke="#d99a0b" stroke-width="1.2" stroke-linejoin="round"/></svg>',
   speaker:'<svg viewBox="0 0 24 24" class="ic"><path d="M3.5 9.2h3.8L12.5 5v14l-5.2-4.2H3.5z" fill="#22245e" stroke="#22245e" stroke-width="1.4" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.4a8 8 0 0 1 0 11.2" stroke="#22245e" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',
@@ -1334,7 +1335,9 @@ function hud(){
     <button class="parbtn" id="b-parent" aria-label="אזור הורים">${ICON.parents}<span>הורים</span></button>
   </div>`;
 }
-/* the next lesson to suggest: the next new step in the subject the child played last */
+/* the next lesson to suggest: the next new step in the subject the child played last. title and sub: what the stage is called (sub: the
+   subject and the world or track); name and where: the same, as the home screen's continue card shows it, its big title (name) and the
+   small line over it (where), which does not repeat the name */
 function nextStep(){
   /* English: the next stage on the child's level of the road (english-levels.js); with none there (done, or the full game's), a free stage not
      done on a level before it, so the free part ends only when all of it is done. No level number is shown */
@@ -1346,22 +1349,27 @@ function nextStep(){
   const k = first.find(Boolean);
   if(k==='en'){
     const u = unitOf(en), Pn = levelPath(en.lvl||1);
-    if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
-    if(en.kind==='snd'){ const g = SND[en.group]; return { subj:'en', node:en, sub:'אנגלית · צלילים', title:g.name, chips:g.words.slice(0,3).map(w=>WORDMAP.get(w).e) }; }
-    if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר של '+u.name, chips:['🏆'] };
+    if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', name:'מסע האותיות', where:'אנגלית · אותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
+    if(en.kind==='snd'){ const g = SND[en.group]; return { subj:'en', node:en, sub:'אנגלית · צלילים', title:g.name, name:g.name, where:'אנגלית · צלילים', chips:g.words.slice(0,3).map(w=>WORDMAP.get(w).e) }; }
+    if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר של '+u.name, name:'האתגר של '+u.name, where:'אנגלית', chips:['🏆'] };
     const nth = Pn.filter(p=>p.unit===en.unit && p.kind==='learn').indexOf(en) + 1;
-    return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, chips:en.idx.slice(0,4).map(i=>u.words[i].e) };
+    return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, name:u.name, where:`אנגלית · שיעור ${nth}`, chips:en.idx.slice(0,4).map(i=>u.words[i].e) };
   }
   if(k==='ma'){
     const sub = 'חשבון · ' + (ma.track==='warm' ? 'חימום' : TRACKS[ma.track].kid);      // always the child's own grade: no grade in the line
-    if(ma.kind==='mchal') return { subj:'ma', node:ma, sub, title: ma.unit.warm ? 'אתגר החימום' : 'האתגר של '+ma.unit.name, chips:['🏆'] };
-    return { subj:'ma', node:ma, sub, title:SK[ma.skill].name, chips:[SK[ma.skill].icon] };
+    const title = ma.kind==='mchal' ? (ma.unit.warm ? 'אתגר החימום' : 'האתגר של '+ma.unit.name) : SK[ma.skill].name;
+    return { subj:'ma', node:ma, sub, title, name:title, where:sub.split(' · ').filter(x=>!title.includes(x)).join(' · '),      // (no track the title says)
+      chips:[ma.kind==='mchal' ? '🏆' : SK[ma.skill].icon] };
   }
   return null;
 }
-function ringSVG(done, all){ const r=22, C=2*Math.PI*r, f=Math.max(.02, done/Math.max(1,all));
-  return `<svg class="ring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="${r}" stroke-width="7" fill="none" class="rbg"/><circle cx="26" cy="26" r="${r}" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="${f*C} ${C}" transform="rotate(-90 26 26)" class="rfg"/></svg>`; }
-/* a few of the child's own cards, drawn small, for the shelf */
+/* a door: its name, the subject's mark (abc, 123: a child who does not read yet knows the door by it) and a bar that fills as its stages are
+   done. No ring and no numbers on it (a tester could not tell what the green circle was); the numbers are in its label, for screen readers */
+function hubDoor(id, cls, name, mark, done, all){
+  const f = Math.min(1, done / Math.max(1, all));
+  return `<button class="door ${cls}" id="${id}" aria-label="${name}: ${done} מתוך ${all} שלבים"><b>${name}</b><span class="dg en" aria-hidden="true">${mark}</span>`
+    + `<span class="bar" aria-hidden="true"><i style="width:${done ? Math.max(6, f * 100).toFixed(1) : 0}%"></i></span></button>`; }
+/* a few of the child's own cards, drawn small (the home screen's shop button, the cards tile) */
 function cardFan(){
   const mine = favSeries().flatMap(sr=>CARDS.filter(c=>c.s===sr.id && S.cards[c.id])).slice(0,3);
   const art = c => c.leg ? botSVG(c.leg) : c.sq ? squishSVG(c.sq) : c.cr ? creatureSVG(c.cr, creaStage(c.id)) : `<span class="fe">${c.e}</span>`;
@@ -1369,38 +1377,62 @@ function cardFan(){
   const list = mine.length ? mine : [null,null,null];
   return list.map((c,i)=>`<span class="fc" style="--r:${c?R[c.r]:'#c9c6f5'};--a:${(i-(list.length-1)/2)*14}deg">${c?art(c):'<b>?</b>'}</span>`).join('');
 }
-/* quiet === 'tour': Robi's tour walks back to the home screen (tour.js): not a new visit, and no tour, tip or question of its own */
+/* where Back leads from a part of the shop (a shop tab, the slime lab): to "חנות ואוספים" (shopHub, rewards.js) when the child came through it
+   or moved between the parts after it, and home otherwise (Robi or the pet tapped on the home screen, a tip, the tour). The home screen
+   clears it, the hub screen sets it, a move between the parts keeps it */
+let shopBack = null;
+const shopOut = () => (shopBack || hub)();
+/* Robi has been dressed: a hat or a face bought, or a colour beyond the one the child started with (and the free blue) */
+function robiDressed(){
+  const o = S.owned || {}, c = Array.isArray(o.color) ? o.color : [], bought = new Set(c.slice(1));
+  bought.delete('blue'); bought.delete(c[0]);
+  return (o.hat || []).length > 1 || (o.face || []).length > 1 || bought.size > 0;
+}
+/* the continue card's title in two lines at most, on any screen: a long one first takes the picture's place, then also a smaller size
+   (.fit1, .fit2). Measured, so it holds for every stage's name and every width; again when the screen turns or the font arrives */
+function goFit(){
+  const go = document.querySelector('.hub .go'), b = go && go.querySelector('b'); if(!b) return;
+  go.classList.remove('fit1', 'fit2');
+  const over = () => b.getBoundingClientRect().height > 2.5 * (parseFloat(getComputedStyle(b).lineHeight) || 28);
+  if(over()) go.classList.add('fit1');
+  if(over()) go.classList.add('fit2');
+}
+addEventListener('resize', () => goFit());
+if(document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => goFit());
+/* quiet === 'tour': Robi's tour walks back to the home screen (tour.js): not a new visit, and no tour, tip or question of its own.
+   The home screen: Robi's planet with the pet, the yellow "continue" card, the two doors, and one button for the shop and the collections
+   ("חנות ואוספים": the cards, the slime lab, the pets, the aids, the ship and Robi's outfits, on a screen of their own) */
 function hub(quiet){
-  clearFx(); L=null;
-  // the English door: the whole road (english-levels.js), its worlds and stages, never a level number
+  clearFx(); L=null; shopBack = null;
+  // the English door: the whole road's stages (english-levels.js), never a level number
   const enLvs = roadLevels(), enP = enLvs.flatMap(levelPath), enDone = enP.filter(n=>S.done[n.id]).length, mp = mathProgress(S.grade), nx = nextStep();
   if(quiet !== 'tour'){ S.visits = (S.visits||0) + 1; save(); }
   const nextTalk = nx ? (nx.subj==='en' && nx.node.kind==='learn' ? `נמשיך עם ${unitOf(nx.node).name}?` : 'נמשיך במסע?') : 'מה נשחק היום?';
   const nm = esc(S.name), greet = S.visits===1 ? `נעים להכיר, ${nm}! אני רובי` : pick([`היי ${nm}! ${nextTalk}`, `${G('מוכן','מוכנה')} למסע, ${nm}?`, `איזה כיף שחזרת! ${nextTalk}`]);
-  const shelf = [
-    { id:'cards', name:'קלפים', sub:`${ownedCount()} מתוך ${CARDS.length}`, art:`<span class="fan">${cardFan()}</span>`, badge: typeof matchReady==='function' && matchReady() },
-    { id:'ship', name:'חללית', sub:`${S.owned.ship.length} מתוך ${SHIP.length}`, art:`<span class="port">${viewSVG(S.view)}</span>` },
-    typeof slimeLab==='function' ? { id:'slime', name:'מעבדת סליים', sub:'למתוח ולערבב', art:'<span class="goo"><i></i></span>' } : null,
-    { id:'power', name:'עזרים', sub:'רמזים ו־50/50', art:`<span class="help"><em>${Object.values(S.power).reduce((a,b)=>a+(+b||0),0)}</em>${ICON.bulb}</span>` },
-  ].filter(Boolean);
-  if(S.fav==='squish' && shelf[2] && shelf[2].id==='slime') shelf.unshift(shelf.splice(2,1)[0]);
+  // the continue card: one picture; the big title is the stage's name (an English lesson's: its world), and the small line over it says
+  // where, without repeating it (nextStep: name, where). A long title takes the picture's place, then a smaller size too (goFit)
+  const goName = nx && nx.name, goSub = nx && ['ממשיכים במסע', nx.where].filter(Boolean).join(' · ');
+  // one small badge on the planet at most: the brush, until Robi is first dressed (the empty egg's own + is enough, and a pet needs none)
+  const brush = !robiDressed();
+  // the shop button: its name and a peek at what waits inside (the cards, the slime, the ship); a squish fan sees the slime first
+  const peek = [`<span class="fan">${cardFan()}</span>`, typeof slimeLab==='function' ? '<span class="goo"><i></i></span>' : '', `<span class="port">${viewSVG(S.view)}</span>`].filter(Boolean);
+  if(S.fav==='squish' && typeof slimeLab==='function') peek.unshift(peek.splice(1,1)[0]);
+  const ready = typeof matchReady==='function' && matchReady();
   app.innerHTML = hud() + `<div class="panel pad hub">
     <div class="scene">
       <div class="planet"><i class="cr c1"></i><i class="cr c2"></i></div>
       <div class="say">${greet}</div>
-      <button class="who-pet" id="h-pet" aria-label="${S.pet?esc(S.pet.name):'חיית מחמד'}">${S.pet ? petHTML(S.pet,'hubpet') : `<span class="egg">${ICON.plus}</span>`}<span class="tapme">${S.pet?'❤':ICON.plus}</span></button>
-      <button class="who-robi" id="h-robi" aria-label="להלביש את רובי">${robiSVG('bob', S.color, S.hat, S.face)}<span class="tapme">${ICON.brush}</span></button>
+      <button class="who-pet" id="h-pet" aria-label="${S.pet?esc(S.pet.name):'חיית מחמד'}">${S.pet ? petHTML(S.pet,'hubpet') : `<span class="egg">${ICON.plus}</span>`}</button>
+      <button class="who-robi" id="h-robi" aria-label="להלביש את רובי">${robiSVG('bob', S.color, S.hat, S.face)}${brush ? `<span class="tapme">${ICON.brush}</span>` : ''}</button>
       ${typeof tourRun==='function' ? '<button class="tour-q" id="h-tour" type="button" aria-label="סיור עם רובי">?</button>' : ''}
     </div>
-    ${!nx && !isFull() ? `<button class="go" id="h-free"><span class="gt"><small>סיימת את כל השלבים של המשחק החינמי!</small><b>אוספים כתרי זהב 👑</b><span class="gw"><i>🃏</i><i>✨</i></span></span><span class="gp">${ICON.play}</span></button>` : ''}
-    ${nx ? `<button class="go" id="h-go"><span class="gt"><small>ממשיכים במסע · ${nx.sub}</small><b>${nx.title}</b><span class="gw">${nx.chips.map(c=>`<i>${c}</i>`).join('')}</span></span><span class="gp">${ICON.play}</span></button>` : ''}
+    ${!nx && !isFull() ? `<button class="go" id="h-free"><span class="gt"><small>סיימת את כל השלבים של המשחק החינמי!</small><b>אוספים כתרי זהב</b></span><span class="gw"><i>👑</i></span><span class="gp">${ICON.play}</span></button>` : ''}
+    ${nx ? `<button class="go" id="h-go"><span class="gt"><small>${goSub}</small><b>${goName}</b></span><span class="gw"><i>${nx.chips[0]}</i></span><span class="gp">${ICON.play}</span></button>` : ''}
     <div class="doors">
-      <button class="door d-en" id="go-en"><span class="dg en">abc</span><b>אנגלית</b><small>${enLvs.reduce((t,k)=>t+LEVELS[k].units.length, 0)} עולמות</small>${ringSVG(enDone, enP.length)}<span class="dn">${enDone} מתוך ${enP.length}</span></button>
-      <button class="door d-ma" id="go-ma"><span class="dg en">123</span><b>חשבון</b><small>כיתה ${GRADES[S.grade-1]}</small>${ringSVG(mp.done, mp.total)}<span class="dn">${mp.done} מתוך ${mp.total}</span></button>
+      ${hubDoor('go-en', 'd-en', 'אנגלית', 'abc', enDone, enP.length)}
+      ${hubDoor('go-ma', 'd-ma', 'חשבון', '123', mp.done, mp.total)}
     </div>
-    <section class="shelf"><h3>האוסף שלי</h3><div class="items" style="--n:${shelf.length}">
-      ${shelf.map(x=>`<button class="item" data-t="${x.id}"><span class="art">${x.art}</span><b>${x.name}</b><small>${x.sub}</small>${x.badge?'<span class="tour-dot" aria-hidden="true">⚽</span>':''}</button>`).join('')}
-    </div></section>
+    <button class="shopbtn" id="h-shop"><b>חנות ואוספים</b><span class="peek" aria-hidden="true">${peek.join('')}</span>${ready?'<span class="tour-dot" aria-hidden="true">⚽</span>':''}</button>
   </div>`;
   document.getElementById('b-prof').onclick = ()=>{ SFX.tap(); splash(); };
   document.getElementById('b-parent').onclick = parentGate;
@@ -1412,8 +1444,9 @@ function hub(quiet){
   const go = document.getElementById('h-go');
   if(go) go.onclick = ()=>{ SFX.tap(); nx.subj==='en' ? runEnglish(nx.node) : runMath(nx.node); };
   const hf = document.getElementById('h-free'); if(hf) hf.onclick = ()=>{ SFX.tap(); S.lastSubj==='ma' ? mathMap(S.grade) : englishMap(); };
-  app.querySelectorAll('.shelf .item').forEach(b=>b.onclick=()=>{ SFX.tap(); b.dataset.t==='slime' ? slimeLab(hub) : shop(b.dataset.t); });
+  document.getElementById('h-shop').onclick = ()=>{ SFX.tap(); shopHub(); };
   const tb = document.getElementById('h-tour'); if(tb) tb.onclick = ()=>{ SFX.tap(); tourRun('replay'); };
+  goFit();
   if(quiet === 'tour') return;
   if(typeof tourMigrate==='function') tourMigrate();
   // Robi's tour starts here, inside the tap that opened the hub (iOS speaks only then); a missing favourite is asked first, alone
@@ -1626,6 +1659,18 @@ function parents(pid){
 /* =========================================================
    BOOT
    ========================================================= */
+/* Android's back button: close a dialog, leave a lesson, or go one screen back: the screen's own Back button, so it leads where that
+   leads (a part of the shop: to "חנות ואוספים" or home, shopOut) */
+function androidBack(){
+  if(typeof tourClose==='function' && tourClose()) return;       // Robi's tour or a tip
+  const ov = app.querySelector('.overlay');
+  if(ov && !ov.classList.contains('celebrate') && !ov.querySelector('#oh-again')){ ov.remove(); return; }
+  if(ov) return;
+  if(L){ confirmExit(); return; }
+  const back = document.getElementById('back'); if(back){ back.click(); return; }
+  if(document.querySelector('.hub')){ splash(); return; }
+  if(CP.App) CP.App.exitApp();
+}
 async function boot(){
   if(NATIVE){
     // progress saved natively wins over a cleared WebView storage
@@ -1633,17 +1678,7 @@ async function boot(){
     try{ if(CP.Preferences && !ENT){ const r = await CP.Preferences.get({key:ENT_KEY}); if(r && (r.value === 'full' || r.value === 'code')) setFull(r.value); } }catch(e){}
     try{ billingInit(); }catch(e){ console.warn(e); }
     try{ if(CP.TextToSpeech){ await heCheck(); [1000, 3000, 7000].forEach(ms=>setTimeout(heCheck, ms)); } }catch(e){}      // the speech engine may still be starting
-    // Android back button: close a dialog, leave a lesson, or go one screen back
-    if(CP.App) CP.App.addListener('backButton', ()=>{
-      if(typeof tourClose==='function' && tourClose()) return;       // Robi's tour or a tip
-      const ov = app.querySelector('.overlay');
-      if(ov && !ov.classList.contains('celebrate') && !ov.querySelector('#oh-again')){ ov.remove(); return; }
-      if(ov) return;
-      if(L){ confirmExit(); return; }
-      const back = document.getElementById('back'); if(back){ back.click(); return; }
-      if(document.querySelector('.hub')){ splash(); return; }
-      CP.App.exitApp();
-    });
+    if(CP.App) CP.App.addListener('backButton', androidBack);
   }
   splash();
 }

@@ -187,10 +187,12 @@ const SEEN = { tour:true, gift:true, team:true, match5:true, slime:true, pet:tru
   await check('(d) the grade-5 veteran', async () => {
     await oldSave([{ name:'שירה', gender:'f', grade:5, done:GIRL, tips:Object.assign({}, SEEN), lastSubj:'ma' }]);
     const v = await p.evaluate(() => ({ v:S.math.v, saved:JSON.parse(localStorage.getItem(KEY)).profiles[0].math.v, hub:{ sub:document.querySelector('#h-go small').textContent, title:document.querySelector('#h-go b').textContent },
-      ring:mathProgress(5) }));
+      ring:mathProgress(5), door:document.querySelector('#go-ma').getAttribute('aria-label'), shown:document.querySelector('#go-ma').textContent.replace(/\s+/g, '') }));
     if(v.v !== 2 || v.saved !== 2) fail(`(d) math.v after loading: ${v.v} (saved ${v.saved})`);
     if(v.hub.title !== 'שבר כחלק משלם' || v.hub.sub !== 'ממשיכים במסע · חשבון · חימום') fail('(d) the hub button: ' + JSON.stringify(v.hub));
     if(v.ring.done / v.ring.total < GIRL.length / 22) fail(`(d) the hub ring went back: ${v.ring.done}/${v.ring.total} (was ${GIRL.length}/22)`);
+    // the home door shows its name, the 123 mark and a bar; the numbers are for a screen reader
+    if(v.door !== `חשבון: ${v.ring.done} מתוך ${v.ring.total} שלבים` || v.shown !== 'חשבון123') fail('(d) the maths door: ' + JSON.stringify([v.door, v.shown]));
     await p.screenshot({ path:path.join(OUT, 'girl-hub.png') });
     for(const t of ['num', 'geo']){
       const m = await map(5, t), s = await st(5), mine = GIRL.filter(id => s[t].includes(id));

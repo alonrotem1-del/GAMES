@@ -8,8 +8,8 @@ stay with the device voice for now.
 
 Voice: **BlueV3** (BlueTTS, flow matching, ONNX), voice **maya**, read at **0.85** of its normal speed for young children (about 4.3
 syllables a second; 0.88 and 0.92 were tried and were faster than wanted), 8 flow steps, CFG 4. Each sentence: silence trimmed with 60 ms pads, -16 LUFS, peaks under -1 dBFS, then MP3
-24 kHz mono at a constant bit rate (32 kb/s; 40 kb/s, like the English voice, when the Hebrew total would stay under 7 MB). Now: 771
-sentences, 691 takes, 30.2 minutes, 6.87 MB at 32 kb/s, he.js about 48 KB.
+24 kHz mono at a constant bit rate (32 kb/s; 40 kb/s, like the English voice, when the Hebrew total would stay under 7 MB). Now: 774
+sentences, 694 takes, 30.4 minutes, 6.91 MB at 32 kb/s, he.js about 48 KB.
 
 ## Files
 

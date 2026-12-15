@@ -152,14 +152,24 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
   // a one-time tip (the team is ready) may sit over the buttons: a tap on it closes it, as a child would do
   if(await page.$('.tour-tip')){ await page.click('.tour-tip .tour-line'); await page.waitForTimeout(150);
     if(await page.$('.tour-tip') || !await page.$('.hub') || await page.evaluate(()=>!!L)) errors.push('a tap on the home screen tip did not just close it'); }
-  for(const t of ['robi','cards','ship','pet','power']){ await page.click(({robi:'#h-robi',pet:'#h-pet'})[t] || `.shelf [data-t="${t}"]`); await page.waitForTimeout(300); await shot('20-shop-'+t); await page.click('#back'); await page.waitForSelector('.hub'); }
-  await page.click('.shelf [data-t="cards"]'); await page.click('.packbtn[data-s="ball"]'); await page.waitForSelector('.packov');
+  // Robi and the pet on the home screen open their part of "חנות ואוספים", and Back leads home
+  for(const t of ['robi','pet']){ await page.click('#h-'+t); await page.waitForSelector(`.shoptabs [data-t="${t}"].on`); await page.waitForTimeout(300); await shot('20-shop-'+t);
+    await page.click('#back'); await page.waitForSelector('.hub'); }
+  // the home screen's one button opens "חנות ואוספים"; each tile opens its part, and Back from a part leads to it, then home
+  await page.click('#h-shop'); await page.waitForSelector('.shophub'); await shot('20-shop-hub');
+  for(const t of ['cards','slime','pet','power','ship','robi']){ await page.click(`.shophub .item[data-t="${t}"]`); await page.waitForSelector(`.shoptabs [data-t="${t}"].on`); await page.waitForTimeout(300); await shot('20-shop-'+t);
+    await page.click('#back'); await page.waitForSelector('.shophub'); }
+  await page.click('#back'); await page.waitForSelector('.hub');
+  await page.click('#h-shop'); await page.click('.shophub .item[data-t="cards"]'); await page.click('.packbtn[data-s="ball"]'); await page.waitForSelector('.packov');
   for(let i=0;i<3;i++) await page.locator('.flipc').nth(i).click(); await shot('21-pack'); await page.click('#pok');
   await page.click('.tabs [data-t="pet"]'); await page.locator('.pp').first().click(); await page.waitForTimeout(400); await shot('22-pet');
   await page.click('.tabs [data-t="ship"]'); await page.evaluate(()=>{ S.owned.ship=['plant','couch','fish','scope','rocketm','poster','console']; });
   await page.evaluate(()=>{ S.view='saturn'; S.owned.view.push('saturn'); shop('ship'); }); await shot('23-ship');
   await page.click('.tabs [data-t="robi"]'); await page.locator('.sitem', {hasText:'⭐30'}).first().click(); await page.waitForTimeout(300); await shot('24-robi');
-  await page.click('#back'); await page.waitForSelector('.hub'); await shot('25-hub-after');
+  // the slime lab is one of the tabs too, and its row leads on to the others; Back leads to "חנות ואוספים", then home
+  await page.click('.tabs [data-t="slime"]'); await page.waitForSelector('.shoptabs [data-t="slime"].on'); await shot('24-slime');
+  await page.click('.tabs [data-t="cards"]'); await page.waitForSelector('.shoptabs [data-t="cards"].on');
+  await page.click('#back'); await page.waitForSelector('.shophub'); await page.click('#back'); await page.waitForSelector('.hub'); await shot('25-hub-after');
 
   // ---------- English ----------
   await page.click('#go-en'); await page.waitForSelector('#map'); await shot('30-enmap');

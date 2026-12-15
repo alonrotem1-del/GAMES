@@ -184,7 +184,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
         parents(S.id); const pd = (document.getElementById('pdash') || {}).textContent || '';
         const ui = Math.max(0, PATH.findIndex(n => !S.done[n.id])), home = `מה לתרגל יחד בבית: ${UNITS[PATH[ui].unit].name} באנגלית`;
         const r = { eng:'eng' in S, saved: /"eng"/.test(localStorage.getItem('robi-app-v2')), settings:JSON.stringify(S.settings), ci:currentIndex(), want: i<0 ? PATH.length : i,
-          next: nx && nx.node.id, wantNext: PATH[i].id, title: nx && nx.title, door: door && door.querySelector('small').textContent, ring: door && door.querySelector('.dn').textContent,
+          next: nx && nx.node.id, wantNext: PATH[i].id, title: nx && nx.title, door: door && door.getAttribute('aria-label'), shown: door && door.textContent, bar: door && door.querySelector('.bar i').style.width,
           doneN: PATH.filter(n => S.done[n.id]).length, home: pd.includes(home), lvl: enLevel(), extra: !!document.querySelector('.lvchips, .placecard, .lvbadge') };
         englishMap(); r.mapExtra = !!document.querySelector('.lvchips, .placecard, .lvbadge'); hub();
         return r; }, b.id);
@@ -193,8 +193,10 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       if(r.settings !== b.settings) fail(g + 'settings changed: ' + r.settings + ' (was ' + b.settings + ')');
       if(r.ci !== r.want) fail(g + `currentIndex ${r.ci}, the first stage not done is ${r.want}`);
       if(r.next !== r.wantNext) fail(g + `the next step is ${r.next}, not ${r.wantNext}`);
-      if(r.door !== '13 עולמות') fail(g + 'the English door says ' + r.door);
-      if(r.ring !== `${r.doneN} מתוך 47`) fail(g + 'the English ring says ' + r.ring);
+      // the home door: its name, the abc mark and a bar; the numbers only for a screen reader (the whole level-1 road: 47 stages)
+      if(r.door !== `אנגלית: ${r.doneN} מתוך 47 שלבים`) fail(g + 'the English door reads ' + r.door);
+      if(r.shown.replace(/\s+/g, '') !== 'אנגליתabc') fail(g + 'the English door shows ' + r.shown);
+      if(r.bar !== (r.doneN ? Math.max(6, r.doneN / 47 * 100).toFixed(1) + '%' : '0%')) fail(g + `the English door's bar is ${r.bar} for ${r.doneN} of 47`);
       if(r.lvl !== 1) fail(g + 'level ' + r.lvl);
       if(!r.home) fail(g + "the parents' home activity is not the first world not finished");
       if(r.extra || r.mapExtra) fail(g + 'a level chip, card or badge is shown');
@@ -601,7 +603,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
         bs.forEach((b, i) => { m[ids[i]] = b.classList.contains('cur') ? 'cur' : b.classList.contains('done') ? (b.classList.contains('lock') ? 'donelock' : 'done') : b.classList.contains('lock') ? 'lock' : 'open'; });
         return { worlds: ws.length, nodes: bs.length, ids: ids.length, m, prog: ws.map(w => w.querySelector('.wpr').textContent), text: document.getElementById('app').textContent,
           extra: !!document.querySelector('.lvchips, .lvbadge, .placecard'), snd: bs.filter(b => b.classList.contains('snd')).map(b => b.textContent + '|' + b.getAttribute('aria-label')) }; };
-      const hubLook = () => { hub('tour'); const d = document.querySelector('#go-en'); return { door: d.querySelector('small').textContent, ring: d.querySelector('.dn').textContent, text: document.querySelector('.hub').textContent }; };
+      const hubLook = () => { hub('tour'); const d = document.querySelector('#go-en'); return { door: d.getAttribute('aria-label'), shown: d.textContent.replace(/\s+/g, ''), bar: d.querySelector('.bar i').style.width, text: document.querySelector('.hub').textContent }; };
       // 1. no level, level 1 not finished: level 1's road only
       const a = mk('אורי'); PATH.slice(0, 44).forEach(n => a.done[n.id] = true); save();
       o.a = look(); o.ah = hubLook(); o.aEng = 'eng' in a;
@@ -640,7 +642,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     const no = (t, where) => { if(/רמה|ד׳–|א׳–ג׳/.test(t)) fail(`K: a level is named to the child (${where})`); };
     // 1
     if(r.a.worlds !== 13 || r.a.nodes !== 47 || r.aEng) fail('K: a child on level 1 (no level saved) sees ' + r.a.worlds + ' worlds, ' + r.a.nodes + ' stages');
-    if(r.ah.door !== '13 עולמות' || r.ah.ring !== '44 מתוך 47') fail('K: the English door before the level-up: ' + JSON.stringify(r.ah));
+    if(r.ah.door !== 'אנגלית: 44 מתוך 47 שלבים' || r.ah.shown !== 'אנגליתabc' || r.ah.bar !== (44 / 47 * 100).toFixed(1) + '%') fail('K: the English door before the level-up: ' + JSON.stringify([r.ah.door, r.ah.shown, r.ah.bar]));
     if(r.a.extra) fail('K: a level chip, badge or card on the map');
     // 2
     if(r.cel.lvup !== '🎉 עולמות חדשים נפתחו!' || r.cel.extra) fail('K: the level-up line in the celebration: ' + r.cel.lvup);
@@ -654,7 +656,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     if(l1.some(id => r.b.m[id] !== 'done')) fail('K: level 1 is not all done and open after the level-up');
     if(r.b.m['school-0'] !== 'cur' || Object.keys(r.b.m).filter(id => !l1.includes(id) && id !== 'school-0').some(id => r.b.m[id] !== 'lock')) fail('K: level 2 after the level-up: ' + JSON.stringify(Object.entries(r.b.m).slice(47, 52)));
     if(r.b.prog[13] !== 'מכאן ⬇️' || r.b.prog.slice(14).some(t => t !== 'נפתח בהמשך')) fail("K: level 2's worlds say " + r.b.prog.slice(13).join(' | '));
-    if(r.bh.door !== '21 עולמות' || r.bh.ring !== '47 מתוך 78') fail('K: the English door after the level-up: ' + JSON.stringify([r.bh.door, r.bh.ring]));
+    if(r.bh.door !== 'אנגלית: 47 מתוך 78 שלבים' || r.bh.shown !== 'אנגליתabc' || r.bh.bar !== (47 / 78 * 100).toFixed(1) + '%') fail('K: the English door after the level-up: ' + JSON.stringify([r.bh.door, r.bh.shown, r.bh.bar]));
     if(JSON.stringify(r.bnx) !== JSON.stringify(['school-0', 'אנגלית · בית הספר', 'בית הספר · שיעור 1'])) fail('K: the next step after the level-up: ' + JSON.stringify(r.bnx));
     // 3
     if(r.replay.lvup || r.replay.eng !== JSON.stringify({ lv:2, sk:0, by:'up', pl:1 })) fail('K: replaying a level-1 stage: ' + JSON.stringify(r.replay));
@@ -667,7 +669,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     no(r.albumText, 'album');
     // 5
     if(r.d.worlds !== 21 || r.d.m['school-0'] !== 'cur' || r.dEng || r.dEngH) fail('K: a child who finished level 1 before the levels: ' + JSON.stringify([r.d.worlds, r.d.m['school-0'], r.dEng, r.dEngH]));
-    if(r.dh.door !== '21 עולמות') fail('K: their English door: ' + r.dh.door);
+    if(r.dh.door !== 'אנגלית: 47 מתוך 78 שלבים') fail('K: their English door: ' + r.dh.door);
     if(r.dCel || r.dEng2 !== JSON.stringify({ lv:2, sk:0, by:'up', pl:1 })) fail('K: their first level-2 lesson: ' + JSON.stringify([r.dCel, r.dEng2]));
     if(!r.dHome.includes('מה לתרגל יחד בבית: בית הספר באנגלית')) fail("K: the parents' home activity of a child who finished level 1 before the levels: " + (r.dHome.match(/מה לתרגל[^.]*/) || [''])[0]);
     // 6, 7

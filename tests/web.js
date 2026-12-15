@@ -50,6 +50,13 @@ server.listen(0, async () => {
     // Robi's tour opens for a new child (under the CSP too): one step, then skip it
     if(!await page.$('.tour')) fail("Robi's tour did not open for a new child");
     else { await page.click('.tour-next'); await page.click('.tour-skip'); }
+    // "חנות ואוספים" (under the CSP too): its six tiles, the slime lab with the shop's tab row, a move to the cards, Back to the hub, then home
+    await page.click('#h-shop'); await page.waitForSelector('.shophub');
+    const tiles = await page.$$eval('.shophub .item', bs => bs.map(b => b.dataset.t).join());
+    if(tiles !== 'cards,slime,pet,power,ship,robi') fail('the shop hub tiles: ' + tiles);
+    await page.click('.shophub .item[data-t="slime"]'); await page.waitForSelector('.shoptabs [data-t="slime"].on'); await page.waitForSelector('.sl-cv');
+    await page.click('.shoptabs [data-t="cards"]'); await page.waitForSelector('.shoptabs [data-t="cards"].on');
+    await page.click('#back'); await page.waitForSelector('.shophub'); await page.click('#back'); await page.waitForSelector('.hub');
     await page.click('#go-en'); await page.waitForSelector('#map'); await page.click('.wnode.cur');
     for(let step = 0; step < 60 && !await page.$('.celebrate'); step++){
       await page.waitForTimeout(250);

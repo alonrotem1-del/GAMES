@@ -11,6 +11,8 @@ const SCREENS = {
   '05-en-card':  async p => { await p.evaluate(()=>runEnglish(PATH.find(n=>n.id==='animals-0'))); },
   '06-kick':     async p => { await p.evaluate(()=>{ L.items=[{t:'kick', w:UNITS[2].words[0], prefer:UNITS[2].words.slice(0,4)}]; L.i=0; nextItem(); }); },
   '07-math':     async p => { await p.evaluate(()=>{ L=null; runMath(mathPath(3)[3]); }); },
+  // "חנות ואוספים": the home button's screen of six tiles, then its parts, each with the shop's one tab row (the slime lab too: 13-slime)
+  '07b-shophub': async p => { await p.evaluate(()=>{ L=null; hub(); }); await p.click('#h-shop'); await p.waitForSelector('.shophub'); },
   '08-cards':    async p => { await p.evaluate(()=>{ L=null; shop('cards'); }); },
   '09-ship':     async p => { await p.evaluate(()=>shop('ship')); },
   '10-pet':      async p => { await p.evaluate(()=>shop('pet')); },
@@ -83,6 +85,9 @@ const MATH_SCREENS = {
   'dur2':     item('g2.dur', 2),
   'solid2':   item('g2.solid', 2),
   'comp':     item('g4.comp', 1),
+  'shophub':  async p => { await p.evaluate(()=>{ L=null; hub(); shopHub(); }); },
+  'slime':    async p => { await p.evaluate(()=>{ shopHub(); slimeLab(); }); },
+  'robi':     async p => { await p.evaluate(()=>shop('robi')); },
 };
 /* sideways overflow and clipped text on the screen shown */
 const overflow = () => { const W = innerWidth, out = []; const hasScrollParent = el => { for(let p=el.parentElement;p;p=p.parentElement){ const o=getComputedStyle(p).overflowX; if(o==='auto'||o==='scroll') return true; } return false; };
@@ -92,6 +97,10 @@ const overflow = () => { const W = innerWidth, out = []; const hasScrollParent =
     // (a name that ends in … on purpose, as in the top bar of a 320 px phone, is not clipped)
     if (el.children.length===0 && el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow==='hidden' && getComputedStyle(el).textOverflow!=='ellipsis') out.push(`clipped ${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${el.textContent.slice(0,20)}"`); }
   return [...new Set(out)].slice(0,6); };
+/* the shop's tab row (rewards.js shopTabs): how many rows and tabs, the open one, and whether it is in view */
+const tabRow = () => { const rows = document.querySelectorAll('.shoptabs'), row = rows[0]; if(!row) return null;
+  const on = row.querySelector('.on'), r = on && on.getBoundingClientRect(), b = row.getBoundingClientRect();
+  return { rows:rows.length, n:row.querySelectorAll('button').length, on:on && on.dataset.t, seen:!!r && r.left >= b.left - 1 && r.right <= b.right + 1 }; };
 /* the lines a text takes: the distinct tops of its boxes */
 const lines = () => { const n = (el, from) => { const r = document.createRange(); if(from) r.selectNodeContents(el); else { r.setStart(el, 0); r.setEnd(el, el.length); }
     return new Set([...r.getClientRects()].filter(x=>x.width).map(x=>Math.round(x.top))).size; };
@@ -116,6 +125,7 @@ const lines = () => { const n = (el, from) => { const r = document.createRange()
       (await page.evaluate(overflow)).forEach(b => issues.push(`${sz} ${name}: ${b}`));
       const ln = await page.evaluate(lines);
       ln.tabs.forEach(([t, n]) => { if(n !== 1) issues.push(`${sz} ${name}: the tab "${t}" takes ${n} lines`); });
+      if(name==='slime' || name==='robi'){ const t = await page.evaluate(tabRow); if(!t || t.rows !== 1 || t.n !== 6 || t.on !== name || !t.seen) issues.push(`${sz} ${name}: the shop's tab row ${JSON.stringify(t)}`); }
       if(name==='hub' && (!ln.go || ln.go.text !== 'ממשיכים במסע · חשבון · צורות ומדידות' || ln.go.lines !== 1 || ln.go.cut)) issues.push(`${sz} hub: the continue line ${JSON.stringify(ln.go)}`);
       await page.screenshot({ path:`${OUT}/${sz}-math-${name}.png` });
     }
@@ -140,6 +150,10 @@ const lines = () => { const n = (el, from) => { const r = document.createRange()
           if (el.children.length===0 && el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow==='hidden') out.push(`clipped ${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${el.textContent.slice(0,20)}"`); }
         return [...new Set(out)].slice(0,6); });
       bad.forEach(b => issues.push(`${sz} ${name}: ${b}`));
+      // the shop's parts: one tab row of six, the open part's tab on and in view; its hub: six tiles
+      const part = ({ '08-cards':'cards', '09-ship':'ship', '10-pet':'pet', '13-slime':'slime' })[name];
+      if(part){ const t = await page.evaluate(tabRow); if(!t || t.rows !== 1 || t.n !== 6 || t.on !== part || !t.seen) issues.push(`${sz} ${name}: the shop's tab row ${JSON.stringify(t)}`); }
+      if(name === '07b-shophub'){ const n = await page.evaluate(()=>document.querySelectorAll('.shophub .item').length); if(n !== 6) issues.push(`${sz} ${name}: ${n} tiles`); }
       await page.screenshot({ path:`${OUT}/${sz}-${name}.png` });
     }
     await page.evaluate(([n, tips])=>{ localStorage.clear(); const p = newProfile({name:n, gender:'f', grade:3, stars:1234, visits:3, tips:{...tips}}); p.fav='ball'; p.slime = {shelf:[{name:'קשת', color:'pink'}]};

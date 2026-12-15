@@ -1,7 +1,8 @@
 /* Robi's tour and first-time explanations (robi/tour.js): a new child's first tour (the stars, then "מתחילים" starts the first lesson), then after
-   that lesson the shop tour by the child's own taps (the pack really bought, the album scrolled by hand, the team screen, Robi's tab, the parents'
-   gate solved; its last tap starts the next lesson), and its other ways (too few stars, the album in view, a tap that opens nothing, Back from the
-   gate, ✕ while it stands aside); the 14-step replay ("?", the parents' row) across the real screens; exact lines, boy and girl, lit places, the card
+   that lesson the shop tour by the child's own taps (home's "חנות ואוספים" button, then the cards tile there, the pack really bought, the album
+   scrolled by hand, the team screen, the slime lab as one tab of the shop's row, Robi's tab, the parents' gate solved; its last tap starts the next
+   lesson), and its other ways (too few stars, the album in view, a tap that opens nothing, Back from the gate, ✕ while it stands aside); the 14-step
+   replay ("?", the parents' row) across the real screens, the shop's parts in the order of their tab row; exact lines, boy and girl, lit places, the card
    off them; skip, Escape, Back; every grade hears it, nothing without a Hebrew voice; the first celebration (how stars grow, then Robi's gift of
    stars up to a mixed pack, the hand on "ממשיכים", which leads home to the shop tour), a lesson's own pack, the pack chooser and the first flip; the
    one offer to children who already play and its short tour; the one-time tips; the marks in S.tips through a transfer, junk, a reset, the parents'
@@ -20,44 +21,46 @@ const G = (g, m, f) => g === 'f' ? f : m;
 /* the lines as the spec has them, numbers written out (a wrong number word fails) */
 const STEPS = g => [
   'נעים להכיר, אני רובי! בכל שיעור אוספים כוכבים, והם נשמרים פה, למעלה. בכוכבים קונים הרבה דברים!',
-  `פה האוסף, ומכאן נכנסים לחנות שלי. ${G(g, 'בוא', 'בואי')} נתחיל בקלפים!`,
+  `כאן נכנסים לחנות ולכל האוספים: קלפים, סליים, חיות ועוד. ${G(g, 'בוא', 'בואי')} נתחיל בקלפים!`,
   'פה קונים חבילות קלפים: כדורגל, סקווישים, חייזרים ועוד. בכל חבילה שלושה קלפים.',
   'חבילה מסדרה אחת עולה שלושים כוכבים, וחבילה מעורבת עולה עשרים וחמישה.',
   'פה קבוצת הכדורגל. כשיש בה חמישה שחקנים, היא משחקת נגד החייזרים, פעם ביום, וכל משחק נותן כוכבים!',
   'וזה האלבום: כל קלף שמקבלים נכנס לכאן. קלף עם סימן שאלה אפשר לקנות בכוכבים.',
-  'זאת החללית שלי! בכוכבים קונים לה נוף לחלון ודברים. נוגעים בדברים, ואני משחק איתם.',
+  'וכאן הסליים, ליד כל השאר! מותחים אותו, ובכוכבים קונים לו צבעים ונצנצים.',
   'פה בוחרים ביצה, בארבעים כוכבים. אחרי שני שיעורים היא בוקעת, ובכל שיעור החיה גדלה!',
   'ופה עזרים לשיעור: רמז עוזר בשאלה קשה, וחמישים חמישים מסתיר חצי מהתשובות הלא נכונות.',
   'וכוכבים כפולים: בשלושה שיעורים, כל כוכב נספר פעמיים! בשיעור, העזרים מחכים למעלה.',
+  'זאת החללית שלי! בכוכבים קונים לה נוף לחלון ודברים. נוגעים בדברים, ואני משחק איתם.',
   'ופה מלבישים אותי: צבע, כובע ומשקפיים. גם את זה קונים בכוכבים!',
-  'ופה מעבדת הסליים! מותחים בה סליים, ובכוכבים קונים לו צבעים ונצנצים.',
   'ולהורה: פה רואים את ההתקדמות ומשנים הגדרות. נכנסים בתרגיל כפל, כדי שרק מבוגר ייכנס, ומשם אפשר להפעיל את הסיור שוב.',
   `${G(g, 'מוכן', 'מוכנה')}? לוחצים פה ומתחילים את השיעור הראשון. יאללה!` ];
 const GO_ON = 'לוחצים פה וממשיכים במסע. יאללה!';
 const HELLO_AGAIN = g => `${G(g, 'בוא', 'בואי')} נעשה סיור! בכל שיעור אוספים כוכבים, והם נשמרים פה, למעלה. בכוכבים קונים הרבה דברים!`;
-const SCR = ['hub', 'hub', 'cards', 'cards', 'cards', 'cards', 'ship', 'pet', 'power', 'power', 'robi', 'hub', 'hub', 'hub'];
-const LIT = [['.hud .pill'], ['.shelf .item[data-t="cards"]'], ['.packbtn'], ['.packbtn .pc'], ['#team'], ['.cseries h3'], ['.ship2'], ['.petpick'], ['.prow'], ['.prow', 2],
-  ['.shopbox .robi'], ['.shelf .item[data-t="slime"]'], ['#b-parent'], ['#h-go']];
+/* the home screen has one button for the shop and the collections (#h-shop); after the cards, the parts come in the order of the shop's tab row
+   (shopParts, rewards.js: the cards, the slime lab, the pet, the aids, the ship, Robi), the slime lab's step on its own tab, one of the row */
+const SCR = ['hub', 'hub', 'cards', 'cards', 'cards', 'cards', 'slime', 'pet', 'power', 'power', 'ship', 'robi', 'hub', 'hub'];
+const LIT = [['.hud .pill'], ['#h-shop'], ['.packbtn'], ['.packbtn .pc'], ['#team'], ['.cseries h3'], ['.tabs [data-t="slime"]'], ['.petpick'], ['.prow'], ['.prow', 2],
+  ['.ship2'], ['.shopbox .robi'], ['#b-parent'], ['#h-go']];
 /* a new child's first tour: the stars, then the first lesson */
 const FIRST = g => [STEPS(g)[0], STEPS(g)[13]], FIRST_SCR = ['hub', 'hub'], FIRST_LIT = [LIT[0], LIT[13]];
 /* the shop tour after the first lesson; the steps the child taps through (no Next button) */
-const SHOP_IDS = ['shopGo', 'buy', 'scroll', 'teamGo', 'teamIn', 'ship', 'pet', 'aids', 'double', 'robiGo', 'robiIn', 'slime', 'parentsGo', 'parentsIn', 'go'];
+const SHOP_IDS = ['shopGo', 'cardsGo', 'buy', 'scroll', 'teamGo', 'teamIn', 'slime', 'pet', 'aids', 'double', 'ship', 'robiGo', 'robiIn', 'parentsGo', 'parentsIn', 'go'];
 const SHOP = [
-  'עכשיו יש מספיק כוכבים לחבילת קלפים! לוחצים על האוסף, ונלך לחנות.',
+  'עכשיו יש מספיק כוכבים לחבילת קלפים! לוחצים על חנות ואוספים.',
+  'כאן כל האוספים והחנות. לוחצים על הקלפים!',
   'פה קונים חבילות קלפים. בכל חבילה שלושה קלפים. חבילה מסדרה אחת עולה שלושים כוכבים, ומעורבת עשרים וחמישה. לוחצים על החבילה המעורבת!',
   'הקלפים נכנסו לאלבום! גוללים למטה, עד אגדות הכדורגל.',
   'שחקני הכדורגל משחקים בקבוצה. לוחצים למעלה, על הקבוצה שלי!',
-  STEPS('m')[4], STEPS('m')[6], STEPS('m')[7], STEPS('m')[8], STEPS('m')[9],
+  STEPS('m')[4], STEPS('m')[6], STEPS('m')[7], STEPS('m')[8], STEPS('m')[9], STEPS('m')[10],
   'ובלחיצה על רובי, מלבישים אותי! לוחצים פה.',
   'פה בוחרים לי צבע, כובע ומשקפיים. גם את זה קונים בכוכבים!',
-  STEPS('m')[11],
   'ולהורה: פה האזור של ההורה. לוחצים, פותרים תרגיל כפל, ונכנסים.',
   'זה האזור של ההורה: רואים פה כמה זמן למדו ומה קשה. בהגדרות אפשר לכבות את ההקראה בעברית, כשהילד כבר לא צריך אותה, ולהפעיל את הסיור שוב.',
   'לוחצים פה וממשיכים במסע. יאללה!' ];
-const SHOP_SCR = ['hub', 'cards', 'cards', 'cards', 'team', 'ship', 'pet', 'power', 'power', 'power', 'robi', 'hub', 'hub', 'parents', 'hub'];
-const SHOP_LIT = [LIT[1], ['.packbtn[data-s=""]'], ['.cseries[data-ser="ball"] h3'], ['#team'], ['#match'], LIT[6], LIT[7], LIT[8], LIT[9], ['.tabs [data-t="robi"]'], LIT[10], LIT[11],
-  LIT[12], ['.parents .psec'], LIT[13]];
-const TAPS = ['shopGo', 'buy', 'teamGo', 'robiGo', 'parentsGo'];
+const SHOP_SCR = ['hub', 'shophub', 'cards', 'cards', 'cards', 'team', 'slime', 'pet', 'power', 'power', 'ship', 'ship', 'robi', 'hub', 'parents', 'hub'];
+const SHOP_LIT = [LIT[1], ['.shophub .item[data-t="cards"]'], ['.packbtn[data-s=""]'], ['.cseries[data-ser="ball"] h3'], ['#team'], ['#match'], LIT[6], LIT[7], LIT[8], LIT[9], LIT[10],
+  ['.tabs [data-t="robi"]'], LIT[11], LIT[12], ['.parents .psec'], LIT[13]];
+const TAPS = ['shopGo', 'cardsGo', 'buy', 'teamGo', 'robiGo', 'parentsGo'];
 const READY = 'הכפתור הזה נדלק, והקבוצה משחקת נגד החייזרים!';
 const TEAM = {
   0: `זאת קבוצת הכדורגל. שחקנים מגיעים מחבילות הכדורגל. כשיש חמישה שחקנים, ${READY}`,
@@ -67,6 +70,7 @@ const TEAM = {
   5: 'לוחצים פה, והמשחק מתחיל! גם הפסד נותן כוכבים.',
   played: 'היום הקבוצה כבר שיחקה. מחר הכפתור יידלק שוב!' };
 const MATCH5 = 'הקבוצה מוכנה! יש מספיק שחקנים כדי לשחק נגד החייזרים. לוחצים על הקבוצה!';
+const MATCH5HUB = 'הקבוצה מוכנה! יש מספיק שחקנים כדי לשחק נגד החייזרים. לוחצים על חנות ואוספים, אחר כך על הקלפים, ואז על הקבוצה.';
 const OFFER = 'יש לי משהו חדש להראות: איך הקבוצה משחקת נגד החייזרים, ועוד כמה דברים. זה קצר!';
 const GIFT = n => `מתנה ממני: עוד ${n} כוכבים! עכשיו יש מספיק לחבילת קלפים. לוחצים על ממשיכים, ונלך לקנות!`, GIFT11 = GIFT('אחד עשר');
 const GIFT_READY = 'עכשיו יש מספיק כוכבים לחבילת קלפים! לוחצים על ממשיכים, ונלך לקנות!';
@@ -263,12 +267,19 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
       await p.click('#cont'); await p.waitForSelector('.tour');
       if(await ids(p) !== SHOP_IDS.join()) fail(`(a/b) ${g}: the shop tour's steps: ` + await ids(p));
       await shopWalk(p, `(a/b) ${g}`, { ring:g === 'f', flip:true, each:async k => {
-        if(k === 4 && !await p.evaluate(() => S.tips.team === true)) fail(`(a/b) ${g}: the team step did not mark the team tip`);
+        // "חנות ואוספים": its six parts, the cards first (a ball fan)
+        if(k === 1){ const h = await p.evaluate(() => [...document.querySelectorAll('.shophub .item')].map(b => b.dataset.t).join());
+          if(h !== 'cards,slime,pet,power,ship,robi') fail(`(a/b) ${g}: the parts of "חנות ואוספים": ` + h); }
+        if(k === 5 && !await p.evaluate(() => S.tips.team === true)) fail(`(a/b) ${g}: the team step did not mark the team tip`);
+        // the slime lab: one tab of the shop's row, lit and on, with the others beside it, and the slime under it; its own tip waits for later
+        if(k === 6){ const sl = await p.evaluate(() => ({ row:[...document.querySelectorAll('.shoptabs button')].map(b => b.dataset.t).join(), on:(document.querySelector('.shoptabs .on') || {}).dataset,
+            lab:!!document.querySelector('.sl-mat'), tip:!!document.querySelector('.tour-tip'), mark:!!S.tips.slime }));
+          if(sl.row !== 'cards,slime,pet,power,ship,robi' || !sl.on || sl.on.t !== 'slime' || !sl.lab || sl.tip || sl.mark) fail(`(a/b) ${g}: the slime step: ` + JSON.stringify(sl)); }
         // the maths tabs tip waits for the map after the tour: a map drawn under the tour shows no tip and keeps its mark
-        if(k === 5){ const m = await p.evaluate(() => { const d = document.createElement('div'); d.className = 'mtabs'; app.appendChild(d); tourAt('mathmap');
+        if(k === 7){ const m = await p.evaluate(() => { const d = document.createElement('div'); d.className = 'mtabs'; app.appendChild(d); tourAt('mathmap');
             const o = { tip:!!document.querySelector('.tour-tip'), mark:S.tips.mtabs }; d.remove(); return o; });
           if(m.tip || m.mark) fail(`(a/b) ${g}: the maths tabs tip during the tour: ` + JSON.stringify(m)); }
-        if(g === 'm' && [0, 1, 2, 4, 9, 13].includes(k)) await p.screenshot({ path:path.join(OUT, `boy-shop${k + 1}-${SHOP_IDS[k]}.png`) }); } });
+        if(g === 'm' && [0, 1, 2, 3, 5, 6, 11, 14].includes(k)) await p.screenshot({ path:path.join(OUT, `boy-shop${k + 1}-${SHOP_IDS[k]}.png`) }); } });
       if((await he(p)).some(s => s.includes(name))) fail(`(a/b) ${g}: a line has the child's name`);
       await p.reload(); await p.waitForTimeout(250); await p.click('.pbtn'); await p.waitForSelector('.hub'); await p.waitForTimeout(300);
       if(await p.$('.tour')) fail(`(a/b) ${g}: the tour came back after a reload`);
@@ -290,32 +301,36 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     if(await stepId(p) !== 'shopGo') return fail('(g) no shop tour: ' + await ids(p));
     const plain = async (id, lit, line) => { await p.waitForTimeout(350); const s = await p.evaluate(STEP, lit), now = await stepId(p);
       if(now !== id || s.line !== line || s.nx || s.bad || await p.evaluate(() => document.querySelector('.tour').className) !== 'tour') fail(`(g) ${id}: ` + JSON.stringify(Object.assign(s, { now }))); };
-    await p.evaluate(() => { document.querySelector('.shelf .item[data-t="cards"]').onclick = () => {}; });
+    await p.evaluate(() => { document.getElementById('h-shop').onclick = () => {}; });
     await p.click('.tour-ring'); await p.waitForTimeout(1500);
     if(!(await p.evaluate(aside)).away) fail('(g) the tour did not stand aside after the tap');
     await p.waitForTimeout(1600);
     await plain('shopGo', LIT[1], SHOP[0]);
-    await next(p);
+    await next(p); await p.waitForTimeout(350);
+    // Next on the button: "חנות ואוספים" opens by itself, and its cards tile still waits for the child's tap
+    if(await stepId(p) !== 'cardsGo' || await p.evaluate(() => tourScr()) !== 'shophub' || !await p.isHidden('.tour-next')) fail('(g) Next on the shop button did not open "חנות ואוספים" for the cards tap');
+    await p.click('.tour-ring'); await p.waitForFunction(() => TOUR.list[TOUR.step()].id === 'buy');
     await plain('buy', LIT[2], STEPS('m')[2] + ' ' + STEPS('m')[3]);
     if(await p.evaluate(() => S.stars) !== 5) fail('(g) the info step bought something');
     await p.evaluate(() => { const h = document.querySelector('.cseries[data-ser="ball"] h3'), pn = document.getElementById('pn');
       pn.scrollTop += h.getBoundingClientRect().top - pn.getBoundingClientRect().top - pn.clientHeight / 2; });
     await next(p);
-    await plain('scroll', SHOP_LIT[2], SHOP[2]);
+    await plain('scroll', SHOP_LIT[3], SHOP[3]);
     await next(p); await p.waitForTimeout(350);
     if(await stepId(p) !== 'teamGo') fail('(g) Next on the album step did not go on');
     await p.click('.tour-ring'); await p.waitForFunction(() => TOUR.list[TOUR.step()].id === 'teamIn');
-    for(let k = 0; k < 5; k++) await next(p);
+    for(let k = 0; k < 6; k++) await next(p);
     await p.waitForTimeout(300); await p.click('.tour-ring'); await p.waitForFunction(() => TOUR.list[TOUR.step()].id === 'robiIn');
-    await next(p); await next(p);
+    await next(p);
     await p.waitForTimeout(300);
     if(await stepId(p) !== 'parentsGo') return fail('(g) not on the parents\' step: ' + await stepId(p));
     await p.click('.tour-ring'); await p.waitForSelector('#gf'); await p.waitForTimeout(400); await p.click('#back'); await p.waitForTimeout(600);
-    await plain('parentsGo', LIT[12], SHOP[12]);
+    await plain('parentsGo', LIT[12], SHOP[13]);
     await next(p);
-    await plain('go', LIT[13], SHOP[14]);
+    await plain('go', LIT[13], SHOP[15]);
     // a fling past the album: on all the same (the legends went up and out of view)
     await p.evaluate(() => { tourClose(); delete S.tips.shop; S.stars = 99; hub(); }); await p.waitForTimeout(300);
+    await p.click('.tour-ring'); await p.waitForFunction(() => TOUR.list[TOUR.step()].id === 'cardsGo'); await p.waitForTimeout(300);
     await p.click('.tour-ring'); await p.waitForFunction(() => TOUR.list[TOUR.step()].id === 'buy'); await p.waitForTimeout(300);
     await p.click('.tour-ring'); await p.waitForSelector('.packov'); await flip3(p); await p.waitForFunction(() => TOUR.list[TOUR.step()].id === 'scroll');
     if(!await p.evaluate(() => document.querySelector('.tour').classList.contains('tour-free'))) fail('(g) the album step is not free at 390x844');
@@ -323,7 +338,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     await p.waitForFunction(() => TOUR.list[TOUR.step()].id === 'teamGo', null, { timeout:3000 }).catch(() => fail('(g) a fling past the album left the tour waiting'));
     // ✕ while the tour stands aside, on another screen: home
     await p.evaluate(() => { tourClose(); delete S.tips.shop; hub(); });
-    await p.waitForTimeout(300); await p.evaluate(() => { document.querySelector('.shelf .item[data-t="cards"]').onclick = () => parentGate(); });
+    await p.waitForTimeout(300); await p.evaluate(() => { document.getElementById('h-shop').onclick = () => parentGate(); });
     await p.click('.tour-ring'); await p.waitForSelector('#gf');
     const a = await p.evaluate(aside);
     if(!a.away || !a.skip || a.card) fail('(g) the tour over the gate: ' + JSON.stringify(a));
@@ -403,8 +418,10 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
       if((await p.textContent('.tour-next')).trim() !== 'הבנתי 👍' || (await p.textContent('.tour-line')) !== GO_ON) fail('(e) the short tour does not end with "ממשיכים" and "הבנתי"');
       await next(p); await p.waitForTimeout(150);
       if(await p.evaluate(() => !!L || !!document.querySelector('.tour') || !document.querySelector('.hub'))) fail('(e) the short tour\'s last button did more than close'); };
-    await short('', 'robi,slime,go');
-    await short('S.cards = {}; delete S.matchDay; delete S.pet; S.owned.ship = [];', 'shopIn,cards,price,team,album,ship,pet,robi,slime,go');
+    await short('', 'slime,robi,go');
+    // (its slime step opened the real slime lab, which made the child's slime state, as a first visit does: the slime counts as used now)
+    if(await p.evaluate(() => S.slime === undefined)) fail('(e) the short tour\'s slime step did not open the slime lab');
+    await short('S.cards = {}; delete S.matchDay; delete S.pet; S.owned.ship = []; delete S.slime;', 'shopIn,cards,price,team,album,slime,pet,ship,robi,go');
     await short('S.cards = {c10:1}; S.matchDay = "2026-01-02"; S.pet = {type:"fox", xp:1, name:"x"}; S.owned.ship = ["plant"]; S.owned.hat = ["none", "cap"]; S.slime = {};', 'team,go');
     await p.context().close();
     // a player from before with nothing played: as a new child (the first tour, in its first-time words)
@@ -573,10 +590,12 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     }
     await p.screenshot({ path:path.join(OUT, 'team-tip.png') });
     if(await p.evaluate(() => { teamScreen(); return !!document.querySelector('.tour-tip'); })) fail('(i) the team tip came twice');
+    // the ⚽ badge: on the home screen's "חנות ואוספים" button, and inside it on the cards tile (only there)
     for(const [n, played, want] of [[4, false, false], [5, false, true], [5, true, false]]){
       const b = await p.evaluate(([n, played]) => { LEGENDS.forEach((l, i) => { if(i < n) S.cards[l.id] = 1; else delete S.cards[l.id]; }); if(played) S.matchDay = today(); else delete S.matchDay;
-        S.tips.match5 = true; hub(); return { badge:!!document.querySelector('.shelf .item[data-t="cards"] .tour-dot'), ready:matchReady() }; }, [n, played]);
-      if(b.badge !== want || b.ready !== want) fail(`(i) the ⚽ badge with ${n} players${played ? ', played today' : ''}: ` + JSON.stringify(b));
+        S.tips.match5 = true; hub(); const home = !!document.querySelector('#h-shop .tour-dot'); shopHub();
+        return { badge:home, inside:[...document.querySelectorAll('.shophub .tour-dot')].map(d => d.closest('.item').dataset.t).join(), ready:matchReady() }; }, [n, played]);
+      if(b.badge !== want || b.inside !== (want ? 'cards' : '') || b.ready !== want) fail(`(i) the ⚽ badge with ${n} players${played ? ', played today' : ''}: ` + JSON.stringify(b));
     }
     await p.evaluate(() => { LEGENDS.slice(0, 4).forEach(l => S.cards[l.id] = 1); delete S.cards[LEGENDS[4].id]; delete S.matchDay; S.tips = { tour:true, gift:true, team:true, v143:true }; shop('cards'); });
     if(await p.$('.tour-tip')) fail('(i) a tip on the cards tab with four players');
@@ -585,10 +604,14 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     await p.click('#team'); await p.waitForTimeout(250);
     if((await p.textContent('.tour-tip .tour-line').catch(() => '')) !== TEAM[5]) fail('(i) the next team screen does not show the "ready" line');
     await p.evaluate(() => { S.tips = { tour:true, gift:true, v143:true }; hub(); });
-    const hubTip = await p.evaluate(() => ({ line:(document.querySelector('.tour-tip .tour-line') || {}).textContent, lit:!!document.querySelector('.shelf .item[data-t="cards"].tour-glow'), m5:S.tips.match5 }));
-    if(!hubTip.line || !hubTip.line.endsWith('לוחצים על הקלפים, ואחר כך על הקבוצה.') || !hubTip.lit || !hubTip.m5) fail('(i) the home screen\'s "ready" tip: ' + JSON.stringify(hubTip));
+    // the home screen's "ready" tip: on the "חנות ואוספים" button, and it says the way in (the button, the cards, the team); "חנות ואוספים" has no tip of its own
+    const hubTip = await p.evaluate(() => ({ line:(document.querySelector('.tour-tip .tour-line') || {}).textContent, lit:!!document.querySelector('#h-shop.tour-glow'), m5:S.tips.match5 }));
+    if(hubTip.line !== MATCH5HUB || !hubTip.lit || !hubTip.m5) fail('(i) the home screen\'s "ready" tip: ' + JSON.stringify(hubTip));
+    await p.screenshot({ path:path.join(OUT, 'ready-tip-home.png') });
     await p.click('#go-en'); await p.waitForSelector('#map');
     if(await p.$('.tour-tip')) fail('(i) a tap elsewhere did not close the tip');
+    const inTip = await p.evaluate(() => { delete S.tips.match5; shopHub(); const a = { tip:!!document.querySelector('.tour-tip'), m5:!!S.tips.match5 }; S.tips.match5 = true; return a; });
+    if(inTip.tip || inTip.m5) fail('(i) a "ready" tip on "חנות ואוספים": ' + JSON.stringify(inTip));
     await p.evaluate(() => slimeLab(hub));
     if((await p.textContent('.tour-tip .tour-line').catch(() => '')) !== SLIMETIP('f')) fail('(i) no slime tip, or not its line');
     await p.click('.tour-ok'); await p.evaluate(() => slimeLab(hub));
@@ -616,7 +639,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     const lines = await p.evaluate(() => { const out = { steps:[], others:[] };
       for(const g of ['m', 'f']){ S.gender = g; const W = tourLines(), C = coachLines();
         ['hello', 'helloAgain', 'shopIn', 'cards', 'price', 'team', 'album', 'ship', 'pet', 'petHave', 'aids', 'double', 'robi', 'slime', 'parents', 'go', 'goOn',
-          'shopGo', 'buy', 'scroll', 'teamGo', 'robiGo', 'robiIn', 'parentsGo', 'parentsIn'].forEach(k => out.steps.push(W[k]));
+          'shopGo', 'cardsGo', 'buy', 'scroll', 'teamGo', 'robiGo', 'robiIn', 'parentsGo', 'parentsIn'].forEach(k => out.steps.push(W[k]));
         ['team0', 'team5', 'played', 'match5', 'match5Hub', 'slimeTip', 'petTip', 'crea', 'offer'].forEach(k => out.others.push(W[k])); [1, 2, 3, 4].forEach(n => out.others.push(W.teamN(n), W.giftStars(n)));
         Object.values(C).forEach(v => out.others.push(typeof v === 'string' ? v : v.t)); }
       return out; });
@@ -733,21 +756,26 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     await p.context().close();
   });
 
-  // (n) a one-time tip over a button: a tap on the tip closes it and does nothing else, and the next tap reaches the button
-  for(const [vp, sel] of [[{ width:320, height:568 }, '#h-go'], [{ width:393, height:851 }, '#h-robi'], [{ width:393, height:851 }, '#h-pet']]){
+  // (n) a one-time tip over a button: a tap on the tip (on its words, not its own buttons: 🔊 says the line again) closes it and does nothing else, and
+  // the next tap on the same point reaches the button. The home screen's "ready" tip lights "חנות ואוספים" at the bottom, so it docks at the top, over
+  // Robi and the pet (and on a short phone a strip of the yellow card)
+  for(const [vp, sel] of [[{ width:320, height:568 }, '#h-go'], [{ width:320, height:568 }, '#h-robi'], [{ width:393, height:851 }, '#h-robi'], [{ width:393, height:851 }, '#h-pet']]){
     await check(`(n) ${vp.width}x${vp.height} ${sel}`, async () => {
       const p = await mk({ vp });
       await p.evaluate(() => { const q = newProfile({ name:'x', grade:2, fav:'ball', visits:5, total:40, stars:300, tips:{ tour:true, gift:true, team:true, v143:true } });
         LEGENDS.slice(0, 5).forEach(l => q.cards[l.id] = 1); q.done[PATH[0].id] = true; STORE = { profiles:[q], cur:q.id }; save(); });
       await p.reload(); await p.waitForTimeout(250); await p.click('.pbtn'); await p.waitForSelector('.hub'); await p.waitForTimeout(500);
-      const at = await p.evaluate(sel => { const b = document.querySelector(sel).getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
-        return { x, y, tip:!!document.querySelector('.tour-tip'), under:!!(document.elementFromPoint(x, y) || document.body).closest('.tour-tip') }; }, sel);
+      const at = await p.evaluate(sel => { const b = document.querySelector(sel).getBoundingClientRect(), fs = [.5, .4, .6, .3, .7, .2, .8, .1, .9];
+        for(const fy of fs) for(const fx of fs){ const x = b.left + b.width * fx, y = b.top + b.height * fy, e = document.elementFromPoint(x, y);
+          if(e && e.closest('.tour-tip') && !e.closest('button')) return { x, y, tip:true }; }
+        return { tip:!!document.querySelector('.tour-tip') }; }, sel);
       if(!at.tip) return fail('(n) no "ready" tip on the home screen');
-      if(!at.under) return fail(`(n) the tip no longer covers ${sel} at ${vp.width}x${vp.height}: point this check at a button it covers`);
+      if(at.x === undefined) return fail(`(n) the tip no longer covers ${sel} at ${vp.width}x${vp.height}: point this check at a button it covers`);
       const did = () => p.evaluate(sel => ({ '#h-go':!!L, '#h-robi':!!document.querySelector('.tabs .on[data-t="robi"]'), '#h-pet':!!document.querySelector('.tabs .on[data-t="pet"]') })[sel], sel);
       await p.touchscreen.tap(at.x, at.y); await p.waitForTimeout(300);
-      const a = await p.evaluate(() => ({ tip:!!document.querySelector('.tour-tip'), hub:!!document.querySelector('.hub') }));
+      const a = await p.evaluate(([sel, x, y]) => ({ tip:!!document.querySelector('.tour-tip'), hub:!!document.querySelector('.hub'), on:!!(document.elementFromPoint(x, y) || document.body).closest(sel) }), [sel, at.x, at.y]);
       if(a.tip || !a.hub || await did()) fail(`(n) ${sel}: a tap on the tip did not just close it: ` + JSON.stringify(a));
+      if(!a.on) fail(`(n) ${sel}: the point under the tip is not on the button once the tip is closed`);
       await p.touchscreen.tap(at.x, at.y); await p.waitForTimeout(300);
       if(!await did()) fail(`(n) ${sel}: the button did not work once the tip was closed`);
       await p.context().close();
@@ -1019,7 +1047,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
       await p.evaluate(() => runEnglish(PATH[0])); await firstEnd(p); await p.waitForSelector('.celebrate'); await p.click('#cont'); await p.waitForSelector('.tour');
       await shopWalk(p, `(v) ${name}`, { each:async (k, free) => { if(free){ await p.screenshot({ path:path.join(OUT, `${name}-shop-scroll.png`) }); return; }
         await p.waitForTimeout(100); (await p.evaluate(MEASURE)).forEach(b => fail(`(v) ${name} shop step ${k + 1}: ${b}`));
-        if([1, 4, 13].includes(k)) await p.screenshot({ path:path.join(OUT, `${name}-shop${k + 1}.png`) }); } });
+        if([1, 2, 6, 11].includes(k)) await p.screenshot({ path:path.join(OUT, `${name}-shop${k + 1}.png`) }); } });
       await p.context().close();
     });
   }
@@ -1088,9 +1116,9 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
   await check('(w) robustness', async () => {
     const p = await mk({ voice:false });
     await form(p, { grade:3 });
-    await p.evaluate(() => { tourClose(); window.__ship = shopShip; window.shopShip = () => {}; tourRun('replay'); for(let k = 1; k < 7; k++) document.querySelector('.tour-next').click(); });
+    await p.evaluate(() => { tourClose(); window.__ship = shopShip; window.shopShip = () => {}; tourRun('replay'); for(let k = 1; k < 11; k++) document.querySelector('.tour-next').click(); });
     const a = await p.evaluate(() => ({ id:TOUR && TOUR.list[TOUR.step()].id, scr:tourScr() }));
-    if(a.id !== 'pet' || a.scr !== 'pet') fail('(w) the step of an empty tab was not skipped: ' + JSON.stringify(a));
+    if(a.id !== 'robi' || a.scr !== 'robi') fail('(w) the step of an empty tab was not skipped: ' + JSON.stringify(a));
     // the tour's own window listeners (resize, keydown) are counted from here: every way the tour ends takes them away, an error too
     await p.evaluate(() => { window.__ls = new Set(); const a = window.addEventListener, r = window.removeEventListener;
       window.addEventListener = function(t, f, o){ if(t === 'resize' || t === 'keydown') window.__ls.add(f); return a.call(this, t, f, o); };
