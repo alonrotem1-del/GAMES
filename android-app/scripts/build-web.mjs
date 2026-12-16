@@ -1,11 +1,13 @@
 // Builds the store web version: the game as it is in the Google Play app (the players' twisted names), for browsers
 // (iPhone, iPad, computers). It lives next to the family web version on the same site, so it keeps its own saved
 // progress (another storage key) and its own offline copies (another cache name), and never touches the family's.
+// During the closed test (test-open.mjs, TEST_OPEN) its flag also opens the whole game.
 //   node scripts/build-web.mjs [--src <the game's folder, default ../robi>] [--out <folder, default web-store>]
 import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { twistNames } from './store-names.mjs';
+import { TEST_OPEN } from './test-open.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..');
 const arg = n => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : null; };
@@ -20,7 +22,8 @@ cpSync(src, out, { recursive: true });
 const edit = (f, fn) => { const t = readFileSync(join(out, f), 'utf8'), n = fn(t); if (n === t) throw new Error(`${f}: nothing changed`); writeFileSync(join(out, f), n); };
 const once = (t, a, b) => { if (t.split(a).length !== 2) throw new Error(`expected "${a}" once`); return t.replace(a, b); };
 
-writeFileSync(join(out, 'store-flag.js'), 'window.ROBI_STORE = true;\n');   // a file, so the page's Content-Security-Policy allows it
+// a file, so the page's Content-Security-Policy allows it
+writeFileSync(join(out, 'store-flag.js'), 'window.ROBI_STORE = true;\n' + (TEST_OPEN ? 'window.ROBI_OPEN = true;\n' : ''));
 edit('index.html', t => once(t, '<script src="core.js"></script>', '<script src="store-flag.js"></script>\n<script src="core.js"></script>'));
 // its own saved progress: the family's (and the first version's) is never read, moved or overwritten here
 edit('core.js', t => {
@@ -39,4 +42,4 @@ edit('sw.js', t => {
 edit('manifest.webmanifest', t => { const m = JSON.parse(t); m.id = './?v=play'; return JSON.stringify(m, null, 2) + '\n'; });
 twistNames(src, out);
 for (const f of ['core.js', 'sw.js']) if (/robi-app-v2|robi-web-|'robi-ent'/.test(readFileSync(join(out, f), 'utf8'))) throw new Error(`${f} still uses the family's storage`);
-console.log('store web version ready:', out);
+console.log('store web version ready:', out, TEST_OPEN ? '(closed test: the whole game open)' : '');

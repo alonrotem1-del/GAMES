@@ -4,7 +4,8 @@
 const path = require('path'), http = require('http'), fs = require('fs');
 const { chromium } = require('playwright');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'robi'));
-const [CORE, OPTIONAL] = new Function('self', fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8') + ';return [CORE, OPTIONAL]')({ addEventListener(){} });
+// the offline copies' name comes from sw.js too (robi-web-v9; robi-play-v9 in the store web version), so a new name needs no change here
+const [CORE, OPTIONAL, CACHE] = new Function('self', fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8') + ';return [CORE, OPTIONAL, CACHE]')({ addEventListener(){} });
 // the recorded Hebrew index (voice/he.js) may not be made yet: the game then uses the device voice, and the service worker installs without it
 const ABSENT = OPTIONAL.filter(f => !fs.existsSync(path.join(ROOT, f)));
 
@@ -28,6 +29,11 @@ server.listen(0, async () => {
   const fail = m => { console.error('FAIL', m); process.exitCode = 1; };
   const missing = CORE.filter(f => f !== './' && !ABSENT.includes(f) && !fs.existsSync(path.join(ROOT, f)));
   if(missing.length) fail('sw.js CORE lists files that do not exist (the service worker would never install): ' + missing.join(', '));
+  // every script, stylesheet and font the page loads is in the offline list (a new file, as english-levels.js was, must be added to CORE)
+  const loads = [...fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"/g)].map(m => m[1])
+    .concat([...fs.readFileSync(path.join(ROOT, 'fonts.css'), 'utf8').matchAll(/url\(([^)]+)\)/g)].map(m => m[1].replace(/['"]/g, '')));
+  const unlisted = loads.filter(f => !CORE.includes(f));
+  if(unlisted.length) fail('the page loads files that sw.js CORE does not save for offline use: ' + unlisted.join(', '));
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport:{ width:405, height:760 }, hasTouch:true });
   const csp = []; await ctx.exposeFunction('__csp', s => csp.push(s));
@@ -77,7 +83,7 @@ server.listen(0, async () => {
     const sw = await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise(r => setTimeout(() => r(false), 8000))]));
     if(!sw) throw new Error('the service worker did not install');
     await page.reload(); await page.waitForSelector('#app *');
-    const saved = await page.evaluate(async () => (await (await caches.open('robi-web-v8')).keys()).map(r => new URL(r.url).pathname));
+    const saved = await page.evaluate(async C => (await (await caches.open(C)).keys()).map(r => new URL(r.url).pathname), CACHE);
     const notSaved = CORE.filter(f => !ABSENT.includes(f)).map(f => '/' + f.replace(/^\.\//, '')).filter(f => !saved.includes(f));
     if(notSaved.length) fail('not saved for offline: ' + notSaved.join(', '));
     broken.add('/app.css');
@@ -90,22 +96,22 @@ server.listen(0, async () => {
     const p2 = await ctx.newPage(); await p2.goto(base + 'icons');   // its own tab: the folder itself is a 404
     if(!p2.url().endsWith('/icons/')) fail(`a redirect was not followed (at ${p2.url()})`); await p2.close();
     // a new voice pack: the saved sound files of the old one are deleted, the current ones stay
-    const voice = await page.evaluate(async () => { const c = await caches.open('robi-web-v8');
+    const voice = await page.evaluate(async C => { const c = await caches.open(C);
       await c.put('/voice/n-00000000.mp3', new Response('old')); await c.put('/voice/s-00000000.mp3', new Response('old'));
       await fetch('voice/index.js', { cache:'no-store' }); await new Promise(r => setTimeout(r, 500));
-      return (await c.keys()).map(r => new URL(r.url).pathname).filter(p => p.startsWith('/voice/')); });
+      return (await c.keys()).map(r => new URL(r.url).pathname).filter(p => p.startsWith('/voice/')); }, CACHE);
     if(voice.some(p => p.includes('00000000'))) fail('old voice files were kept: ' + voice.join(', '));
     if(!voice.includes('/voice/index.js')) fail('voice/index.js was not kept: ' + voice.join(', '));
     // the recorded Hebrew: its sound files are saved on first use and then come from the saved copy; a new voice/he.js deletes only
     // the Hebrew files it no longer names, and a new voice/index.js never deletes a Hebrew one (each index prunes its own)
     const HE_JS = '/voice/he.js', realHe = !ABSENT.includes('voice/he.js');
     extra.set('/voice/hc-22222222.mp3', 'new hebrew');
-    const hv = await page.evaluate(async () => { const c = await caches.open('robi-web-v8');
+    const hv = await page.evaluate(async C => { const c = await caches.open(C);
       const first = await (await fetch('voice/hc-22222222.mp3')).text(); await new Promise(r => setTimeout(r, 300));
       await c.put('/voice/ht-00000000.mp3', new Response('old')); await c.put('/voice/n-00000000.mp3', new Response('old'));
       await fetch('voice/index.js', { cache:'no-store' }); await new Promise(r => setTimeout(r, 500));
       const afterEn = (await c.keys()).map(r => new URL(r.url).pathname);
-      return { first, afterEn }; });
+      return { first, afterEn }; }, CACHE);
     broken.add('/voice/hc-22222222.mp3');
     const again = await page.evaluate(() => fetch('voice/hc-22222222.mp3').then(r => r.status === 200 ? r.text() : 'status ' + r.status));
     broken.delete('/voice/hc-22222222.mp3');
@@ -114,16 +120,16 @@ server.listen(0, async () => {
     if(!hv.afterEn.includes('/voice/ht-00000000.mp3') || !hv.afterEn.includes('/voice/hc-22222222.mp3')) fail('a new English index deleted Hebrew files: ' + hv.afterEn.filter(p => p.startsWith('/voice/')).join(', '));
     const enName = '/voice/' + fs.readFileSync(path.join(ROOT, 'voice', 'index.js'), 'utf8').match(/\bn-[0-9a-f]+\.mp3/)[0];
     extra.set(HE_JS, "window.VOICE_HE = {\"v\":\"test\",\"files\":{\"c\":\"hc-22222222.mp3\"},\"lines\":{}};\n");
-    const hp = await page.evaluate(async en => { const c = await caches.open('robi-web-v8');
+    const hp = await page.evaluate(async ([en, C]) => { const c = await caches.open(C);
       await c.put(en, new Response('english'));
       await fetch('voice/he.js', { cache:'no-store' }); await new Promise(r => setTimeout(r, 500));
-      return (await c.keys()).map(r => new URL(r.url).pathname); }, enName);
+      return (await c.keys()).map(r => new URL(r.url).pathname); }, [enName, CACHE]);
     if(hp.includes('/voice/ht-00000000.mp3')) fail('a new voice/he.js kept an old Hebrew file: ' + hp.filter(p => p.startsWith('/voice/')).join(', '));
     if(!hp.includes('/voice/hc-22222222.mp3')) fail('a new voice/he.js deleted the Hebrew file it names');
     if(!hp.includes(enName)) fail('a new voice/he.js deleted an English file');
     extra.clear();
     if(realHe) await page.evaluate(() => fetch('voice/he.js', { cache:'no-store' }));      // the real one back in the saved copy
-    else await page.evaluate(async () => (await caches.open('robi-web-v8')).delete('/voice/he.js'));
+    else await page.evaluate(async C => (await caches.open(C)).delete('/voice/he.js'), CACHE);
     const nope = await page.evaluate(() => fetch('no-such-file.js').then(r => r.status));
     if(nope !== 404) fail(`a file that was never saved should stay 404 (got ${nope})`);
     await ctx.setOffline(true); await page.reload(); await page.waitForTimeout(400);
@@ -145,12 +151,12 @@ server.listen(0, async () => {
     slowSw = 2500;
     const ctx3 = await browser.newContext({ viewport:{ width:405, height:760 } }), p4 = await ctx3.newPage();
     await p4.goto(base);
-    const fv = await p4.evaluate(async () => { const t0 = Date.now(), want = () => Object.keys(VOICE.ready).map(id => '/voice/' + voiceFile(id));
+    const fv = await p4.evaluate(async C => { const t0 = Date.now(), want = () => Object.keys(VOICE.ready).map(id => '/voice/' + voiceFile(id));
       let w = [], have = [];
       while(Date.now() - t0 < 15000){ await new Promise(r => setTimeout(r, 300));
-        w = want(); have = (await caches.keys()).includes('robi-web-v8') ? (await (await caches.open('robi-web-v8')).keys()).map(r => new URL(r.url).pathname) : [];
+        w = want(); have = (await caches.keys()).includes(C) ? (await (await caches.open(C)).keys()).map(r => new URL(r.url).pathname) : [];
         if(navigator.serviceWorker.controller && w.length && w.every(f => have.includes(f))) break; }
-      return { controlled:!!navigator.serviceWorker.controller, want:w, missing:w.filter(f => !have.includes(f)) }; });
+      return { controlled:!!navigator.serviceWorker.controller, want:w, missing:w.filter(f => !have.includes(f)) }; }, CACHE);
     if(!fv.controlled) fail('first visit with a slow service worker: the page was never taken over');
     else if(!fv.want.length) fail('first visit: no voice file was loaded');
     else if(fv.missing.length) fail('first visit: voice files loaded before the service worker took over were not saved for offline: ' + fv.missing.join(', '));

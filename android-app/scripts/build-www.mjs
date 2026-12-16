@@ -1,11 +1,13 @@
 // Builds the offline web bundle for the Android app from ../robi
 // - copies the game files, its bundled fonts (no network calls from a kids' app) and the privacy and licenses pages
 // - adds Android safe-area CSS (Capacitor injects --safe-area-inset-*)
-// - store build (--store): sets the store flag and takes the real football players' names out of the code
+// - store build (--store): sets the store flag and takes the real football players' names out of the code; during the closed test
+//   (test-open.mjs, TEST_OPEN) the flag also opens the whole game
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { twistNames } from './store-names.mjs';
+import { TEST_OPEN } from './test-open.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -34,7 +36,7 @@ body{-webkit-user-select:none;user-select:none}
 
 if (STORE) {
   // the flag is a file, not an inline script, so a Content-Security-Policy can never block it
-  writeFileSync(join(out, 'store-flag.js'), 'window.ROBI_STORE = true;\n');
+  writeFileSync(join(out, 'store-flag.js'), 'window.ROBI_STORE = true;\n' + (TEST_OPEN ? 'window.ROBI_OPEN = true;\n' : ''));
   twistNames(src, out);
 }
 
@@ -54,4 +56,4 @@ if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(html)) throw new Error('index.html has 
 for (const [, f] of html.matchAll(/(?:src|href)="([^"]+)"/g)) if (!existsSync(join(out, f))) throw new Error(`index.html needs ${f}, which is missing`);
 for (const [, f] of readFileSync(join(out, 'fonts.css'), 'utf8').matchAll(/url\(([^)]+)\)/g)) if (!existsSync(join(out, f))) throw new Error(`fonts.css needs ${f}, which is missing`);
 writeFileSync(join(out, 'index.html'), html);
-console.log('www ready:', out, STORE ? '(store build)' : '(family build)');
+console.log('www ready:', out, STORE ? `(store build${TEST_OPEN ? ', closed test: the whole game open' : ''})` : '(family build)');

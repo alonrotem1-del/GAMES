@@ -989,7 +989,11 @@ function goldRec(){ if(!isObj(S.gold)) S.gold = {at:{}, crown:{}, shiny:[]}; ret
 const ENT_KEY = 'robi-ent';      // the full game on this device: its own key, never in STORE, so no progress code carries it
 /* 'full' = bought on Google Play (billing checks it on every start); 'code' = opened with a gift code (for Google's reviewers and gifts) */
 let ENT = (()=>{ try{ const v = localStorage.getItem(ENT_KEY); return v === 'full' || v === 'code' ? v : ''; }catch(e){ return ''; } })();
-const isFull = () => !window.ROBI_STORE || !!ENT;
+/* the closed test on Google Play: the store builds' store-flag.js also sets ROBI_OPEN (android-app/scripts/test-open.mjs, TEST_OPEN), and the
+   whole game is open for every tester. Nothing is saved for it (no ENT, no key) and Google Play Billing is never called, so without the flag
+   the free part and the purchase are back exactly as they were; a gift code opened earlier ('code') stays either way */
+const testOpen = () => !!(window.ROBI_STORE && window.ROBI_OPEN);
+const isFull = () => !window.ROBI_STORE || testOpen() || !!ENT;
 /* the free part: English's first FREE_EN_WORLDS worlds; in maths the child's own grade only, its warm-up and the first world of each
    track (a grade with no warm-up: the first two worlds of numbers). Practice and mixed review are always free */
 const FREE_EN_WORLDS = 3;
@@ -1243,8 +1247,10 @@ function transferBox(el, withCopy){
       const ids = [...m.querySelectorAll('[data-pid]')].filter(c=>c.checked).map(c=>c.dataset.pid);
       if(!ids.length){ SFX.soft(); toastLite('לא סימנתם אף שחקן'); return; }
       if(ids.length > XFER_MAX){ SFX.soft(); toastLite(`אפשר לסמן עד ${XFER_MAX} שחקנים בכל פעם`); return; }
+      /* the free part's room counts new children only: a code that only brings children already here (they replace themselves) always goes in,
+         also on a device that has more children than the free part (added in the closed test, or before the free part existed) */
       const adds = o.profiles.filter(p=>ids.includes(p.id) && !here(p.name)).length;
-      if(!isFull() && STORE.profiles.length + adds > FREE_KIDS){ SFX.soft(); toastLite(`במשחק החינמי יש מקום ל${FREE_KIDS===1 ? 'ילד אחד' : heCount(FREE_KIDS, 'ילד', 'ילדים')}. במשחק המלא אפשר להעביר את כולם.`); return; }
+      if(!isFull() && adds > 0 && STORE.profiles.length + adds > FREE_KIDS){ SFX.soft(); toastLite(`במשחק החינמי יש מקום ל${FREE_KIDS===1 ? 'ילד אחד' : heCount(FREE_KIDS, 'ילד', 'ילדים')}. במשחק המלא אפשר להעביר את כולם.`); return; }
       try{ mergeProgress(o, ids); }catch(e){ SFX.soft(); toastLite(e.message==='no room' ? 'אין מספיק מקום במכשיר בשביל השחקנים האלה' : 'משהו השתבש. כדאי להעתיק את הקוד שוב.'); return; }
       SFX.win(); confetti(40); toastLite('ההתקדמות הועברה!'); setTimeout(splash, 900); };
   };
@@ -1478,6 +1484,7 @@ const FREE_KIDS = 1;
 const BILL = { price: null, buy: null, restore: null };
 function fullTab(){ return window.ROBI_STORE ? [['full', isFull() ? 'משחק מלא' : '🔓 משחק מלא']] : []; }
 function unlockHTML(){
+  if(testOpen()) return `<section class="unlock done test"><h3 class="psh">🧪 גרסת בדיקה: כל המשחק פתוח</h3><p class="note">בזמן הבדיקה כל העולמות, כל הכיתות, הקלפים הנדירים ועוד ילדים פתוחים בחינם. תודה שאתם בודקים!</p></section>`;
   if(isFull()) return `<section class="unlock done"><h3 class="psh">💛 המשחק המלא פתוח</h3><p class="note">תודה! כל העולמות, כל הכיתות, הקלפים הנדירים וכל העדכונים הבאים פתוחים לכל הילדים במכשיר.</p></section>`;
   return `<section class="unlock"><h3 class="psh">🔓 המשחק המלא</h3>
     <p class="note">קנייה אחת, בלי מנוי ובלי פרסומות. פותחת לכל הילדים במכשיר:</p>
@@ -1507,7 +1514,7 @@ async function giftCodeOk(t){
 const FULL_ID = 'robi_full';
 function billingInit(){
   const NP = CP.NativePurchases;
-  if(!NATIVE || !window.ROBI_STORE || !NP) return;
+  if(!NATIVE || !window.ROBI_STORE || testOpen() || !NP) return;      // the closed test: no Google Play Billing call at all
   const mine = list => (list || []).filter(t => t && t.productIdentifier === FULL_ID);
   const check = async () => {
     const r = await NP.getPurchases({ productType:'inapp' }), ts = mine(r && r.purchases);
@@ -1581,7 +1588,7 @@ function parents(pid){
       <li><b>חזרה מרווחת ומעורבבת:</b> מילים ונושאים חוזרים אחרי יום, כמה ימים, שבוע ושבועיים. "תרגול מעורב" מערבב נושאים, וזה משפר את הזכירה לטווח ארוך.</li>
       <li><b>אנגלית:</b> קודם מקשיבים, אחר כך מדברים. משפטים כמו Great job נלמדים כ"גוש" אחד מחזרה. אחרי כל אתגר יש רעיון למשחק משותף בבית.</li>
       <li><b>חשבון:</b> התוכן לפי תכנית הלימודים של משרד החינוך (האפליקציה פרטית, ולא מטעם משרד החינוך). כיתות א׳–ג׳ לפי התכנית החדשה, ד׳–ו׳ לפי תכנית 2006 שעדיין בתוקף בתשפ"ז. אפשר לבחור גם כיתה נמוכה יותר לחזרה.</li>
-      <li><b>הכוכבים והקלפים</b> נקנים רק בכוכבים מהלמידה. ${window.ROBI_STORE ? 'אין במשחק פרסומות. הקנייה היחידה בכסף היא פתיחת המשחק המלא, פעם אחת, וגם היא רק כאן באזור ההורים.' : 'אין במשחק קניות בכסף אמיתי ואין פרסומות.'}</li>
+      <li><b>הכוכבים והקלפים</b> נקנים רק בכוכבים מהלמידה. ${testOpen() ? 'אין במשחק פרסומות, ובזמן הבדיקה אין בו גם שום קנייה בכסף.' : window.ROBI_STORE ? 'אין במשחק פרסומות. הקנייה היחידה בכסף היא פתיחת המשחק המלא, פעם אחת, וגם היא רק כאן באזור ההורים.' : 'אין במשחק קניות בכסף אמיתי ואין פרסומות.'}</li>
     </ul></div>
     <details class="report"><summary>🔒 פרטיות</summary>
       <p class="note">רובי מלמד לא אוסף מידע אישי. אין פרסומות, אין הרשמה, אין כלי מעקב, ושום מידע על הילדים לא נשלח אלינו או לאף אחד אחר.</p>

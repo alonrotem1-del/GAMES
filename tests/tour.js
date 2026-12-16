@@ -653,7 +653,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     const T = fs.mkdtempSync(path.join(os.tmpdir(), 'robi-store-'));
     try{
       fs.mkdirSync(path.join(T, 'android-app', 'scripts'), { recursive:true });
-      for(const f of ['build-www.mjs', 'store-names.mjs']) fs.copyFileSync(path.join(__dirname, '..', 'android-app', 'scripts', f), path.join(T, 'android-app', 'scripts', f));
+      for(const f of ['build-www.mjs', 'store-names.mjs', 'test-open.mjs']) fs.copyFileSync(path.join(__dirname, '..', 'android-app', 'scripts', f), path.join(T, 'android-app', 'scripts', f));
       if(fs.existsSync(path.join(ROBI, 'voice', 'he.js'))) fs.symlinkSync(ROBI, path.join(T, 'robi'), 'dir');
       else {      // the Hebrew is not recorded yet: the build needs voice/he.js, so a copy of the game gets an empty one
         fs.cpSync(ROBI, path.join(T, 'robi'), { recursive:true });
