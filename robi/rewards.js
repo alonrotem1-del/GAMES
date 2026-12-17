@@ -13,6 +13,16 @@ const SERIES = [ {id:'ball', name:'אגדות הכדורגל', e:'⚽'}, {id:'sq
 const FAVS = [ {id:'ball', e:'⚽', name:'כדורגל'}, {id:'squish', e:'🧁', name:'סקווישים וסליים'}, {id:'myth', e:'🐉', name:'יצורי אגדה'}, {id:'space', e:'🚀', name:'חלל וחייזרים'} ];
 const favSeries = () => { const f = S && S.fav; const order = f==='space' ? ['space','alien'] : f ? [f] : []; return SERIES.slice().sort((a,b)=>(order.includes(b.id)?1:0)-(order.includes(a.id)?1:0)); };
 const CARD_PRICE = [150, 300, 600, 1000];   // buy one specific card directly
+/* the RARE_N rarest cards of each series are bought with gold crowns (core.js), RARE_COST each by rank, the rarest first. In the free part
+   of the store build (isFull) they come only that way: never in a pack, never for stars */
+const RARE_N = 3, RARE_COST = [3, 2, 2];
+let RARE_IDS = null;
+/* 0 = the rarest card of its series, up to RARE_N-1; -1 = not one of them. On a tie in rarity, the later card in the series is rarer */
+function rareRank(c){
+  if(!RARE_IDS){ RARE_IDS = {}; SERIES.forEach(s=>{ RARE_IDS[s.id] = CARDS.filter(x=>x.s===s.id).map((x, i)=>({x, i})).sort((a, b)=>b.x.r - a.x.r || b.i - a.i).slice(0, RARE_N).map(o=>o.x.id); }); }
+  return c && RARE_IDS[c.s] ? RARE_IDS[c.s].indexOf(c.id) : -1;
+}
+const crownOnly = c => !isFull() && rareRank(c) >= 0;
 const PACK_COST = 30, MIX_COST = 25, DUP_REFUND = 5, TEAM_BONUS = 100, MATCH_PRIZE = [12, 6, 4];
 const PACK_SIZE = 3, MATCH_MIN = 5;      // cards in a pack; players the team needs for a match
 /* Family version: real players' names. Store build (window.ROBI_STORE, set by
@@ -190,7 +200,7 @@ function weightedPick(pool){
 }
 /* a pack of PACK_SIZE from one series (or mixed); at least one new card while any are missing */
 function rollPack(series){
-  const pool = series ? CARDS.filter(c=>c.s===series) : CARDS;
+  const pool = (series ? CARDS.filter(c=>c.s===series) : CARDS).filter(c=>!crownOnly(c));
   const got = Array.from({length:PACK_SIZE}, ()=>weightedPick(pool));
   const missing = pool.filter(c=>!S.cards[c.id] && !got.includes(c));
   if(missing.length && got.every(c=>S.cards[c.id])) got[PACK_SIZE-1] = weightedPick(missing);
@@ -233,7 +243,7 @@ function packChooser(cb){
     <button class="btn btn-ghost" data-s="">🎲 מעורבת</button></div>`);
   app.appendChild(o);
   if(c){ o.querySelector('.col').classList.add('tour-glow');      // the line over, a short phone scrolls to the mixed pack it named (tour.js)
-    sayHe(c.t).then(()=>{ const m = o.querySelector('[data-s=""]'); if(heVoice && o.isConnected && m && typeof tourSeen==='function' && !tourSeen(m)) tourScroll(m, 'nearest', true); }); }
+    sayHe(c.t).then(spoke=>{ const m = o.querySelector('[data-s=""]'); if(spoke && o.isConnected && m && typeof tourSeen==='function' && !tourSeen(m)) tourScroll(m, 'nearest', true); }); }
   o.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ SFX.tap(); if(c) hush(); o.remove(); cb(b.dataset.s||null); });
 }
 /* the first card flip ever (a pack or a bought card): Robi reads the overlay's own instruction, and a hand points at the first card until a card is flipped */
@@ -288,7 +298,9 @@ function leagueHTML(){
 function drillQ(kind){
   const shuf = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
   if(kind === 'en'){
-    const w = shuf(known())[0], opts = shuf([w].concat(shuf(ALLWORDS.filter(x => x.e !== w.e && x.en !== w.en)).slice(0, 2)));
+    // the wrong pictures: words of the child's own levels (a child on level 1: level 1's, as before level 2), never a look-alike of another option
+    const pool = typeof roadWords === 'function' ? roadWords() : ALLWORDS, w = shuf(known())[0], others = shuf(pool.filter(x => x.e !== w.e && x.en !== w.en));
+    const opts = shuf([w].concat(typeof noLook === 'function' ? noLook([w].concat(others), 3).slice(1) : others.slice(0, 2)));
     return { q:`<span class="en">${w.en}</span>`, say:w.en, he:'מה זה?', opts: opts.map(x => x.e), ans: opts.indexOf(w), big:true };
   }
   const g = S.grade, R = n => 1 + Math.floor(Math.random() * n); let a, b, op, ans;
@@ -533,18 +545,70 @@ function bindShip(room){
   const pe = room.querySelector('.sh2-pet'); if(pe) pe.onclick = ()=>{ SFX.good(); float(64, 18, '❤️', 4, 4); };
 }
 
-/* ---------------- SHOP ---------------- */
+/* ---------------- SHOP: "חנות ואוספים" ----------------
+   The home screen has one button for it (core.js hub, #h-shop): a screen of six big tiles (shopHub), one for each part: the cards, the slime
+   lab, the pets, the aids, the ship and Robi's outfits. Every part has the same tab row at its top (shopTabs), the slime lab too, so a child
+   moves from any part to any other. Back from a part leads to this screen when the child came through it, and home when the part was opened
+   from the home screen (shopBack, core.js) */
+/* the parts, in one order everywhere (the tiles, the tab row): a squish fan sees the slime first. ic: the tab's picture, the tile's in
+   small (the aids' bulb on its lilac square, the ship's porthole with the child's own view), so a child who goes by pictures finds the tab
+   of the tile they tapped */
+function shopParts(){
+  const p = [
+    { id:'cards', tab:'קלפים', name:'קלפים', ic:ICON.card },
+    typeof slimeLab==='function' ? { id:'slime', tab:'סליים', name:'סליים', ic:ICON.goo } : null,
+    { id:'pet',   tab:'חיות', name:'חיות', ic:ICON.paw },
+    { id:'power', tab:'עזרים', name:'עזרים', ic:`<span class="help">${ICON.bulb}</span>` },
+    { id:'ship',  tab:'חללית', name:'חללית', ic:`<span class="port">${viewSVG(S.view)}</span>` },
+    { id:'robi',  tab:'רובי', name:'תלבושות לרובי', ic:ICON.bot },
+  ].filter(Boolean);
+  if(S.fav==='squish' && p[1].id==='slime') p.unshift(p.splice(1,1)[0]);
+  return p;
+}
+/* opens a part: the slime lab (its Back follows shopBack), or a shop tab */
+function shopOpen(id){ if(id==='slime') slimeLab(); else shop(id); }
+/* the tab row of every part (rewards.js shop, slime.js SLIME.open): on = the open part; leave = what that screen stops before another part
+   opens (the slime lab's drawing loop). Put on the screen, then shopTabsShow(row). The open part's tab does nothing: the screen stays as it
+   is, its Back too (the slime lab opened from the creatures' home goes back there) */
+function shopTabs(on, leave){
+  const row = h('div', 'tabs scroll pad shoptabs', shopParts().map(x=>`<button data-t="${x.id}" class="${x.id===on?'on':''}"${x.id===on?' aria-current="page"':''}>${x.ic}<span>${x.tab}</span></button>`).join(''));
+  row.setAttribute('role', 'navigation'); row.setAttribute('aria-label', 'חנות ואוספים');
+  row.querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(b.dataset.t===on) return; SFX.tap(); if(leave) leave(); shopOpen(b.dataset.t); });
+  return row;
+}
+/* the open tab in view (the last tabs sit off a phone's screen); scrollBy, not scrollIntoView, which would also scroll the page */
+function shopTabsShow(row){
+  const on = row && row.querySelector('.on'); if(!on) return;
+  const r = on.getBoundingClientRect(), b = row.getBoundingClientRect();
+  if(r.left < b.left || r.right > b.right) row.scrollBy({ left:(r.left + r.right) / 2 - (b.left + b.right) / 2 });
+}
+/* "חנות ואוספים": six big tiles, a picture and a name each (and a small fact where it helps: how many cards, how many aids, the team) */
+function shopHub(){
+  clearFx(); L = null; shopBack = shopHub;
+  const cards = ownedCount(), aids = Object.values(S.power||{}).reduce((a,b)=>a+(+b||0),0), ready = typeof matchReady==='function' && matchReady();
+  const art = {
+    cards: `<span class="fan">${cardFan()}</span>`,
+    slime: '<span class="goo"><i></i></span>',
+    pet:   S.pet ? petHTML(S.pet, 'tilepet') : `<span class="pet tilepet">${petSVG('dragon', 0, 0)}</span>`,
+    power: `<span class="help">${aids ? `<em>${aids}</em>` : ''}${ICON.bulb}</span>`,
+    ship:  `<span class="port">${viewSVG(S.view)}</span>`,
+    robi:  `<span class="tilerobi">${robiSVG('', S.color, S.hat, S.face)}</span>`,
+  };
+  const sub = { cards:`${cards} / ${CARDS.length}` };
+  app.innerHTML = ''; app.appendChild(topbar('חנות ואוספים', hub));
+  app.insertAdjacentHTML('beforeend', `<div class="panel pad shophub"><div class="parts">${shopParts().map(x=>`<button class="item" data-t="${x.id}"><span class="art" aria-hidden="true">${art[x.id]}</span><b>${x.name}</b>${sub[x.id] ? `<small>${sub[x.id]}</small>` : ''}${x.id==='cards' && ready ? '<span class="tour-dot" aria-hidden="true">⚽</span>' : ''}</button>`).join('')}</div></div>`);
+  app.querySelectorAll('.shophub .item').forEach(b=>b.onclick=()=>{ SFX.tap(); shopOpen(b.dataset.t); });
+  if(typeof tourAt==='function') tourAt('shophub');      // Robi's one-time tips (tour.js)
+}
 function shop(tab){
+  if(tab==='slime'){ slimeLab(); return; }      // a part like the others, with its own screen (slime.js)
   clearFx();
-  const tabs = [['robi',ICON.bot+'רובי'],['cards',ICON.card+'קלפים'],['ship',ICON.rocket+'חללית'],['pet',ICON.paw+'חיות'],['power',ICON.bolt+'עזרים']];
-  app.innerHTML = ''; app.appendChild(topbar('החנות של רובי', hub));
-  app.insertAdjacentHTML('beforeend', `<div class="tabs scroll pad">${tabs.map(([k,l])=>`<button data-t="${k}" class="${k===tab?'on':''}">${l}</button>`).join('')}</div><div class="panel pad shop" id="pn"></div>`);
-  app.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ SFX.tap(); shop(b.dataset.t); });
+  app.innerHTML = ''; app.appendChild(topbar('חנות ואוספים', shopOut));      // Back: to "חנות ואוספים", or home (shopBack, core.js)
+  const row = shopTabs(tab); app.appendChild(row);
+  app.insertAdjacentHTML('beforeend', `<div class="panel pad shop" id="pn"></div>`);
   const pn = document.getElementById('pn');
   ({robi:shopRobi, cards:shopCards, ship:shopShip, pet:shopPet, power:shopPower})[tab](pn);
-  // the open tab in view (the pet and aids tabs sit off a phone's screen); scrollBy, not scrollIntoView, which would also scroll the page
-  const row = app.querySelector('.tabs.scroll'), on = row && row.querySelector('.on');
-  if(on){ const r = on.getBoundingClientRect(), b = row.getBoundingClientRect(); if(r.left < b.left || r.right > b.right) row.scrollBy({ left:(r.left + r.right) / 2 - (b.left + b.right) / 2 }); }
+  shopTabsShow(row);
   if(typeof tourAt==='function') tourAt(tab);      // Robi's one-time tips (tour.js)
 }
 function buy(cost, onOk){
@@ -575,7 +639,7 @@ function shopCards(pn){
   const team = LEGENDS.filter(p=>S.cards[p.id]).length, shelf = CARDS.filter(c=>c.s==='squish'&&S.cards[c.id]).length;
   const btns = [`<button class="btn btn-sun" id="team">⚽ הקבוצה שלי · ${team}/11</button>`, `<button class="btn btn-sun" id="shelf">🧁 מדף הסקווישים · ${shelf}/${SQUISH.length}</button>`];
   if(S.fav==='squish') btns.reverse();
-  const top = h('div','cardtop', `<div><b>${ownedCount()} / ${CARDS.length}</b><small>קלפים באוסף</small></div><div class="col2">${btns.join('')}</div>`);
+  const top = h('div','cardtop', `<div><b>${ownedCount()} / ${CARDS.length}</b><small>קלפים באוסף</small><span class="crowns">👑 ${crownsLeft()}</span></div><div class="col2">${btns.join('')}</div>`);
   pn.appendChild(top);
   top.querySelector('#team').onclick = ()=>{ SFX.tap(); teamScreen(); };
   top.querySelector('#shelf').onclick = ()=>{ SFX.tap(); shelfScreen(); };
@@ -585,28 +649,33 @@ function shopCards(pn){
     `<button class="packbtn" data-s=""><span class="pe">🎲</span><span class="pt"><b>חבילה מעורבת</b><small>מכל הסדרות</small></span><span class="pc">⭐${MIX_COST}</span></button>`;
   pn.appendChild(packs);
   packs.querySelectorAll('.packbtn').forEach(b=>b.onclick=()=>openPack(false, ()=>shop('cards'), b.dataset.s||null));
-  pn.appendChild(h('p','note',`בכל חבילה ${PACK_SIZE} קלפים מהסדרה שבחרת, ולפחות אחד חדש. קלף כפול מחזיר ${DUP_REFUND}⭐. אפשר גם לקנות קלף מסתורי: ${G('לחץ','לחצי')} על "?" באלבום. רואים רק כמה הוא נדיר, ומגלים מה יש בו רק אחרי הקנייה (רגיל ${CARD_PRICE[0]}⭐ · נדיר ${CARD_PRICE[1]}⭐ · אפי ${CARD_PRICE[2]}⭐ · אגדי ${CARD_PRICE[3]}⭐). השלמת סדרה = +50⭐, קבוצה או מדף מלאים = עוד ${TEAM_BONUS}⭐.`));
+  pn.appendChild(h('p','note',`בכל חבילה ${PACK_SIZE} קלפים מהסדרה שבחרת, ולפחות אחד חדש. קלף כפול מחזיר ${DUP_REFUND}⭐. אפשר גם לקנות קלף מסתורי: ${G('לחץ','לחצי')} על "?" באלבום. רואים רק כמה הוא נדיר, ומגלים מה יש בו רק אחרי הקנייה (רגיל ${CARD_PRICE[0]}⭐ · נדיר ${CARD_PRICE[1]}⭐ · אפי ${CARD_PRICE[2]}⭐ · אגדי ${CARD_PRICE[3]}⭐). השלמת סדרה = +50⭐, קבוצה או מדף מלאים = עוד ${TEAM_BONUS}⭐.` + ` 👑 את ${RARE_N} הקלפים הכי נדירים בכל סדרה ${isFull() ? 'אפשר לקנות גם' : 'קונים רק'} בכתרי זהב, שמקבלים בשלבי הזהב שבמפה.`));
   favSeries().forEach(s=>{
     const cs = CARDS.filter(c=>c.s===s.id), have = cs.filter(c=>S.cards[c.id]).length;
     const sec = h('div','cseries', `<h3>${s.e} ${s.name} <small>${have}/${cs.length}</small></h3>`);
     sec.dataset.ser = s.id;
     const g = h('div','cgrid'+(s.id==='ball'||s.id==='squish'||s.id==='crea'?' fbgrid':''));
-    cs.forEach(c=>{ const b = h('button','cbtn', cardHTML(c,{small:true})); b.onclick=()=>{ SFX.flip(); showCard(c, ()=>shop('cards')); }; g.appendChild(b); });
+    cs.forEach(c=>{ const rk = S.cards[c.id] ? -1 : rareRank(c), b = h('button','cbtn', cardHTML(c,{small:true}) + (rk >= 0 ? `<i class="ccrown">👑${RARE_COST[rk]}</i>` : '')); b.onclick=()=>{ SFX.flip(); showCard(c, ()=>shop('cards')); }; g.appendChild(b); });
     sec.appendChild(g);
     if(s.id==='crea'){ const hb = h('button','btn btn-sun crhomebtn', `🏡 בית היצורים · ${have}/${cs.length}`); hb.onclick = ()=>{ SFX.tap(); creatureHome(); }; sec.appendChild(hb); }
     pn.appendChild(sec);
   });
 }
-/* owned: show it; not owned yet: show it and offer to buy it straight away */
+/* owned: show it; not owned yet: show it and offer to buy it straight away: for stars, or for gold crowns when it is one of the rarest */
 function showCard(c, after){
-  const own = +S.cards[c.id]||0, price = CARD_PRICE[c.r], rn = RARITY[c.r].name;
+  const own = +S.cards[c.id]||0, price = CARD_PRICE[c.r], rn = RARITY[c.r].name, rk = rareRank(c), cc = rk >= 0 ? RARE_COST[rk] : 0, crowns = crownsLeft();
+  const starBuy = `<button class="btn btn-sun" id="cbuy">🛒 לקנות את הקלף המסתורי · ${price}⭐</button>${S.stars<price?`<p class="note">יש לך ${+S.stars||0}⭐. עוד ${price-S.stars}⭐ והוא שלך!</p>`:''}`;
+  const crownBuy = !cc ? '' : crowns >= cc ? `<button class="btn btn-sun" id="ccrown">👑 לקנות ב-${heCount(cc, 'כתר', 'כתרים')} זהב</button>`
+    : `<p class="note">👑 זה אחד הקלפים הכי נדירים, ${crownOnly(c) ? 'ואותו קונים רק בכתרי זהב' : 'ואפשר לקנות אותו גם בכתרי זהב'}: ${heCount(cc, 'כתר', 'כתרים')}. ${crowns ? `יש לך ${crowns===1 ? 'כתר אחד' : heCount(crowns, 'כתר', 'כתרים')}.` : 'עוד אין לך כתרים.'} כתרים מקבלים בשלבי הזהב שבמפה.</p>`;
   const o = h('div','overlay pad', `<div class="bigcard">${cardHTML(c)}</div>
     ${own ? `<p>יש לך ${own} ${own>1?'עותקים':'עותק'}</p>` : `<p>קלף <b>${rn}</b> מסתורי. מה יש בו? מגלים רק כשקונים! 🤫</p>
-      <button class="btn btn-sun" id="cbuy">🛒 לקנות את הקלף המסתורי · ${price}⭐</button>${S.stars<price?`<p class="note">יש לך ${+S.stars||0}⭐. עוד ${price-S.stars}⭐ והוא שלך!</p>`:''}`}
+      ${crownOnly(c) ? '' : starBuy}${crownBuy}`}
     <button class="btn btn-go" id="cok">סגירה</button>`);
   app.appendChild(o); o.querySelector('#cok').onclick=()=>o.remove();
   const bb = o.querySelector('#cbuy');
   if(bb) bb.onclick = ()=>{ if(buy(price, ()=>{ S.cards[c.id]=1; })){ o.remove(); revealCard(c, after); } };
+  const bc = o.querySelector('#ccrown');
+  if(bc) bc.onclick = ()=>{ if(S.cards[c.id] || crownsLeft() < cc) return; const g = goldRec(); g.rare = (g.rare||[]).concat(c.id); S.cards[c.id] = 1; save(); o.remove(); revealCard(c, after); };
   if(own && c.leg) say(REAL_NAMES ? `${c.leg.no}!` : 'Wow!');
   if(own && c.sq) squishSound();
   if(own && c.cr) creaSound();

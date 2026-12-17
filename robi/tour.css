@@ -50,11 +50,11 @@
 .tour-tip .btn{font-size:20px;padding:10px 16px;min-height:48px;white-space:nowrap}
 .tour-glow{outline:4px solid var(--sun);outline-offset:5px;animation:tour-glow 1.3s ease-in-out infinite}
 @keyframes tour-glow{50%{outline-offset:10px;outline-color:rgba(255,201,60,.4)}}
-/* the hub: "?" replays the tour; ⚽ on the cards when the team can play today */
+/* the hub: "?" replays the tour; ⚽ on the shop button and on the cards tile of "חנות ואוספים" when the team can play today */
 /* a long name's greeting stops above the "?" (the scene cuts it there anyway) */
-.scene .say{max-height:calc(100% - 64px);overflow:hidden}
-.scene .tour-q{left:10px;bottom:10px;width:44px;height:44px;border-radius:50%;background:var(--paper);color:var(--ink);font:700 24px/44px var(--display);text-align:center;box-shadow:0 4px 0 var(--paper-deep);z-index:2}
-.shelf .item{position:relative}
+/* (the planet's sizes grow with it: --shn and --u, app.css) */
+.scene .say{max-height:calc((var(--shn) - 64) * var(--u));overflow:hidden}
+.scene .tour-q{left:10px;bottom:calc(10 * var(--u));width:calc(44 * var(--u));height:calc(44 * var(--u));border-radius:50%;background:rgba(22,24,92,.32);color:var(--fg);font:700 calc(24 * var(--u))/calc(44 * var(--u)) var(--display);text-align:center;z-index:2}      /* quiet: Robi and the yellow card come first */
 .tour-dot{position:absolute;top:0;inset-inline-end:2px;width:26px;height:26px;border-radius:50%;background:var(--mint);box-shadow:0 2px 0 var(--mint-deep);display:grid;place-items:center;font-size:15px;line-height:1;z-index:1}
 /* parents' settings: show the tour again */
 .tour-row{flex-wrap:wrap}

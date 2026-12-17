@@ -103,3 +103,11 @@
 .pd th,.pd td{padding:4px 10px;border-bottom:1px solid var(--pd-grid);text-align:right;white-space:nowrap}
 .pd th{color:var(--pd-soft);font-weight:400}
 @media(prefers-reduced-motion:no-preference){.pd-bars .col i,.pd-topic .c2{transition:height .3s,right .3s}}
+
+/* the full game (store build): what the one-time unlock opens */
+.unlock{background:var(--sky-lift);border-radius:var(--r-m);padding:14px 16px;display:grid;gap:8px}
+.unlock .ulist{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:17px}
+.unlock .row{flex-wrap:wrap}
+.unlock.done{border:2px solid var(--sun)}
+.unlock .ucode summary{cursor:pointer;color:var(--fg-soft);font-size:15px;padding:6px 0}
+.unlock .ucode input{flex:1;min-width:0;font:600 18px/1.2 var(--display);letter-spacing:1px;padding:10px 12px;border-radius:var(--r-s);border:2px solid var(--sky-line);background:var(--sky-deep);color:var(--fg)}

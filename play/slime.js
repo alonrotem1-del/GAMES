@@ -1,5 +1,6 @@
 /* Slime lab (מעבדת סליים): a soft-body slime toy bought with stars.
-   Entry: slimeLab(back). Everything the child buys or saves lives in S.slime:
+   Entry: slimeLab(back): back is where its Back leads (by default as from the shop's other parts: shopOut, core.js). At its top, the shop's
+   tab row (shopTabs, rewards.js) with the slime on. Everything the child buys or saves lives in S.slime:
    { own:{colors,addins,charms}, cur:{color, mix, rot, addins, charms, seed}, shelf:[{name, ...cur}] }
    Colours 20⭐, add-ins 15⭐, charms 25⭐; bought once, then free forever. Mint is free. */
 const SLIME = (() => {
@@ -394,8 +395,11 @@ const SLIME = (() => {
   function open(back){
     if(live) live.stop();
     clearFx(); L = null; app.innerHTML = '';
-    const goBack = back || hub;
-    app.appendChild(topbar('מעבדת סליים', () => { if(live) live.stop(); goBack(); }));
+    const goBack = back || (typeof shopOut === 'function' ? shopOut : hub);      // opened as a part of the shop: Back as from its other parts
+    app.appendChild(topbar('חנות ואוספים', () => { if(live) live.stop(); goBack(); }));      // a part of the shop: its title, and the tab row names the part
+    // the shop's tab row (rewards.js), the same as on its other parts, with the slime on: any other part is one tap away
+    const row = typeof shopTabs === 'function' ? shopTabs('slime', () => { if(live) live.stop(); }) : null;
+    if(row) app.appendChild(row);
     const st = state();
     const wrap = h('div', 'sl-wrap pad', `
       <section class="sl-mat" aria-label="שולחן הסליים">
@@ -616,6 +620,7 @@ const SLIME = (() => {
 
     live = {stop};
     renderAll(); renderMade();
+    if(row) shopTabsShow(row);
     start();
   }
   return {open, state, COLORS, ADDS, CHARMS, MAGIC, jar, jarSVG, workshop, SNACK};

@@ -1,9 +1,10 @@
 'use strict';
 /* =========================================================
    ROBI — Robi's tour (הסיור של רובי), his one-time tips, and his first-time explanations
-   The tour walks the real screens: the home screen, then the shop's tabs (cards, the ship, the pet, the aids, Robi's look), then home again
-   for the slime lab and the parents' zone. The screen is dimmed, the place Robi talks about is lit, and Robi's card says what is there,
-   shown and read aloud in every grade. Its last tap starts the first lesson. Skip, Back, Escape or an error always end it on the home screen.
+   The tour walks the real screens: the home screen (its "חנות ואוספים" button), then the parts of the shop, the cards first and the others
+   in the order of their tab row (the slime lab, the pet, the aids, the ship, Robi's look), then home again for the parents' zone. The screen is dimmed, the
+   place Robi talks about is lit, and Robi's card says what is there, shown and read aloud in every grade. Its last tap starts the first
+   lesson. Skip, Back, Escape or an error always end it on the home screen.
    The tips: a card that does not block, once per child, the first time a child reaches a ready team, the slime lab, the pet tab once an
    egg can be bought, and the creature home. A new child's first lesson ends with enough stars for a pack, and the shop tour follows.
    First-time explanations (coachFor): the first time a child meets each kind of exercise, the end of a lesson, the pack chooser and a card
@@ -21,18 +22,18 @@ function tourLines(){
   return {
     hello: 'נעים להכיר, אני רובי! בכל שיעור אוספים כוכבים, והם נשמרים פה, למעלה. בכוכבים קונים הרבה דברים!',
     helloAgain: `${G('בוא','בואי')} נעשה סיור! בכל שיעור אוספים כוכבים, והם נשמרים פה, למעלה. בכוכבים קונים הרבה דברים!`,
-    shopIn: `פה האוסף, ומפה נכנסים לחנות שלי. ${G('בוא','בואי')} נתחיל בקלפים!`,
+    shopIn: `כאן נכנסים לחנות ולכל האוספים: קלפים, סליים, חיות ועוד. ${G('בוא','בואי')} נתחיל בקלפים!`,
     cards: `פה קונים חבילות קלפים: כדורגל, סקווישים, חייזרים ועוד. בכל חבילה ${heCount(PACK_SIZE,'קלף','קלפים')}.`,
     price: `חבילה מסדרה אחת עולה ${heCount(PACK_COST,'כוכב','כוכבים')}, וחבילה מעורבת עולה ${heNum(MIX_COST)}.`,
     team: `פה קבוצת הכדורגל. כשיש בה ${TEAM}, היא משחקת נגד החייזרים, פעם ביום, וכל משחק נותן כוכבים!`,
-    album: 'וזה האלבום: כל קלף שמקבלים נכנס לפה. קלף עם סימן שאלה אפשר לקנות בכוכבים.',
+    album: 'וזה האלבום: כל קלף שמקבלים נכנס לכאן. קלף עם סימן שאלה אפשר לקנות בכוכבים.',
     ship: 'זאת החללית שלי! בכוכבים קונים לה נוף לחלון ודברים. נוגעים בדברים, ואני משחק איתם.',
     pet: `פה בוחרים ביצה, ב${heCount(PET_COST,'כוכב','כוכבים')}. אחרי ${heCount(petHatchLessons(),'שיעור','שיעורים')} היא בוקעת, ובכל שיעור החיה גדלה!`,
     petHave: 'פה החיה. בכל שיעור היא גדלה, ואפשר גם לפנק אותה בכוכבים.',
     aids: 'ופה עזרים לשיעור: רמז עוזר בשאלה קשה, וחמישים חמישים מסתיר חצי מהתשובות הלא נכונות.',
     double: `וכוכבים כפולים: ב${heCount(DOUBLE_LESSONS,'שיעור','שיעורים')}, כל כוכב נספר פעמיים! בשיעור, העזרים מחכים למעלה.`,
     robi: 'ופה מלבישים אותי: צבע, כובע ומשקפיים. גם את זה קונים בכוכבים!',
-    slime: 'ופה מעבדת הסליים! מותחים בה סליים, ובכוכבים קונים לו צבעים ונצנצים.',
+    slime: 'וכאן הסליים, ליד כל השאר! מותחים אותו, ובכוכבים קונים לו צבעים ונצנצים.',
     parents: 'ולהורה: פה רואים את ההתקדמות ומשנים הגדרות. נכנסים בתרגיל כפל, כדי שרק מבוגר ייכנס, ומשם אפשר להפעיל את הסיור שוב.',
     go: `${G('מוכן','מוכנה')}? לוחצים פה ומתחילים את השיעור הראשון. יאללה!`,
     goOn: 'לוחצים פה וממשיכים במסע. יאללה!',
@@ -43,11 +44,12 @@ function tourLines(){
     team5: 'לוחצים פה, והמשחק מתחיל! גם הפסד נותן כוכבים.',
     played: 'היום הקבוצה כבר שיחקה. מחר הכפתור יידלק שוב!',
     match5: 'הקבוצה מוכנה! יש מספיק שחקנים כדי לשחק נגד החייזרים. לוחצים על הקבוצה!',
-    match5Hub: 'הקבוצה מוכנה! יש מספיק שחקנים כדי לשחק נגד החייזרים. לוחצים על הקלפים, ואחר כך על הקבוצה.',
+    match5Hub: 'הקבוצה מוכנה! יש מספיק שחקנים כדי לשחק נגד החייזרים. לוחצים על חנות ואוספים, אחר כך על הקלפים, ואז על הקבוצה.',
     slimeTip: `${G('משוך','משכי')} את הסליים עם האצבע! מה שקונים פה קונים פעם אחת, והוא נשאר לתמיד.`,
     petTip: `יש מספיק כוכבים לביצה! ${G('לחץ על הביצה שאתה רוצה','לחצי על הביצה שאת רוצה')}.`,
     mtabs: `יש עכשיו ${heCount(2, 'מסלול', 'מסלולים')}: מספרים, וצורות ומדידות. לוחצים כאן למעלה כדי לעבור ביניהם.`,
-    shopGo: 'עכשיו יש מספיק כוכבים לחבילת קלפים! לוחצים על האוסף, ונלך לחנות.',
+    shopGo: 'עכשיו יש מספיק כוכבים לחבילת קלפים! לוחצים על חנות ואוספים.',
+    cardsGo: 'כאן כל האוספים והחנות. לוחצים על הקלפים!',
     buy: `פה קונים חבילות קלפים. בכל חבילה ${heCount(PACK_SIZE,'קלף','קלפים')}. חבילה מסדרה אחת עולה ${heCount(PACK_COST,'כוכב','כוכבים')}, ומעורבת ${heNum(MIX_COST)}. לוחצים על החבילה המעורבת!`,
     scroll: 'הקלפים נכנסו לאלבום! גוללים למטה, עד אגדות הכדורגל.',
     teamGo: 'שחקני הכדורגל משחקים בקבוצה. לוחצים למעלה, על הקבוצה שלי!',
@@ -63,8 +65,9 @@ function tourLines(){
 let TOUR = null, TIP = null;        // the open tour and the open tip (or offer), each with its own clean-up
 const tourLegends = () => LEGENDS.filter(p=>S.cards[p.id]).length;   // the team screen shows each player once: copies don't count
 function matchReady(){ return !!S && tourLegends() >= MATCH_MIN && S.matchDay !== today(); }
-/* the marks of a child who already plays: no gift, no first-time explanations (they know the games), and nothing about places already used */
-const tourOld = () => Object.assign({tour:true, gift:true, v143:true}, coachMarks(), S.matchDay ? {team:true, match5:true} : {}, S.slime !== undefined ? {slime:true} : {},
+/* the marks of a child who already plays: no gift, no first-time explanations (they know the games), and nothing about places already used.
+   English level 2's kinds of exercise came later: no child knew them, so their first-time lines stay due (oldMarks) */
+const tourOld = () => Object.assign({tour:true, gift:true, v143:true}, oldMarks(), S.matchDay ? {team:true, match5:true} : {}, S.slime !== undefined ? {slime:true} : {},
   isObj(S.crea) && Object.keys(S.crea).length ? {crea:true} : {});
 const tourFresh = () => !S.total && !ownedCount();
 /* anything goes wrong: no tour layer or tip is left on screen, the tour never comes back by itself, and a child in the tour lands on the home screen */
@@ -87,18 +90,19 @@ function tourClose(){
 }
 
 /* ---------------- the tour over the real screens ---------------- */
-/* the places Robi lights; "@n" is the n-th match */
-const TSEL = { stars:'.hud .pill', cards:'.shelf .item[data-t="cards"]', slime:'.shelf .item[data-t="slime"]', parent:'#b-parent', go:'#h-go', en:'#go-en',
-  tCards:'.tabs [data-t="cards"]', tShip:'.tabs [data-t="ship"]', tPet:'.tabs [data-t="pet"]', tPower:'.tabs [data-t="power"]', tRobi:'.tabs [data-t="robi"]',
+/* the places Robi lights; "@n" is the n-th match. shop: the home screen's "חנות ואוספים" button; cards: its tile on the "חנות ואוספים"
+   screen (shopHub, rewards.js); t…: the tab row that every part of the shop has (the slime lab too) */
+const TSEL = { stars:'.hud .pill', shop:'#h-shop', cards:'.shophub .item[data-t="cards"]', parent:'#b-parent', go:'#h-go', en:'#go-en',
+  tCards:'.tabs [data-t="cards"]', tSlime:'.tabs [data-t="slime"]', tShip:'.tabs [data-t="ship"]', tPet:'.tabs [data-t="pet"]', tPower:'.tabs [data-t="power"]', tRobi:'.tabs [data-t="robi"]',
   pack:'.packbtn@0', price:'.packbtn .pc@0', mix:'.packbtn[data-s=""] .pc', team:'#team', album:'.cseries h3@0', card1:'.cseries .cbtn@0',
-  mixbtn:'.packbtn[data-s=""]', ball:'.cseries[data-ser="ball"] h3', match:'#match', psec:'.parents .psec',
+  mixbtn:'.packbtn[data-s=""]', ball:'.cseries[data-ser="ball"] h3', match:'#match', psec:'.parents .psec', slime:'.sl-mat',
   ship:'.ship2', petpick:'.petpick', petbox:'.petbox', aid0:'.prow@0', aid1:'.prow@1', aid2:'.prow@2', robi:'.shopbox .robi' };
 const tq = k => { const [s, n] = TSEL[k].split('@'); return n === undefined ? document.querySelector(s) : document.querySelectorAll(s)[+n] || null; };
-/* the screen on show: 'hub', or the shop's open tab */
-const tourScr = () => document.querySelector('.hub') ? 'hub' : document.querySelector('.parents') ? 'parents' : document.getElementById('match') ? 'team'
-  : document.querySelector('.gate') ? 'gate' : ((app.querySelector('.tabs .on') || {}).dataset || {}).t || '';
-/* the parents' zone is reached only through its gate, by a tap: a step there is skipped when it is not on show */
-function tourGo(scr){ if(tourScr() !== scr){ if(scr === 'hub') hub('tour'); else if(scr === 'team') teamScreen(); else if(scr !== 'parents') shop(scr); } }
+/* the screen on show: 'hub', 'shophub' (the "חנות ואוספים" screen), or the shop's open part ('cards', … and 'slime': its tab row's lit tab) */
+const tourScr = () => document.querySelector('.hub') ? 'hub' : document.querySelector('.shophub') ? 'shophub' : document.querySelector('.parents') ? 'parents'
+  : document.getElementById('match') ? 'team' : document.querySelector('.gate') ? 'gate' : ((app.querySelector('.tabs .on') || {}).dataset || {}).t || '';
+/* the parents' zone is reached only through its gate, by a tap: a step there is skipped when it is not on show. shop('slime') opens the slime lab */
+function tourGo(scr){ if(tourScr() !== scr){ if(scr === 'hub') hub('tour'); else if(scr === 'shophub') shopHub(); else if(scr === 'team') teamScreen(); else if(scr !== 'parents') shop(scr); } }
 /* the panel a place scrolls in (not a box that only hides its overflow, like the hub scene) */
 const tourPanel = e => { for(let p = e.parentElement; p && p !== app; p = p.parentElement){ const o = getComputedStyle(p).overflowY; if(o==='auto' || o==='scroll') return p; } return null; };
 /* fully in view: on the screen, and inside the part of its panel that shows */
@@ -113,22 +117,23 @@ function tourScroll(e, block, smooth){
   const calm = !smooth || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   if(d) p.scrollTo({ top:p.scrollTop + d, behavior:calm ? 'instant' : 'smooth' });
 }
-/* the steps in order. mode: 'first' (a new child: hello, then the first lesson right away), 'shop' (after that first lesson: the child buys a
-   pack, scrolls to the album, opens the team, the ship, the pet, the aids, dresses Robi, the slime lab and the parents' zone; its last tap
-   starts the next lesson), 'replay' (the "?" on the hub, the parents' row), 'short' (the offer to a child from before the tour: only places
-   never used, in the same order, no aids and no parents' step).
+/* the steps in order. mode: 'first' (a new child: hello, then the first lesson right away), 'shop' (after that first lesson: the child taps
+   "חנות ואוספים" and its cards, buys a pack, scrolls to the album, opens the team, then the slime lab, the pet, the aids, the ship, dresses
+   Robi by his tab and the parents' zone; its last tap starts the next lesson), 'replay' (the "?" on the hub, the parents' row), 'short'
+   (the offer to a child from before the tour: only places never used, in the same order, no aids and no parents' step).
+   After the cards, the other parts come in the order of the shop's tab row (shopParts, rewards.js), each on its own screen with its tab lit.
    A step with tap waits for the child's own tap on the lit place (no Next button), and for what the tap opens (tap() is true there);
    a step with scroll waits for the child to scroll the lit place into view */
-const TOUR_ORDER = ['hello', 'shopIn', 'cards', 'price', 'team', 'album', 'ship', 'pet', 'aids', 'double', 'robi', 'slime', 'parents', 'go'];
+const TOUR_ORDER = ['hello', 'shopIn', 'cards', 'price', 'team', 'album', 'slime', 'pet', 'aids', 'double', 'ship', 'robi', 'parents', 'go'];
 const TOUR_FIRST = ['hello', 'go'];
-const TOUR_SHOP = ['shopGo', 'buy', 'scroll', 'teamGo', 'teamIn', 'ship', 'pet', 'aids', 'double', 'robiGo', 'robiIn', 'slime', 'parentsGo', 'parentsIn', 'go'];
+const TOUR_SHOP = ['shopGo', 'cardsGo', 'buy', 'scroll', 'teamGo', 'teamIn', 'slime', 'pet', 'aids', 'double', 'ship', 'robiGo', 'robiIn', 'parentsGo', 'parentsIn', 'go'];
 const tourCopies = () => Object.values(S.cards || {}).reduce((a, b)=>a + (+b || 0), 0);
 function tourSteps(mode){
   const c0 = tourCopies(), W = tourLines(), noLesson = !Object.keys(S.done).length && !Object.keys(S.math.done).length, fs = favSeries();
   const chips = MATCH_PRIZE.map((n, i)=>`<span>${['🏆','🤝','💪'][i]} <b class="tour-n">+${n}</b>⭐</span>`).join('');
   const all = {
     hello:  { scr:'hub', at:['stars'], t: mode==='first' && tourFresh() ? W.hello : W.helloAgain, pic:'⭐ ⭐ ⭐' },
-    shopIn: { scr:'hub', at:['cards'], t:W.shopIn },
+    shopIn: { scr:'hub', at:['shop'], t:W.shopIn },        // the home screen's "חנות ואוספים" button
     cards:  { scr:'cards', at:['pack', 'tCards'], t:W.cards, pic:fs.map(s=>s.e).join(' ') },
     price:  { scr:'cards', at:['price', 'mix'], t:W.price, pic:`<span>${fs[0].e} <b class="tour-n">${PACK_COST}</b>⭐</span><span>🎲 <b class="tour-n">${MIX_COST}</b>⭐</span>` },
     team:   { scr:'cards', at:['team'], t:W.team, mark:'team',       // the team screen's first tip is told here
@@ -139,10 +144,11 @@ function tourSteps(mode){
     aids:   { scr:'power', at:['aid0', 'aid1', 'tPower'], t:W.aids, pic:`${POWERS.hint.e} ${POWERS.half.e}` },
     double: { scr:'power', at:['aid2'], t:W.double, pic:POWERS.double.e },
     robi:   { scr:'robi', at:['robi', 'tRobi'], t:W.robi },
-    slime:  { scr:'hub', at:['slime'], t:W.slime },
+    slime:  { scr:'slime', at:['tSlime', 'slime'], t:W.slime },      // the slime lab: its tab, one of the row, and the slime
     parents:{ scr:'hub', at:['parent'], t:W.parents },
     go:     { scr:'hub', at:[tq('go') ? 'go' : 'en'], t: noLesson ? W.go : W.goOn, last:true },
-    shopGo: { scr:'hub', at:['cards'], t:W.shopGo, tap:()=>tourScr()==='cards' },
+    shopGo: { scr:'hub', at:['shop'], t:W.shopGo, tap:()=>tourScr()==='shophub' },
+    cardsGo:{ scr:'shophub', at:['cards'], t:W.cardsGo, tap:()=>tourScr()==='cards' },      // the cards tile of "חנות ואוספים"
     buy:    S.stars >= MIX_COST ? { scr:'cards', at:['mixbtn'], t:W.buy, tap:()=>tourCopies() > c0 && !app.querySelector('.overlay') && tourScr()==='cards',
               pic:`<span>${fs[0].e} <b class="tour-n">${PACK_COST}</b>⭐</span><span>🎲 <b class="tour-n">${MIX_COST}</b>⭐</span>` }
             : { scr:'cards', at:['pack', 'tCards'], t:W.cards + ' ' + W.price },
@@ -150,7 +156,7 @@ function tourSteps(mode){
     teamGo: { scr:'cards', at:['team'], t:W.teamGo, tap:()=>tourScr()==='team' },
     teamIn: { scr:'team', at:['match'], t:W.team, mark:'team',
               pic:`${LEGENDS.slice(0, MATCH_MIN).map(p=>botSVG(p, 'tiny')).join('')}<span class="tour-vs">🆚</span>👽<span class="tour-chips">${chips}</span>` },
-    robiGo: { scr:'power', at:['tRobi'], t:W.robiGo, tap:()=>tourScr()==='robi' },
+    robiGo: { scr:'ship', at:['tRobi'], t:W.robiGo, tap:()=>tourScr()==='robi' },      // the next tab after the ship's
     robiIn: { scr:'robi', at:['robi'], t:W.robiIn },
     parentsGo: { scr:'hub', at:['parent'], t:W.parentsGo, tap:()=>tourScr()==='parents' },
     parentsIn: { scr:'parents', at:['psec'], t:W.parentsIn },
@@ -314,7 +320,7 @@ function tourBuild(mode, list){
     const pic = $('.tour-pic'); pic.hidden = !s.pic; pic.innerHTML = s.pic || '';
     el.querySelectorAll('.tour-dots i').forEach((d, k)=>d.classList.toggle('on', k <= i)); $('.tour-dots').hidden = !!s.last;
     next.textContent = s.last ? lastLabel : 'הבא ⬅'; next.classList.toggle('tour-last', !!s.last);
-    $('.tour-spk').hidden = !heVoice;
+    $('.tour-spk').hidden = !heCan(s.sp || s.t);
     place();
     sayHe(s.sp || s.t);        // every grade hears it; a new line cuts the one before it
     if(free) watch();
@@ -369,7 +375,7 @@ function tourGift(){ return !!S && isObj(S.tips) && !S.tips.gift; }
    celebrate before "ממשיכים" shows). A tap on "ממשיכים" stops them (hush), and nothing more is said once the screen is gone */
 async function celeTalk(o, cele, gift){ try{
   const away = () => !o.isConnected || !!app.querySelector('.overlay:not(.celebrate)');      // the gift was opened: its chooser and cards speak for themselves
-  let heard = !cele || !heVoice;          // the stars line was read to its end (with no Hebrew voice, its text is all there is)
+  let heard = !cele || !heCan(cele.sp || cele.t);          // the stars line was read to its end (with no voice to say it, its text is all there is)
   const tell = async () => { const p = sayHe(cele.sp || cele.t), my = VOICE.seq; await p; heard = heard || VOICE.seq === my; };      // nothing newer was said or stopped meanwhile
   o.celeBack = () => heard || !o.isConnected ? null : (async () => {
     await wait(700); for(let n = 0; n < 20 && (VOICE.done || (window.speechSynthesis && speechSynthesis.speaking)); n++) await wait(150);      // a card's own cheer (said just after its flip) ends first
@@ -397,7 +403,7 @@ function tourHub(){
 }
 /* a 1.4.2 child: a child who already plays knows the exercises, so no first-time explanations; one who has not played gets them */
 function tourMigrate(){ try{ if(!S || !isObj(S.tips) || S.tips.v143) return;
-  if(!tourFresh()) Object.assign(S.tips, coachMarks());
+  if(!tourFresh()) Object.assign(S.tips, oldMarks());
   S.tips.v143 = true; save(); }catch(e){ console.warn(e); } }
 /* a child who already plays: one card, once. Either answer, or a tap elsewhere, and it never comes back */
 function tourOffer(){
@@ -416,7 +422,7 @@ function tourAt(where){
     if(where==='cards' || where==='hub'){
       if(T.match5 || n < MATCH_MIN || S.matchDay) return;
       T.match5 = true; delete T.team;          // the team screen then lights the green button with the "ready" line
-      tipShow(where==='hub' ? { t:W.match5Hub, at:TSEL.cards } : { t:W.match5, at:'#team' });
+      tipShow(where==='hub' ? { t:W.match5Hub, at:TSEL.shop } : { t:W.match5, at:'#team' });      // home: on the shop button (its ⚽)
       return;
     }
     if(where==='team' && !T.team){
@@ -439,7 +445,7 @@ function tipShow(o){
   const at = o.at ? document.querySelector(o.at) : null;
   const el = h('div', 'tour-tip' + (o.cls ? ' ' + o.cls : '')); el.setAttribute('role', 'status');
   el.innerHTML = `${robiSVG('bob')}<div class="tour-tb"><p class="tour-line"></p>${o.pic ? `<div class="tour-pic" aria-hidden="true">${o.pic}</div>` : ''}
-    <div class="tour-bar">${heVoice ? `<button class="tour-spk" type="button" aria-label="לשמוע שוב">${ICON.speaker}</button>` : ''}${o.btns || '<button class="btn btn-sun tour-ok" type="button">הבנתי 👍</button>'}</div></div>`;
+    <div class="tour-bar">${heCan(o.sp || o.t) ? `<button class="tour-spk" type="button" aria-label="לשמוע שוב">${ICON.speaker}</button>` : ''}${o.btns || '<button class="btn btn-sun tour-ok" type="button">הבנתי 👍</button>'}</div></div>`;
   el.querySelector('.tour-line').textContent = o.t;
   app.appendChild(el);
   const T = TIP = { el, at, off:null };
@@ -494,6 +500,10 @@ function coachLines(){
     letterListen: `${lis} לשם של האות באנגלית, ו${tap} על האות הנכונה.`,
     letterPic: `איזו תמונה מתחילה באות הזאת? ${tap} על האות כדי לשמוע אותה, ואז על התמונה הנכונה.`,
     'letterPic.x': `באיזו מילה יש את האות הזאת? ${tap} על האות כדי לשמוע אותה, ואז על התמונה הנכונה.`,
+    read: `${G('קרא','קראי')} את המילה, ואז ${tap} על התמונה שמתאימה לה.`,
+    sound: `${lis} למילה, ואז ${tap} על המילה הכתובה שמתאימה לצליל.`,
+    spell: `${lis} למילה, ואז ${tap} על האותיות לפי הסדר.`,
+    order: `${tap} על המילים לפי הסדר כדי לבנות משפט.`,      // not ובנה / ובני: the voice said them alike
     mexample: 'זאת דוגמה פתורה. קוראים איך פותרים, ואז לוחצים על הכפתור הירוק ומנסים לבד.',
     num: 'כותבים את התשובה במקשים, ובסוף תמיד לוחצים על הכפתור הירוק כדי לבדוק.',
     fields: 'יש פה כמה תיבות. לוחצים על תיבה וכותבים בה. בסוף לוחצים על הכפתור הירוק.',
@@ -517,9 +527,12 @@ function coachLines(){
 const COACH_AT = { intro:['.btn-go','in'], abcintro:['.btn-go','in'], listen:['.saybig','side','.choices'], picword:[,,'.choices'], kick:[,,'.pitch'],
   bubbles:[,,'.pond'], yesno:[,,'.yn'], memory:[,,'.mem'], robot:['.btn-go','in'], speak:['.mic','side'], letterListen:[,,'.choices'],
   letterPic:['.bigpic.letter','side','.choices'], mexample:['.btn-go','in'], num:['.btn.check','in','.numpad'], fields:['.btn.check','in','.mfields'],
-  frac:['.btn.check','in','.mfields'], col:[], mc:[,,'.choices'], mkick:[,,'.pitch'], cmp:[,,'.choices'], yn:[,,'.choices'], nl:['.btn.check','in','.nlwrap'], msol:['.sol-go','in'] };
+  frac:['.btn.check','in','.mfields'], col:[], mc:[,,'.choices'], mkick:[,,'.pitch'], cmp:[,,'.choices'], yn:[,,'.choices'], nl:['.btn.check','in','.nlwrap'], msol:['.sol-go','in'],
+  read:[,,'.choices'], sound:[,,'.choices'], spell:[,,'.tiles'], order:[,,'.tiles'] };      // English level 2 (english-levels.js): their lines name no speaker
 const COACH_KEYS = () => Object.keys(COACH_AT).map(k=>'c.' + k).concat('cele', 'chooser', 'flip');
 const coachMarks = () => { const o = {}; COACH_KEYS().forEach(k=>{ o[k] = true; }); return o; };
+const COACH_L2 = ['read', 'sound', 'spell', 'order'];      // English level 2's kinds: newer than every child who played before 1.4.3
+const oldMarks = () => { const o = coachMarks(); COACH_L2.forEach(k=>{ delete o['c.' + k]; }); return o; };
 /* the first time only (per child): marks it, and gives the line with its hand and glow; null otherwise (a child from before 1.4.3, or seen) */
 function coachFor(kind, v){ try{
   const key = COACH_AT[kind] ? 'c.' + kind : kind;
@@ -540,9 +553,9 @@ function coachMark(c, root){ try{
   t.classList.add('coach-pt', fit ? 'coach-' + side : 'coach-dn');
 }catch(e){ console.warn(e); } }
 /* the line is over (it was read aloud): the button it names comes into view if it is below the fold of its panel (a short phone).
-   Not before: the child first sees the card while Robi talks. With no Hebrew voice, the child reads and scrolls */
+   Not before: the child first sees the card while Robi talks. With nothing to say the line (no recording, no Hebrew voice), the child reads and scrolls */
 function coachShow(c, root){ try{
-  if(!c || !c.pt || !heVoice) return;
+  if(!c || !c.pt || !heCan(c.sp || c.t)) return;
   const t = (root || document.getElementById('stage') || document).querySelector(c.pt);
   if(t && t.isConnected && !tourSeen(t)) tourScroll(t, 'nearest', true);
 }catch(e){ console.warn(e); } }

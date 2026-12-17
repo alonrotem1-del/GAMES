@@ -1026,7 +1026,7 @@ function mathState(g, P){
   const warm = path.filter(n=>n.track==='warm'), T = { warm, num:path.filter(n=>n.track==='num'), geo:path.filter(n=>n.track==='geo') };
   const vet = T.num.some(done) || T.geo.some(done) || warm.some(n=>n.kind==='mchal' && done(n));
   const gate = warm.length>0 && !vet && warm.filter(done).length < Math.min(WARM_GATE, warm.length);
-  const todo = t => gate && t!=='warm' ? [] : T[t].filter(n=>!done(n));
+  const todo = t => gate && t!=='warm' ? [] : T[t].filter(n=>!done(n) && (typeof freeStage!=='function' || freeStage(n, P)));      // a stage of the full game never opens in the free part (core.js)
   const next = { warm: todo('warm')[0] || null, num: todo('num')[0] || null, geo: todo('geo')[0] || null };
   const ids = new Set([next.warm, ...todo('num').slice(0,TRACK_OPEN), ...todo('geo').slice(0,TRACK_OPEN)].filter(Boolean).map(n=>n.id));
   const open = n => done(n) || ids.has(n.id);
@@ -1072,13 +1072,14 @@ function mathDue(g){ const now=Date.now(); return [...new Set(MUNITS[g].flatMap(
 /* =========================================================
    MAP
    ========================================================= */
-function runMath(node){ S.lastSubj='ma'; if(node.track==='num' || node.track==='geo') MTAB[S.id+':'+node.grade] = node.track;   // the map comes back on the tab of the lesson just played
+function runMath(node){ if(!freeStage(node) && !S.math.done[node.id]){ paidSheet(); return; } S.lastSubj='ma'; heFetch('m' + node.grade); if(node.track==='num' || node.track==='geo') MTAB[S.id+':'+node.grade] = node.track;   // the map comes back on the tab of the lesson just played
   runLesson(node, buildMath(node), { finish: mathFinish, back: ()=>mathMap(node.grade), restart: ()=>runMath(node) }); }
 const MTAB = {};      // the track tab open on each child's map of each grade, this visit only (not saved). Key: child id + grade
 /* the end of a track's map (under its worlds) */
 function mathEnd(g, st, tab){
   const X = GRADES[g-1], left = t => st.T[t].some(n=>!st.done(n)), wl = st.warm.some(n=>!st.done(n));
   if(st.gate) return 'אחרי החימום נפתחים שני מסלולים: מספרים, וצורות ומדידות.';
+  if(!isFull() && st.T[tab].some(n=>!st.done(n) && !freeStage(n))) return st.T[tab].some(n=>!st.done(n) && freeStage(n)) ? 'כל שלב שמסיימים פותח את השלב הבא.' : 'סיימת את השלבים של המשחק החינמי כאן! שאר העולמות נפתחים במשחק המלא 🔒';
   if(left(tab)) return 'כל שלב שמסיימים פותח את השלב הבא.';
   if(left('geo')) return `סיימת את כל שלבי המספרים בכיתה ${X}! עוד שלבים מחכים ב"צורות ומדידות".`;
   if(left('num')) return `סיימת את כל שלבי הצורות והמדידות בכיתה ${X}! עוד שלבים מחכים ב"מספרים".`;
@@ -1086,7 +1087,7 @@ function mathEnd(g, st, tab){
   return `סיימת את כל השלבים של כיתה ${X}! התרגול המעורב שומר על הכול חזק.`;
 }
 function mathMap(g){
-  clearFx(); L=null; g = g||S.grade;
+  clearFx(); L=null; g = g||S.grade; heFetch('m' + g);      // this grade's recorded maths sentences
   const st = mathState(g), due = mathDue(g), nx = mathNext(g), key = S.id+':'+g;
   const tab = MTAB[key] || (nx && nx.track!=='warm' ? nx.track : 'num');
   // one current stage: the warm-up's while it holds the tracks or "continue" picks the review; else the tab's next stage (none when it is done)
@@ -1106,12 +1107,12 @@ function mathMap(g){
   }
   const gm = goldMarks(st.path.map(n=>({id:n.id, done:st.done(n)})));      // gold stages (core.js)
   const lockMsg = n => n.track==='warm' ? 'קודם עושים את שלב החימום הפתוח 🔥' : st.gate ? 'קודם מסיימים את החימום 🔥' : 'קודם עושים את השלב הפתוח שלפניו';
-  const world = u => { const nodes = st.path.filter(n=>n.unit===u), d = nodes.filter(st.done).length, locked = !nodes.some(st.open);
+  const world = u => { const nodes = st.path.filter(n=>n.unit===u), d = nodes.filter(st.done).length, locked = !nodes.some(st.open), paid = locked && !nodes.some(n=>freeStage(n));
     return worldSection({ look: MATH_LOOK[u.warm ? 'warm' : u.icon] || MATH_LOOK['🔢'], icon:u.icon, title:u.name, sub:'כיתה '+GRADES[g-1],
-      prog: locked ? 'נפתח בהמשך' : d+'/'+nodes.length, locked, step:136,
+      prog: paid ? '🔒 במשחק המלא' : locked ? 'נפתח בהמשך' : d+'/'+nodes.length, locked, step:136,
       nodes: nodes.map(n => ({ id:n.id, face: n.kind==='mchal' ? '🏆' : SK[n.skill].icon, cls: n.kind==='mchal' ? 'boss' : '', done: st.done(n),
         cur: !!here && n.id===here.id, lock: !st.open(n), rate: (S.rate||{})[n.id], gold: gm[n.id], label: n.kind==='mchal' ? 'אתגר' : SK[n.skill].name,
-        aria: n.kind==='mchal' ? 'אתגר' : SK[n.skill].name, go: ()=>runMath(n), lockMsg: lockMsg(n) })) }); };
+        aria: n.kind==='mchal' ? 'אתגר' : SK[n.skill].name, go: ()=>runMath(n), lockMsg: lockMsg(n), paid: !st.open(n) && !freeStage(n) })) }); };
   // the warm-up comes first while it is not done; then it moves under the end text, as a review
   const warm = MUNITS[g].filter(u=>u.warm), mine = MUNITS[g].filter(u=>u.track===tab);
   if(!warmDone) warm.forEach(u=>map.appendChild(world(u)));

@@ -349,7 +349,11 @@ function teachTries(lesson){
   for(let i = 0; i < 3; i++){
     const ok = i === rightAt;
     if(pool.length >= 3 && S.lastSubj !== 'ma'){      // after a maths lesson: number facts
-      const w = pool[i], others = tShuf(ALLWORDS.filter(x => x.e !== w.e && x.en !== w.en));
+      // the wrong answers are words the child has met first (a 🟢 before the colours lesson only confuses); other words only when too few are known
+      // the others come from the child's own levels (a child on level 1: level 1's, as before level 2), and none looks like w or another option
+      const w = pool[i], not = x => x.e !== w.e && x.en !== w.en, met = [...new Set(pool.concat(typeof known === 'function' ? known() : []))].filter(not);
+      const all = typeof roadWords === 'function' ? roadWords() : ALLWORDS, far = l => typeof noLook === 'function' ? noLook([w].concat(l), Infinity).slice(1) : l;
+      const others = far(tShuf(met).concat(tShuf(all.filter(x => not(x) && !met.includes(x)))));
       const said = ok ? w.e : others[0].e, opts = tShuf([w.e, ok ? others[1].e : said, others[2].e]);
       out.push({ show:`<span class="en">${w.en}</span>`, en:w.en, says:`<span class="en">${w.en}</span> זה... ${said}!`, ok, right:w.e, fix:`<span class="en">${w.en}</span> זה ${w.e}`, opts });
     } else {

@@ -206,6 +206,7 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 /* yes / no + robot says */
 .bigpic{align-self:center;font-size:130px;line-height:1.1;background:var(--paper);border-radius:32px;width:200px;height:200px;display:grid;place-items:center;box-shadow:0 8px 0 var(--paper-deep);border:none}
 .bigpic.letter{font-family:var(--display);font-weight:700;color:var(--ink);font-size:96px}
+.bigpic.day{font-weight:700;color:var(--ink);font-size:96px}   /* a day's picture: its Hebrew letter (english-levels.js) */
 .yn{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .yn button{font-size:30px;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .yn .yes{background:var(--mint);color:var(--on-mint);box-shadow:0 7px 0 var(--mint-deep)}
@@ -261,7 +262,7 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .shopbox{display:flex;justify-content:center;padding-block:8px}
 .shopbox .robi{width:150px}
 .shop h3{font-family:var(--display);font-size:20px;margin-bottom:8px}
-.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}      /* minmax: a 320 px phone's four columns stay inside the screen */
 .sitem{border:none;border-radius:var(--r-m);background:var(--sky-lift);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:30px;position:relative}
 .sitem .sw{width:38px;height:38px;border-radius:50%}
 .sitem .cost{font-size:16px;font-family:var(--display);font-weight:700;color:var(--sun)}
@@ -284,6 +285,33 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .gate input{font-size:30px;width:140px;text-align:center;border-radius:var(--r-s);border:none;padding:10px;font-family:var(--display)}
 .danger{background:var(--coral);color:var(--paper);box-shadow:0 5px 0 var(--coral-deep);font-size:18px;padding:12px 18px}
 .note{font-size:15px;color:var(--fg-soft);line-height:1.5}
+
+/* English level 2 (english-levels.js): a word to read, spellings to pick, words and sentences built from tiles (left to right) */
+.readme{align-self:center;max-width:100%;background:var(--paper);color:var(--ink);border-radius:var(--r-l);padding:12px 28px;font-size:46px;font-weight:700;line-height:1.15;text-align:center;box-shadow:0 7px 0 var(--paper-deep);overflow-wrap:anywhere}
+.readme.sent{font-size:28px;padding:14px 18px}
+.choices.c2 .choice{min-height:150px;font-size:84px}
+.choice.picked{box-shadow:0 7px 0 var(--paper-deep),0 0 0 5px var(--cyan)}
+.tilehead{display:flex;align-items:center;justify-content:center;gap:18px}
+.tilehead .tpic{font-size:72px;line-height:1;width:108px;height:108px;flex:none;display:grid;place-items:center;background:var(--paper);color:var(--ink);border-radius:var(--r-l);box-shadow:0 7px 0 var(--paper-deep);font-weight:700}
+.tilehe{text-align:center;font-size:21px;line-height:1.35;margin-top:-4px}
+/* the tile games' slots: their own classes (.slot is the album's sticker) */
+.tslots{display:flex;justify-content:center;gap:6px}
+.tslot{flex:0 1 46px;min-width:0;height:56px;display:grid;place-items:center;border-radius:var(--r-s);background:var(--sky-lift);border-bottom:4px solid var(--sky-line);font-family:var(--display);font-weight:700;font-size:min(30px,8vw);color:var(--fg)}
+.tslot.on{background:var(--paper);color:var(--ink);border-bottom-color:var(--mint);animation:boing .4s ease}
+.tslots.words{flex-wrap:wrap;gap:8px}
+.tslots.words .tslot{flex:0 0 auto;min-width:54px;max-width:100%;height:48px;padding:0 10px;font-size:24px;white-space:nowrap}
+#app:has(.tiles) .toast{bottom:auto;top:8px;transform:translateY(-160%)}   /* a tile game: over the top bar, never over the tiles and slots */
+#app:has(.tiles) .toast.show{transform:none}
+.tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.tile{min-width:54px;height:58px;padding:0 12px;border:none;border-radius:var(--r-s);background:var(--paper);color:var(--ink);font-size:32px;font-weight:700;box-shadow:0 6px 0 var(--paper-deep);transition:transform .08s,opacity .2s}
+.tile:active{transform:translateY(4px);box-shadow:0 2px 0 var(--paper-deep)}
+.tile.used{opacity:.22;transform:translateY(4px);box-shadow:none}
+.tile.no{animation:shake .45s ease}
+.tile.hint{animation:hintglow 1s ease-in-out infinite}
+.tile.gone{visibility:visible!important;opacity:.12;pointer-events:none}
+.tiles.words .tile{font-size:24px;height:52px}
+@media (max-width:360px){ .readme{font-size:40px} .tile{min-width:50px;height:54px;font-size:28px} .tiles{gap:8px} .tilehead .tpic{width:96px;height:96px;font-size:64px} }
+@media (max-height:600px){ .tilehead .tpic{width:84px;height:84px;font-size:54px} .tilehead .saybig.mid{width:66px;height:66px} .choices.c2 .choice{min-height:128px} }
 
 .confetti{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall var(--t) linear forwards}
 @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
@@ -361,7 +389,9 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .cseries h3{font-family:var(--display);font-size:19px;margin-bottom:8px}
 .cseries h3 small{color:var(--fg-soft);font-weight:400}
 .cgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.cbtn{border:none;background:none;padding:0}
+.cbtn{border:none;background:none;padding:0;position:relative}
+.cbtn .ccrown{position:absolute;top:-6px;inset-inline-end:-4px;font:700 13px var(--display);font-style:normal;background:var(--sun);color:var(--ink);border-radius:99px;padding:1px 6px;box-shadow:0 2px 0 var(--sun-deep);pointer-events:none}
+.cardtop .crowns{display:inline-block;margin-top:4px;font:700 16px var(--display);color:var(--sun)}
 .packrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .flipc{border:none;background:none;padding:0;width:104px;height:150px;perspective:800px;position:relative}
 .flipc .fin{position:relative;width:100%;height:100%;transition:transform .55s;transform-style:preserve-3d}
@@ -837,52 +867,67 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .energy b.on{background:var(--mint)}
 .energy .nub{width:4px;height:8px;border-radius:2px 0 0 2px;background:var(--sky-line)}
 .hub{gap:12px;padding-bottom:16px}
-.scene{position:relative;height:196px;flex-shrink:0;overflow:hidden;border-radius:var(--r-l)}
-.scene .planet{position:absolute;left:-12%;right:-12%;bottom:-140px;height:212px;border-radius:50%;background:radial-gradient(70% 60% at 50% 18%,var(--lilac),var(--lilac-deep));box-shadow:inset 0 6px 0 rgba(255,255,255,.18)}
+/* Robi's planet takes the room the home screen has left (a tall phone, a tablet), and everything on it grows with it: --shn is the scene's
+   height as drawn (in px), --u one of its px once grown. It grows only as far as its width lets Robi and the pet stand side by side (280 px
+   wide at --u 1px), so no empty sky opens above it. Without container units (an old WebView) it stays as drawn */
+.scene{--shn:196;--u:1px;position:relative;flex:1 0 calc(var(--shn) * 1px);overflow:hidden;border-radius:var(--r-l);
+  max-height:min(calc(var(--shn) * 1.75px), calc((min(100vw, 520px) - 32px) * var(--shn) / 280))}
+@supports (width:1cqh){ .scene{container-type:size;--u:clamp(1px, min(calc(100cqh / var(--shn)), calc(100cqw / 280)), 1.75px)} }
+.scene .planet{position:absolute;left:-12%;right:-12%;bottom:calc(-140 * var(--u));height:calc(212 * var(--u));border-radius:50%;background:radial-gradient(70% 60% at 50% 18%,var(--lilac),var(--lilac-deep));box-shadow:inset 0 6px 0 rgba(255,255,255,.18)}
 .scene .cr{position:absolute;border-radius:50%;background:rgba(34,36,94,.22)}
-.scene .c1{width:34px;height:12px;top:30px;left:22%}
-.scene .c2{width:22px;height:8px;top:48px;right:20%}
-.scene .say{position:absolute;z-index:2;top:8px;left:0;max-width:50%;background:var(--paper);color:var(--ink);font:600 18px/1.25 var(--display);padding:10px 14px;border-radius:18px 4px 18px 18px;text-wrap:balance}
+.scene .c1{width:calc(34 * var(--u));height:calc(12 * var(--u));top:calc(30 * var(--u));left:22%}
+.scene .c2{width:calc(22 * var(--u));height:calc(8 * var(--u));top:calc(48 * var(--u));right:20%}
+.scene .say{position:absolute;z-index:2;top:calc(100% - (var(--shn) - 8) * var(--u));left:0;max-width:50%;background:var(--paper);color:var(--ink);font:600 calc(14px + 4 * var(--u))/1.25 var(--display);padding:10px 14px;border-radius:18px 4px 18px 18px;text-wrap:balance}
 .scene button{position:absolute;border:none;background:none;padding:0;color:inherit}
-.who-robi{bottom:30px;right:6%;width:120px}
-.who-robi .robi{width:120px}
-.who-pet{bottom:34px;right:42%;width:84px;min-height:70px;display:grid;place-items:end center}
-.who-pet .pet.hubpet{width:calc(78px * var(--ps,1));margin:0}
-.who-pet .egg{width:62px;height:76px;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;border:3px dashed var(--fg-soft);display:grid;place-items:center;color:var(--fg-soft)}
+.who-robi{bottom:calc(30 * var(--u));right:6%;width:calc(120 * var(--u))}
+.who-robi .robi{width:100%}
+.who-pet{bottom:calc(34 * var(--u));right:calc(6% + 128 * var(--u));width:calc(84 * var(--u));min-height:calc(70 * var(--u));display:grid;place-items:end center}
+.who-pet .pet.hubpet{width:calc(78 * var(--u) * var(--ps,1));margin:0}
+.who-pet .egg{width:calc(62 * var(--u));height:calc(76 * var(--u));border-radius:50% 50% 46% 46%/60% 60% 40% 40%;border:3px dashed var(--fg-soft);display:grid;place-items:center;color:var(--fg-soft)}
 .who-pet .egg .ic{width:26px;height:26px}
+/* the planet's one small badge: the brush on Robi, until he is first dressed */
 .tapme{position:absolute;top:-6px;left:-4px;width:30px;height:30px;border-radius:50%;background:var(--paper);color:var(--coral);display:grid;place-items:center;font-size:16px;box-shadow:0 3px 0 var(--paper-deep)}
 .tapme .ic{width:20px;height:20px;color:var(--ink)}
-/* the "continue" line spans the whole button (it stays on one line on a 320 px phone); the title and its chips sit beside the play button */
-.go{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;align-items:center;width:100%;border:none;text-align:start;color:var(--on-sun);background:var(--sun);border-radius:var(--r-l);padding:14px 16px;box-shadow:0 6px 0 var(--sun-deep)}
+.scene .tapme{top:calc(-6 * var(--u));width:calc(30 * var(--u));height:calc(30 * var(--u))}
+.scene .tapme .ic{width:calc(20 * var(--u));height:calc(20 * var(--u))}
+/* the "continue" card: the line that says where spans the card (one line on a 320 px phone); under it one picture, the title, the play button */
+.go{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;align-items:center;align-content:center;width:100%;border:none;text-align:start;color:var(--on-sun);background:var(--sun);border-radius:var(--r-l);padding:12px 14px 14px 16px;box-shadow:0 6px 0 var(--sun-deep)}
 .go:active{transform:translateY(4px);box-shadow:0 2px 0 var(--sun-deep)}
 .go .gt{display:contents}
-.go small{display:block;grid-column:1/-1;font-size:15px;opacity:.85}
-.go b{display:block;grid-column:1;font:700 24px/1.15 var(--display);margin:2px 0 8px}
-.go .gw{display:flex;gap:6px;grid-column:1}
-.go .gp{grid-column:2;grid-row:2/4}
-.go .gw i{font-style:normal;min-width:40px;height:40px;padding:0 6px;border-radius:var(--r-s);background:rgba(255,255,255,.6);display:grid;place-items:center;font-size:25px;font-family:var(--display);font-weight:700;color:var(--ink)}
-.go .gp{width:64px;height:64px;border-radius:50%;background:var(--ink);color:var(--sun);display:grid;place-items:center;flex:none}
+.go small{display:block;grid-column:1/-1;font-size:15px;opacity:.85;margin-bottom:8px}
+.go b{display:block;grid-column:2;grid-row:2;font:700 var(--gb,24px)/1.15 var(--display)}
+/* a long title (goFit, core.js): the picture's place, then a smaller size too, so it stays in two lines inside the card */
+.go.fit1 .gw{display:none}.go.fit1 b{grid-column:1/3}
+.go.fit2 b{font-size:calc(var(--gb,24px) * .84)}
+.go .gw{display:flex;grid-column:1;grid-row:2}
+.go .gw i{font-style:normal;width:52px;height:52px;border-radius:var(--r-s);background:rgba(255,255,255,.6);display:grid;place-items:center;font-size:31px;font-family:var(--display);font-weight:700;color:var(--ink)}
+.go .gp{grid-column:3;grid-row:2;width:60px;height:60px;border-radius:50%;background:var(--ink);color:var(--sun);display:grid;place-items:center;flex:none}
 .go .gp .ic{width:28px;height:28px}
+/* a door: its name, the subject's mark as a solid tile (abc, 123: a child who does not read yet knows the door by it) and a bright bar that
+   fills as the stages are done (hubDoor, core.js) */
 .doors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.door{position:relative;border:none;text-align:start;border-radius:var(--r-m);padding:14px;min-height:116px;overflow:hidden;color:var(--di);background:var(--d);box-shadow:0 5px 0 var(--dd)}
+.door{position:relative;border:none;text-align:start;border-radius:var(--r-m);padding:14px 14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;align-content:center;gap:14px 8px;color:var(--di);background:var(--d);box-shadow:0 5px 0 var(--dd)}
 .door:active{transform:translateY(3px)}
 .door.d-en{--d:var(--cyan);--dd:#2a9dbd;--di:#06324a}
 .door.d-ma{--d:var(--mint);--dd:var(--mint-deep);--di:var(--on-mint)}
-.door b{display:block;font:700 23px/1.1 var(--display)}
-.door small{display:block;font-size:15px;opacity:.85;margin-top:2px}
-.door .dg{position:absolute;left:-2px;top:-4px;font:700 54px/1 var(--display);opacity:.16}
-.door .ring{position:absolute;left:12px;bottom:10px;width:50px;height:50px}
-.door .rbg{stroke:rgba(0,0,0,.15)}
-.door .rfg{stroke:var(--di)}
-.door .dn{position:absolute;right:14px;bottom:12px;font:700 15px var(--display);opacity:.85}
-.shelf{background:var(--paper);color:var(--ink);border-radius:var(--r-m);padding:12px 12px 10px;box-shadow:0 5px 0 var(--paper-deep)}
-.shelf h3{font:700 19px var(--display);margin-bottom:4px}
-.shelf .items{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px;align-items:end}
-.shelf .item{border:none;background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;border-radius:var(--r-s)}
-.shelf .item:active{background:var(--paper-deep)}
-.shelf .item b{font:700 16px/1.1 var(--display);text-align:center}
-.shelf .item small{font-size:14px;color:var(--ink-soft);text-align:center;line-height:1.2}
-.shelf .art{height:74px;width:100%;display:grid;place-items:center}
+.door b{display:block;font:700 23px/1.1 var(--display);min-width:0}
+.door .dg{font:700 17px/1 var(--display);background:var(--di);color:var(--d);border-radius:10px;padding:6px 8px 7px}
+.door .bar{grid-column:1/-1;display:block;height:14px;border-radius:99px;background:rgba(0,0,0,.3);box-shadow:inset 0 2px 0 rgba(0,0,0,.18);overflow:hidden}
+.door .bar i{display:block;height:100%;border-radius:inherit;background:#fff;box-shadow:inset 0 -2px 0 rgba(0,0,0,.08)}
+/* the home screen's one button for the shop and the collections: its name and a peek at what waits inside (shopHub, rewards.js) */
+.shopbtn{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:78px;border:none;text-align:start;color:var(--ink);background:var(--paper);border-radius:var(--r-m);padding:6px 16px 6px 12px;box-shadow:0 5px 0 var(--paper-deep)}
+.shopbtn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--paper-deep)}
+.shopbtn b{flex:1;min-width:0;font:700 23px/1.1 var(--display);white-space:nowrap}
+.shopbtn .peek{display:flex;align-items:center;flex:none}
+.shopbtn .peek>*{flex:none}
+.shopbtn .peek>*+*{margin-inline-start:-4px}
+.shopbtn .fan{width:56px;height:54px}
+.shopbtn .fan .fc{width:32px;height:44px;margin-left:-16px;border-width:2px}
+.shopbtn .fan .fc .fe{font-size:18px}.shopbtn .fan .fc b{font-size:17px}
+.shopbtn .port{width:44px;height:44px;border-width:4px;box-shadow:0 0 0 2px #8b91ad,0 3px 0 2px #8b91ad}
+.shopbtn .goo{width:46px;height:37px}
+.shopbtn .tour-dot{top:-8px;inset-inline-end:-6px;width:30px;height:30px;font-size:17px}
+@media (max-width:359px){ .shopbtn{padding-inline:14px 10px;gap:6px} .shopbtn b{font-size:21px} .shopbtn .port{display:none} }
 .fan{position:relative;width:84px;height:70px}
 .fan .fc{position:absolute;bottom:0;left:50%;width:42px;height:58px;margin-left:-21px;border-radius:var(--r-s);background:#fff;border:3px solid var(--r);overflow:hidden;transform:rotate(var(--a));transform-origin:50% 120%;box-shadow:0 2px 0 rgba(0,0,0,.15);display:grid;place-items:center}
 .fan .fc svg{width:100%;height:100%}
@@ -894,16 +939,85 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .goo i{position:absolute;inset:0;border-radius:52% 48% 44% 56%/62% 58% 42% 38%;background:radial-gradient(60% 50% at 35% 30%,#fff 0 12%,transparent 13%),linear-gradient(160deg,#ff9fd2,#a99bff);box-shadow:inset -6px -8px 0 rgba(117,100,224,.35)}
 .help{width:62px;height:62px;border-radius:var(--r-m);background:var(--lilac);display:grid;place-items:center;position:relative}
 .help .ic{width:34px;height:34px}
-.help em{position:absolute;top:-6px;left:-6px;background:var(--ink);color:#fff;font:700 14px/24px var(--display);width:24px;height:24px;border-radius:50%;font-style:normal;text-align:center}
+.help em{position:absolute;top:-6px;left:-6px;background:var(--ink);color:#fff;font:700 14px/24px var(--display);min-width:24px;height:24px;padding:0 4px;border-radius:12px;font-style:normal;text-align:center}
+/* what the planet leaves goes to the continue card, the doors and the shop button (a little each), not to an empty strip at the bottom;
+   room still left (a tablet) is shared above and below them */
+.hub>.scene{margin-top:auto}.hub>:last-child{margin-bottom:auto}
+.hub>.go{flex:1 0 auto;max-height:140px}
+.hub>.doors{flex:1 0 auto;max-height:120px}
+.hub>.shopbtn{flex:1 0 auto;max-height:96px}
+/* a short phone (320x568): the same blocks, a little smaller, so the whole home screen fits with no scrolling */
 @media (max-height:700px){
-  .scene{height:158px}
-  .who-robi,.who-robi .robi{width:96px}
-  .who-pet .pet.hubpet{width:calc(64px * var(--ps,1))}
-  .go{padding:10px 14px}.go b{font-size:21px;margin-bottom:6px}.go .gw i{height:34px;min-width:34px;font-size:21px}.go .gp{width:54px;height:54px}
-  .door{min-height:96px}.door .ring{width:42px;height:42px}
-  .shelf .art{height:62px}.port{width:56px;height:56px}.fan{transform:scale(.85)}
+  .hub{gap:10px}
+  .scene{--shn:154}
+  .who-robi{width:calc(96 * var(--u))}
+  .who-pet .pet.hubpet{width:calc(64 * var(--u) * var(--ps,1))}
+  .go{--gb:21px;padding:10px 12px 12px 14px}.go small{margin-bottom:6px}.go .gw i{width:46px;height:46px;font-size:27px}.go .gp{width:54px;height:54px}
+  .door{padding:12px 12px 14px;row-gap:12px}
+  .shopbtn{min-height:68px}
 }
-@media (max-height:700px){ .scene .say{font-size:16px;max-width:44%} .who-pet{right:38%} }
+/* a short phone: the greeting reaches down to the pet, so the pet stands a little lower and further from Robi */
+@media (max-height:700px){ .scene .say{font-size:calc(12px + 4 * var(--u));max-width:44%} .who-pet{right:38%;bottom:calc(16 * var(--u))} .who-robi{bottom:calc(22 * var(--u))} }
+/* a narrow phone (320-359px): a door's name and its mark keep a gap between them */
+@media (max-width:359px){ .door{padding-inline:10px}.door b{font-size:21px}.door .dg{font-size:15px;padding:5px 6px 6px} }
+/* a tall phone: the same blocks, a size bigger, so the screen is filled by them rather than by stretched empty boxes */
+@media (min-height:800px){
+  .hub{gap:16px}
+  .door{padding-block:18px 20px;row-gap:18px}.door .bar{height:18px}
+  .shopbtn{min-height:100px}
+  .hub>.go{max-height:170px}.hub>.doors{max-height:140px}.hub>.shopbtn{max-height:120px}
+}
+/* (the card's, the doors' and the shop button's words and pictures grow only where the width has room for them: not on a 360 px phone,
+   where a door's name would run under its mark) */
+@media (min-height:800px) and (min-width:380px){
+  .go{--gb:29px;padding:18px 18px 20px 20px}.go small{font-size:17px;margin-bottom:12px}.go .gw i{width:68px;height:68px;font-size:40px}.go .gp{width:76px;height:76px}.go .gp .ic{width:34px;height:34px}
+  .door{padding:20px 16px 22px;row-gap:20px}.door b{font-size:26px}.door .dg{font-size:19px;padding:7px 9px 8px}
+  .shopbtn{gap:12px}.shopbtn b{font-size:25px}
+  .shopbtn .fan{width:62px;height:60px}.shopbtn .fan .fc{width:36px;height:49px;margin-left:-18px}.shopbtn .port{width:48px;height:48px}.shopbtn .goo{width:52px;height:42px}
+}
+/* a tablet: bigger again (the column stays 520 px wide, as every screen of the game) */
+@media (min-width:600px) and (min-height:900px){
+  .hub{gap:20px;padding-bottom:24px}
+  .go{--gb:36px;padding:24px 24px 26px 28px;column-gap:20px}.go small{font-size:20px;margin-bottom:16px}.go .gw i{width:88px;height:88px;font-size:52px}
+  .go .gp{width:96px;height:96px}.go .gp .ic{width:42px;height:42px}
+  .doors{gap:20px}.door{padding:28px 26px 30px;row-gap:26px}.door b{font-size:34px}.door .dg{font-size:25px;padding:10px 12px 11px;border-radius:12px}.door .bar{height:22px}
+  .shopbtn{min-height:130px;padding-inline:28px 22px;gap:16px}.shopbtn b{font-size:32px}
+  .shopbtn .peek>*+*{margin-inline-start:8px}.shopbtn .fan{width:78px;height:74px}.shopbtn .fan .fc{width:46px;height:62px;margin-left:-23px}.shopbtn .port{width:62px;height:62px}.shopbtn .goo{width:68px;height:54px}
+  .hub>.go{max-height:220px}.hub>.doors{max-height:190px}.hub>.shopbtn{max-height:160px}
+}
+/* "חנות ואוספים" (shopHub, rewards.js): six big tiles, two by two, filling the screen under its title; their pictures grow with the screen */
+.shophub{padding-bottom:16px}
+.shophub .parts{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(132px,1fr);gap:12px}
+.shophub .item{position:relative;border:none;background:var(--paper);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 8px;border-radius:var(--r-l);box-shadow:0 6px 0 var(--paper-deep);min-width:0}
+.shophub .item:active{transform:translateY(4px);box-shadow:0 2px 0 var(--paper-deep)}
+.shophub .item b{font:700 21px/1.1 var(--display);text-align:center}
+.shophub .item small{font-size:15px;color:var(--ink-soft);text-align:center;line-height:1.2;font-variant-numeric:tabular-nums}
+.shophub .art{--k:1;height:80px;width:100%;display:grid;place-items:center;margin-bottom:2px}
+.shophub .art>*{transform:scale(var(--k))}
+.shophub .pet.tilepet{width:70px;margin:0}      /* the pet fills its tile like the other pictures, whatever its stage (no --ps here) */
+.shophub .art>.pet{transform-origin:center}      /* (grown from its middle, as the others: its sparkle stays inside the tile) */
+.shophub .tilerobi{display:block;width:56px;margin-top:10px}
+.shophub .tilerobi .robi{width:100%}
+.shophub .tour-dot{top:8px;inset-inline-end:8px;width:32px;height:32px;font-size:18px}
+@media (max-height:600px){ .shophub .parts{grid-auto-rows:minmax(118px,1fr);gap:10px} .shophub .art{height:66px;--k:.85} .shophub .item b{font-size:19px}
+  .shophub .tilerobi{margin-top:0} }      /* (Robi's feet clear of his name) */
+@media (min-height:760px){ .shophub .art{height:120px;--k:1.4} .shophub .item small{font-size:16px}
+  .shophub .tour-dot{top:12px;inset-inline-end:12px;width:38px;height:38px;font-size:21px} }
+/* (the bigger names only where a tile is wide enough for "תלבושות לרובי" in one line: not on a 360 px phone) */
+@media (min-height:760px) and (min-width:380px){ .shophub .item b{font-size:24px} }
+@media (min-width:600px) and (min-height:900px){ .shophub .parts{gap:18px} .shophub .art{height:190px;--k:2.2} .shophub .item b{font-size:32px} .shophub .item small{font-size:20px}
+  .shophub .tour-dot{width:48px;height:48px;font-size:28px} }
+/* the tab row of the shop's parts (shopTabs, rewards.js): all six in view on a phone, so a child sees from any part where the others are;
+   each a picture over its name, a finger's height. (With a very large system font a column takes its word's width, and the row scrolls
+   sideways, as it did before) */
+.tabs.shoptabs{display:grid;grid-template-columns:repeat(6,minmax(min-content,1fr));gap:4px}
+.tabs.shoptabs button{flex-direction:column;justify-content:center;gap:4px;min-height:56px;padding:6px 2px 5px;font-size:14px;line-height:1.1;white-space:nowrap}
+.tabs.shoptabs .ic{width:24px;height:24px;flex:none}
+.shoptabs .help{width:24px;height:24px;border-radius:7px;flex:none}.shoptabs .help .ic{width:18px;height:18px}
+.shoptabs .port{width:24px;height:24px;border-width:2px;box-shadow:0 0 0 1px #8b91ad;flex:none}
+@media (min-width:400px){ .tabs.shoptabs{gap:6px} .tabs.shoptabs button{font-size:15px} }
+@media (min-width:600px){ .tabs.shoptabs{gap:8px} .tabs.shoptabs button{min-height:66px;font-size:17px;gap:5px}
+  .tabs.shoptabs .ic,.shoptabs .help,.shoptabs .port{width:30px;height:30px} .shoptabs .help .ic{width:22px;height:22px} }
 /* ---------- English map: worlds ---------- */
 .wmap{padding-inline:0}
 .wmap .practice{margin:6px 16px 4px;width:calc(100% - 32px)}
@@ -987,9 +1101,12 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .xshare{margin-top:8px;flex-wrap:wrap}
 .xshare .btn{text-decoration:none;font-size:17px;padding:10px 16px}
 /* parents' zone: a labelled entry button and one part at a time */
-.parbtn{display:flex;align-items:center;gap:6px;border:none;border-radius:99px;background:var(--sky-lift);color:var(--fg);font:700 16px var(--display);padding:8px 12px;flex:none}
+/* the parents' button: on a phone its yellow icon only, so the child's whole name has room in the top bar (its label, "אזור הורים",
+   is read aloud); a tablet has room for its word too */
+.parbtn{display:flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:99px;background:var(--sky-lift);color:var(--fg);font:700 16px var(--display);padding:8px 12px;min-width:44px;min-height:44px;flex:none}
 .parbtn .ic{width:22px;height:22px;color:var(--sun)}
-.psec{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--sky-deep);border-radius:var(--r-m);padding:4px;position:sticky;top:0;z-index:5}
+@media (max-width:599px){ .parbtn{padding:8px} .parbtn span{display:none} }
+.psec{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--sky-deep);border-radius:var(--r-m);padding:4px;position:sticky;top:0;z-index:5}
 .psec button{border:none;border-radius:var(--r-s);background:none;color:var(--fg-soft);font:700 15px/1.15 var(--display);padding:10px 4px;min-height:44px}
 .psec button[aria-selected=true]{background:var(--sun);color:var(--on-sun)}
 .psh{font:700 20px var(--display);margin-top:4px}
@@ -1003,10 +1120,10 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
   .energy{padding:9px 8px;gap:2px}
   .energy b{width:9px}
   .hud .pill{padding:6px 9px;font-size:17px}
-  .parbtn{padding:8px 9px;gap:4px;font-size:15px}
 }
 .energy{border:none;color:inherit;font:inherit}
-.sitem .mini{display:block;width:62px;height:60px}
+.sitem .mini{display:block;width:62px;max-width:100%;height:60px}
+.sitem{min-width:0;padding-inline:2px}
 .sitem .mini svg{width:100%;height:100%;overflow:hidden}
 .sitem.lock .mini{opacity:.55}
 /* gold stages (core.js) */
@@ -1051,3 +1168,129 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .match .ev.power{background:color-mix(in srgb,var(--sun) 30%,var(--sky-lift))}
 .match .ev.up{background:color-mix(in srgb,var(--cyan) 35%,var(--sky-lift));font-weight:700}
 .match .ev.cup{flex-direction:column;font-family:var(--display);font-size:22px;background:linear-gradient(90deg,#ffe27a,#ffd23f);color:#5a3d00;box-shadow:0 0 20px rgba(255,210,63,.7)}
+/* a stage of the full game, in the free part of the store build */
+.wnode.paid{opacity:.8}
+/* English levels (english-levels.js): a sounds stage on the map (lilac, the letters' cousin), the level-up line in the celebration,
+   the parents' level control (its buttons under the text, apart from the row's own colour) */
+.wnode.snd:not(.lock){background:var(--lilac);color:var(--ink)}
+.wnode.snd:not(.lock):not(.cur):not(.done){box-shadow:0 6px 0 var(--lilac-deep)}
+.wnode.snd{letter-spacing:0;white-space:nowrap;font-size:28px}
+.wnode.snd.cur{font-size:34px}
+.lvup{font-family:var(--display);font-size:21px;font-weight:700;color:var(--on-mint);background:var(--mint);border-radius:99px;padding:5px 18px;margin:2px 0 8px;box-shadow:0 3px 0 var(--mint-deep);animation:nspop .5s cubic-bezier(.3,1.6,.5,1)}
+@media(prefers-reduced-motion:reduce){.lvup{animation:none}}
+.lv-row{flex-wrap:wrap}
+.lv-row label{flex:1 1 100%}
+.lv-row .lv-now{color:var(--fg);font-weight:700;font-size:14px;margin-top:6px}
+.lv-row .seg{flex:1 1 100%}
+.lv-row .seg button{background:var(--sky-line);font-size:16px;min-width:0}
+.lv-row .seg button.on{background:var(--sun);color:var(--on-sun)}
+
+/* ---------- tall screens: a lesson grows into the height it has ----------
+   The exercises are drawn for a 568-740px phone, so a taller phone used to get an empty band under them. Here their parts grow by shares
+   of --g: the height a screen has beyond the point where that exercise already filled it (less --c while Robi's longer first-time line
+   is in the bubble). It is 0 up to there, and nothing here applies under 741px, so shorter phones stay exactly as they were. Each part
+   has a cap, so a tablet gets bigger parts, not giant ones. What is left over is split above and below the exercise, so it sits in the
+   middle under Robi's line. The bottom 110px stay free for the feedback toast: it never covers an answer.
+   --H: the height the game really has (the safe areas of a notched phone are not part of it).
+   All of it only where :has() works (Chrome 105+, Safari 15.4+): the rules that hold an exercise back are :has() rules, so an older
+   WebView, without them, would grow every exercise past the screen. There the lessons stay exactly as they were */
+@supports selector(:has(a)){
+:root{--H:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+@supports (height:100dvh){ :root{--H:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))} }
+@media (min-height:741px){
+  .stage{--c:0px;--g:clamp(0px, var(--H) - 700px - var(--c), 480px);gap:min(28px, 16px + var(--g)*.04)}
+  .stage:has(> .prompt .coach){--c:80px}
+  /* these fill a phone of 760-830px already, so they grow from there */
+  .stage:has(.colcard){--g:clamp(0px, var(--H) - 760px - var(--c), 420px)}
+  .stage:has(> .bigpic + .choices),.stage:has(> .pond),.stage:has(.mfields.frac){--g:clamp(0px, var(--H) - 800px - var(--c), 380px)}
+  .stage:has(> .saybig + .pitch),.stage:has(> .card > .pic:first-child){--g:clamp(0px, var(--H) - 830px - var(--c), 350px)}
+  /* a maths picture (dots to count, apples...) over the keypad fills even a 900px phone, so it grows only on a tablet: its last row never
+     goes under the keypad (with a fraction's fields too: this comes after their rule) */
+  .stage:has(> .mvis:not(.colcard)){--g:clamp(0px, var(--H) - 900px - var(--c), 300px)}
+  /* and these stay as they are: a long card with its own button */
+  .stage:has(> .simon),.stage:has(> .excard),.stage:has(> .card > .word:first-child){--g:0px}
+  .stage>.prompt{margin-bottom:auto}
+  .stage>:last-child:not(.dock){margin-bottom:auto}
+
+  .saybig{width:min(140px, 104px + var(--g)*.16);height:min(140px, 104px + var(--g)*.16);font-size:min(60px, 48px + var(--g)*.05)}
+  .saybig.mid{width:min(104px, 80px + var(--g)*.12);height:min(104px, 80px + var(--g)*.12);font-size:min(46px, 36px + var(--g)*.04)}
+  /* pictures, words and letters to pick (English), numbers and pictures to pick (maths) */
+  .choices{gap:min(18px, 12px + var(--g)*.03)}
+  .choice{min-height:min(220px, 128px + var(--g)*.3);font-size:min(104px, 70px + var(--g)*.12)}
+  .choice.word{min-height:min(108px, 74px + var(--g)*.14);font-size:min(40px, 32px + var(--g)*.04)}
+  .choice.letter{min-height:min(200px, 110px + var(--g)*.3);font-size:min(84px, 54px + var(--g)*.1)}
+  .choices.c2 .choice{min-height:min(240px, 150px + var(--g)*.3);font-size:min(116px, 84px + var(--g)*.1)}
+  .mchoice{min-height:min(150px, 88px + var(--g)*.28);font-size:min(50px, 34px + var(--g)*.06)}
+  .choices.words .mchoice{min-height:min(104px, 70px + var(--g)*.16);font-size:min(26px, 22px + var(--g)*.02)}
+  .choices.pics .choice{min-height:min(220px, 130px + var(--g)*.3)}
+  .choices.cmp3 .choice{font-size:min(60px, 44px + var(--g)*.06)}
+  .choices.yn2 .choice{min-height:min(130px, 80px + var(--g)*.24);font-size:min(36px, 28px + var(--g)*.03)}
+  .readme{font-size:min(60px, 46px + var(--g)*.06);padding-block:min(20px, 12px + var(--g)*.03)}
+  .bigpic{width:min(280px, 200px + var(--g)*.4);height:min(280px, 200px + var(--g)*.4);font-size:min(184px, 130px + var(--g)*.27)}
+  .bigpic.letter{font-size:min(136px, 96px + var(--g)*.2)}
+  .stage:has(> .bigpic.letter) .choice{min-height:min(200px, 128px + var(--g)*.15)}   /* a letter over three pictures: the letter grows first */
+  .yn{gap:min(18px, 12px + var(--g)*.03)}
+  .yn button{min-height:min(140px, 96px + var(--g)*.22);font-size:min(38px, 30px + var(--g)*.04)}
+  .yn .e{font-size:min(46px, 34px + var(--g)*.06)}
+  /* the pitch and the pond take the height that is left, up to a cap (a bubble still rises out of a 450px pond, as it does today) */
+  .stage>.pitch{flex-grow:1;max-height:560px}
+  .stage>.pond{flex-grow:1;max-height:450px}
+  /* spell and order: the picture, the slots and the tiles */
+  .tilehead{gap:min(26px, 18px + var(--g)*.04)}
+  .tilehead .tpic{width:min(156px, 108px + var(--g)*.24);height:min(156px, 108px + var(--g)*.24);font-size:min(104px, 72px + var(--g)*.16)}
+  .tslots .tslot{height:min(72px, 56px + var(--g)*.08);flex-basis:min(56px, 46px + var(--g)*.06);font-size:min(36px, 8vw, 30px + var(--g)*.03)}
+  .tslots.words .tslot{height:min(62px, 48px + var(--g)*.07);font-size:min(30px, 24px + var(--g)*.03)}
+  .tiles{gap:min(14px, 10px + var(--g)*.02)}
+  .tile{height:min(76px, 58px + var(--g)*.09);min-width:min(64px, 54px + var(--g)*.05);font-size:min(40px, 32px + var(--g)*.04)}
+  .tiles.words .tile{height:min(68px, 52px + var(--g)*.08)}   /* a sentence's words keep their size, so they stay on one row */
+  .tilehe{font-size:min(25px, 21px + var(--g)*.02)}
+  /* maths: the sum, the answer box, the keypad and its button */
+  /* a sum like "100, 150, 200, ?" already fills a phone's width: its numbers grow only where the width has room for them */
+  .mexpr{font-size:max(38px, min(48px, 38px + var(--g)*.06, 9.6vw));padding:min(22px, 14px + var(--g)*.05) min(28px, 20px + var(--g)*.05)}
+  .dock .numpad{gap:min(10px, 7px + var(--g)*.02)}
+  .dock .key{height:min(66px, 50px + var(--g)*.09);font-size:min(34px, 28px + var(--g)*.03)}
+  .dock .fbox{height:min(76px, 60px + var(--g)*.09);font-size:min(44px, 36px + var(--g)*.04)}
+  .dock .btn.check{padding-block:min(22px, 16px + var(--g)*.04)}
+  /* a new word's card */
+  .card .pic{font-size:min(150px, 118px + var(--g)*.3)}
+  .card .word{font-size:min(64px, 52px + var(--g)*.06)}
+}
+/* a narrow tall phone (360px): the same growth from the smaller sizes its width needs */
+@media (min-height:741px) and (max-width:360px){
+  .choice{min-height:min(220px, 108px + var(--g)*.3);font-size:min(104px, 58px + var(--g)*.12)}
+  .mchoice{min-height:min(150px, 88px + var(--g)*.28);font-size:min(50px, 34px + var(--g)*.06)}
+  .stage:has(> .bigpic.letter) .choice{min-height:min(200px, 108px + var(--g)*.15)}
+  .readme{font-size:40px}
+  .tiles{gap:min(14px, 8px + var(--g)*.02)}
+  .tile{height:min(76px, 54px + var(--g)*.09);min-width:min(64px, 50px + var(--g)*.05);font-size:min(40px, 28px + var(--g)*.04)}
+  .tilehead .tpic{width:min(156px, 96px + var(--g)*.24);height:min(156px, 96px + var(--g)*.24);font-size:min(104px, 64px + var(--g)*.16)}
+  .mexpr{font-size:max(32px, min(48px, 32px + var(--g)*.06, 8.8vw))}
+  .card .pic{font-size:min(150px, 96px + var(--g)*.3)}
+  .card .word{font-size:min(64px, 42px + var(--g)*.06)}
+}
+/* a tablet: the lesson takes a wider column (the other screens keep theirs), and spell and order, which use little of it, get bigger
+   pictures, slots and tiles than a phone's caps allow */
+@media (min-width:700px) and (min-height:900px){
+  #app:has(> #stage){max-width:640px}
+  .tilehead .tpic{width:190px;height:190px;font-size:124px}
+  .tilehead .saybig.mid{width:116px;height:116px;font-size:52px}
+  .tslots .tslot{height:84px;flex-basis:66px;font-size:42px}
+  .tslots.words .tslot{height:72px;min-width:72px;font-size:34px}
+  .tile{height:90px;min-width:76px;font-size:48px}
+  .tiles.words .tile{height:80px;font-size:34px}
+  .tilehe{font-size:28px}
+}
+/* the goal's targets grow with the pitch (at its usual 400px they are as before) */
+@supports (height:1cqh){ @media (min-height:741px){
+  .stage>.pitch{container-type:size}
+  .pitch .target{max-height:clamp(96px, 24cqh, 128px);font-size:clamp(44px, 11cqh, 60px)}
+} }
+/* memory on a tall phone: two columns of wide cards that fill the height, in place of three or four narrow ones */
+@media (min-height:800px) and (max-aspect-ratio:1/2){
+  .stage>.mem{flex:1 0 0;grid-template-columns:repeat(2,1fr);grid-auto-rows:1fr;gap:12px;max-height:620px;min-height:300px}
+  .mem .mcard{aspect-ratio:auto}
+  .mem .mcard .front{font-size:56px}
+  .mem .mcard .front.txt{font-size:calc(var(--fs,22px) * 1.25)}
+  .mem .mcard .back{font-size:36px}
+}
+}      /* @supports selector(:has(a)): the lessons on tall screens */
