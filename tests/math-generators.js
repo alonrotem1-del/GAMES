@@ -19,9 +19,11 @@ let errors = 0, total = 0; const report = {};
 const bad = (id, l, msg, p) => { errors++; const k = id+l+msg.slice(0,30); if((report[k]||0) < 2){ report[k]=(report[k]||0)+1; console.log('✗', id, l==null?'':'L'+l, msg, p ? JSON.stringify(p).slice(0,300) : ''); } };
 const strip = s => String(s == null ? '' : s).replace(/<svg[\s\S]*?<\/svg>/g,'[pic]').replace(/<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, '$1/$2').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 const words = p => strip([p.q, p.hint, ...(p.sol||[]), ...(p.opts||[]).filter(o=>!/<svg/.test(o))].join(' | '));
-const PLURAL = 'שעות|ימים|דקות|שבועות|קוביות|ריבועים|שנתות|חלקים|חודשים|מעלות|עשרות|אחדות|מאות|אלפים|תפוחים|כדורים|מדבקות|עפרונות|סוכריות|ציפורים|פרפרים|קודקודים|צלעות|משבצות' +
-  '|פעמים|שלמים|עשיריות|מאיות|ילדים|בנים|בנות|עוגיות|ממתקים|שקיות|פיצות|שקלים|מטרים|ליטרים|שיעורים|קבוצות|נקודות|ספרות|זוויות|צעדים|מקומות';
+const PLURAL = 'שעות|ימים|דקות|שבועות|קוביות|ריבועים|שנתות|חלקים|חודשים|מעלות|תפוחים|כדורים|מדבקות|עפרונות|סוכריות|ציפורים|פרפרים|קודקודים|צלעות|משבצות' +
+  '|פעמים|שלמים|ילדים|בנים|בנות|עוגיות|ממתקים|שקיות|פיצות|שקלים|מטרים|ליטרים|שיעורים|קבוצות|נקודות|ספרות|זוויות|צעדים|מקומות';
 const ONE_PL = new RegExp(`(^|[^\\d.,:/])1 (${PLURAL})(?![\\u0590-\\u05ff])`), TWO_PL = /(^|[^\d.,:])2 (שעות|ימים|שבועות|חודשים|שנים)/;
+/* a place-value count is always plural with its digit, also 1 ("1 עשרות", "1 מאות", "1 עשיריות": the owner's rule), never "עשרת אחת" (the rule "עשירית אחת = 10 מאיות" is not a count) */
+const PV_ONE = w => /(עשרת|מאה|רבבה|עשירית|מאית|אלפית) אחת|(אלף|מיליון) אחד/.test(w.replace('עשירית אחת = 10 מאיות', ''));
 /* an answer given away: the hint ends a sum on the answer ("… = 42", also at the end of a sentence: "= 10.") that the question does not already show, or names the right choice
    (a computed one, with a number in it: a time, an amount) and no wrong one. A rule word in a hint ("זוגי", "ראשוני") is not an answer */
 const giveaway = p => { const h = strip(p.hint), q = strip([p.q, p.expr].join(' '));
@@ -49,7 +51,7 @@ for(const id of all){
     if(!p.sol || !p.sol.length) bad(id,l,'no sol',p);
     if(!p.hint) bad(id,l,'no hint',p);
     if(giveaway(p)) gave[id+' L'+l] = (gave[id+' L'+l]||0) + 1;
-    { const w = words(p); if(ONE_PL.test(w)) bad(id,l,'"1" with a plural noun', w); if(TWO_PL.test(w)) bad(id,l,'"2 שעות/ימים/שבועות" (Hebrew says שעתיים, יומיים, שבועיים)', w); }
+    { const w = words(p); if(ONE_PL.test(w)) bad(id,l,'"1" with a plural noun', w); if(PV_ONE(w)) bad(id,l,'a place-value count of 1 in the singular ("1 עשרות", not "עשרת אחת")', w); if(TWO_PL.test(w)) bad(id,l,'"2 שעות/ימים/שבועות" (Hebrew says שעתיים, יומיים, שבועיים)', w); }
     if(NEW.includes(id)){
       const w = words(p);
       if(p.type==='num' && p.unit && p.ans===1) bad(id,l,'answer 1 with a plural unit: '+p.unit,p);
