@@ -1,0 +1,169 @@
+{
+ "reviewed": "/tmp/claude-0/s/597170894939/scratchpad/mathvoice/design.md",
+ "date": "2026-12-22",
+ "commit": "9cad59c",
+ "ok": false,
+ "verified_ok": {
+  "a_coverage": "No spoken line with digits is missing from the catalog. Checked every sayHe/speak call in core.js, math.js, tour.js, rewards.js and english.js, plus the Hebrew string literals with digits in all game files: the parents' texts and the toasts are not spoken, and the lock and warm-up lines have no digit.",
+  "d_size": "The by-area table adds up to +10.9 to +11.7 MB (Hebrew about 17.8-18.6 MB), which matches 49 min × 4,000 B/s. The only problem is the trimming credit (see issues).",
+  "e_never_mix": "The all-or-nothing hePlan, with the device saying the whole line, keeps \"never a mix\". The remaining risks are the null return and homograph keys (see issues).",
+  "c_playback": "Per-part decodeAudioData, the runtime silence scan, one buffer per sentence, resume when not 'running', a touchend unlock and the LRU are sound for WebKit, Chromium and Firefox. What is left is the real-iPad check the design already plans, and the pad issue.",
+  "line_refs": "The cited lines in core.js, math.js and the tests (tour.js:655-661, english-levels.js:37, time.js:150-152, voice-he.js:304, run-all.js:15) match commit 9cad59c, except math.js:1237, where the c argument is wrong."
+ },
+ "evidence_logs": [
+  "/tmp/claude-0/s/597170894939/scratchpad/mathvoice/logs/review-register.log",
+  "/tmp/claude-0/s/597170894939/scratchpad/mathvoice/logs/review-spans.log"
+ ],
+ "issues": [
+  {
+   "severity": "major",
+   "where": "§5.2 M takes (T2 carrier-cut), §9.1 prototype; design/carrier/carrier.json",
+   "problem": "The probe's good cuts sit 2.6-4.1 semitones higher in median pitch than the isolated F take of the same unit (שבע 240 vs 192 Hz, עשרת אחת 261 vs 206 Hz, ושש אחדות 213 vs 183 Hz) and end at 244-272 Hz against F endings of 164-175 Hz (logs/review-register.log). A stitched sentence mixes carrier M units with F units and fragments recorded alone, so the register jumps at joins: in line 2, pv:עשרות:1|M ends near 244 Hz and the next unit, pv.u:אחדות:6|F, has a median near 183 Hz, about 5 semitones lower. Every unit after the first also starts like the start of an utterance (pitch reset), and nothing tests that. The acceptance check looks only at the slope of the last 150 ms, so a +26 % rise counts as good.",
+   "fix": "Add a T3 to the prototype with carriers on both sides: cut M takes from \"כפול X כפול.\" (both edges), cut F takes from the end of \"כפול X.\", and cut each fragment from its template sentence synthesised once with a typical number (\"הוא נתן לחברים שלושה.\" → keep \"הוא נתן לחברים\"). Add register checks: the unit's median F0 is within ±2 st of the voice's sentence median, and on the rendered line |end F0 − onset F0 of the next unit| ≤ 3 st. Report these per join next to the ear results, and choose T1/T2/T3 from them plus the owner's ear."
+  },
+  {
+   "severity": "major",
+   "where": "§2.2/§2.6/§4.1 hePlan ('a whole take always wins', memoised), §0.3 and §5.1 whole-he.json promotions",
+   "problem": "Whole takes are keyed by the letters of the sentence (heParts strips niqqud), but the homographs the design itself names give different plans the same key. In g1.word (math.js:284), \"הוא נתן לחברים שמונה.\" is m:8 shmoná for תפוחים/כדורים/עפרונות and f:8 shmóne for סוכריות/מדבקות. If one of them is promoted (the quality valve), the other plays the wrong gender. A hePlan memo keyed by text does the same at runtime. math-voice.js still passes, because the key exists in lines.",
+   "fix": "Memoise hePlan in a WeakMap on the Say, or key it by text + '|' + the unit ids. Store fixed and promoted digit sentences with a unit signature (whole-he.json rows {key, units}; a 4th field sig in the he.js lines row). hePlan uses a whole take for a compiled sentence only when sig equals the Say's unit ids. Digit-free sentences keep sig absent. math-voice.js asserts this."
+  },
+  {
+   "severity": "major",
+   "where": "§2.3 rule 4 (money), §2.1 answer row, §7",
+   "problem": "ansHTML uses fmt(), which drops trailing zeros. g5.decAS L3 (math.js:824) gives 20 − 12.30 as \"התשובה: 7.7 ₪\". Rule 4 reads the digits after the point as agorot, so Robi would say \"שבעה שקלים ושבע אגורות\" for 7.70. Amounts under 1 ₪ (0.05 ₪ for a price of 19.95) and 1 ₪ or 1 agora have no defined form either. Under H, ₪ answers are read for the first time, so this would teach a wrong amount in the decimal-subtraction skill: about 1 answer in 10 ends in 0, and about 1 in 10 is under 1 ₪.",
+   "fix": "Rule 4 pads the fraction to 2 digits (7.7 → 7 shekels + 70 agorot). Zero shekels → agorot only (\"חמש אגורות\"). 1 → \"שקל אחד\" / \"ואגורה אחת\". .00 → shekels only. Add golden pairs 7.7 ₪, 0.05 ₪, 1.01 ₪, 10.1 ₪ and 19.99 ₪ to he-say.js, and test g6.pct answers too."
+  },
+  {
+   "severity": "major",
+   "where": "§10 D5 default, §2.3 rule 3 (times)",
+   "problem": "Saying \"רבע ל-\" for :45 gives away the answer, or contradicts the hint, in the duration skills. In g3.dur L1 (math.js:647, mm = 5-55), \"השעה 7:45. כמה דקות נשארו עד 8:00?\" is said \"השעה רבע לשמונה. כמה דקות נשארו עד שמונה?\", which puts the answer (15) in the question. In g3.dur L2, \"…ב-9:30 ונגמרה ב-9:45\" becomes \"בתשע וחצי … ברבע לעשר\", while its hint says \"אותה שעה: מחסירים רק את הדקות, 45 פחות 30\". The reading also needs prefixed ברבע/מרבע clips that are not in the inventory.",
+   "fix": "Make the D5 default \"H וארבעים וחמש דקות\" (the digital reading) everywhere. If the owner wants \"רבע ל-\", allow it only in clock-reading answers (g1.clock, g2.time, g3.time L1-L2), never in g2.dur or g3.dur. Add the g3.dur cases to the golden test."
+  },
+  {
+   "severity": "major",
+   "where": "Inputs (header), §5.5 step 1 boundary runs, Files",
+   "problem": "The design depends on files that exist only in the scratchpad. hebrew-numbers.json holds the 487 entries, the 58 hand-fixed IPA strings and the lexicon. numbers_spec.py is the reference speller and its 0-missing check. catalog.json and scripts/engine.js are used in §5.5 for the boundary runs. The design never says these move into the repository. A machine replacement today already lost uncommitted work, and losing these files would mean redoing the IPA review and the catalog.",
+   "fix": "Make it step 0 of the implementation: commit tools/voice/he/numbers-he.json (inventory, IPA, lexicon) and tests/lib/engine.js with the enumerator. Turn the 91 examples of numbers_spec.py into tests/he-say.js fixtures. Until then, keep a copy outside /tmp, and write REC/ outputs as they are made."
+  },
+  {
+   "severity": "major",
+   "where": "§8 effort, §5.3 step 3 (human pass), §5.5 (3) golden lines",
+   "problem": "The plan needs human listening that the agent cannot do, and the owner's time is not budgeted. It asks for one listen to every number clip (about 1,000) with the IPA table, the 50 worst stitched lines, 24 prototype renders, decisions D1-D11, and \"about 150\" golden lines. Those golden lines are really 91 + 8 + one per template family (486 distinct templates, 568 families), so 550-650 lines. The dev estimates are also tight: 3 days for a compiler with 11 rules, a tokeniser, a 92-noun lexicon (including compound units like מטר רבוע and fronted nouns with prefixes), the 6 paths and mathSays. Another 3 days cover the whole pipeline, including the carrier alignment, the register checks and up to 4 seed retakes with ASR for every M take.",
+   "fix": "Budget the owner's time explicitly (about 4-6 h in 3 sessions) and shrink it. The owner hears the prototype, about 120 flagged clips (the 58 IPA-fixed ones, homographs and ear rank ≥ 1) and the 50 worst stitched lines. Golden review: the owner signs off on about 60 representative lines, and rules check the rest. Restate the effort as 18-25 days. Ship the compiler with words and niqqud for the device voice (issue 17) as a first increment that does not depend on any recording."
+  },
+  {
+   "severity": "minor",
+   "where": "§5.2 T2 acceptance: 'cut length ≥ 85 % of the unit's F-take speech'",
+   "problem": "Words in the middle of a sentence are naturally shorter than at its end, and the probe's own data defeat this rule (logs/review-spans.log). The good שבע cut is 73 % of its F speech, while the bad cuts are 76 % (שש מאות) and 82 % (שלושה עשר); the good לדני היו cut is 86 %. Length cannot tell good cuts from bad, and Whisper tends to complete words that were cut short (rule 2 עשרים was heard right at 36 % of the F length).",
+   "fix": "Drop the 85 % rule. Find the unit's end by aligning its F or comma take onto the carrier (DTW on MFCCs), then cut at the deepest energy dip near that point. Accept the take when the last 60 ms match the aligned ending of the F take (spectral distance) and the ear agrees. Keep the seed retakes and the T1 fallback."
+  },
+  {
+   "severity": "minor",
+   "where": "§2.1 'heMath(html) -> Say | null' with call sites unchanged",
+   "problem": "sayHe(heMath(p.q)) (core.js:487) and sayHe(heMath(box.innerHTML)) (math.js:1243, 1258) would receive null, and cleanHe(null) is the string \"null\", which the device voice would say. CI only samples problems, so a null line can ship.",
+   "fix": "heMath always returns a Say. On failure it returns {text: the legacy heMath text, sents: null, ok: false}. hePlan treats ok:false as not plannable, and the answer gate tests say.ok."
+  },
+  {
+   "severity": "minor",
+   "where": "§2.5 row math.js:1237",
+   "problem": "In `prompt(p.q, '', c, heMath(p.q))`, `c` at math.js:1237 is the coach object. prompt's 3rd argument replaces the bubble with the coach text and sets L.heCue (core.js:744-750). EX.math calls prompt(p.q, '') on purpose and inserts the coach span itself.",
+   "fix": "Use `prompt(p.q, '', null, heMath(p.q))`. prompt keeps the Say in its closure for b.onclick, and dataset.he stays a string."
+  },
+  {
+   "severity": "minor",
+   "where": "§2.5 N() tag: 'cleanHe drops these spans with no space'",
+   "problem": "Today cleanHe replaces every tag with a space (core.js:429). So \"לחברים <span class=\\\"n\\\">13</span>.\" becomes \"לחברים 13 .\" in dataset.he, in the legacy device text and in test strings. The cleanHe change this needs is not in the change list.",
+   "fix": "Add `.replace(/<span class=\"n\"[^>]*>([^<]*)<\\/span>/g,'$1')` to cleanHe before the generic tag strip. List it in §2.5 and test it in he-say.js."
+  },
+  {
+   "severity": "minor",
+   "where": "§2.5 elliptic tags ('about 6 sites')",
+   "problem": "The g5.mixed L3 hint is missing (math.js:777: \"מוסיפים עוד ${r}\"). r counts parts of size 1/d, and those nouns are masculine for d = 2-4 (חצי/שליש/רבע), so the abstract \"עוד אחת/שתיים\" is wrong there. The catalog flags this slot ({6}), but the design treats it as abstract.",
+   "fix": "Tag it as N(r, the fraction's plural noun for d). Add golden lines for d=2 and d=5."
+  },
+  {
+   "severity": "minor",
+   "where": "§2.3 step 3: rule order (rule 6 before rule 9)",
+   "problem": "Noun agreement (rule 6) comes before decimals (rule 9). So \"15.7 ס״מ\" would be read masculine (\"חמישה עשר נקודה שבעה\"), which contradicts sample line 8 (f:15 נקודה f:7). A decimal followed by a unit occurs in g6.circle answers and in g6.units (\"2.5 ק״מ = כמה מ׳?\").",
+   "fix": "Put money (4) and decimals (9) before rule 6. Define decimal + unit as an abstract decimal + the plural noun, with no \"1 → noun first\" for 1.x. Add golden lines for 2.5 ק״מ, 1.5 ליטר and 6.28 ס״מ."
+  },
+  {
+   "severity": "minor",
+   "where": "§2.3 step 4 (prefix on the first unit), §3 inventory",
+   "problem": "When 1 is said after its noun, the prefix has to move to the noun. \"1 מ׳ ו-1 ס״מ\" (g4.units L3 q) is \"מטר אחד וסנטימטר אחד\", and \"ב-1 ₪\" (g1.coins L3) is \"בשקל אחד\". \"ומ-12\" (math.js:476, g2.dur hint) has no clip, because hebrew-numbers.json has no p.ומ id. If D5 keeps \"רבע ל-\", ב/מ + רבע are missing too.",
+   "fix": "Rule 6 with n=1 emits a prefixed noun fragment (x|וסנטימטר, x|בשקל). Add p.ומ:12 to the vocabulary, and add a golden line for each case."
+  },
+  {
+   "severity": "minor",
+   "where": "§2.4 place-value phrases, §3 d2 set, numbers inventory",
+   "problem": "The d2 phrases (עשיריות/מאיות/אלפיות/שלמים 0-9: 80 clips, about 0.38 MB) are not what the game says. \"N עשיריות\" and \"N אלפיות\" appear only in sol lines (math.js:810-811), which are never spoken. What is spoken is \"2-6 שלמים\" (the g5.mixed hint) and \"10-90 מאיות\" (\"עשירית אחת = 10 מאיות\", g5.f2d \"= 25 מאיות\"). 25 is outside the closed 0-10 set, and rule 5 defines no reading for it. The 12 pv1:* clips duplicate pv:*:1, and the 29 w: unit words duplicate the x| fragments the compiler emits (\"שקלים\", \"דקות.\").",
+   "fix": "Rule 5 uses a phrase clip for 0-10, and otherwise a count clip + a noun fragment. Keep only שלמים 2-6 in d2, remove pv1 and the unused w: unit words, then recompute the size."
+  },
+  {
+   "severity": "minor",
+   "where": "§3 'Trimming … 15-20 %' vs §5.1 heNumVocab closure",
+   "problem": "These contradict each other. collect records the union of heNumVocab and the units the plans use, so nothing in the vocabulary gets trimmed. And \"integers 0-1,999,999 with each prefix and gender\" would add hundreds of prefixed clips beyond the 897 (today p.ה covers only 0-9, p.ב.m/p.ל.m 2-19 and p.מ.m only the teens).",
+   "fix": "Define heNumVocab per (form, prefix, gender, take) as exactly what the exhaustive enumeration produces, and make the closure test check that list. Quote +10.5 to +12.5 MB without the trimming credit."
+  },
+  {
+   "severity": "minor",
+   "where": "§5.5 coverage test, claim 'fails step 1 at once, even if sampling never meets it'",
+   "problem": "The claim is wrong. Closure only guarantees that whatever the speller can say is recorded. An out-of-range value or an unknown noun is caught only if a sampled or boundary run produces it. Fragments (template text, names × verbs) have no closure at all. mathSays(p) is also a second copy of the six call sites, so the test and the game can drift apart.",
+   "fix": "Run the catalog's exhaustive enumerator in math-voice.js instead of 4,000 random draws: DFS up to 300k paths per family, and parameter walks for the 18 big families. Otherwise, state plainly that it is sampling. Make EX.math, mexample, showHint and showSolution take their Says from mathSays(p), so there is one source."
+  },
+  {
+   "severity": "minor",
+   "where": "§0.4, §1 table 'device fallback: words: correct for all', D10",
+   "problem": "Device voices read unvocalised words with their own guesses. \"ושש אחדות\" would still be said \"achdut\", which is the bug the owner reported; \"שמונה\" (m/f), \"שני\", \"עשרת\" and \"שווה\" have the same problem.",
+   "fix": "Give deviceSpeak the Say's words with niqqud on a short list chosen from the unit ids (אֲחָדוֹת, שְׁמוֹנָה/שְׁמוֹנֶה, שְׁנֵי, עֲשֶׂרֶת, שָׁוֶה), and check it on Android Google TTS and an iPad. It can ship before any recording, as a quick fix for \"achdut\"."
+  },
+  {
+   "severity": "minor",
+   "where": "§4.4 prefetch, §3 'What a child downloads'",
+   "problem": "Fragments go to the lowest grade's m pack, so a grade-6 child must prefetch c + d1 + d2 + m1..m6, about 16.5-17.3 MB, when the maths map first opens (today m6 is about 0.24 MB). The table shows only grades 1 and 3.",
+   "fix": "Put fragments used by more than one grade in the d pack of their lowest band (d1/d2), or in a shared x pack. Prefetch c + the d band + m<grade>, and add grade 6 to the table."
+  },
+  {
+   "severity": "minor",
+   "where": "§2.1 'the whole-sentence lookup uses today's keys and today's split'",
+   "problem": "The compiler also rewrites digit-free sentences that are recorded today: \"היקף שווה π כפול קוטר.\", \"שטח שווה π כפול רדיוס כפול רדיוס.\" and \"(כל משבצת היא סמ״ר אחד)\" (π → פאי, abbreviations → words, a parenthesis → its own sentence). These lose their takes until they are recorded again.",
+   "fix": "Either leave digit-free sentences exactly as today's heMath output, or have collect list the changed keys and record them again in step 6."
+  },
+  {
+   "severity": "minor",
+   "where": "§2.2 M/F rule ('F to the unit before . ? !')",
+   "problem": "Yes/no questions get a falling end. \"האם 345 מתחלק ב-3?\" (g4.div39, g3.div2510) ends on p.ב:3|F, but Hebrew yes/no questions rise.",
+   "fix": "Add a Q take (the unit + \"?\") for units that end a sentence beginning with \"האם\" (a handful of p.ב:2-10 clips), and have the compiler pick Q there."
+  },
+  {
+   "severity": "minor",
+   "where": "§9 sample lines",
+   "problem": "(a) Line 8: g6.circle L3 uses d = 2r (math.js:948), so \"קוטר המעגל 5 ס״מ\" cannot occur, and a worked example is generated with gen(it.lo||1). (b) Line 6: the hint is `${FR} = ${fracShow}` (math.js:772), so the screen shows \"=\", and the unit is n|w:שווה|M, not x|שווה. (c) Lines 3 and 8: «התשובה:» is in m1 (he.js [\"m1\",337728,4416]), not c. (d) Line 7: in g1.coins the merge rule makes the fragment \"שקלים ושילמת\", so x|שקלים first appears in grade 5 (m5), not m1. (e) Joins: in line 4 the hour and the minutes are two numbers, so their join is \"~\", while in line 8 \"f:15 ~ w:נקודה ~ f:7\" is one number, so its joins are \"+\".",
+   "fix": "Use \"קוטר המעגל 6 ס״מ … התשובה: 18.84 ס״מ\" (or the L1 example). Change line 6 to n|w:שווה|M, the area of «התשובה:» to m1 and x|שקלים to m5. Swap the join marks in lines 4 and 8. Recount the prototype units after these changes."
+  },
+  {
+   "severity": "minor",
+   "where": "§2.3 tokeniser and lexicon, example path",
+   "problem": "Sign words written as text (\"שווה\", \"ועוד\", \"פחות\", \"כמה\") become x| fragments read by the G2P without IPA, which brings back the ʃavá/ʃavé homograph the probe found. \"—\", \";\" and quotes are not in the token list, so they give null. \"דצ״מ\" (math.js:876) and \"דונם\" are missing from the lexicon. In an example whose question has no final punctuation, the question runs into the answer as one sentence (\"…לעשרות השלמות הקרובות התשובה:\").",
+   "fix": "Map sign words to the w: clips wherever they come from. Pass — ; \" ( ) through as punctuation. Add דצ״מ and דונם. In the example path, add \". \" before \"התשובה:\" when p.q does not end in . ? ! : or …."
+  },
+  {
+   "severity": "minor",
+   "where": "§5.2 PAD 20 ms for parts",
+   "problem": "Because of the runtime trim, the pad does not affect joins. But WebKit's handling of MP3 priming is unknown (runtime.md §2.2). With 20 ms of pad plus about 46 ms of codec delay, a decoder that removes more than the priming would clip the start of the speech, and the silence scan cannot restore it.",
+   "fix": "Keep 60 ms pads (about +0.6 MB) until the real-iPad check, and shorten them only if the measured onsets are intact."
+  },
+  {
+   "severity": "minor",
+   "where": "§10 D1 ('1 עשרות' → עשרת אחת)",
+   "problem": "The owner's rule in this same commit is that a place-value count is always plural with its digit, never \"עשרת אחת\" (math.js:34; tests/math-generators.js PV_ONE). The design's spoken default \"עשרת אחת\" is defensible, but it contradicts that rule, and the task the owner chose was \"'1 עשרות' + קול מוקלט\".",
+   "fix": "Ask D1 explicitly before recording, with a 2-file sample (\"עשרת אחת\" vs \"אחת עשרות\"). The choice changes only pv:עשרות:1, pv:מאות:1 and their device text."
+  },
+  {
+   "severity": "minor",
+   "where": "§5.5 step 4 / §6 run-all, maintenance risk row",
+   "problem": "math-voice.js and collect --check make every maths wording change fail CI until the voice toolchain (several GB, reinstalled today) records the new parts again. That raises the cost of every maths edit, which is the same objection the design makes to C.",
+   "fix": "Fail CI only on a compiler null or a digit left in the words. Report missing parts as a warning (the device gets the words), and require full coverage only in the release gate (voice-he.js before a store or web build)."
+  }
+ ]
+}

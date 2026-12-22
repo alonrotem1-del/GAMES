@@ -23,7 +23,7 @@ const PLURAL = 'שעות|ימים|דקות|שבועות|קוביות|ריבוע�
   '|פעמים|שלמים|ילדים|בנים|בנות|עוגיות|ממתקים|שקיות|פיצות|שקלים|מטרים|ליטרים|שיעורים|קבוצות|נקודות|ספרות|זוויות|צעדים|מקומות';
 const ONE_PL = new RegExp(`(^|[^\\d.,:/])1 (${PLURAL})(?![\\u0590-\\u05ff])`), TWO_PL = /(^|[^\d.,:])2 (שעות|ימים|שבועות|חודשים|שנים)/;
 /* a place-value count is always plural with its digit, also 1 ("1 עשרות", "1 מאות", "1 עשיריות": the owner's rule), never "עשרת אחת" (the rule "עשירית אחת = 10 מאיות" is not a count) */
-const PV_ONE = w => /(עשרת|מאה|רבבה|עשירית|מאית|אלפית) אחת|(אלף|מיליון) אחד/.test(w.replace('עשירית אחת = 10 מאיות', ''));
+const PV_ONE = w => /(עשרת|מאה|רבבה|עשירית|מאית|אלפית) אחת|(אלף|מיליון) אחד/.test(w);
 /* an answer given away: the hint ends a sum on the answer ("… = 42", also at the end of a sentence: "= 10.") that the question does not already show, or names the right choice
    (a computed one, with a number in it: a time, an amount) and no wrong one. A rule word in a hint ("זוגי", "ראשוני") is not an answer */
 const giveaway = p => { const h = strip(p.hint), q = strip([p.q, p.expr].join(' '));
