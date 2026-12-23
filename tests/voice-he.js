@@ -12,8 +12,9 @@
    Stitched maths lines (docs/math-voice/plan.md §4, §6), with a stand-in "parts" table and number pack d1: a line with numbers plays from its
    parts with no device voice (one sound per sentence, its parts cut and joined by heJoin with he.js join), one part missing sends the whole
    line to the device as its words, a line can span d1, m1 and c, hush() stops it, a failed or slow d1 is handled like any pack, a he.js
-   without parts stitches nothing, the page's heJoin is the Node one (tools/voice/he/hejoin.js), and the AudioContext is resumed from any
-   state but 'running' (iPad's 'interrupted'), also on a touchend. The real he.js: area ids t, c, m1-m6, d1, d2, every row (lines and
+   without parts stitches nothing, the page's heJoin is the Node one (tools/voice/he/hejoin.js), the AudioContext is resumed from any
+   state but 'running' (iPad's 'interrupted'), also on a touchend, and the parents' read-aloud note says that the maths with numbers
+   is recorded only when he.js has parts. The real he.js: area ids t, c, m1-m6, d1, d2, every row (lines and
    parts) a whole number of MP3 frames inside its file, and, once it has parts, one real stitched line plays.
    Usage: node voice-he.js   ("voice he ok" at the end) */
 const path = require('path'), http = require('http'), fs = require('fs'), os = require('os'), crypto = require('crypto');
@@ -415,6 +416,21 @@ server.listen(0, async () => {
     const q = await play(p, MH.pv);
     if(q.ok !== false || q.ms > 5000 || (await recHe(p)).length) fail('(stitch e) no device voice and a failed d1: ' + JSON.stringify(q));
     await p.context().close();
+  });
+
+  // (stitch i) the parents' read-aloud note, with no Hebrew device voice: with parts, the maths lines with numbers are recorded too; with
+  // a he.js without parts, they need the device voice (and there is none)
+  await check('(stitch i) the parents\' note', async () => {
+    const note = async (st, what) => { SV = { he:st.js, packs:st.packs, broken:new Set() };
+      const p = await mk(false, what); await form(p);
+      const t = await p.evaluate(() => { parents(S.id); return document.querySelector('label[for="s-heaudio"] small').textContent; });
+      await p.context().close(); return t; };
+    let t = await note(SP, '(stitch i) parts');
+    if(!/ההוראות ושאלות החשבון מוקלטות, גם אלה עם מספרים/.test(t) || /לא נמצא קול/.test(t) || !/אחרי טעות בחשבון רובי מקריא גם את הרמז ואת התשובה/.test(t))
+      fail('(stitch i) with parts, the read-aloud note: ' + t);
+    t = await note(ST, '(stitch i) no parts');
+    if(!/שאלות חשבון עם מספרים רובי מקריא בקול העברי של הדפדפן, ולא נמצא קול כזה/.test(t) || /גם אלה עם מספרים/.test(t))
+      fail('(stitch i) without parts, the read-aloud note: ' + t);
   });
 
   // (stitch g) the slow-pack rule covers d1: a line waits for it once (2.5 s with a device voice), then goes to the device voice; the next

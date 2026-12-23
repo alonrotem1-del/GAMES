@@ -110,7 +110,8 @@ const check = (id, l, g, p, mode) => {
     }
   }
   countSites(id, l, p, S, `${id} L${l} ${g}`);
-  // what played from the recordings before must play from them now (the 774 recorded sentences keep their keys)
+  // what played from the recordings before must play from them now (a recorded sentence the game says keeps its key: 773 of the 774
+  // keys of today's he.js; the tap on a units question says "שעתיים שווה כמה דקות?", the take of the old key "שעתיים = כמה דקות?")
   // (a worked example whose answer now has numbers in words plays its question alone from the recording where there is no Hebrew voice: EX.mexample)
   for(const kind of ['qtap', 'answer', 'example']){ const b = B[kind]; if(!b || !rec(b) || S[kind] && rec(S[kind])) continue;
     if(kind === 'example' && S.example && S.example.sents && S.example.sents.some(x => x.u) && rec(S.q)){ st.exAlone.add(S.q.text); continue; }

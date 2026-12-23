@@ -7,7 +7,8 @@ TURBO_DIR is ivrit-ai/whisper-large-v3-turbo-ct2 and LARGE_DIR ivrit-ai/whisper-
 were said. The text is compared with what the voice was asked to read (vowel marks, punctuation, hyphens and final letters ignored; an
 English word may come back in Hebrew letters). A spelling-only difference (ו/י/א inside a word, not at its ends) counts as right. When
 turbo disagrees, large-v3 gives a second opinion; when both hear something else, the sentence is made again with other seeds (takes 1-4),
-each is heard, and the best take is kept: it goes to fixes-he.json ({"take": n}) and lines.json, so synth-he.py makes the same one again.
+each is heard, and the best take is kept: it goes to fixes-he.json ({"take": n}) and lines.json, so synth-he.py makes the same one again
+(only the takes are written, into the file as it is then, so a hand edit made while this runs is kept; commit the file after a run).
 
 The sound is checked too: clipping, a take that starts or ends in the middle of a sound (cut off), and an odd pace (seconds per letter,
 syllables per second against the median). Writes REC/check-he.json and prints what is still doubtful (fix those in fixes-he.json with
@@ -15,7 +16,7 @@ plene spelling, a different wording or the IPA, then run synth-he.py and this ag
 fixes-he.json: English letters inside Hebrew, or a word the recogniser writes as another spelling that sounds the same) is heard and
 reported ("by ear") but never retaken.
 """
-import argparse, importlib.util, json, os, re, subprocess, sys, time
+import argparse, hashlib, importlib.util, json, os, re, subprocess, sys, time
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -117,13 +118,30 @@ def ipa_words(ipa):
     return [re.sub(r'[^\w\u02c8\u02cc\u0294\u0281\u0283\u03c7\u0261]', '', t) for t in re.sub(r'<[^>]*>', ' ', ipa).split() if re.search(r'[^\W\d_]', t)]
 
 
+def homographs(fixes, phrases):
+    """{word: [(word before, word after, IPA, sentence)]}: the words a sentence fixes for itself ({"words"}, a homograph such as שווה,
+    ʃvˈe in "במשולש שווה צלעות ..."), with the words next to them there"""
+    out = {}
+    for k, f in fixes.items():
+        if k.startswith(('n|', 'x|')) or not f.get('words'):
+            continue
+        sw = [w.strip('\'"׳״') for w in SY.HE_WORD.findall(f.get('input') or (phrases.get(k) or {}).get('input') or k)]
+        for i, w in enumerate(sw):
+            if w in f['words']:
+                out.setdefault(w, []).append((sw[i - 1] if i else None, sw[i + 1] if i + 1 < len(sw) else None, f['words'][w], k))
+    return out
+
+
 def check_parts(a):
     """the parts' report: each one's status (heard right by turbo alone / by large-v3 on an uncut take / doubtful), and the IPA guard: a
-    number unit's words in its carrier take are the IPA of numbers-he.json, and a fragment's words that the _words table (or its own
-    words) fixes are read so in its template take"""
+    number unit's words in its carrier take are the IPA of numbers-he.json, a fragment's words that the _words table (or its own
+    words) fixes are read so in its template take, and a word that a sentence fixes for itself (a homograph) is read as there when its
+    template has the same word next to it (give the fragment the same words: the recognisers cannot hear a homograph)"""
     parts = SY.load_json(os.path.join(a.rec, 'parts.json'), {}) or {}
     phrases = SY.load_json(os.path.join(HERE, 'phrases-he.json'))
     fixes, W = SY.fixes_of(a.fixes)
+    HG = homographs(fixes, phrases)
+    norm = lambda x: re.sub(r'[^\w\u02c8\u02cc\u0294\u0281\u0283\u03c7\u0261]', '', x)
     rep, st, guard = {}, {}, []
     for k, p in parts.items():
         st[p['status']] = st.get(p['status'], 0) + 1
@@ -139,9 +157,14 @@ def check_parts(a):
             tab = dict(W, **fixes.get(k, {}).get('words', {}))
             src = [w.strip('\'"׳״') for w in SY.HE_WORD.findall(p['carrier'])]
             if len(src) == len(iw):
-                for w, x in zip(src, iw):
-                    if w in tab and x != re.sub(r'[^\w\u02c8\u02cc\u0294\u0281\u0283\u03c7\u0261]', '', tab[w]):
-                        guard.append(f'{k}: "{w}" read {x}, the table says {tab[w]}')
+                for j, (w, x) in enumerate(zip(src, iw)):
+                    if w in tab:
+                        if x != norm(tab[w]):
+                            guard.append(f'{k}: "{w}" read {x}, the table says {tab[w]}')
+                        continue
+                    for b, f, ipa, s in HG.get(w, []):
+                        if ((b and j and src[j - 1] == b) or (f and j + 1 < len(src) and src[j + 1] == f)) and x != norm(ipa):
+                            guard.append(f'{k}: "{w}" read {x}, but "{s}" reads it {ipa} (a homograph: give the part its own words)'); break
             else:
                 guard.append(f'{k}: {len(src)} words but {len(iw)} in the IPA of its template')
         rep[k] = {x: p.get(x) for x in ('status', 'area', 'recipe', 'take', 'asr', 'rank', 'asr2', 'cost')}
@@ -162,13 +185,14 @@ def check_stitch(a):
     sentence by both ears against its words. large-v3 judges; a miss is excused only when large-v3 also misses the WHOLE take of that
     sentence (the same words read as one sentence: then it is the ear, not the seam). Measures the silence heard at each join (5 ms frames
     under -45 dBFS; over 60 ms at a join that is not a comma is flagged) and the loudness step between parts (voiced RMS of their spans).
-    Writes REC/stitch-check.json, REC/stitch/lines/*.wav and REC/stitch-worst.m3u (the 50 worst lines)."""
+    Writes REC/stitch-check.json, REC/stitch/lines/*.wav and REC/stitch-worst.m3u (the 50 worst lines). What an ear heard is kept in
+    REC/stitch/heard/ by the sound's hash, so a check started again hears only the sentences whose sound changed (a part retaken)."""
     import soundfile as sf
     sys.path.insert(0, HERE)
     import parts_he as PH
     R = PH.R24
     rec = a.rec
-    S = os.path.join(rec, 'stitch'); [os.makedirs(os.path.join(S, d), exist_ok=True) for d in ('clips', 'sents', 'lines', 'whole')]
+    S = os.path.join(rec, 'stitch'); [os.makedirs(os.path.join(S, d), exist_ok=True) for d in ('clips', 'sents', 'lines', 'whole', 'heard')]
     samples = json.load(open(a.stitch, encoding='utf-8'))
     parts = SY.load_json(os.path.join(rec, 'parts.json'), {}) or {}
     lines = SY.load_json(os.path.join(rec, 'lines.json'), {}) or {}
@@ -207,13 +231,27 @@ def check_stitch(a):
     json.dump({'rate': R, 'join': J, 'jobs': jobs}, open(bj, 'w', encoding='utf-8'), ensure_ascii=False)
     res = subprocess.run(['node', os.path.join(HERE, 'hejoin.js'), bj], capture_output=True, text=True, check=True).stdout.strip().split('\n')
     lay = [json.loads(x) for x in res if x.strip()]
-    ear1, ear2 = Ear(a.asr), Ear(a.asr2)
-    voice = None
-    def hear_buf(ear, buf, name):
-        p = os.path.join(S, 'tmp-' + name + '.wav')
-        z = np.zeros(R // 10, np.float32)
-        sf.write(p, np.concatenate([z, buf, z]), R, subtype='PCM_16')
-        return ear.hear(p)[0]
+    ears, voice = {}, None
+    def heard_as(which, key, wav):
+        """what an ear (t: turbo, l: large-v3) hears, kept in REC/stitch/heard/<key>.<ear>.json; wav() makes the file to hear"""
+        model = os.path.basename(os.path.normpath(a.asr if which == 't' else a.asr2))
+        p = os.path.join(S, 'heard', f'{key}.{which}.json')
+        r = SY.load_json(p)
+        if r and r.get('model') == model:
+            return r['asr']
+        if which not in ears:
+            ears[which] = Ear(a.asr if which == 't' else a.asr2)
+        t = ears[which].hear(wav())[0]
+        PH.atomic_write(p, json.dumps({'asr': t, 'model': model}, ensure_ascii=False), 'w')
+        return t
+    def hear_buf(which, buf):
+        """a rendered sentence, with 100 ms of silence each side, heard (or its hearing found by the hash of its samples)"""
+        def wav():
+            p = os.path.join(S, 'tmp-' + which + '.wav')
+            z = np.zeros(R // 10, np.float32)
+            sf.write(p, np.concatenate([z, buf, z]), R, subtype='PCM_16')
+            return p
+        return heard_as(which, hashlib.sha1(np.ascontiguousarray(buf, '<f4').tobytes()).hexdigest()[:20], wav)
     out, worst = [], []
     for li, (L, ps) in enumerate(zip(samples, plan)):
         bufs, row = [], {'id': L['id'], 'level': L['level'], 'gender': L['gender'], 'kind': L['kind'], 'screen': L['screen'], 'text': L['text'], 'sents': []}
@@ -236,14 +274,14 @@ def check_stitch(a):
             for i, k in enumerate(lo['joins']):
                 c = pos[i] + n[i] + G[i] // 2 if G[i] >= 0 else pos[i + 1] + min(-G[i], n[i] // 2, n[i + 1] // 2) // 2
                 joins.append({'a': x['keys'][i], 'b': x['keys'][i + 1], 'kind': k, 'silence_ms': silence_at(buf, c, R), 'loud_db': round(float(lev[i + 1] - lev[i]), 2)})
-            h1, h2 = hear_buf(ear1, buf, 't'), hear_buf(ear2, buf, 'l')
+            h1, h2 = hear_buf('t', buf), hear_buf('l', buf)
             r1, r2 = judge(x['t'], h1)[0], judge(x['t'], h2)[0]
             e = {'t': x['t'], 'turbo': h1, 'rank': r1, 'large': h2, 'rank2': r2, 'joins': joins}
             if r2 == 2:      # large-v3 misses it: the WHOLE take of the same words, heard by large-v3, tells the ear from the seam
                 voice = voice or SY.Voice(a.models, a.voice, a.speed)
                 ipa, _ = SY.set_words(x['t'], voice.ipa(x['t']), W)
                 wrow, _ = SY.make(voice, x['t'], x['t'], ipa, 0, os.path.join(S, 'whole'))
-                wh = ear2.hear(os.path.join(S, 'whole', wrow['f'] + '.wav'))[0]
+                wh = heard_as('l', 'whole-' + wrow['f'], lambda: os.path.join(S, 'whole', wrow['f'] + '.wav'))
                 e.update(whole_large=wh, excused=judge(x['t'], wh)[0] == 2)
             row['sents'].append(e); bufs.append((buf, x['t']))
         st_ = [e for e in row['sents'] if 'joins' in e]
@@ -349,14 +387,34 @@ def main():
         return res
 
     fixes = SY.load_json(a.fixes, {}) or {}
+    takes = {}                                         # the take this run chose for each sentence it retook
 
     def save():
         json.dump(report, open(rep_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         json.dump(lines, open(os.path.join(a.rec, 'lines.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-        head = {k: fixes[k] for k in ('_doc', '_words') if k in fixes}
-        with open(a.fixes, 'w', encoding='utf-8') as f:
-            json.dump(dict(head, **dict(sorted((k, v) for k, v in fixes.items() if k not in head))), f, ensure_ascii=False, indent=1)
+        if not takes:
+            return
+        # only the takes go into fixes-he.json, read again as it is now: a hand edit made while this runs is kept
+        cur = SY.load_json(a.fixes, {}) or {}
+        for k, tk in takes.items():
+            fx = cur.get(k)
+            fx = {'input': fx} if isinstance(fx, str) else dict(fx or {})
+            if tk:
+                fx['take'] = tk
+            else:
+                fx.pop('take', None)
+            if list(fx) == ['input']:
+                cur[k] = fx['input']
+            elif fx:
+                cur[k] = fx
+            else:
+                cur.pop(k, None)
+        head = {k: cur[k] for k in ('_doc', '_words') if k in cur}
+        tmp = a.fixes + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(dict(head, **dict(sorted((k, v) for k, v in cur.items() if k not in head))), f, ensure_ascii=False, indent=1)
             f.write('\n')
+        os.replace(tmp, a.fixes)
 
     ship = None
     if a.shipped:
@@ -401,16 +459,7 @@ def main():
             lines[k] = row
             ok = res['rank'] < 2 and not res['sig']
             status = 'retaken' if ok else 'doubtful'
-            fx = fixes.get(k)
-            fx = {'input': fx} if isinstance(fx, str) else dict(fx or {})
-            if row['take']:
-                fx['take'] = row['take']
-            else:
-                fx.pop('take', None)
-            if fx:
-                fixes[k] = fx
-            else:
-                fixes.pop(k, None)
+            takes[k] = row['take']
         report[k] = dict(res, f=row['f'], input=row['input'], take=row['take'], status=status, area=row['area'])
         n += 1
         if n % 25 == 0:

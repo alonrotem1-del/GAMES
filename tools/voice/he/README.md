@@ -10,7 +10,9 @@ areas `d1` and `d2`, fragments in `m1`..`m6`) and a `join` table: see `hejoin.js
 Voice: **BlueV3** (BlueTTS, flow matching, ONNX), voice **maya**, read at **0.85** of its normal speed for young children (about 4.3
 syllables a second; 0.88 and 0.92 were tried and were faster than wanted), 8 flow steps, CFG 4. Each sentence: silence trimmed with 60 ms pads, -16 LUFS, peaks under -1 dBFS, then MP3
 24 kHz mono at a constant bit rate (32 kb/s; 40 kb/s, like the English voice, when the Hebrew total would stay under 7 MB). Now: 774
-sentences, 694 takes, 30.4 minutes, 6.91 MB at 32 kb/s, he.js about 48 KB.
+sentences, 694 takes, 30.4 minutes, 6.91 MB at 32 kb/s, he.js about 48 KB. The game still says 773 of them: the tap on a units question
+now says "שעתיים שווה כמה דקות?" (heMath), not "שעתיים = כמה דקות?", and both keys point at the same take. So `collect-he.js --check`
+says 773/773, and `pack-he.py --verify` says 773/773 and lists the old key as no longer said.
 
 ## Files
 
@@ -23,7 +25,7 @@ sentences, 694 takes, 30.4 minutes, 6.91 MB at 32 kb/s, he.js about 48 KB.
 | `synth-he.py` | records every sentence into a work folder (`wav/` + `lines.json`); only new or changed sentences are made again. `--parts` also the parts (`parts_he.py`) |
 | `parts_he.py` | the parts of the stitched maths voice: each number unit and fragment cut out of carrier takes (`partcut.py`), loudness matched, time-compressed, its own MP3, and its take chosen by edge pitch and by ear (`REC/parts/`, `REC/parts.json`) |
 | `partcut.py` | the cut rules and signal tools of the parts (DTW location, cut3, norm_part, YIN), as the listening prototype tuned them |
-| `check-he.py` | hears every take with a Hebrew speech recogniser, retakes what it hears wrong with other seeds, reports what is still doubtful (homophones such as טרפז/תרפז count as heard right); a take chosen by ear (`ear`) is reported, never retaken. `--shipped he.js` skips the takes that are the very bytes the game plays; `--parts` reports on the parts (IPA guard); `--stitch FILE` renders sampled maths lines with heJoin and hears them |
+| `check-he.py` | hears every take with a Hebrew speech recogniser, retakes what it hears wrong with other seeds, reports what is still doubtful (homophones such as טרפז/תרפז count as heard right); a take chosen by ear (`ear`) is reported, never retaken. `--shipped he.js` skips the takes that are the very bytes the game plays; `--parts` reports on the parts (IPA guard, homographs too); `--stitch FILE` renders sampled maths lines with heJoin and hears them (what it heard is kept in `REC/stitch/heard/`, so a second check hears only what changed) |
 | `pack-he.py` | writes `robi/voice/he.js` (lines, parts, join) and the area files `robi/voice/h<area>-<sha1:8>.mp3` (removes old ones); `--verify he.js` stops when a shipped sentence's bytes would change |
 | `hejoin.js` | the game's rule for a stitched maths sentence (`heJoin`, `heSpan`, `heJoinKinds` from `robi/core.js` itself) in Node: `require` it, or run `node hejoin.js job.json out.f32` (or a batch file) from another language. Offline renders must use it, so they are exactly what plays |
 | `run-math-voice.sh` | the whole recording of the maths voice in the background (steps 2-6 below into a work folder, resumable), logging to `run.log` |
@@ -66,7 +68,7 @@ cd tests && node ../tools/voice/he/collect-he.js && cd ..
 # 2. record the sentences (about 0.6 s a sentence; only new or changed sentences)
 $PY tools/voice/he/synth-he.py --models $M/notmax123__BlueV3-onnx --out $REC
 # 3. hear every take, retake what is misheard (writes {"take": n} into fixes-he.json and REC/check-he.json); --shipped skips the takes
-#    the game plays today (the same bytes), so they are never retaken
+#    the game plays today (the same bytes), so they are never retaken. Commit fixes-he.json afterwards: the takes it chose are in it
 $PY tools/voice/he/check-he.py --models $M/notmax123__BlueV3-onnx --rec $REC $ASR --shipped robi/voice/he.js
 # 4. the maths parts: number units and fragments, cut from carrier takes, chosen by ear (hours: see run-math-voice.sh; resumable)
 $PY tools/voice/he/synth-he.py --models $M/notmax123__BlueV3-onnx --out $REC --parts-only $ASR --workers 4
@@ -82,9 +84,10 @@ cd tests && node ../tools/voice/he/collect-he.js --check ../robi/voice/he.js
 ```
 
 `tools/voice/he/run-math-voice.sh` runs steps 2-6 (into its work folder, not robi/voice) and the check of step 7 on that pack, in the
-background, and can be started again where it stopped. Measured on 4 cores (a dry run of 49 sentences, 168 parts and 68 lines): a
-sentence 0.65 s to make and 7 s to hear, a part about 10 s (4 workers), a line of the stitched check about 14 s; the whole voice (994
-sentences of which 221 new, 1271 number units, 515 fragments, 600 lines checked) about 8 hours.
+background, and can be started again where it stopped (every step keeps what it made; the stitched check keeps what each ear heard).
+Measured on 4 cores (a dry run of 49 sentences, 168 parts and 68 lines): a sentence 0.65 s to make and 7 s to hear, a part about 10 s
+(4 workers), a line of the stitched check about 14 s; the whole voice (994 sentences of which 221 new, 1271 number units, 515
+fragments, 600 lines checked) about 8 hours.
 
 ### How a part is made (parts_he.py)
 
@@ -118,6 +121,10 @@ sentences of which 221 new, 1271 number units, 515 fragments, 600 lines checked)
   A word in the table is replaced in place, by its position, so a sentence must keep one IPA word per written word (synth-he.py says so
   when it cannot). Last resort, the whole IPA: `{"ipa": "<he>...</he>"}`. Homographs are not caught by the speech recogniser (it writes
   the same letters), so read `lines.json` when you add words to the game. Then steps 2-5.
+- **A homograph in a maths fragment:** a fragment is read in its template (`phrases-he.json` tpl), not in the sentence, so a sentence's
+  own `words` do not reach it. Give the fragment's key the same words: `"x|במשולש שווה צלעות כל צלע": {"words": {"שווה": "ʃvˈe"}}`
+  ("shve", as in "במשולש שווה צלעות ... שוות."). Its template takes are then made again (`synth-he.py --parts-only --only KEY`).
+  `check-he.py --parts` lists a fragment whose template reads such a word with the same word next to it the other way.
 - **A take sounds wrong** but reads right: `{"take": 2}` (or a different number) picks another seed; check-he.py does this itself for
   what it hears wrong.
 - **English letters inside a line** (the sounds tips of English level 2: "sh כמו ב-ship, ch כמו ב-chips."): a Latin letter is read by its
