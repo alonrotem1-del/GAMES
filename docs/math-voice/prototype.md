@@ -336,3 +336,86 @@ Extrapolated: 935 number and place-value clips × 21.8 s + 564 fragments × 19.4
 | `n\|w:נקודה\|M` | T3 both-side carrier: «כפול נקודה כפול.» | 0 | נקודה. | 1 |
 | `n\|f:8\|M` | T3 both-side carrier: «כפול שמונה כפול.» | 0 | שמונה | 1 |
 | `n\|f:4\|M` | T3 both-side carrier: «כפול ארבע כפול.» | 1 | ארבע. | 2 |
+
+## Seam tuning (2026-12-23)
+
+Goal: make the stitched lines sound as close to WHOLE as the measures allow, before the full recording run. The same 8 lines, the same WHOLE takes and the same measures as above: silence = the run of 5 ms frames under -45 dBFS at the join; pitch step = last 100 ms of voicing of one span to the first 100 ms of the next; duration = first sound to last, summed over the 8 lines. Scripts: `tools/voice/he/math-proto/hejoin.py`, `tune.py`, `tune_parts.py`, `tune_run.py`, `tune_out.py`. Data: `mathvoice-b/tune/` in the scratchpad (`variants/<name>.json` holds every number below).
+
+The first render reproduces the prototype: word joins 73.8 ms, inside a number 45.5 ms, comma 190 ms, pitch step 2.36 st with 10 of 32 over 3 st, 53.96 s against 47.0 s (+14.8 %).
+
+### The join rule (heJoin, `hejoin.py`)
+
+- Speech span of a decoded part: windows of round(rate / 100) samples from sample 0; the first and the last window with RMS >= `db` dBFS; then `guard` [pre, post] ms more, clamped to the clip. An optional `guards: {n: [..], x: [..]}` gives number units (`n`) and fragments (`x`) their own guards (not used in the chosen table).
+- Gap after a part: `join[kind]` ms, kind = `num` (inside one number), `word` (a number next to a fragment, noun or sign word), `comma` (a `,` in the Say's u), plus `same` when the last letter of the left unit equals the first letter of the right one (final letters folded, ם = מ).
+- Gap >= 0: that much silence, and a `fade` ms raised-cosine fade at both span edges (gain 0.5 - 0.5 cos(pi (k + 0.5) / F)).
+- Gap < 0: the spans overlap by that much (at most half of either span), with an equal-power crossfade: the left span times cos(pi/2 (k + 0.5) / O), the right span times sin(pi/2 (k + 0.5) / O). No other fade there.
+- One float32 buffer per sentence. Sample counts round half up (JavaScript's Math.round). `python -I hejoin.py` writes `hejoin-vectors.json`: 12 cases (24, 44.1 and 48 kHz, four tables) with the spans, positions, length, sums and samples; `python -I hejoin.py --js` runs them through the runtime's heJoin in core.js (via `tools/voice/he/hejoin.js`) and finds no difference.
+
+### Variants (parts "old" = the prototype's clips; "seams -20/-30" = word -20, num -30, comma 100, guard 15/25, -45 dB)
+
+The join kinds are the prototype's marks, except in the last two rows (see "Join kinds" below).
+
+| variant | word / num / comma silence (ms) | pitch step, mean (st) | joins > 3 st | duration vs WHOLE | number / fragment length vs WHOLE | notes |
+|---|---:|---:|---:|---:|---:|---|
+| WHOLE | 4.5 / 3.5 / 140 | 1.42 | 3 of 30 | - | 1 / 1 | |
+| prototype (old parts, word 30, num 0, comma 140) | 73.8 / 45.5 / 190 | 2.36 | 10 | +14.8 % | 1.24 / 1.09 | |
+| (a) guards 10/15, word -10, num -20 | 18.8 / 10.5 / 135 | 2.34 | 11 | +11.3 % | 1.24 / 1.09 | 420 ms of sound over -60 dBFS cut away (prototype 260) |
+| (a) guards 8/15, word -10, num -20 | 16.7 / 8.0 / 130 | 2.37 | 11 | +11.1 % | 1.24 / 1.09 | 440 ms cut away |
+| (a) guards 5/10, word 0, num -10 | 18.8 / 10.5 / 125 | 2.32 | 9 | +11.2 % | 1.24 / 1.09 | 585 ms cut away |
+| (a) guards 8/15 at -40 dB, word 0, num -10 | 23.1 / 13.5 / 130 | | | +11.2 % | | 650 ms cut away |
+| (b) guards 15/25, word -20, num -30, comma 100 | 23.8 / 15.5 / 150 | 2.36 | 10 | +11.9 % | 1.24 / 1.09 | 260 ms cut away (as the prototype) |
+| (c) synth speed 0.90, seams -20/-30 | 24.5 / 15.0 / 145 | 2.12 | 8 | +8.5 % | 1.17 / 1.05 | cuts: 33 of 41 first take, 2 fell back to the unit alone |
+| (c) synth speed 0.95, seams -20/-30 | 25.2 / 16.5 / 150 | 2.02 | 8 | +8.1 % | 1.19 / 1.00 | 28 of 41 first take, 7 fallbacks (2 to the unit alone) |
+| (c) synth speed 1.00, seams -20/-30 | 23.8 / 14.0 / 150 | 2.09 | 8 | +6.4 % | 1.13 / 1.03 | 29 of 41 first take, 7 fallbacks (2 to the unit alone, 3 fragments alone) |
+| (c) atempo 1.10 on every part, seams -20/-30 | 20.7 / 11.5 / 135 | 2.30 | 11 | +6.8 % | 1.15 / 1.01 | |
+| (c) atempo 1.15 on every part | 21.7 / 10.5 / 140 | 2.37 | 11 | +3.8 % | 1.10 / 0.97 | fragments now faster than WHOLE |
+| (c) atempo 1.15 numbers, 1.08 fragments | 22.1 / 10.5 / 140 | 2.35 | 11 | +5.5 % | 1.10 / 1.03 | the ear alone missed one part (עשרת אחת → הסרט אחת) |
+| (c) ffmpeg rubberband 1.10 / 1.15 | 25-36 / 27-39 | 2.4-2.6 | 9 | +7.5-10.6 % | | it smears sound into the silences and changes loudness (3.1 dB steps): dropped |
+| (d) take choice, seams -20/-30 | 25.2 / 16.5 / 150 | 1.32 | 3 | +12.5 % | 1.24 / 1.11 | |
+| (d) + atempo 1.15 / 1.08 | 21.9 / 11.5 / 140 | 1.24 | 2 | +6.1 % | 1.10 / 1.05 | 6 parts alone misheard as played: the choice was heard before the trim and the atempo |
+| (d) take choice heard as played + atempo 1.15 / 1.08, seams -20/-30 | 22.9 / 10.0 / 135 | 1.21 | 3 | +6.6 % | 1.10 / 1.07 | 230 ms cut away |
+| the same with word -25, num -35 | 18.1 / 5.5 / 135 | 1.21 | 3 | +6.3 % | 1.10 / 1.07 | 230 ms cut away |
+| the same parts, seams -20/-30, join kinds by the runtime's heJoinKinds | 21.4 / 12.0 / 135 | 1.21 | 3 | +6.6 % | 1.10 / 1.07 | |
+| **chosen**: word -25, num -35, join kinds by heJoinKinds | **16.7 / 7.0 / 135** | **1.21** | **3** | **+6.2 %** | **1.10 / 1.07** | 230 ms cut away; what the game will play |
+
+Loudness steps between neighbouring parts stay at 1 dB or less in every variant except rubberband.
+
+What the measures say:
+
+- **Seams.** Small guards and overlaps give the same silences, but small guards cut away the soft ends of the parts that are not cut from a carrier (a sentence-final F take, a fragment said alone): 420-650 ms of sound over -60 dBFS over the 41 parts, against 260 ms with the 15/25 guards. A cut part has 60 ms of digital silence at each cut edge (after a 5 ms fade), so there the guards hold only silence and the fade, and an overlap of 20-35 ms takes out mostly that. So the guards stay at 15/25 ms and -45 dB, and the joins overlap: word -25, num -35. At a word join the 25 ms overlap is the left part's post guard, so it reaches only 10 ms into the next part's sound (lowered by 1.8 dB at most there). Inside a number the 35 ms overlap reaches 20 ms into the next part (4.1 dB at most) and 10 ms into the end of the last one (0.9 dB at most). No sound is removed. word -20 / num -30 (5 ms less overlap) also passes every check; it leaves 21 / 12 ms of silence instead of 17 / 7.
+- **Speed.** A faster voice shortens the parts less than its number says (the parts at 1.00 are still 13 % longer than in WHOLE) and makes the carrier cuts fail more often: at 0.95 and 1.00 the voice runs the unit into «כפול», and 7 of 41 parts fell back to a weaker recipe (3 at 0.85). Time compression of the finished part keeps the cut, so it is the better tool: numbers 1.15, fragments 1.08 (fragments come from sentence templates and are only 9 % slower than WHOLE; numbers come from short carriers and are 24 % slower).
+- **Take choice.** It is what fixes the melody: from 2.36 st to 1.21-1.32 st, below WHOLE's 1.42, and from 10 to 2-3 joins over 3 st. The joins still over 3 st are השעה → שבע (-3.4), עשרים → שקלים. (-4.2) and חצאים → שווה (-3.2); every take of «חצאים» starts high (as it does inside WHOLE, where the pitch already rises on «שלושה»).
+- **Duration.** The chosen variant is 6.2 % longer than WHOLE over the 8 lines, and its stitched sentences alone 6.7 % longer (the prototype: 14.8 % and 20.2 %). Lines 1, 2, 4, 5 and 7 are within 3.5 % of WHOLE. Lines 3, 6 and 8 stay 15-20 % longer, mostly outside the stitched sentences: the game's own 250 / 350 ms gaps between sentences and the whole-sentence clips. The longest stitched units are «אחת» in line 6 (1.5 times its WHOLE length) and «שישה» in line 8 (1.33 times).
+
+### Ears
+
+- The turbo ear hears all 8 stitched lines, all 11 stitched sentences alone and all 41 parts alone (trimmed and compressed as they play) right in the chosen variant, and in the other three variants with these parts too.
+- The large-v3 ear misses lines 3 and 5 in every variant, the prototype's render included. Line 5: it drops the six-digit number, and it drops it from the WHOLE take too. Line 3: it stops after «התשובה» at the game's 350 ms gap after ":", but it hears the stitched sentence «שש מאות ושש עשרה» alone right (and misses it in WHOLE). With the digits banned, large-v3 tends to end a segment where it wants to write a number; it is also not repeatable on these lines (probably its fallback to sampling at a higher temperature): the prototype's line 7 was heard right in one run and as «ב---רבע שקלים» in another. So the large-v3 test is: every stitched sentence alone heard right, unless WHOLE is missed at the same place. The chosen variant passes it: 10 of 11 sentences right, and the 11th (line 5) is missed in WHOLE too.
+- Parts alone with large-v3: 40 of 41 right; it hears «אחת» (0.3 s, the n|f:1 part) as «פחת». Turbo hears it right, and both ears hear «אחת וחצי» right in line 6.
+- The `same` extra (`חמש שמיניות.`, `שש שישיות.`, a new pair of parts each): both ears hear the same words with `same` 0, 15, 30 or 45 ms; turbo hears «שש קשישיות» at every value, so that is the part, not the join. `same` stays 30 ms (at a ש\|ש join inside a number it leaves about 35 ms of heard silence instead of 5).
+
+### Chosen
+
+- **he.js join:** `{num: -35, word: -25, comma: 100, same: 30, guard: [15, 25], fade: 4, db: -45}` (`hejoin.TUNED`). Heard: about 17 ms at a word join, 7 ms inside a number, 135 ms at a comma (WHOLE: 4.5, 3.5, 140). `hejoin.py` and the runtime's heJoin give the same samples.
+- **Join kinds:** as the runtime's `heJoinKinds` in core.js gives them (a `,` = `comma`; two number units = `num`; a fragment or a sign word on either side = `word`). The prototype marked them by the number instead; 5 of the 32 joins differ. On 3 of them the runtime's rule is closer to WHOLE (the hour and the minutes «שבע וחמישים», «שלושה חצאים», «עשרת אחת ושש אחדות»: `num` there, as WHOLE runs them on), on 2 it is farther (around «נקודה» in 18.84: `word`, 10-15 ms where WHOLE has none). No change is needed.
+- **Synth speed:** 0.85 for everything, carriers and templates included (unchanged).
+- **Time compression:** ffmpeg `atempo=1.15` for number units, `atempo=1.08` for fragments, on the finished part (cut, normalised) before it is packed.
+- **Take choice:** make takes 0-3 of the part's first recipe and cut each. Measure the F0 of the cut as the game decodes it (YIN, the median of the first and of the last 100 ms of voicing). Cost in semitones: |st(start, 184 Hz)| when the left edge is a cut, plus |st(end, 191 Hz)| when the right edge is a cut, plus max(0, st(end, 162 Hz)) for a sentence-final end (an F take, a fragment that ends the template). Hear the takes in order of cost, each as it will play (compressed, packed, decoded, trimmed by heJoin), and keep the first one turbo alone hears right. If none of the four is, go on with the prototype's chain (takes 4, then the fallback recipes). 184 / 191 / 162 Hz are the medians of this voice's WHOLE takes at the start and the end of a word inside a sentence and at a full stop; measure them again if the voice or the speed changes.
+- **Carriers:** unchanged (T3 «כפול X כפול.», T3a «כפול X אחת.», T2, T1 for M; T3cF «כפול, X.», T3F, T1F for F; fragments cut from their template sentence, or said alone).
+- **Cost:** 73 hearings for the 41 parts (the prototype: 70), 30 passed on the first hearing. Takes 0-3 are made and cut for every part, so about 3 more syntheses per part than the prototype. Fallbacks: 4 of 41 (f:7 and שווה to T3a, חצאים to T2, «אגורות ושילמת» alone).
+
+### What the pipeline must do differently from plan.md §5.2
+
+1. Use the prototype's carriers (T3 / T3a / T2 / T1 for M takes, T3cF / T3F / T1F for F takes, template sentences for fragments) and its cut rules (`lib.cut3`), not T2 as the default.
+2. Keep speed 0.85 for parts. Then `atempo` 1.15 (numbers) / 1.08 (fragments) on the finished part WAV, before packing. Put the factor in the take id, so cached WAVs never mix.
+3. Choose the take by edge F0 as above, and hear each part as it will play (compressed, packed, decoded, trimmed and faded by heJoin with he.js `join`), not the raw cut: 6 cuts that turbo heard right with 60 ms of silence around them were misheard as played (a sound of the carrier at the edge: «השעת», «משקלים», «תחת»).
+4. Write `lines.json` rows with the recipe, take and atempo factor, so synth-he.py makes the same part again.
+5. The stitched check (§5.3) renders with `hejoin.py` or `tools/voice/he/hejoin.js` (the same rule; `hejoin.py --js` checks it). Judge large-v3 per stitched sentence, and excuse a miss only where large-v3 also misses WHOLE; it is not a reliable ear for number words on whole lines.
+6. Silence limits for that check with the tuned table: a word join should hear about 5-25 ms, a number join 0-15 ms (35-40 ms with `same`); flag anything over 60 ms that is not a comma or a sentence gap.
+7. pack-he.py must write the tuned table as he.js `join`. Without it core.js plays with HE_JOIN0, the old table (or HE_JOIN0 takes the tuned values too).
+
+### Listening files
+
+- `mathvoice-b/tune/tuned.mp3` (3:03.7): each line WHOLE, 1 s, OLD STITCHED (the prototype), 1 s, NEW STITCHED (the chosen variant), then 2 s. Line starts: 1 at 0:00.0 (new at 0:15.7), 2 at 0:24.5 (0:35.4), 3 at 0:41.6 (0:49.6), 4 at 0:54.6 (1:07.4), 5 at 1:14.5 (1:29.2), 6 at 1:37.3 (1:51.5), 7 at 1:59.7 (2:16.5), 8 at 2:25.3 (2:51.2).
+- `mathvoice-b/tune/tuned-only.mp3` (1:04.6): the NEW STITCHED lines alone, 2 s apart.
+- 24 kHz mono MP3 at 64 kb/s. Line 2 still says «עשרת אחת» (the prototype's wording, so it can be compared with its WHOLE take); the game says «אחת עשרות» now.
