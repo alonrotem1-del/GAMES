@@ -67,8 +67,8 @@ function coreHelpers(){
     pick1(/^const heParts = [\s\S]*?\n.*\.filter\(Boolean\);$/m),
     pick1(/^const heTime = .*$/m),
     pick1(/^const HE_SIGN = .*$/m),
-    pick1(/^const heMath = html => \{[\s\S]*?\.replace\(\/ \(\[\+−×:=\]\) \/g, \(_, x\) => ` \$\{HE_SIGN\[x\]\} `\); \};$/m),
-  ].join('\n');
+    pick1(/^const heMathText = html => \{[\s\S]*?\.replace\(\/ \(\[\+−×:=\]\) \/g, \(_, x\) => ` \$\{HE_SIGN\[x\]\} `\); \};$/m),
+  ].join('\n') + '\nconst heMath = heMathText;      // today\'s spoken words (core.js heMath now gives a Say: heMathText is the text this catalog studies)';
   const decode = s => s.replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_, e) => ({amp:'&', lt:'<', gt:'>', quot:'"', '#39':"'", nbsp:'\u00a0'})[e]);
   const document = { createElement: () => { let h = ''; return { set innerHTML(v){ h = String(v); }, get innerHTML(){ return h; }, get textContent(){ return decode(h); } }; } };
   return { src, ...new Function('document', src + '\nreturn {cleanHe, heParts, heTime, HE_SIGN, heMath};')(document) };

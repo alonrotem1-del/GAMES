@@ -1006,11 +1006,13 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
       const mx = await p.evaluate(([skill, on]) => { S.settings.heAudio = on; delete S.tips['c.mexample']; window.__spoken.length = 0; const back = () => { L = null; hub('tour'); };
         runLesson({ id:'t.node', grade:1, kind:'learn' }, [{ t:'mexample', skill, lvl:1 }], { finish:back, back });
         return { b:document.querySelector('#stage .prompt .bubble').textContent, q:document.querySelector('#stage .excard .mq').textContent, expr:!!document.querySelector('#stage .excard .mexpr'),
-          ans:document.querySelector('#stage .excard .ans').textContent.replace('התשובה:', '').trim() }; }, [skill, on]);
+          ans:document.querySelector('#stage .excard .ans').textContent.replace('התשובה:', '').trim(),
+          qw:String(heMath(document.querySelector('#stage .excard .mq').innerHTML)).trim(),      // the question, and the answer, in words (core.js heMath)
+          aw:String(heMath(document.querySelector('#stage .excard .ans').textContent.trim())) }; }, [skill, on]);
       await p.waitForTimeout(500);
       const hl = await he(p);
       if(/[?!.]\./.test(mx.b) || hl.some(x => /[?!.]\./.test(x))) fail(`(u) worked example of ${skill}: a "." after the topic name: ` + JSON.stringify({ b:mx.b, hl }));
-      if(on && !mx.expr && !hl.some(x => x.startsWith(mx.q.trim()) && x.endsWith('התשובה: ' + mx.ans))) fail(`(u) worked example of ${skill} with heAudio: the question in words and its answer were not read: ` + JSON.stringify({ mx, hl }));
+      if(on && !mx.expr && !hl.some(x => x.startsWith(mx.qw) && (x.endsWith('התשובה: ' + mx.ans) || x.endsWith(mx.aw)))) fail(`(u) worked example of ${skill} with heAudio: the question in words and its answer were not read: ` + JSON.stringify({ mx, hl }));
       if(!on && hl.length !== 1) fail(`(u) worked example of ${skill} without heAudio: ${hl.length} lines read: ` + hl.join(' | '));
       await p.evaluate(() => { L = null; hub('tour'); });
     }

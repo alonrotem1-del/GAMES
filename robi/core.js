@@ -426,7 +426,7 @@ addEventListener('load', ()=>setTimeout(()=>{
     .then(()=>{ if(window.VOICE_INDEX) voicePack('n').catch(()=>{}); });
 }, 800));
 function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
-const cleanHe = t => String(t).replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/[\u200e\u200f\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();      // bidi marks are for the screen only (ltrRuns, english-levels.js)
+const cleanHe = t => String(t).replace(/<span class="n"[^>]*>([^<]*)<\/span>/g,'$1').replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/[\u200e\u200f\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();      // bidi marks are for the screen only (ltrRuns, english-levels.js)
 /* the recorded Hebrew sentences of a line (the keys of voice/he.js; tools/voice/he collects them with this very function): no tags or emoji,
    no vowel marks (the maqaf stays), no space before a sign, split after . ! ? … and after ':' when a space follows ("נושא חדש:", "התשובה:") */
 const heParts = t => cleanHe(t).replace(/[֑-ֽֿ-ׇ]/g,'').replace(/\s+([.,!?:;…])/g,'$1').replace(/\s+/g,' ').trim()
@@ -454,18 +454,296 @@ function heRec(t){
 const heCan = t => heRec(t) || !!heVoice;
 /* resolves true when the line was said (or cut by a newer one), false when nothing could say it.
    A recorded line never waits for heCheck: it stops the line before it at once. quick: see playVoice */
-const sayHe = (t, quick) => { const s = cleanHe(t);
+const sayHe = (t, quick) => { const s = cleanHe(isSay(t) ? t.text : t);      // a Say (heMath) is said as its words
   return heRec(s) || heVoice ? speak(s,'he',undefined,quick) : NATIVE ? heCheck().then(ok=>ok ? speak(s,'he',undefined,quick) : false) : Promise.resolve(false); };
 /* a time read aloud. The device's Hebrew voice may read "4:00" as "ארבע אפס אפס": 4:00 → 4, 4:30 → 4 וחצי, 4:15 → 4 ורבע, 4:05 → 4 ו-5 דקות */
 const heTime = t => String(t).replace(/(\d{1,2}):(\d\d)(?!\d)/g, (_, h, m) => +m===0 ? h : +m===30 ? `${h} וחצי` : +m===15 ? `${h} ורבע` : `${h} ו-${+m} דקות`);
-/* maths read aloud (a question, a hint): a stacked fraction is "1 חלקי 6" (its two numbers would run together as 16), a mixed number
-   "2 ו-1 חלקי 3", a sign between spaces a word, and a "?" that stands for a number "כמה". Then the times (heTime) */
+/* maths read aloud, as the device voice has had it so far (a question, a hint): a stacked fraction is "1 חלקי 6" (its two numbers would run
+   together as 16), a mixed number "2 ו-1 חלקי 3", a sign between spaces a word, and a "?" that stands for a number "כמה". Then the times (heTime).
+   heMath (below) gives these words when it cannot say a line, and keeps them exactly for every sentence with no number */
 const HE_SIGN = {'+':'ועוד', '−':'פחות', '×':'כפול', ':':'חלקי', '=':'שווה'};
-const heMath = html => { const d = document.createElement('div');
+const heMathText = html => { const d = document.createElement('div');
   d.innerHTML = String(html).replace(/(?:<span class="mw">(\d+)<\/span>)?<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, (_, w, n, m) => ` ${w ? w + ' ו-' : ''}${n} חלקי ${m}`)
-    .replace(/<[^>]+>/g, ' ');      // no tag is left: the entities only are read back as text
+    .replace(/<span class="n"[^>]*>([^<]*)<\/span>/g, '$1').replace(/<[^>]+>/g, ' ');      // no tag is left: the entities only are read back as text
   return heTime(cleanHe(d.textContent)).replace(/(^|[\d+−×:=] )\?(?= |$)/g, '$1כמה').replace(/(^|\s)\?(?= [\d+−×:=])/g, '$1כמה')      // a "?" next to a number or a sign
     .replace(/ ([+−×:=]) /g, (_, x) => ` ${HE_SIGN[x]} `); };
+/* The maths line in Hebrew words, and the clips it is made of (docs/math-voice/plan.md, design H; the rules: docs/math-voice/hebrew-numbers.md
+   and tools/voice/he/math-proto/numbers_spec.py, with the owner's decisions). heMath(html) always gives a Say:
+     { text: the line in words (what the device voice gets: no digits, signs or niqqud), ok, toString() = text,
+       sents: [{ t, u }] — t is the i-th sentence of heParts(text); u is null for a sentence with no number (looked up whole, as today),
+              else its clips in order: 'n|<id>|M|F|Q' a number unit (F ends a sentence, Q ends a question that starts with "האם", M elsewhere),
+              'x|<words>' the words between two numbers, ',' a pause between two number units }
+   ok false (sents null): something it cannot say (an unknown sign, a number of 2,000,000 or more, more than 5 decimals, an unknown noun
+   after a number; HEN.BAD.why says which); text is then today's heMathText. opt.ratio: read a:b as a ratio (else only when the sentence says יחס). A line with no digit is heMathText, every sentence u null.
+   A number is read by the first rule that fits: an N tag (<span class="n" data-of="noun">), a fraction or mixed number, a time, money,
+   a decimal, a place-value noun after it, another noun or unit, פי, a date, a ratio, else the abstract feminine number */
+const HEN = (() => {
+  const F = ['אפס', 'אחת', 'שתיים', 'שלוש', 'ארבע', 'חמש', 'שש', 'שבע', 'שמונה', 'תשע', 'עשר', 'אחת עשרה', 'שתים עשרה', 'שלוש עשרה', 'ארבע עשרה',
+      'חמש עשרה', 'שש עשרה', 'שבע עשרה', 'שמונה עשרה', 'תשע עשרה'],
+    M = ['', 'אחד', 'שניים', 'שלושה', 'ארבעה', 'חמישה', 'שישה', 'שבעה', 'שמונה', 'תשעה', 'עשרה', 'אחד עשר', 'שנים עשר', 'שלושה עשר', 'ארבעה עשר',
+      'חמישה עשר', 'שישה עשר', 'שבעה עשר', 'שמונה עשר', 'תשעה עשר'],
+    TENS = ['', '', 'עשרים', 'שלושים', 'ארבעים', 'חמישים', 'שישים', 'שבעים', 'שמונים', 'תשעים'],
+    H = ['', 'מאה', 'מאתיים', 'שלוש מאות', 'ארבע מאות', 'חמש מאות', 'שש מאות', 'שבע מאות', 'שמונה מאות', 'תשע מאות'],
+    K = ['', 'אלף', 'אלפיים', 'שלושת אלפים', 'ארבעת אלפים', 'חמשת אלפים', 'ששת אלפים', 'שבעת אלפים', 'שמונת אלפים', 'תשעת אלפים', 'עשרת אלפים'],
+    FR1 = ['', '', 'חצי', 'שליש', 'רבע', 'חמישית', 'שישית', 'שביעית', 'שמינית', 'תשיעית', 'עשירית'],
+    FRN = ['', '', 'חצאים', 'שלישים', 'רבעים', 'חמישיות', 'שישיות', 'שביעיות', 'שמיניות', 'תשיעיות', 'עשיריות'],
+    PI = {2:1, 3:1, 4:1, 5:1, 6:1, 7:1, 8:1, 9:1, 10:1, 100:1, 1000:1},
+    BAD = new Error('heMath: cannot say this'), no = why => { BAD.why = why; throw BAD; },
+    U = (id, t) => ({ id, t }), Wd = w => ({ w }),
+    // a word with its lead: '' | 'ו' (the .u clip) | a prefix letter ב ל מ ה, or ומ (the p.<lead>: clip). The vowel of the prefix depends on the
+    // next sound, so a prefix is never a clip of its own
+    lw = (f, k, w, l) => !l ? U(`${f}:${k}`, w) : l === 'ו' ? U(`${f}.u:${k}`, 'ו' + w) : U(`p.${l}:${f === 'f' ? '' : f}${k}`, l + w),
+    two = (n, g, l) => {      // 1..99; g 'f' (abstract, or a feminine noun) or 'm'
+      const X = g === 'm' ? M : F;
+      if(n < 20) return [!l ? U(`${g}:${n}`, X[n]) : l === 'ו' ? U(`${g}.u:${n}`, 'ו' + X[n]) : g === 'f' ? U(`p.${l}:${n}`, l + F[n])
+        : U(`p.${l}.m:${n === 2 ? '2abs' : n}`, l + M[n])];      // p.ב.m:2 is the construct בשני (numbers-he.json): the absolute בשניים is 2abs
+      const t = n - n % 10, u = n % 10, w = TENS[t / 10];
+      if(!u) return [lw('f', t, w, l)];
+      if(!l && g === 'f') return [U(`f:${n}`, `${w} ו${F[u]}`)];      // 21..99 feminine: one clip
+      return [lw('f', t, w, l), U(`${g}.u:${u}`, 'ו' + X[u])];
+    },
+    group = (n, g) => { const e = [], h = Math.floor(n / 100), r = n % 100; if(h) e.push(['h', h, g]); if(r) e.push(['r', r, g]); return e; },
+    render = (els, ld) => {      // the ו before the last element (the Academy's rule); the lead on the first
+      const out = [];
+      els.forEach(([k, v, g], i) => {
+        let l = i ? '' : ld;
+        if(i && i === els.length - 1 && !(k === 'r' && v > 20 && v % 10)) l = 'ו';
+        if(k === 'r') out.push(...two(v, g, l));
+        else if(k === 'h') out.push(lw('h', v, H[v], l));
+        else if(k === 'k') out.push(lw('k', v, K[v], l));
+        else if(k === 'kx') out.push(...render(group(v, 'm'), l), U('k:1', 'אלף'));      // 11..999 thousand: a masculine count, then אלף
+        else out.push(!l ? U('mil', 'מיליון') : l === 'ו' ? U('mil.u', 'ומיליון') : U(`p.${l}:mil`, l + 'מיליון'));
+      });
+      return out;
+    },
+    num = (n, g = 'f', l = '') => {      // an integer 0..1,999,999
+      if(!(n >= 0 && n < 2e6 && n % 1 === 0) || l === 'ה' && n > 9 || l === 'ומ' && n > 99) no('range ' + l + n);
+      if(!n) return [!l ? U('f:0', F[0]) : l === 'ו' ? U('f.u:0', 'ואפס') : U(`p.${l}:0`, l + F[0])];
+      const mil = Math.floor(n / 1e6), T = Math.floor(n % 1e6 / 1000), R = n % 1000, els = [];
+      if(mil) els.push(['mil', 1, 'm']);
+      if(T) els.push([T <= 10 ? 'k' : 'kx', T, 'm']);
+      return render(els.concat(R ? group(R, g) : []), l);
+    },
+    c2 = (g, l) => { const w = g === 'm' ? 'שני' : 'שתי'; return !l ? U(`c:${w}`, w) : l === 'ו' ? U(`c.u:${w}`, 'ו' + w) : U(`p.${l}.${g}:2`, l + w); },
+    // n of a noun: 1 → the noun first (שקל אחד; a prefix goes on the noun: בשקל אחד), 2 → the dual or שני/שתי, else the number and the plural
+    // (the singular from 11 for אחוז and גרם, D4). The noun is words of the fragment
+    cnt = (n, N, l = '') => n === 1 ? [Wd(l + N.sg), U(N.g + ':1', N.g === 'm' ? M[1] : F[1])] : n === 2 ? (N.dual ? [Wd(l + N.dual)] : [c2(N.g, l), Wd(N.pl)])
+      : [...num(n, N.g, l), Wd(N.s11 && n >= 11 ? N.sg : N.pl)],
+    frac = (a, b, l = '') => {      // D6: by name for 2..10, מאיות / אלפיות, else "a חלקי b"
+      if(b >= 2 && b <= 10){
+        if(a === 1) return [lw('fr', b, FR1[b], l)];
+        if(a === 2 && b === 3 || a === 3 && b === 4) return [lw('fr', `${a}/${b}`, b === 3 ? 'שני שלישים' : 'שלושה רבעים', l)];
+        const g = b <= 4 ? 'm' : 'f';
+        return [...(a === 2 ? [c2(g, l)] : num(a, g, l)), U(`frn:${b}`, FRN[b])];
+      }
+      if(b === 100 || b === 1000) return cnt(a, b === 100 ? { g:'f', sg:'מאית', pl:'מאיות' } : { g:'f', sg:'אלפית', pl:'אלפיות' }, l);
+      if(!b) no();
+      return [...num(a, 'f', l), U('w:חלקי', 'חלקי'), ...num(b, 'f')];
+    },
+    dec = (i, d, l) => { if(d.length > 5) no(); return [...num(i, 'f', l), U('w:נקודה', 'נקודה'), ...[...d].map(c => U(`f:${c}`, F[c]))]; },      // D3
+    clock = (h, m, l) => {      // :00 the hour, :15 ורבע, :30 וחצי, else "H ו-M דקות" (never "רבע ל-": it gives away the duration answers)
+      if(h > 23 || m > 59) no();
+      const o = num(h, 'f', l);
+      return !m ? o : m === 15 ? [...o, U('fr.u:4', 'ורבע')] : m === 30 ? [...o, U('fr.u:2', 'וחצי')] : m === 1 ? [...o, Wd('ודקה'), U('f:1', F[1])]
+        : [...o, ...two(m, 'f', 'ו'), Wd('דקות')];
+    },
+    hours = (i, d, l) => {      // D8: 0.25 שעות → רבע שעה, 0.75 → שלושה רבעי שעה, 1.5 → שעה וחצי, 2.25 → שעתיים ורבע, 3.5 → שלוש שעות וחצי
+      const q = { '25':4, '5':2, '75':'3/4' }[d.replace(/0+$/, '')];
+      if(!q) return null;
+      if(!i) return [q === '3/4' ? lw('fr.c', q, 'שלושה רבעי', l) : lw('fr', q, FR1[q], l), Wd('שעה')];
+      const after = q === '3/4' ? U('fr.u:3/4', 'ושלושה רבעים') : U(`fr.u:${q}`, 'ו' + FR1[q]);
+      return [...(i === 1 ? [Wd(l + 'שעה')] : i === 2 ? [Wd(l + 'שעתיים')] : [...num(i, 'f', l), Wd('שעות')]), after];
+    },
+    SH = { g:'m', sg:'שקל', pl:'שקלים' }, AG = { g:'f', sg:'אגורה', pl:'אגורות' },
+    money = (i, d, l) => {      // שקלים masculine, אגורות feminine (two digits: 7.7 ₪ is 70 אגורות)
+      if(d.length > 2) no();
+      const ag = d ? +(d + '0').slice(0, 2) : 0;
+      if(!i && ag) return cnt(ag, AG, l);
+      const o = i ? cnt(i, SH, l) : [...num(0, 'f', l), Wd('שקלים')];
+      return ag === 1 ? [...o, Wd('ואגורה'), U('f:1', F[1])] : ag === 2 ? [...o, c2('f', 'ו'), Wd('אגורות')] : ag ? [...o, ...two(ag, 'f', 'ו'), Wd('אגורות')] : o;
+    },
+    // D1: a place-value count is said as written, in the plural also for 1 ("1 עשרות" → אחת עשרות). Counts 0..10 of מאות/עשרות/אחדות/שלמים are one
+    // clip with their noun (pv:, and pv.u: with ו for 0..9); other counts and leads are the count and the noun's words
+    PV = { 'מאות':'f', 'עשרות':'f', 'אחדות':'f', 'שלמים':'m', 'עשיריות':'f', 'מאיות':'f', 'אלפיות':'f' }, PV1 = { 'מאות':1, 'עשרות':1, 'אחדות':1, 'שלמים':1 },
+    pvw = (n, w) => `${n === 2 ? (PV[w] === 'm' ? 'שני' : 'שתי') : n ? (PV[w] === 'm' ? M : F)[n] : F[0]} ${w}`,
+    place = (n, w, l) => PV1[w] && n <= 10 && !l ? [U(`pv:${w}:${n}`, pvw(n, w))] : PV1[w] && n <= 9 && l === 'ו' ? [U(`pv.u:${w}:${n}`, 'ו' + pvw(n, w))]
+      : [...(n === 2 ? [c2(PV[w], l)] : num(n, PV[w], l)), Wd(w)],
+    times = n => PI[n] ? [U(`pi:${n}`, 'פי ' + (n <= 10 ? M[n] : n === 100 ? 'מאה' : 'אלף'))] : [U('w:פי', 'פי'), ...num(n, 'm')],      // פי + masculine
+    // the nouns a number counts (numbers-he.json lexicon, and what the generators write); a written abbreviation is said in full
+    N = {}, nn = (ws, g, sg, pl, dual, s11) => ws.split(' ').forEach(w => { N[w] = { g, sg, pl:pl || w, dual, s11 }; });
+  nn('₪', 'm', 'שקל', 'שקלים'); nn('אגורות', 'f', 'אגורה'); nn('%', 'm', 'אחוז', 'אחוזים', '', 1); nn('° מעלות', 'f', 'מעלה', 'מעלות');
+  nn('ס״מ סנטימטרים', 'm', 'סנטימטר', 'סנטימטרים'); nn('מ׳ מטרים', 'm', 'מטר', 'מטרים'); nn('ק״מ קילומטרים', 'm', 'קילומטר', 'קילומטרים');
+  nn('מ״מ מילימטרים', 'm', 'מילימטר', 'מילימטרים'); nn('דצ״מ דצימטרים', 'm', 'דצימטר', 'דצימטרים'); nn('ק״ג קילוגרמים', 'm', 'קילוגרם', 'קילוגרמים');
+  nn('גרם', 'm', 'גרם', 'גרמים', '', 1); nn('ליטר ליטרים', 'm', 'ליטר', 'ליטרים'); nn('מ״ל מיליליטרים', 'm', 'מיליליטר', 'מיליליטרים');
+  nn('סמ״ר', 'm', 'סנטימטר רבוע', 'סנטימטרים רבועים'); nn('מ״ר', 'm', 'מטר רבוע', 'מטרים רבועים'); nn('סמ״ק', 'm', 'סנטימטר מעוקב', 'סנטימטרים מעוקבים');
+  nn('דצמ״ר', 'm', 'דצימטר רבוע', 'דצימטרים רבועים'); nn('דונם', 'm', 'דונם', 'דונמים'); nn('מיליונים', 'm', 'מיליון');
+  nn('דקות', 'f', 'דקה'); nn('שעות', 'f', 'שעה', '', 'שעתיים'); nn('ימים', 'm', 'יום', '', 'יומיים'); nn('יממות', 'f', 'יממה');
+  nn('שבועות', 'm', 'שבוע', '', 'שבועיים'); nn('חודשים', 'm', 'חודש', '', 'חודשיים'); nn('שנים', 'f', 'שנה', '', 'שנתיים'); nn('פעמים', 'f', 'פעם', '', 'פעמיים');
+  nn('חלקים', 'm', 'חלק'); nn('מקומות', 'm', 'מקום'); nn('צלעות', 'f', 'צלע'); nn('קודקודים', 'm', 'קודקוד'); nn('פאות', 'f', 'פאה');
+  nn('ילדים', 'm', 'ילד'); nn('בנים', 'm', 'בן'); nn('בנות', 'f', 'בת'); nn('עוגיות', 'f', 'עוגייה'); nn('מדבקות', 'f', 'מדבקה'); nn('קוביות', 'f', 'קובייה');
+  nn('ריבועים', 'm', 'ריבוע'); nn('משולשים', 'm', 'משולש'); nn('קלפים', 'm', 'קלף'); nn('פיצות', 'f', 'פיצה'); nn('צעדים', 'm', 'צעד');
+  nn('ממתקים', 'm', 'ממתק'); nn('שורות', 'f', 'שורה'); nn('משבצות', 'f', 'משבצת'); nn('שכבות', 'f', 'שכבה'); nn('מבחנים', 'm', 'מבחן');
+  nn('ציפורים', 'f', 'ציפור'); nn('פרפרים', 'm', 'פרפר'); nn('שנתות', 'f', 'שנתה'); nn('שקיות', 'f', 'שקית'); nn('תפוחים', 'm', 'תפוח');
+  nn('כדורים', 'm', 'כדור'); nn('עפרונות', 'm', 'עיפרון'); nn('סוכריות', 'f', 'סוכרייה'); nn('קווים', 'm', 'קו'); nn('דירות', 'f', 'דירה');
+  FRN.forEach((w, b) => { if(w) nn(w, b <= 4 ? 'm' : 'f', FR1[b], w); });
+  const ABBR = /^(ומ|[ובלמה])?(ס״מ|מ׳|ק״מ|מ״מ|דצ״מ|ק״ג|מ״ל|סמ״ר|מ״ר|סמ״ק|דצמ״ר)$/,
+    MONTH = /^ב(ינואר|פברואר|מרץ|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)$/,
+    SIGNW = { 'ועוד':1, 'פחות':1, 'כפול':1, 'חלקי':1, 'שווה':1, 'כמה':1 },
+    // the words that may follow a number that do not count it (it is then the abstract feminine number): anything else after a number is an
+    // unknown noun, and the line goes to the device voice (the coverage test lists it)
+    FREE = new Set(('מתחלק מתחלקים בלי למאות לעשרות לאלפים יותר ממה הוא היא הם הן זה זו נהיה נהיית שהעברנו ונמשך ונמשכה ונגמר ונגמרה קטן קטנה גדול גדולה ממספר ' +
+      'ביחס עד נכנס שלא הכי בערב בבוקר בצהריים בלילה אחר וסופרים נותן אחורה כדי יש מחולק המונה המכנה עם אם מתוך וכופלים חסר ומעלה ומטה או ' +
+      'ובעצמו נמצא קצרות ארוכות לעמודה ועוד ' + Object.keys(SIGNW).join(' ')).split(' '));
+  const SP = /^[ \u00a0]/;
+  /* tokens of the cleaned line: numbers (with a prefix letter and hyphen, thousands commas, a decimal point, colons), the fraction and N tags
+     (marked before the tags are dropped), words, and single signs or punctuation. sp: a space before it */
+  const RX = /(\s*)(?:(?:(ומ|[ובלמה])-)?\uE000(\d+)\uE001|(?:(ומ|[ובלמה])-)?(\d{1,3}(?:,\d{3})+(?!\d)|\d+)((?::\d+)*)(?:\.(\d+))?(?![\d.,]\d)|([\u05d0-\u05ea][\u05d0-\u05ea׳״־-]*)|(\.\.\.|\S))/gy;
+  const lex = s => { const o = []; let m; RX.lastIndex = 0;
+    while(RX.lastIndex < s.length && (m = RX.exec(s))){ const sp = !!m[1] || !o.length;
+      if(m[3] != null) o.push({ k:'st', pre:m[2] || '', i:+m[3], sp });
+      else if(m[5] != null) o.push({ k:'num', pre:m[4] || '', i:m[5].replace(/,/g, ''), c:m[6] ? m[6].slice(1).split(':') : null, d:m[7], sp });
+      else if(m[8] != null) o.push({ k:'w', v:m[8], sp });
+      else o.push({ k:'s', v:m[9], sp });
+    }
+    if(RX.lastIndex < s.length && s.slice(RX.lastIndex).trim()) no('lex');
+    return o; };
+  const isNum = t => t && (t.k === 'num' || t.k === 'st'), PAUSE = /[,;:—–()…]/, KEEP = /["'()]/g;
+  /* one sentence of tokens → parts: units {id, t}, words {w}, punctuation {p}; each with sp */
+  const parts = (T, st, ratio, haam) => {
+    const P = [], put = (xs, sp) => xs.forEach((x, j) => P.push(Object.assign({ sp:j ? true : sp }, x)));
+    let pend = '';
+    for(let i = 0; i < T.length; i++){
+      const t = T[i], nx = T[i + 1];
+      const lead = () => { if(pend && t.pre) no(); const l = pend || t.pre; pend = ''; return l; };
+      const after = () => { if(nx && nx.k === 'w' && !FREE.has(nx.v) && !MONTH.test(nx.v)) no('word ' + nx.v); };      // the word after an abstract number
+      if(t.k === 'w' && t.v === 'פי' && nx && nx.k === 'num' && !nx.pre && !nx.c && !nx.d){ put(times(+nx.i), t.sp); i++; continue; }
+      if(t.k === 'st'){ const S = st[t.i], l = lead();
+        if(S.k === 'N'){ const W = N[S.of]; if(!W || !/^\d+$/.test(S.n)) no('N ' + S.of); put(num(+S.n, W.g, l), t.sp); after(); continue; }
+        if(!/^\d+$/.test(S.a) || !/^\d+$/.test(S.b) || S.w != null && !/^\d+$/.test(S.w)) no();
+        put(S.w != null ? [...num(+S.w, 'f', l), ...frac(+S.a, +S.b, 'ו')] : frac(+S.a, +S.b, l), t.sp); after(); continue; }
+      if(t.k === 'num'){ const l = lead(), n = +t.i, nw = nx && nx.k === 'w' ? nx.v : nx && nx.k === 's' && /^[%°₪]$/.test(nx.v) ? nx.v : null;
+        if(t.c){      // H:MM, or a ratio (the sentence speaks of יחס; or three parts)
+          if(ratio || t.c.length > 1 || t.c[0].length !== 2 || t.i.length > 2){ if(t.d) no();
+            put([...num(n, 'f', l), ...[].concat(...t.c.map(x => num(+x, 'f', 'ל')))], t.sp); }
+          else put(clock(n, +t.c[0], l), t.sp);
+          after(); continue; }
+        if(nw === '₪'){ put(money(n, t.d || '', l), t.sp); i++; continue; }
+        if(t.d != null){ let o = null;
+          if(nw === 'שעות' || nw === 'שעה') o = hours(n, t.d, l);
+          if(o){ put(o, t.sp); i++; continue; }
+          o = dec(n, t.d, l);
+          if(nw && N[nw] && !PV[nw]){ put([...o, Wd(N[nw].pl)], t.sp); i++; continue; }      // a decimal then a unit: the plural
+          put(o, t.sp); after(); continue; }
+        if(nw && PV[nw]){ put(place(n, nw, l), t.sp); i++; continue; }
+        if(nw && N[nw]){ put(cnt(n, N[nw], l), t.sp); i++; continue; }
+        if(nw && MONTH.test(nw)){ put([...num(n, 'm', l), Wd(nw)], t.sp); i++; continue; }      // a date: masculine (תשעה באב)
+        put(num(n, 'f', l), t.sp); after(); continue; }
+      if(t.k === 's'){
+        if(t.sign){ put([U('w:' + HE_SIGN[t.v], HE_SIGN[t.v])], t.sp); continue; }
+        if(t.v === '?' && t.kama){ put([U('w:כמה', 'כמה')], t.sp); if(t.q) P.push({ p:'?', sp:false }); continue; }
+        if(t.v === '≈'){ put([U('w:שווה', 'שווה'), U('w:בערך', 'בערך')], t.sp); pend = 'ל'; continue; }
+        if(t.v === '>' || t.v === '<'){ put([t.v === '>' ? U('w:גדול', 'גדול') : U('w:קטן', 'קטן')], t.sp); pend = 'מ'; continue; }
+        if(t.v === 'π'){ put([U('w:פאי', 'פאי')], t.sp); continue; }
+        if(/^[.,!?:;…"'()—–-]$|^\.\.\.$/.test(t.v)){ P.push({ p:t.v, sp:t.sp }); continue; }
+        no('sign ' + t.v); }
+      // a word: the sign words are the signs' clips (ʃavé, not ʃavá), except the construct שווה צלעות / שווה שוקיים; an abbreviation is said in full
+      if(SIGNW[t.v] && !(t.v === 'שווה' && nx && /^(צלעות|שוקיים)$/.test(nx.v))){ put([U('w:' + t.v, t.v)], t.sp); continue; }
+      const ab = ABBR.exec(t.v);
+      put([Wd(ab ? (ab[1] || '') + N[ab[2]].pl : t.v)], t.sp);
+    }
+    if(pend) no();
+    return P;
+  };
+  /* a sentence's parts → its text and its clips: a run of words with their punctuation is one fragment (quotes and brackets left out of its key);
+     punctuation alone between two number units is a pause (',') */
+  const clips = (P, haam) => {
+    let text = '', frag = '', pause = false;
+    const u = [], unitLast = () => u.length && typeof u[u.length - 1] === 'object',
+      flush = () => { const k = frag.replace(KEEP, '').replace(/\s+([.,!?:;…])/g, '$1').replace(/\s+/g, ' ').trim(); if(k) u.push('x|' + k); frag = ''; };
+    P.forEach(x => { const w = x.p != null ? x.p : x.w != null ? x.w : x.t, s = (x.sp && !(x.p && /^[.,!?:;…]/.test(x.p)) ? ' ' : '') + w; text += s;
+      if(x.id){ flush(); if(pause && unitLast()) u.push(','); pause = false; u.push({ id:x.id }); }
+      else if(x.w != null){ if(!frag && pause && unitLast()) u.push(','); pause = false; frag += frag ? s : w; }
+      else if(frag) frag += s;      // a fragment keeps its punctuation
+      else if(PAUSE.test(x.p)) pause = true; });      // punctuation alone after a number: a pause before what comes next
+    flush();
+    const last = u.length - 1;
+    return { text:text.trim(), u:u.map((x, j) => typeof x !== 'object' ? x : `n|${x.id}|${j === last ? (haam ? 'Q' : 'F') : 'M'}`) };
+  };
+  const compile = (html, opt) => {
+    const st = [];
+    let s = String(html).replace(/(?:<span class="mw">([^<]*)<\/span>)?<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, (_, w, a, b) => `\uE000${st.push({ k:'fr', w, a, b }) - 1}\uE001`)
+      .replace(/<span class="n"([^>]*)>([^<]*)<\/span>/g, (_, at, n) => `\uE000${st.push({ k:'N', of:(/data-of="([^"]*)"/.exec(at) || [])[1], n }) - 1}\uE001`);
+    const d = document.createElement('div'); d.innerHTML = s.replace(/<[^>]+>/g, ' ');
+    const T = lex(cleanHe(d.textContent).replace(/[֑-ֽֿ-ׇ]/g, ''));
+    // the signs between spaces, and a "?" next to a number or a sign (as heMathText); a "?" that ends the question stays after כמה
+    T.forEach((t, i) => { const a = T[i - 1], b = T[i + 1];
+      if(t.k !== 's') return;
+      if(/^[+−×:=]$/.test(t.v) && t.sp && a && b && b.sp) t.sign = true;
+      if(t.v === '?' && (t.sp || !a)){
+        const numL = x => x && (isNum(x) || x.k === 's' && /^[+−×:=]$/.test(x.v));
+        if((!a || numL(a)) && (!b || b.sp) || b && b.sp && numL(b) && !(b.k === 'num' && b.pre) && !(b.k === 'st' && b.pre)){ t.kama = true; t.q = !b || !numL(b); } } });
+    // sentences: after . ! ? … : (or a "?" kept after כמה) when a space follows, as heParts
+    // a bracket that opens a sentence and holds a number, "(π ≈ 3.14)", is a sentence of its own, said without its brackets
+    const S = [[]];
+    T.forEach((t, i) => { const c = S[S.length - 1], b = T[i + 1]; c.push(t);
+      if(t.v === ')' && c[0].v === '(' && c.lastIndexOf(c.find(x => x.v === ')')) === c.length - 1 && c.some(x => isNum(x) || x.v === 'π')){
+        c.shift(); c.pop(); if(c[0]) c[0] = Object.assign({}, c[0], { sp:true }); c.push({ k:'s', v:'.', sp:false });
+        if(b && /^[.!?…:]$/.test(b.v)) T[i + 1] = Object.assign({}, b, { drop:true });
+        if(b) S.push([]); return; }
+      if(t.drop){ c.pop(); return; }
+      if(b && b.sp && t.k === 's' && !t.sign && (/^[.!?…:]$|^\.\.\.$/.test(t.v) && (!t.kama || t.q))) S.push([]); });
+    const out = S.filter(x => x.length).map(x => {
+      if(!x.some(t => isNum(t) || t.v === 'π')){      // no number: today's words exactly
+        const text = x.map(t => (t.sp && !(!t.sign && !t.kama && /^[.,!?:;…]/.test(t.v)) ? ' ' : '') + (t.sign ? HE_SIGN[t.v] : t.kama ? (t.q && x[x.length - 1] === t ? 'כמה?' : 'כמה') : t.v)).join('').trim();
+        return { text, u:null }; }
+      const words = x.filter(t => t.k === 'w').map(t => t.v);
+      const haam = words[0] === 'האם' && x[x.length - 1].v === '?';
+      return clips(parts(x, st, !!(opt && opt.ratio) || /יחס/.test(words.join(' ')), haam), haam);
+    });
+    const text = out.map(x => x.text).join(' '), ks = heParts(text);
+    if(ks.length !== out.length || ks.some((k, i) => k !== heParts(out[i].text).join(' ')) || /\d/.test(text)) no('split');
+    return { text, sents:ks.map((t, i) => ({ t, u:out[i].u && out[i].u.length ? out[i].u : null })) };
+  };
+  /* every number unit the speller can produce over its declared ranges, with each take: integers 0..1,999,999 abstract and masculine with
+     no lead, ו, ב, ל, מ (ה 0..9, ומ 0..99), the construct 2, fractions (2..10 by name; a mixed number's ו), decimals, every time H:MM,
+     money to 999.99, the hours of D8, פי N, the place-value phrases, the sign words. Q: the ב-N that ends a divisibility question */
+  const vocab = () => {
+    const V = new Map(), add = us => us.forEach(x => { if(x.id) V.set(x.id, x.t); }), L = ['', 'ו', 'ב', 'ל', 'מ'];
+    const ints = [];
+    for(const m of [0, 1e6]) for(let x = 0; x < 1000; x++) for(const y of [0, 1]) ints.push(m + x * 1000 + y, m + y * 1000 + x);
+    for(const l of L) for(const n of ints){ add(num(n, 'f', l)); add(num(n, 'm', l)); }
+    for(let n = 0; n < 10; n++) add(num(n, 'f', 'ה'));
+    for(let n = 0; n < 100; n++) add(num(n, 'f', 'ומ'));
+    for(const l of L){
+      add([c2('m', l), c2('f', l)]);
+      for(let b = 2; b <= 12; b++) for(let a = 1; a <= 3 * b; a++) add(frac(a, b, l));
+      for(const b of [100, 1000]) for(let a = 1; a < 100; a++) add(frac(a, b, l));
+      for(let h = 0; h < 24; h++) for(let m = 0; m < 60; m++) add(clock(h, m, l));
+      for(let i = 0; i < 1000; i++) add(money(i, '', l));
+      for(let a = 0; a < 100; a++) add(money(1, String(a).padStart(2, '0'), l));
+      for(let i = 0; i < 25; i++) for(const d of ['25', '5', '75']) add(hours(i, d, l));
+      for(const w of Object.keys(PV)) for(let n = 0; n <= 12; n++) add(place(n, w, l));
+    }
+    for(let n = 1; n <= 1000; n++) add(times(n));
+    for(let c = 0; c < 10; c++) add(dec(0, String(c), ''));
+    ['ועוד', 'פחות', 'כפול', 'חלקי', 'שווה', 'כמה', 'נקודה', 'גדול', 'קטן', 'בערך', 'פי', 'פאי'].forEach(w => add([U('w:' + w, w)]));
+    const out = [];
+    [...V].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0).forEach(([id, t]) => {
+      ['M', 'F'].concat(/^p\.ב:([2-9]|10)$/.test(id) ? ['Q'] : []).forEach(k => out.push({ key:`n|${id}|${k}`, id, take:k, text:t })); });
+    return out;
+  };
+  return { compile, vocab, BAD, N };
+})();
+const isSay = t => !!t && typeof t === 'object' && typeof t.text === 'string' && 'sents' in t;
+const heMath = (html, opt) => {
+  const legacy = heMathText(html), say = (text, sents, ok) => ({ text, sents, ok, toString(){ return this.text; } });
+  if(!/\d/.test(legacy)) return say(legacy, heParts(legacy).map(t => ({ t, u:null })), true);
+  try{ const r = HEN.compile(html, opt); return say(r.text, r.sents, true); }
+  catch(e){ return say(legacy, null, false); }      // cannot be said: the device voice gets today's words
+};
+let HE_VOCAB = null;
+const heNumVocab = () => HE_VOCAB || (HE_VOCAB = HEN.vocab());
+/* end of the maths speech compiler */
 /* Speak the exercise target. Robi first reads the Hebrew instruction when the parent turned on Hebrew instructions (only the first time each
    exercise type appears in a lesson), and always the first time ever that a child meets an exercise type (first-time coaching, tour.js).
    CUE: a cue that a newer exercise or card has replaced says nothing more. The coaching hand and glow are put on once per coaching line. */

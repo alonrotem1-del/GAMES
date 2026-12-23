@@ -268,8 +268,8 @@ const SEEN = { tour:true, gift:true, team:true, match5:true, slime:true, pet:tru
       for(const ch of a) await p.locator('.numpad .key', { hasText:ch }).first().click(); await p.click('.btn.check'); await wait(700); };
     for(const on of [true, false]){
       await run(on, 'g1.add10', 1); const q0 = (await he()).length;
-      await wrong(); let s = await he(); const hint = await p.evaluate(() => document.querySelector('.mhint').textContent.replace(/💡\s*/,'').trim());
-      if(on && !s.slice(q0).some(x => x === hint.replace(/\s+/g, ' '))) fail('(k) the hint was not read: ' + JSON.stringify(s));
+      await wrong(); let s = await he(); const hint = await p.evaluate(() => String(heMath(document.querySelector('.mhint').innerHTML)));      // the hint in words (core.js heMath)
+      if(on && (!s.slice(q0).some(x => x === hint) || /\d/.test(hint))) fail('(k) the hint was not read: ' + JSON.stringify(s));
       const n1 = s.length; await p.click('.mhint'); await wait(200); s = await he();
       if(on ? s.length !== n1 + 1 : s.length !== n1) fail(`(k) heAudio ${on}: a tap on the hint read ${s.length - n1} lines`);
       for(let i = 0; i < 4; i++) await p.locator('.numpad .key', { hasText:'⌫' }).click().catch(()=>{});
@@ -280,12 +280,14 @@ const SEEN = { tour:true, gift:true, team:true, match5:true, slime:true, pet:tru
       const r = await tap('m-g1.cmp'); s = await he();
       if(r.toast !== LOCK_NEXT || (on ? s.join() !== LOCK_NEXT : s.length)) fail(`(k) heAudio ${on}: a locked stage said ${JSON.stringify(s)} (toast "${r.toast}")`);
       await run(on, 'g1.clock', 2); s = await he(); const q = await p.evaluate(() => L.curP.q), H = q.match(/השעה (\d+):00\?/);
+      const qw = await p.evaluate(() => String(heMath(L.curP.q)));      // "השעה 4:00?" is said "השעה ארבע?"
       if(!H) fail('(k) g1.clock L2 question: ' + q);
-      else if(on ? !s.includes(`איזה שעון מראה את השעה ${H[1]}?`) : s.length) fail(`(k) heAudio ${on}: the clock question was read as ${JSON.stringify(s)}`);
+      else if(on ? !s.includes(qw) || !/^איזה שעון מראה את השעה [א-ת ]+\?$/.test(qw) : s.length) fail(`(k) heAudio ${on}: the clock question was read as ${JSON.stringify(s)}`);
       await p.evaluate(() => { L = null; });
     }
-    // a hint is read as maths: a fraction as "1 חלקי 4" (not "14"), signs in words, a "?" for a number as "כמה"; a tap says the same
-    for(const [sk, lvl, re] of [['g4.fracPart', 3, /^רמז: קודם מוצאים 1 חלקי (\d+): מחלקים \d+ ב-\1\.( אחר כך כופלים ב-\d+\.)?$/], ['g2.div', 1, /^רמז: חושבים בכפל: כמה כפול \d+ שווה \d+\.$/]]){
+    // a hint is read as maths, in words: a fraction by its name ("רבע", not "14"), signs in words, a "?" for a number as "כמה"; a tap says the same
+    const FRN = '(חצי|שליש|רבע|חמישית|שישית|שביעית|שמינית|תשיעית|עשירית|[א-ת ]+ חלקי [א-ת ]+)';
+    for(const [sk, lvl, re] of [['g4.fracPart', 3, new RegExp(`^רמז: קודם מוצאים ${FRN}: מחלקים [א-ת ]+ ב[א-ת ]+\\.( אחר כך כופלים ב[א-ת ]+\\.)?$`)], ['g2.div', 1, /^רמז: חושבים בכפל: כמה כפול [א-ת ]+ שווה [א-ת ]+\.$/]]){
       await run(true, sk, lvl); await p.evaluate(() => { window.__spoken = []; }); await wrong(); let s = await he();
       const h = s.find(x => x.startsWith('רמז')) || ''; if(!re.test(h)) fail(`(k) ${sk} L${lvl}: the hint was read as "${h}"`);
       await p.click('.mhint'); await wait(200); s = await he(); if(s[s.length - 1] !== h) fail(`(k) ${sk}: a tap read "${s[s.length - 1]}"`);

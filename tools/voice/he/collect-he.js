@@ -123,7 +123,7 @@ async function walkStatic(page){
         add('example', id + '.tap', `נושא חדש: <b>${sk.name}</b>${dot} קודם דוגמה פתורה 👀`);
       }
       add('example', 'again', `בוא${S.gender==='f'?'י':''} נסתכל שוב על דוגמה פתורה 👀 זה עוזר!`);
-      add('hint', 'fallback', heMath(`<b>💡 רמז:</b> קוראים שוב את השאלה לאט.`));
+      add('hint', 'fallback', heMathText(`<b>💡 רמז:</b> קוראים שוב את השאלה לאט.`));
     }
     /* lock messages, the sheets, caught at the speech engine */
     for(const g of ['m', 'f']){
@@ -157,16 +157,16 @@ async function walkMath(page, N){
     S = newProfile({ name:'ZZQX', gender:'m', grade:3, fav:'ball', tips:{ v143:true }, settings:Object.assign(newProfile().settings, { heAudio:true }) }); STORE = { profiles:[S], cur:S.id };
     const R0 = Math.random, seedOf = s => { let h = 2166136261; for(const c of s){ h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
     const prng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-    const box = document.createElement('div'), viaBox = html => { box.innerHTML = html; return heMath(box.innerHTML); };
+    const box = document.createElement('div'), viaBox = html => { box.innerHTML = html; return heMathText(box.innerHTML); };
     const ANS_OK = /^[\p{L}\d][\p{L}\d\s,.׳״'"-]*$/u;
     // the texts the game says for one problem (EX.math, EX.mexample, mathCue, a tap on the question bubble)
     const texts = p => {
-      const o = [['q', heMath(p.q)], ['qtap', cleanHe(p.q)]];
+      const o = [['q', heMathText(p.q)], ['qtap', cleanHe(p.q)]];
       if(p.type === 'col') colSteps(p.a, p.b, p.op).steps.forEach(s => o.push(['hint', viaBox(`💡 ${s.hint}`)]));
       else o.push(['hint', viaBox(`<b>💡 רמז:</b> ${p.hint || 'קוראים שוב את השאלה לאט.'}`)]);
       const a = !p.pics ? heTime(cleanHe(ansHTML(p))) : ''; if(ANS_OK.test(a)) o.push(['answer', 'התשובה: ' + a]);
       const ea = /^(num|col|mc|yn)$/.test(p.type) && !p.pics ? heTime(cleanHe(ansHTML(p))) : '';
-      if(!p.expr && cleanHe(p.q)) o.push(['example', `${heMath(p.q)}${ANS_OK.test(ea) ? ' התשובה: ' + ea : ''}`]);
+      if(!p.expr && cleanHe(p.q)) o.push(['example', `${heMathText(p.q)}${ANS_OK.test(ea) ? ' התשובה: ' + ea : ''}`]);
       return o;
     };
     const cache = {};      // skill|level -> Map(text -> {n, kind})
