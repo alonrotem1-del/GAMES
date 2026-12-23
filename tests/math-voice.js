@@ -47,7 +47,40 @@ const input = (p, kind, i) => kind === 'q' || kind === 'qtap' ? p.q : kind === '
 
 /* ---------- A. node: every skill × level × gender, walked and sampled ---------- */
 const st = { generated:0, problems:0, says:0, dfsDone:0, dfsRuns:0, sents:new Set(), numSents:new Set(), plainSents:new Set(), units:new Set(), frags:new Set(), whole:new Set(),
-  plainMissing:new Map(), byKind:{}, exAlone:new Set() };
+  plainMissing:new Map(), byKind:{}, exAlone:new Set(), counts:new Map(), devPlain:0 };
+/* the words the device voice gets (core.js heDev): no sign and no unit abbreviation, also in a sentence with no digit that keeps its recorded key */
+const ABBR_W = /(^|[\s("'])(?:ומ|[ובלמה])?(?:ס״מ|מ׳|ק״מ|מ״מ|דצ״מ|ק״ג|מ״ל|סמ״ר|מ״ר|סמ״ק|דצמ״ר)(?=$|[\s.,?!:;)"'])/;
+/* elliptic counts, at each site the generators make them (the site is read from the screen text, not from the tag): said in the gender of the
+   noun left out, "הוא נתן לחברים חמישה" (תפוחים). And a whole-number answer that counts the question's noun is said in its gender too:
+   "כמה עפרונות יש לדני עכשיו? התשובה: שבעה" (the X of "כמה X", the noun of a g1.word question, בעלי חיים). Each site must be seen */
+const COUNT_SITES = ['g1.word add', 'g1.word sub', 'g1.word missing', 'g2.wordCmp more', 'g2.wordCmp less', 'g5.mixed L3', 'g6.ratio L1',
+  'answer g1.word L1', 'answer g1.word L2', 'answer g1.word L3', 'answer g1.shape L1', 'answer g1.shape L2', 'answer g2.div L1', 'answer g2.solid L2', 'answer g3.pi L1', 'answer g3.pi L2'];
+const FRN_PL = ['', '', 'חצאים', 'שלישים', 'רבעים', 'חמישיות', 'שישיות', 'שביעיות', 'שמיניות', 'תשיעיות', 'עשיריות'];
+const counted = (n, noun, lead) => E.heMath((lead ? lead + '-' : '') + E.N(n, noun)).text;
+const countSites = (id, l, p, S, where) => {
+  const seen = k => st.counts.set(k, (st.counts.get(k) || 0) + 1), q = E.cleanHe(p.q), bad = (k, m) => once(where + ' count ' + k, `${where}: ${k}: ${m}`);
+  const has = (k, s, w) => { seen(k); if(!s || !s.text.includes(w)) bad(k, `"${w}" is not in "${s ? s.text : '(not said)'}" (${q})`); };
+  let m, noun = null;
+  if(id === 'g1.word'){
+    if((m = /^ל\S+ יש (\d+) (\S+)\. (?:הוא קיבל|היא קיבלה) עוד (\d+)\./.exec(q))) has('g1.word add', S.q, `עוד ${counted(+m[3], m[2])}.`);
+    else if((m = /^ל\S+ היו (\d+) (\S+)\. (?:הוא נתן|היא נתנה) לחברים (\d+)\./.exec(q))) has('g1.word sub', S.q, `לחברים ${counted(+m[3], m[2])}.`);
+    else if((m = /^ל\S+ היו (\d+) (\S+)\. אחרי ש\S+ עוד, יש ל[הו] (\d+)\./.exec(q))) has('g1.word missing', S.q, ` ${counted(+m[3], m[2])}.`);
+    noun = m ? m[2] : /^בגינה יש/.test(q) ? 'בעלי חיים' : null; }
+  if(id === 'g2.wordCmp' && (m = /, ול\S+ יש (\d+)\. בכמה מדבקות/.exec(q))) has('g2.wordCmp more', S.q, `יש ${counted(+m[1], 'מדבקות')}.`);
+  if(id === 'g2.wordCmp' && (m = /ל\S+ יש (\d+) פחות\./.exec(q))) has('g2.wordCmp less', S.q, `יש ${counted(+m[1], 'מדבקות')} פחות.`);
+  if(id === 'g5.mixed' && l === 3 && (m = /מוסיפים עוד (\d+)\./.exec(E.cleanHe(p.hint)))){ const d = /<span class="fr"><span>\d+<\/span><span>(\d+)<\/span>/.exec(p.expr);
+    has('g5.mixed L3', S.hint, `עוד ${counted(+m[1], FRN_PL[d ? +d[1] : 0] || '?')}.`); }
+  if(id === 'g6.ratio' && l === 1 && (m = /זה פי \d+ מ-(\d+)\./.exec(E.cleanHe(p.hint)))) has('g6.ratio L1', S.hint, ` ${counted(+m[1], 'בנים', 'מ')}.`);
+  // the answer
+  if(p.type !== 'num' || p.unit || !Number.isInteger(p.ans)) return;
+  noun = noun || ((/(?:^|\s)ב?כמה ([\u05d0-\u05ea׳״]+)/.exec(q) || [])[1]);
+  if(!noun || !Object.prototype.hasOwnProperty.call(E.HEN.N, noun)) return;
+  const want = E.heMath('התשובה: ' + E.XP(E.N(p.ans, noun))), sig = x => x ? x.text + JSON.stringify(x.sents) : '-';
+  if(E.HEN.N[noun].g === 'm') seen(`answer ${id} L${l}`);
+  if(sig(S.answer) !== sig(want)) bad('answer', `said "${S.answer ? S.answer.text : '-'}", want "${want.text}" (a count of ${noun}: ${q})`);
+  const tail = want.sents.slice(-2), ex = S.example && S.example.sents ? S.example.sents.slice(-2) : null;
+  if(S.example && JSON.stringify(ex) !== JSON.stringify(tail)) bad('example', `the worked example ends ${JSON.stringify(ex)}, want ${JSON.stringify(tail)}`);
+};
 const check = (id, l, g, p, mode) => {
   st.problems++;
   const S = E.mathSays(p), B = before(p);
@@ -59,6 +92,11 @@ const check = (id, l, g, p, mode) => {
     if(!s.ok){ E.heMath(kind === 'answer' ? 'התשובה: ' + E.ansHTML(p) : kind === 'example' ? p.q : input(p, kind, i));
       once(where + ' ok ' + (E.HEN.BAD.why || ''), `${where}: cannot be said (${E.HEN.BAD.why || '?'}; ${mode}): ${scr()}  →  "${s.text}"`); continue; }
     if(/\d/.test(s.text)) once(where + ' digit', `${where}: a digit left in the words (${mode}): ${scr()}  →  "${s.text}"`);
+    const dv = E.HEN.dev(s.text); if(dv !== s.text) st.devPlain++;
+    if(/[π₪%°<>≈+−×=]/.test(dv) || ABBR_W.test(dv)) once(where + ' dev', `${where}: a sign or an abbreviation in the device's words (${mode}): ${scr()}  →  "${dv}"`);
+    // a worked example: its question ends with a mark before "התשובה:", which is a sentence of its own (mathExSay)
+    if(kind === 'example' && E.mathAnsSaid(p) && (!/[.?!:…] התשובה: /.test(s.text) || !(s.sents || []).some(x => x.t === 'התשובה:')))
+      once(where + ' ex end', `${where}: the question runs into its answer (${mode}): ${scr()}  →  "${s.text}"`);
     const ks = E.heParts(s.text);
     if(!Array.isArray(s.sents) || s.sents.length !== ks.length || s.sents.some((x, j) => x.t !== ks[j]))
       once(where + ' split', `${where}: the sentences are not heParts of the words (${mode}): ${scr()}  →  ${JSON.stringify(s.sents)} / ${JSON.stringify(ks)}`);
@@ -70,6 +108,7 @@ const check = (id, l, g, p, mode) => {
         else if(k[0] === 'x') st.frags.add(k); }
     }
   }
+  countSites(id, l, p, S, `${id} L${l} ${g}`);
   // what played from the recordings before must play from them now (the 774 recorded sentences keep their keys)
   // (a worked example whose answer now has numbers in words plays its question alone from the recording where there is no Hebrew voice: EX.mexample)
   for(const kind of ['qtap', 'answer', 'example']){ const b = B[kind]; if(!b || !rec(b) || S[kind] && rec(S[kind])) continue;
@@ -98,6 +137,17 @@ for(const id of ids) for(const l of [1, 2, 3]){
   }
 }
 E.setMode('rand', Math.random);
+COUNT_SITES.forEach(k => { if(!st.counts.get(k)) fail(`the count site "${k}" was never seen: its check checks nothing`); });
+// the topic line of a worked example ("נושא חדש: <skill>", math.js EX.mexample): it plays from its recording as written, so it must stay
+// recorded; where it does not play from the recording, a name with a number goes to the device voice in words (mathTopicDev)
+let topics = 0;
+for(const id of ids){ const name = E.SK[id].name, dot = /[?!.]$/.test(name) ? '' : '.';
+  for(const t of [`נושא חדש: ${name}`, `נושא חדש: ${name}${dot} קודם דוגמה פתורה.`]){
+    if(!rec(t.replace(/ קודם דוגמה פתורה\.$/, ''))) fail(`${id}: the topic line "${t}" is not recorded`);
+    const D = E.mathTopicDev(t); if(!/\d/.test(t)) { if(D !== t) fail(`${id}: a topic line with no number changed: "${D}"`); continue; }
+    topics++; const ks = E.heParts(t), dk = D.sents ? D.sents.map(x => x.t) : [];
+    if(!E.isSay(D) || !D.ok || /\d/.test(D.text) || ABBR_W.test(D.text) || dk[0] !== 'נושא חדש:' || D.sents[0].u !== null || ks[ks.length - 1] === 'קודם דוגמה פתורה.' && dk[dk.length - 1] !== ks[ks.length - 1])
+      fail(`${id}: the topic line "${t}" goes to the device voice as ${JSON.stringify(D)}`); } }
 const tA = Date.now();
 
 /* ---------- B. the game page ---------- */
@@ -180,13 +230,25 @@ const tA = Date.now();
     }, [sk, lvl]).catch(e => ({ out:['error ' + e.message], q:'' }));
     if(r.out.length) r.out.forEach(m => fail(`B2 ${sk} L${lvl} (${r.type}: ${r.q}): ${m}`)); else live++;
   }
+  // B3. where the topic line does not play from its recording (here: no voice/he.js), a skill name with a number is said in words
+  const b3 = await p.evaluate(async () => { const H = window.VOICE_HE, w = ms => new Promise(f => setTimeout(f, ms)), out = [];
+    try{ window.VOICE_HE = null;
+      for(const sk of ['g2.mul', 'g6.d10', 'g1.word']){ window.__heard = [];
+        runLesson({ id:'mvt-' + sk, kind:'mlearn', grade:1, skill:sk, unit:MUNITS[1][0] }, [{ t:'mexample', skill:sk, lvl:1, lo:1 }], { finish:()=>{}, back:()=>{}, restart:()=>{} });
+        await w(500); const t = 'נושא חדש: ' + SK[sk].name, want = /\d/.test(t) ? mathTopicDev(t).text : t;
+        if(window.__heard[0] !== want || /\d/.test(window.__heard[0])) out.push(`${sk}: the topic line was heard as "${window.__heard[0]}", want "${want}"`); L = null; } }
+    finally{ window.VOICE_HE = H; }
+    return out; }).catch(e => ['error ' + e.message]);
+  b3.forEach(m => fail('B3 ' + m));
   await browser.close();
 
   /* ---------- report ---------- */
   const secs = x => ((x) / 1000).toFixed(0) + ' s';
   console.log(`A (node): ${st.generated} problems made, ${st.problems} different ones checked (walk ${st.dfsDone} of ${st.dfsRuns} skill-level-gender runs complete at CAP ${CAP}; ${NS} game draws and ${NE} edge draws each), ${st.says} Says (${Object.entries(st.byKind).map(([k, v]) => k + ' ' + v).join(', ')}) in ${secs(tA - t0)}`);
   console.log(`   distinct sentences ${st.sents.size}: ${st.numSents.size} with numbers, ${st.plainSents.size} with none; distinct clip ids ${st.units.size + st.frags.size}: ${st.units.size} number takes (all in heNumVocab: ${[...st.units].every(k => VOC.has(k))}), ${st.frags.size} fragments`);
-  console.log(`B (page): ${same} of ${nodeRuns.length} runs of ${PAGE_N} seeded problems said the same in the page and in node; ${live} of ${LIVE.length} real exercises and worked examples said what mathSays says`);
+  console.log(`   elliptic counts and counted answers checked at their sites: ${COUNT_SITES.map(k => k + ' ' + (st.counts.get(k) || 0)).join(', ')}`);
+  console.log(`   ${topics} topic lines with a number go to the device voice in words where they do not play from their recording; ${st.devPlain} Says read with π or a unit in words by the device (heDev)`);
+  console.log(`B (page): ${same} of ${nodeRuns.length} runs of ${PAGE_N} seeded problems said the same in the page and in node; ${live} of ${LIVE.length} real exercises and worked examples said what mathSays says; B3 ${b3.length ? 'FAILED' : 'ok'} (topic lines without the recordings)`);
   const toStitch = [...st.numSents].filter(t => !LINES[t]).length;
   console.log(`WARNING (not a failure): ${toStitch} sentences with numbers have no recording ` + (PARTS ? `(voice/he.js has ${Object.keys(PARTS).length} parts)` : '(voice/he.js has no "parts" table yet: their words go to the device voice)') +
     `; ${st.whole.size} sentences with numbers already have a whole take; ${st.plainMissing.size} sentences with no number are not recorded`);

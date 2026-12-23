@@ -55,7 +55,7 @@ const __origMcP = mcP;
 mcP = function(q, opts, o){ if(__mode === 'rand' || __mode === 'edge') return __origMcP(q, opts, o);
   opts = opts.filter((x,i)=>opts.indexOf(x)===i); return Object.assign({__e:new Error(), type:'mc', q, opts, ans:0}, o||{}); };
 ({ SK, MUNITS, WARMUP, ansHTML, colSteps, fmt, fracShow, FR, MX, XP, N, NAMES_M, NAMES_F, WEEKDAYS, MONTHS, COLS, COLD, TABLE_HINT,
-   mathSays, mathHintHTML, mathBoxHTML, mathAnsSaid, mathAnsSay, mathExSay,
+   mathSays, mathHintHTML, mathBoxHTML, mathAnsSaid, mathAnsSay, mathExSay, mathAnsHTML, mathAnsNoun, mathTopicDev,
    cleanHe, heParts, heTime, HE_SIGN, heMathText, heMath, heNumVocab, HEN, isSay,
    setMode: (m, rng) => { __mode = m; if(rng) __rng = rng; },
    setGender: g => { S.gender = g; },

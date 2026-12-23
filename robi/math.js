@@ -286,8 +286,8 @@ skill('g1.word','שאלות סיפור','📖', l=>{
   const kind = l===3 ? 'missing' : pick(['add','sub','combine']);
   if(kind==='add'){ const a=R(2,top-2), b=R(1,top-a); return num(`ל${k.n} יש ${a} ${it[0]}. ${k.f?'היא קיבלה':'הוא קיבל'} עוד ${N(b, it[0])}. כמה ${it[0]} יש ל${k.n} עכשיו?`, null, a+b, {vis: l===1?visDots(a,b,it[1]):null, hint:'"קיבל עוד" — מוסיפים. זה תרגיל חיבור.', sol:[`${a} + ${b} = ${a+b}`]}); }
   if(kind==='sub'){ const a=R(3,top), b=R(1,a-1); return num(`ל${k.n} היו ${a} ${it[0]}. ${k.f?'היא נתנה':'הוא נתן'} לחברים ${N(b, it[0])}. כמה ${it[0]} נשארו ל${k.f?'ה':'ו'}?`, null, a-b, {vis: l===1?visDots(a,0,it[1],b):null, hint:'"נתן" — יורד. זה תרגיל חיסור.', sol:[`${a} − ${b} = ${a-b}`]}); }
-  if(kind==='combine'){ const a=R(2,top-2), b=R(2,top-a); return num(`בגינה יש ${a} ציפורים ו-${b} פרפרים. כמה בעלי חיים יש בגינה?`, null, a+b, {vis: l===1?visEmoji(a,'🐦',b,'🦋'):null, hint:'מחברים את שתי הקבוצות.', sol:[`${a} + ${b} = ${a+b}`]}); }
-  const a=R(3,12), b=R(2,top-a); return num(`ל${k.n} היו ${a} ${it[0]}. אחרי ש${k.f?'קיבלה':'קיבל'} עוד, יש ל${k.f?'ה':'ו'} ${N(a+b, it[0])}. כמה ${k.f?'היא קיבלה':'הוא קיבל'}?`, null, b, {hint:`כמה חסר מ-${a} עד ${a+b}?`, sol:[`${a+b} − ${a} = ${b}`, `${a} + ${b} = ${a+b}`]});
+  if(kind==='combine'){ const a=R(2,top-2), b=R(2,top-a); return num(`בגינה יש ${a} ציפורים ו-${b} פרפרים. כמה בעלי חיים יש בגינה?`, null, a+b, {of:'בעלי חיים', vis: l===1?visEmoji(a,'🐦',b,'🦋'):null, hint:'מחברים את שתי הקבוצות.', sol:[`${a} + ${b} = ${a+b}`]}); }
+  const a=R(3,12), b=R(2,top-a); return num(`ל${k.n} היו ${a} ${it[0]}. אחרי ש${k.f?'קיבלה':'קיבל'} עוד, יש ל${k.f?'ה':'ו'} ${N(a+b, it[0])}. כמה ${k.f?'היא קיבלה':'הוא קיבל'}?`, null, b, {of:it[0], hint:`כמה חסר מ-${a} עד ${a+b}?`, sol:[`${a+b} − ${a} = ${b}`, `${a} + ${b} = ${a+b}`]});
 });
 skill('g1.shape','צורות','🔺', l=>{
   if(l<3){ const n = l===1?R(3,5):R(5,8); return num('כמה קודקודים (פינות) יש לצורה?', null, n, {vis:polySVG(n), hint:'קודקוד הוא פינה. סופרים את הפינות ומסמנים באצבע כדי לא לספור פעמיים.', sol:[`לצורה יש ${n} קודקודים ו-${n} צלעות`]}); }
@@ -392,7 +392,7 @@ skill('g2.div','חילוק','➗', l=>{
   return num(`יש ${n} עוגיות. בכל שקית שמים ${k} עוגיות. כמה שקיות צריך?`, null, q, {hint:`כמה קבוצות של ${k} יש ב-${n}?`, sol:[`${n} : ${k} = ${q}`]});
 });
 skill('g2.wordCmp','בכמה יותר?','📊', l=>{
-  const a=kid(), b=kid(); if(b.n===a.n) b.n = a.f? 'מאיה':'נועם';
+  const a=kid(), b=kid(); if(b.n===a.n) b.n = a.f ? (a.n==='מאיה'?'נועה':'מאיה') : (a.n==='נועם'?'רון':'נועם');      // two kids, two names
   let x,y; if(l===1){ x=R(11,48); y=x+R(1,4)*10+R(0,9-x%10); } else { x=R(12,60); y=x+R(8,38); }
   if(l<3) return num(`ל${a.n} יש ${x} מדבקות, ול${b.n} יש ${N(y, 'מדבקות')}. בכמה מדבקות יש ל${b.n} יותר?`, null, y-x, {vis:barModel([{label:a.n,v:x,show:x},{label:b.n,v:y,show:y}]), hint:'"בכמה יותר" = ההפרש. מחסירים את הקטן מהגדול.', sol:[`${y} − ${x} = ${y-x}`]});
   const d=R(8,30); y=R(d+15,95);
@@ -591,7 +591,7 @@ skill('g3.table','לוח הכפל','✖️', l=>{
     num('כמה זה?', `${A*B} : ${A} = ?`, B, {hint:`חושבים בכפל: ${A} × ? = ${A*B}.`, sol:[`${A} × ${B} = ${A*B}`, `${A*B} : ${A} = ${B}`]});
 });
 skill('g3.pi','פי כמה?','📊', l=>{
-  const a=kid(), b=kid(); if(b.n===a.n) b.n = a.f?'מאיה':'נועם';
+  const a=kid(), b=kid(); if(b.n===a.n) b.n = a.f ? (a.n==='מאיה'?'נועה':'מאיה') : (a.n==='נועם'?'רון':'נועם');      // two kids, two names
   const x=R(2,9), k=R(2,5);
   if(l===1) return num(`ל${a.n} יש ${x} קלפים, ול${b.n} יש פי ${k} יותר. כמה קלפים יש ל${b.n}?`, null, x*k, {vis:barModel([{label:a.n,v:x,show:x},{label:b.n,v:x*k,show:'?'}]), hint:`"פי ${k}" = כופלים ב-${k}.`, sol:[`${x} × ${k} = ${x*k}`]});
   if(l===2) return num(`ל${b.n} יש ${x*k} קלפים. זה פי ${k} ממה שיש ל${a.n}. כמה קלפים יש ל${a.n}?`, null, x, {vis:barModel([{label:b.n,v:x*k,show:x*k},{label:a.n,v:x,show:'?'}]), hint:`מחלקים ב-${k}.`, sol:[`${x*k} : ${k} = ${x}`]});
@@ -1220,10 +1220,18 @@ const mathHintHTML = (p, t) => t ? `💡 ${t}` : `<b>💡 רמז:</b> ${p.hint |
 const mathBoxHTML = html => { const d = document.createElement('div'); d.innerHTML = html; return d.innerHTML; };
 // the answer is read unless it is a picture, a comparison sign or a quotient with its remainder (owner decision D9)
 const mathAnsSaid = p => !p.pics && !/^(cmp|fields)$/.test(p.type);
-const mathAnsSay = p => mathAnsSaid(p) ? heMath('התשובה: ' + ansHTML(p)) : null;
+// the answer as it is said: a whole number with no unit that counts the question's noun (p.of, else the X of "כמה X" when the speech lexicon
+// knows it) is said in that noun's gender, as the counts in the question are ("כמה עפרונות יש לדני עכשיו? התשובה: שבעה"). The screen keeps ansHTML
+const mathAnsNoun = p => p.of || ((/(?:^|\s)ב?כמה ([\u05d0-\u05ea׳״]+)/.exec(cleanHe(p.q)) || [])[1]);
+const mathAnsHTML = p => { const w = p.type==='num' && !p.unit && Number.isInteger(p.ans) && p.ans >= 0 ? mathAnsNoun(p) : null;
+  return w && Object.prototype.hasOwnProperty.call(HEN.N, w) ? XP(N(p.ans, w)) : ansHTML(p); };
+const mathAnsSay = p => mathAnsSaid(p) ? heMath('התשובה: ' + mathAnsHTML(p)) : null;
 // a question with no end mark gets a "." before "התשובה:" ("…לעשרות השלמות הקרובות. התשובה: …"): two sentences, not one
 const mathExSay = p => p.expr || !cleanHe(p.q) ? null
-  : heMath(p.q + (mathAnsSaid(p) ? (/[.?!:…]$/.test(cleanHe(p.q)) ? '' : '.') + ' התשובה: ' + ansHTML(p) : ''));
+  : heMath(p.q + (mathAnsSaid(p) ? (/[.?!:…]$/.test(cleanHe(p.q)) ? '' : '.') + ' התשובה: ' + mathAnsHTML(p) : ''));
+// the topic line of a worked example ("נושא חדש: …") where it does not play from its recording (the skill names are recorded as written,
+// "כפל ב-2, 4, 5, 10"): a name with a number goes to the device voice in words ("כפל בשתיים, ארבע, חמש, עשר"; "× ו-:" is כפול וחלקי)
+const mathTopicDev = t => /\d/.test(t) ? heMath(t.replace(/ ו-: /g, ' וחלקי ')) : t;
 function mathSays(p){
   const q = heMath(p.q);
   const col = p.type==='col' && colSteps(p.a, p.b, p.op).steps;
@@ -1253,7 +1261,7 @@ EX.mexample = (st, it, done) => {
   // recorded, the question plays alone, as before the answers were read
   const ex = S.settings.heAudio ? mathExSay(p) : null, q = ex && !heCan(ex) && heRec(heMath(p.q)) ? heMath(p.q) : ex;
   setTimeout(async ()=>{ if(my !== CUE || !L) return; if(cc && typeof coachMark==='function') coachMark(cc);
-    if(spoken) await sayHe(spoken); if(my !== CUE || !L) return;
+    if(spoken) await sayHe(heRec(spoken) ? spoken : mathTopicDev(spoken)); if(my !== CUE || !L) return;
     if(q) await sayHe(q); if(my !== CUE || !L) return;
     if(cc && typeof coachShow==='function') coachShow(cc); }, 300);      // a short phone: the green button comes into view once Robi is done
 };

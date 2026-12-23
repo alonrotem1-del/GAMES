@@ -405,10 +405,11 @@ async function playVoice(text, rate, he, quick){
 /* Hebrew resolves true when Robi said it (or a newer line cut it), false when there was no voice to say it */
 function speak(text, lang, rate, quick){
   if(lang === 'he'){
-    if(!heRec(text)){ voiceStop(); return deviceSpeak(text, lang, rate).then(()=>true); }
+    const dv = heDev(text);      // the device voice reads π and a unit's abbreviation in words (core.js heDev); the recordings keep their keys
+    if(!heRec(text)){ voiceStop(); return deviceSpeak(dv, lang, rate).then(()=>true); }
     const p = playVoice(text, 1, true, quick), my = VOICE.seq;      // stopped the line before it at once (tour.js reads VOICE.seq right after)
-    const dev = ()=>my !== VOICE.seq ? true : heVoice ? deviceSpeak(text, lang, rate).then(()=>true)      // the recording could not play
-      : NATIVE ? heCheck().then(ok=>ok && my === VOICE.seq ? deviceSpeak(text, lang, rate).then(()=>true) : false) : false;
+    const dev = ()=>my !== VOICE.seq ? true : heVoice ? deviceSpeak(dv, lang, rate).then(()=>true)      // the recording could not play
+      : NATIVE ? heCheck().then(ok=>ok && my === VOICE.seq ? deviceSpeak(dv, lang, rate).then(()=>true) : false) : false;
     return p.then(ok=>ok || dev(), dev);
   }
   const p = playVoice(text, rate || (S ? S.settings.rate : 0.8)), my = VOICE.seq;      // playVoice has already stopped the line before it
@@ -545,7 +546,7 @@ const HEN = (() => {
       if(h > 23 || m > 59) no();
       const o = num(h, 'f', l);
       return !m ? o : m === 15 ? [...o, U('fr.u:4', 'ורבע')] : m === 30 ? [...o, U('fr.u:2', 'וחצי')] : m === 1 ? [...o, Wd('ודקה'), U('f:1', F[1])]
-        : [...o, ...two(m, 'f', 'ו'), Wd('דקות')];
+        : m === 2 ? [...o, c2('f', 'ו'), Wd('דקות')] : [...o, ...two(m, 'f', 'ו'), Wd('דקות')];      // :02 the construct ושתי דקות
     },
     hours = (i, d, l) => {      // D8: 0.25 שעות → רבע שעה, 0.75 → שלושה רבעי שעה, 1.5 → שעה וחצי, 2.25 → שעתיים ורבע, 3.5 → שלוש שעות וחצי
       const q = { '25':4, '5':2, '75':'3/4' }[d.replace(/0+$/, '')];
@@ -585,8 +586,14 @@ const HEN = (() => {
   nn('ממתקים', 'm', 'ממתק'); nn('שורות', 'f', 'שורה'); nn('משבצות', 'f', 'משבצת'); nn('שכבות', 'f', 'שכבה'); nn('מבחנים', 'm', 'מבחן');
   nn('ציפורים', 'f', 'ציפור'); nn('פרפרים', 'm', 'פרפר'); nn('שנתות', 'f', 'שנתה'); nn('שקיות', 'f', 'שקית'); nn('תפוחים', 'm', 'תפוח');
   nn('כדורים', 'm', 'כדור'); nn('עפרונות', 'm', 'עיפרון'); nn('סוכריות', 'f', 'סוכרייה'); nn('קווים', 'm', 'קו'); nn('דירות', 'f', 'דירה');
+  nn('מקצועות', 'm', 'מקצוע');
+  N['בעלי חיים'] = { g:'m', sg:'בעל חיים', pl:'בעלי חיים' };      // two words: only an N tag's noun (math.js g1.word), the lexer reads one word at a time
   FRN.forEach((w, b) => { if(w) nn(w, b <= 4 ? 'm' : 'f', FR1[b], w); });
   const ABBR = /^(ומ|[ובלמה])?(ס״מ|מ׳|ק״מ|מ״מ|דצ״מ|ק״ג|מ״ל|סמ״ר|מ״ר|סמ״ק|דצמ״ר)$/,
+    // an abbreviation with no number before it, in full: the plural after כמה ("כמה מ״ר?" מטרים רבועים) or with a prefix letter ("בס״מ"
+    // בסנטימטרים), else the unit itself in the singular ("מטר = 100 ס״מ, אז מ״ר = …" אז מטר רבוע שווה)
+    abw = (ab, many) => (ab[1] || '') + N[ab[2]][ab[1] || many ? 'pl' : 'sg'],
+    KAMA = /^ב?כמה$/,
     MONTH = /^ב(ינואר|פברואר|מרץ|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)$/,
     SIGNW = { 'ועוד':1, 'פחות':1, 'כפול':1, 'חלקי':1, 'שווה':1, 'כמה':1 },
     // the words that may follow a number that do not count it (it is then the abstract feminine number): anything else after a number is an
@@ -616,12 +623,15 @@ const HEN = (() => {
       const t = T[i], nx = T[i + 1];
       const lead = () => { if(pend && t.pre) no(); const l = pend || t.pre; pend = ''; return l; };
       const after = () => { if(nx && nx.k === 'w' && !FREE.has(nx.v) && !MONTH.test(nx.v)) no('word ' + nx.v); };      // the word after an abstract number
+      // a pause where the words would run into one number: "30 ו-7" (two numbers, not שלושים ושבע: "שלושים, ושבע"), "צלע אחת 10" (not אחת עשרה:
+      // "צלע אחת, עשרה סנטימטרים")
+      const gap = () => { const a = T[i - 1]; if(a && (isNum(a) && t.pre === 'ו' || a.k === 'w' && /^ו?(אחת|אחד)$/.test(a.v) && !t.pre && !pend)) P.push({ p:',', sp:false }); };
       if(t.k === 'w' && t.v === 'פי' && nx && nx.k === 'num' && !nx.pre && !nx.c && !nx.d){ put(times(+nx.i), t.sp); i++; continue; }
-      if(t.k === 'st'){ const S = st[t.i], l = lead();
+      if(t.k === 'st'){ gap(); const S = st[t.i], l = lead();
         if(S.k === 'N'){ const W = N[S.of]; if(!W || !/^\d+$/.test(S.n)) no('N ' + S.of); put(num(+S.n, W.g, l), t.sp); after(); continue; }
         if(!/^\d+$/.test(S.a) || !/^\d+$/.test(S.b) || S.w != null && !/^\d+$/.test(S.w)) no();
         put(S.w != null ? [...num(+S.w, 'f', l), ...frac(+S.a, +S.b, 'ו')] : frac(+S.a, +S.b, l), t.sp); after(); continue; }
-      if(t.k === 'num'){ const l = lead(), n = +t.i, nw = nx && nx.k === 'w' ? nx.v : nx && nx.k === 's' && /^[%°₪]$/.test(nx.v) ? nx.v : null;
+      if(t.k === 'num'){ gap(); const l = lead(), n = +t.i, nw = nx && nx.k === 'w' ? nx.v : nx && nx.k === 's' && /^[%°₪]$/.test(nx.v) ? nx.v : null;
         if(t.c){      // H:MM, or a ratio (the sentence speaks of יחס; or three parts)
           if(ratio || t.c.length > 1 || t.c[0].length !== 2 || t.i.length > 2){ if(t.d) no();
             put([...num(n, 'f', l), ...[].concat(...t.c.map(x => num(+x, 'f', 'ל')))], t.sp); }
@@ -648,8 +658,8 @@ const HEN = (() => {
         no('sign ' + t.v); }
       // a word: the sign words are the signs' clips (ʃavé, not ʃavá), except the construct שווה צלעות / שווה שוקיים; an abbreviation is said in full
       if(SIGNW[t.v] && !(t.v === 'שווה' && nx && /^(צלעות|שוקיים)$/.test(nx.v))){ put([U('w:' + t.v, t.v)], t.sp); continue; }
-      const ab = ABBR.exec(t.v);
-      put([Wd(ab ? (ab[1] || '') + N[ab[2]].pl : t.v)], t.sp);
+      const ab = ABBR.exec(t.v), pv = T[i - 1];
+      put([Wd(ab ? abw(ab, !!pv && (pv.kama || pv.k === 'w' && KAMA.test(pv.v))) : t.v)], t.sp);
     }
     if(pend) no();
     return P;
@@ -683,10 +693,12 @@ const HEN = (() => {
         const numL = x => x && (isNum(x) || x.k === 's' && /^[+−×:=]$/.test(x.v));
         if((!a || numL(a)) && (!b || b.sp) || b && b.sp && numL(b) && !(b.k === 'num' && b.pre) && !(b.k === 'st' && b.pre)){ t.kama = true; t.q = !b || !numL(b); } } });
     // sentences: after . ! ? … : (or a "?" kept after כמה) when a space follows, as heParts
-    // a bracket that opens a sentence and holds a number, "(π ≈ 3.14)", is a sentence of its own, said without its brackets
+    // a bracket that opens a sentence and holds a number, "(π ≈ 3.14)", is a sentence of its own, said without its brackets, when the sentence
+    // ends there or words follow it; a sign after it keeps it in the sum ("(5 + 3) × 2 = ?" is one sentence, brackets and all)
     const S = [[]];
     T.forEach((t, i) => { const c = S[S.length - 1], b = T[i + 1]; c.push(t);
-      if(t.v === ')' && c[0].v === '(' && c.lastIndexOf(c.find(x => x.v === ')')) === c.length - 1 && c.some(x => isNum(x) || x.v === 'π')){
+      if(t.v === ')' && c[0].v === '(' && c.lastIndexOf(c.find(x => x.v === ')')) === c.length - 1 && c.some(x => isNum(x) || x.v === 'π')
+        && (!b || b.k === 'w' || /^[.!?…:]$/.test(b.v))){
         c.shift(); c.pop(); if(c[0]) c[0] = Object.assign({}, c[0], { sp:true }); c.push({ k:'s', v:'.', sp:false });
         if(b && /^[.!?…:]$/.test(b.v)) T[i + 1] = Object.assign({}, b, { drop:true });
         if(b) S.push([]); return; }
@@ -732,8 +744,18 @@ const HEN = (() => {
       ['M', 'F'].concat(/^p\.ב:([2-9]|10)$/.test(id) ? ['Q'] : []).forEach(k => out.push({ key:`n|${id}|${k}`, id, take:k, text:t })); });
     return out;
   };
-  return { compile, vocab, BAD, N };
+  /* the words the device voice gets for a Hebrew line (core.js speak): a sentence with no digit keeps its recorded key, signs and abbreviations
+     included ("רמז: היקף שווה π כפול קוטר.", "כמה ס״מ זה?"), so the device reads π as פאי and a unit's abbreviation in full, by abw's rule
+     (and after a number written in digits, the plural but for 1) */
+  const dev = t => { t = String(t); if(!/[π״׳]/.test(t)) return t;
+    const w = t.replace(/π/g, 'פאי').split(/(\s+)/), core = x => x.replace(/^[("'«]+|[)"'».,!?:;…]+$/g, '');
+    for(let i = 0; i < w.length; i += 2){ const c = core(w[i]), ab = ABBR.exec(c); if(!ab) continue;
+      const pv = i >= 2 ? core(w[i - 2]) : '', d = /(?:^|-)([\d.,]+)$/.exec(pv);
+      w[i] = w[i].replace(c, abw(ab, d ? d[1] !== '1' : KAMA.test(pv))); }
+    return w.join(''); };
+  return { compile, vocab, dev, BAD, N };
 })();
+const heDev = HEN.dev;
 const isSay = t => !!t && typeof t === 'object' && typeof t.text === 'string' && 'sents' in t;
 const heMath = (html, opt) => {
   const legacy = heMathText(html), say = (text, sents, ok) => ({ text, sents, ok, toString(){ return this.text; } });

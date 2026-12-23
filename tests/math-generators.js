@@ -8,7 +8,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 let S={gender:'m',grade:5,math:{skills:{},done:{},stickers:{}}}; const G=(m,f)=>S&&S.gender==='f'?f:m; const EX={}; const GRADES=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳'];
 `;
 const code = pre + fs.readFileSync(path.join(ROBI,'math.js'),'utf8') + `\n;return {SK, MUNITS, WARMUP, OLD_WARMUP, TRACKS, WARM_GATE, TRACK_OPEN, MATH_V, mathPath, mathState, mathNext, mathMigrate,
-  mathProgress, buildMath, mathDue, checkFrac, fmt, colSteps, setS: v => { S = v; }};`;
+  mathProgress, buildMath, mathDue, checkFrac, fmt, colSteps, NAMES_M, NAMES_F, FR_PL, setS: v => { S = v; }};`;
 const O = new Function(code)(), {SK, MUNITS, checkFrac, fmt, colSteps} = O;
 // the real heTime (core.js) and PD_FAMILY / pdFamily (parents.js), taken from their files
 const coreSrc = fs.readFileSync(path.join(ROBI,'core.js'),'utf8'), parSrc = fs.readFileSync(path.join(ROBI,'parents.js'),'utf8');
@@ -312,7 +312,29 @@ for(const g of [1,2,3,4,5,6]){
       if(cleanHe(t) !== cleanHe(plain) || strip(t) !== strip(plain)) bad(id,l,'an N tag changes the text: "' + cleanHe(t) + '" / "' + cleanHe(plain) + '"', t);
       m.forEach(x => { if(!new RegExp(`(^|[ -])${x[2]}[.,?! ]`).test(cleanHe(t).replace(/<[^>]*>/g, ''))) bad(id,l,'the tagged number is not a word of its own in the text: ' + cleanHe(t), t); }); } }
   want.forEach(w => { if(!seen.has(w)) bad(w, null, 'no N tag on the elliptic count'); });
-  [...seen].filter(w => !want.includes(w)).forEach(w => bad(w, null, 'an N tag where none was expected')); }
+  [...seen].filter(w => !want.includes(w)).forEach(w => bad(w, null, 'an N tag where none was expected'));
+  // each site: its elliptic count is tagged, with exactly the noun it leaves out (the screen text says which site a problem is)
+  const tag = (n, of) => `<span class="n" data-of="${of}">${n}</span>`, sites = {}, site = (k, ok, p) => { sites[k] = (sites[k] || 0) + 1; if(!ok) bad(k, null, 'the elliptic count is not tagged with its noun', p.q + ' | ' + p.hint); };
+  for(let k=0;k<3000;k++) for(const l of [1,2,3]){
+    let p = SK['g1.word'].gen(l), t = cleanHe(p.q), m;
+    if((m = /^ל\S+ יש (\d+) (\S+)\. (?:הוא קיבל|היא קיבלה) עוד (\d+)\./.exec(t))) site('g1.word add', p.q.includes(`עוד ${tag(m[3], m[2])}.`), p);
+    else if((m = /^ל\S+ היו (\d+) (\S+)\. (?:הוא נתן|היא נתנה) לחברים (\d+)\./.exec(t))) site('g1.word sub', p.q.includes(`לחברים ${tag(m[3], m[2])}.`), p);
+    else if((m = /^ל\S+ היו (\d+) (\S+)\. אחרי ש\S+ עוד, יש ל[הו] (\d+)\./.exec(t))) site('g1.word missing', p.q.includes(` ${tag(m[3], m[2])}.`) && p.of === m[2], p);
+    else if(/^בגינה יש/.test(t)) site('g1.word combine', p.of === 'בעלי חיים' && !/class="n"/.test(p.q), p);
+    else bad('g1.word', l, 'a question of no known kind', p.q);
+    p = SK['g2.wordCmp'].gen(l); t = cleanHe(p.q);
+    if(l < 3){ m = /, ול\S+ יש (\d+)\. בכמה מדבקות/.exec(t); site('g2.wordCmp more', !!m && p.q.includes(`יש ${tag(m[1], 'מדבקות')}.`), p); }
+    else { m = /ל\S+ יש (\d+) פחות\./.exec(t); site('g2.wordCmp less', !!m && p.q.includes(`יש ${tag(m[1], 'מדבקות')} פחות.`), p); }
+    if(l === 3){ p = SK['g5.mixed'].gen(3); m = /מוסיפים עוד (\d+)\./.exec(cleanHe(p.hint)); const d = /<span class="fr"><span>\d+<\/span><span>(\d+)<\/span>/.exec(p.expr);
+      site('g5.mixed L3', !!m && !!d && p.hint.includes(`עוד ${tag(m[1], O.FR_PL[+d[1]])}.`), p); }
+    if(l === 1){ p = SK['g6.ratio'].gen(1); m = /זה פי \d+ מ-(\d+)\./.exec(cleanHe(p.hint)); site('g6.ratio L1', !!m && p.hint.includes(`מ-${tag(m[1], 'בנים')}.`), p); }
+  }
+  ['g1.word add', 'g1.word sub', 'g1.word missing', 'g1.word combine', 'g2.wordCmp more', 'g2.wordCmp less', 'g5.mixed L3', 'g6.ratio L1'].forEach(k => { if(!sites[k]) bad(k, null, 'never made: the site check sees nothing'); }); }
+// two kids in one problem have two names (g2.wordCmp, g3.pi: the second is renamed when both draw the same one)
+{ const NAMES = [...O.NAMES_M, ...O.NAMES_F];
+  for(const id of ['g2.wordCmp', 'g3.pi']) for(const l of [1,2]) for(let k=0;k<3000;k++){ const p = SK[id].gen(l), t = strip(p.q);
+    const ns = new Set(NAMES.filter(n => new RegExp(`(^|[ \u05d5])ל${n}[ ?.,]`).test(t)));
+    if(ns.size !== 2) { bad(id, l, 'two kids with one name', t); break; } } }
 // continue picks the track that is behind; numbers on a tie
 { const g=3, P = kid(g); O.setS(P); const st = O.mathState(g); st.warm.forEach(n=>P.math.done[n.id]=true);
   const seq = []; for(let i=0;i<12;i++){ const n = O.mathNext(g); seq.push(n.track); P.math.done[n.id] = true; }

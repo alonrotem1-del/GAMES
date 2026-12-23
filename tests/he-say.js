@@ -102,7 +102,49 @@ const GOLD = [
   ['במשולש שווה צלעות כל צלע 4 ס״מ.', 'במשולש שווה צלעות כל צלע ארבעה סנטימטרים.', ['x|במשולש שווה צלעות כל צלע']],
   [`ולמאיה יש ${N(2, 'מדבקות')}.`, 'ולמאיה יש שתיים.', ['n|f:2|F']], [`פי 5 מ-${N(3, 'בנים')}`, 'פי חמישה משלושה', ['n|pi:5|M', 'n|p.מ.m:3|F']],
   [`פי 2 מ-${N(1, 'בנים')}`, 'פי שניים מאחד', ['n|p.מ.m:1|F']], [`ל-${N(2, 'ילדים')}`, 'לשניים', ['n|p.ל.m:2abs|F']],
+  // the second review (wording and code): a pause where two numbers or "אחת" and a number would run into one number (g2.as100 L2 hint,
+  // g3.area L3, g4.rect L3, g2.mul L1 hint), a unit named alone in the singular (g5.area L3 hints), :02, a bracket before a sign
+  ['<b>💡 רמז:</b> מפרקים את 37 לעשרות ואחדות: 30 ו-7.', 'רמז: מפרקים את שלושים ושבע לעשרות ואחדות: שלושים, ושבע.', ['n|f:37|M', 'x|לעשרות ואחדות:', 'n|f:30|M', ',', 'n|f.u:7|F']],
+  ['<b>💡 רמז:</b> מפרקים את 66 לעשרות ואחדות: 60 ו-6.', 'רמז: מפרקים את שישים ושש לעשרות ואחדות: שישים, ושש.', ['n|f:60|M', ',', 'n|f.u:6|F']],
+  ['2 עשרות ו-3 אחדות', 'שתי עשרות ושלוש אחדות', ['n|pv:עשרות:2|M', 'n|pv.u:אחדות:3|F']], ['5 ו-7', 'חמש, ושבע', ['n|f:5|M', ',', 'n|f.u:7|F']],
+  ['שטח מלבן הוא 90 סמ״ר, ואורך צלע אחת 10 ס״מ. מה אורך הצלע השנייה?', 'שטח מלבן הוא תשעים סנטימטרים רבועים, ואורך צלע אחת, עשרה סנטימטרים. מה אורך הצלע השנייה?', ['x|סנטימטרים רבועים, ואורך צלע אחת,', 'n|m:10|M', 'x|סנטימטרים.']],
+  ['היקף מלבן 28 ס״מ, ואורך צלע אחת 10 ס״מ. מה השטח?', 'היקף מלבן עשרים ושמונה סנטימטרים, ואורך צלע אחת, עשרה סנטימטרים. מה השטח?', ['x|סנטימטרים, ואורך צלע אחת,', 'n|m:10|M']],
+  ['היקף מלבן 30 ס״מ, ואורך צלע אחת 11 ס״מ. מה השטח?', 'היקף מלבן שלושים סנטימטרים, ואורך צלע אחת, אחד עשר סנטימטרים. מה השטח?'],
+  ['<b>💡 רמז:</b> כפל הוא חיבור חוזר: פעם אחת 10. אפשר לספור בקפיצות של 10.', 'רמז: כפל הוא חיבור חוזר: פעם אחת, עשר. אפשר לספור בקפיצות של עשר.', ['x|פעם אחת,', 'n|f:10|F']],
+  ['<b>💡 רמז:</b> הקטע מ-0 עד 1 מחולק ל-4 חלקים שווים. סופרים חלק אחד מ-0.', 'רמז: הקטע מאפס עד אחת מחולק לארבעה חלקים שווים. סופרים חלק אחד מאפס.', ['x|סופרים חלק אחד', 'n|p.מ:0|F']],
+  ['<b>💡 רמז:</b> מטר = 100 ס״מ, אז מ״ר = 100 × 100 סמ״ר.', 'רמז: מטר שווה מאה סנטימטרים, אז מטר רבוע שווה מאה כפול מאה סנטימטרים רבועים.', ['x|סנטימטרים, אז מטר רבוע', 'n|w:שווה|M']],
+  ['<b>💡 רמז:</b> דצ״מ = 10 ס״מ, אז דצמ״ר = 10 × 10 סמ״ר.', 'רמז: דצימטר שווה עשרה סנטימטרים, אז דצימטר רבוע שווה עשר כפול עשרה סנטימטרים רבועים.', ['x|דצימטר', 'n|w:שווה|M', 'n|m:10|M', 'x|סנטימטרים, אז דצימטר רבוע']],
+  ['<b>💡 רמז:</b> דונם הוא 1,000 מ״ר.', 'רמז: דונם הוא אלף מטרים רבועים.'], ['2 ק״מ = כמה מ׳?', 'שני קילומטרים שווה כמה מטרים?', ['x|מטרים?']],
+  ['3 ס״מ = כמה מ״מ?', 'שלושה סנטימטרים שווה כמה מילימטרים?'],
+  ['השעה 10:02.', 'השעה עשר ושתי דקות.', ['n|f:10|M', 'n|c.u:שתי|M', 'x|דקות.']], ['השעה 6:42', 'השעה שש וארבעים ושתיים דקות', ['n|f.u:40|M', 'n|f.u:2|M']],
+  [XP('(5 + 3) × 2 = ?'), '(חמש ועוד שלוש) כפול שתיים שווה כמה?', ['n|f:5|M', 'n|w:ועוד|M', 'n|f:3|M', ',', 'n|w:כפול|M', 'n|f:2|M', 'n|w:שווה|M', 'n|w:כמה|F']],
+  [XP('(2 + 3) × 4 = 20'), '(שתיים ועוד שלוש) כפול ארבע שווה עשרים', ['n|f:3|M', ',', 'n|w:כפול|M', 'n|f:20|F']],
 ];
+// answers (math.js mathAnsSay, mathExSay): a whole number that counts the question's noun is said in its gender, as the counts in the question;
+// [problem, the answer said, the worked example said]
+const ANS = [
+  [{ type:'num', q:`לדני יש 2 עפרונות. הוא קיבל עוד ${N(5, 'עפרונות')}. כמה עפרונות יש לדני עכשיו?`, ans:7 }, 'התשובה: שבעה',
+    'לדני יש שני עפרונות. הוא קיבל עוד חמישה. כמה עפרונות יש לדני עכשיו? התשובה: שבעה'],
+  [{ type:'num', q:`לאלה היו 10 כדורים. אחרי שקיבלה עוד, יש לה ${N(16, 'כדורים')}. כמה היא קיבלה?`, ans:6, of:'כדורים' }, 'התשובה: שישה',
+    'לאלה היו עשרה כדורים. אחרי שקיבלה עוד, יש לה שישה עשר. כמה היא קיבלה? התשובה: שישה'],
+  [{ type:'num', q:'בגינה יש 2 ציפורים ו-5 פרפרים. כמה בעלי חיים יש בגינה?', ans:7, of:'בעלי חיים' }, 'התשובה: שבעה', 'בגינה יש שתי ציפורים וחמישה פרפרים. כמה בעלי חיים יש בגינה? התשובה: שבעה'],
+  [{ type:'num', q:`ליעל היו 9 תפוחים. היא נתנה לחברים ${N(1, 'תפוחים')}. כמה תפוחים נשארו לה?`, ans:8 }, 'התשובה: שמונה',
+    'ליעל היו תשעה תפוחים. היא נתנה לחברים אחד. כמה תפוחים נשארו לה? התשובה: שמונה', 'n|m:8|F'],
+  [{ type:'num', q:'כמה קודקודים (פינות) יש לצורה?', ans:5 }, 'התשובה: חמישה', 'כמה קודקודים (פינות) יש לצורה? התשובה: חמישה'],
+  [{ type:'num', q:'כמה מקצועות יש לתיבה?', ans:12 }, 'התשובה: שנים עשר', 'כמה מקצועות יש לתיבה? התשובה: שנים עשר'],
+  [{ type:'num', q:'ל-2 ממתקים מחלקים שווה בשווה ל-2 ילדים. כמה ממתקים מקבל כל ילד?', ans:1 }, 'התשובה: אחד'],
+  [{ type:'num', q:'לתמר יש 3 קלפים, ולאלה יש פי 4 יותר. כמה קלפים יש לאלה?', ans:2 }, 'התשובה: שניים'],
+  [{ type:'num', q:'לנועה יש 5 סוכריות. היא קיבלה עוד 1. כמה סוכריות יש לנועה עכשיו?', ans:6 }, 'התשובה: שש'],
+  [{ type:'num', q:'יש 24 עוגיות. בכל שקית שמים 4 עוגיות. כמה שקיות צריך?', ans:2 }, 'התשובה: שתיים'],
+  [{ type:'num', q:'1 דונם = כמה מ״ר?', ans:1000 }, 'התשובה: אלף', 'דונם אחד שווה כמה מטרים רבועים? התשובה: אלף'],
+  [{ type:'num', q:'כמה זה?', expr:'3 + 4 = ?', ans:7 }, 'התשובה: שבע', null],
+  [{ type:'num', q:'מה האורך של הפס?', ans:7, unit:'ס״מ' }, 'התשובה: שבעה סנטימטרים', 'מה האורך של הפס? התשובה: שבעה סנטימטרים'],
+  [{ type:'num', q:'גע בישר', ans:3 }, 'התשובה: שלוש', 'גע בישר. התשובה: שלוש'],
+];
+// the words the device voice gets (core.js heDev): π and a unit's abbreviation in words; the recorded keys keep them
+const DEV = [['רמז: שטח שווה π כפול רדיוס כפול רדיוס.', 'רמז: שטח שווה פאי כפול רדיוס כפול רדיוס.'], ['כמה ס״מ זה?', 'כמה סנטימטרים זה?'],
+  ['(כל משבצת היא סמ״ר אחד).', '(כל משבצת היא סנטימטר רבוע אחד).'], ['מה האורך בס״מ?', 'מה האורך בסנטימטרים?'], ['1 מ״ר = כמה סמ״ר?', '1 מטר רבוע = כמה סנטימטרים רבועים?'],
+  ['5 ס״מ', '5 סנטימטרים'], ['כמה זה?', 'כמה זה?'], ['כיתה ג׳', 'כיתה ג׳']];
 // lines that cannot be said: today's words go to the device voice
 const BAD = ['2,000,000', '3.141592', `הוא נתן ${N(4, 'שולחנות')}.`, '5 שולחנות', '12.345 ₪', 'ה-12', 'השעה 25:00'];
 // no digit: exactly today's words, every sentence looked up whole
@@ -119,7 +161,7 @@ const PLAIN = ['איזה מספר זה?', 'רמז: מספר ועוד אותו מ
   const p = await ctx.newPage();
   p.on('pageerror', e => fail('pageerror: ' + e.message));
   await p.goto(GAME); await p.waitForFunction(() => typeof heMath === 'function');
-  const r = await p.evaluate(({ GOLD, BAD, PLAIN }) => {
+  const r = await p.evaluate(({ GOLD, BAD, PLAIN, ANS, DEV }) => {
     const out = [], V = new Set(heNumVocab().map(x => x.key));
     const shape = (h, s) => { const e = [];
       if(!isSay(s) || typeof s.ok !== 'boolean' || String(s) !== s.text || `${s}` !== s.text) e.push('not a Say');
@@ -135,6 +177,12 @@ const PLAIN = ['איזה מספר זה?', 'רמז: מספר ועוד אותו מ
       if(us){ const all = [].concat(...(s.sents || []).map(x => x.u || [])); let j = 0;
         for(const k of us){ while(j < all.length && all[j] !== k) j++; if(j++ >= all.length){ e.push(`no clip ${k} (in order) in ${JSON.stringify(all)}`); break; } } }
       if(e.length) out.push(`${h}: ${e.join('; ')}`); }
+    for(const [P, a, x, clip] of ANS){ const A = mathAnsSay(P), X = mathExSay(P), e = [...shape('', A), ...(X ? shape('', X) : [])];
+      if(!A || A.text !== a) e.push(`the answer is said "${A && A.text}", want "${a}"`);
+      if(x !== undefined && (X ? X.text : null) !== x) e.push(`the worked example is said "${X && X.text}", want "${x}"`);
+      if(clip && ![].concat(...A.sents.map(y => y.u || [])).includes(clip)) e.push(`no clip ${clip} in the answer: ${JSON.stringify(A.sents)}`);
+      if(e.length) out.push(`answer of ${P.q}: ${e.join('; ')}`); }
+    for(const [t, want] of DEV){ const d = heDev(t); if(d !== want) out.push(`heDev("${t}") is "${d}", want "${want}"`); }
     for(const h of BAD){ const s = heMath(h), e = shape(h, s);
       if(s.ok || s.sents !== null || s.text !== heMathText(h)) e.push(`should not be said: ${JSON.stringify(s)}`);
       if(e.length) out.push(`${h}: ${e.join('; ')}`); }
@@ -157,15 +205,17 @@ const PLAIN = ['איזה מספר זה?', 'רמז: מספר ועוד אותו מ
       .forEach(id => { if(!ids.has(id)) out.push('heNumVocab: no ' + id); });
     if(voc.find(x => x.id === 'pv:עשרות:1').text !== 'אחת עשרות') out.push('D1: pv:עשרות:1 is ' + voc.find(x => x.id === 'pv:עשרות:1').text);
     if(ids.has('pv1:עשרות')) out.push('heNumVocab: the old pv1 ids');
-    return { out, keys, n:GOLD.length + BAD.length + PLAIN.length, vocab:voc.length };
-  }, { GOLD, BAD, PLAIN });
+    return { out, keys, n:GOLD.length + BAD.length + PLAIN.length + ANS.length + DEV.length, vocab:voc.length };
+  }, { GOLD, BAD, PLAIN, ANS, DEV });
   r.out.forEach(fail);
   if(r.keys < 650) fail(`only ${r.keys} recorded sentences were checked`);
   // sayHe: a Say goes to the device voice as its words (with no recorded clips of its numbers yet); a string as today
   await p.evaluate(() => { window.__spoken = []; });
+  // and an unrecorded sentence with no digit goes to the device with its unit in words (heDev), its key unchanged
   const said = await p.evaluate(async () => { await sayHe(heMath('<span class="ex" dir="ltr">3 + 4 = <span class="qb">?</span></span>')); await sayHe('כמה זה?');
+    await sayHe(heMath('1 מ׳ ו-20 ס״מ. כמה ס״מ זה?'));
     return window.__spoken.filter(s => s.startsWith('he')).map(s => s.slice(7)); }).catch(e => ['error ' + e.message]);
-  if(JSON.stringify(said) !== JSON.stringify(['שלוש ועוד ארבע שווה כמה?', 'כמה זה?'])) fail('sayHe: ' + JSON.stringify(said));
+  if(JSON.stringify(said) !== JSON.stringify(['שלוש ועוד ארבע שווה כמה?', 'כמה זה?', 'מטר אחד ועשרים סנטימטרים. כמה סנטימטרים זה?'])) fail('sayHe: ' + JSON.stringify(said));
   await browser.close();
   console.log(`${r.n} lines, ${r.keys} recorded sentences, ${r.vocab} number takes in heNumVocab`);
   console.log(errs.length ? errs.join('\n') : 'he say ok');

@@ -916,8 +916,10 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
       await p.evaluate(() => { S.fav = 'ball'; });
       // math: the worked example, every kind of answer and both fraction lines, then a yes / no with words (it plays as choices)
       await p.evaluate(() => { window.__spoken.length = 0; __mx(); }); await p.waitForTimeout(900);
-      const mx = await p.evaluate(() => ({ b:document.querySelector('#stage .prompt .bubble').textContent, said:window.__spoken.filter(s => s.startsWith('he')).slice(-1)[0], pt:!!document.querySelector('#stage .btn-go.coach-pt.coach-in'), mark:S.tips['c.mexample'] }));
-      if(!mx.b.endsWith(C.mexample) || !mx.b.startsWith('נושא חדש: ') || mx.said !== 'he-IL: ' + mx.b || !mx.pt || !mx.mark) fail(`(s) ${g} mexample: ` + JSON.stringify(mx));
+      // the device voice says the line, a topic name with a number in words (math.js mathTopicDev: "חיבור וחיסור עד עשר"), the first-time line as shown
+      const mx = await p.evaluate(() => { const b = document.querySelector('#stage .prompt .bubble').textContent;
+        return { b, w:String(mathTopicDev(b)), said:window.__spoken.filter(s => s.startsWith('he')).slice(-1)[0], pt:!!document.querySelector('#stage .btn-go.coach-pt.coach-in'), mark:S.tips['c.mexample'] }; });
+      if(!mx.b.endsWith(C.mexample) || !mx.b.startsWith('נושא חדש: ') || mx.said !== 'he-IL: ' + mx.w || !mx.said.endsWith(C.mexample) || /\d/.test(mx.said) || !mx.pt || !mx.mark) fail(`(s) ${g} mexample: ` + JSON.stringify(mx));
       await p.screenshot({ path:path.join(OUT, `coach-mexample-${g}.png`) });
       for(const k of ['num', 'fields', 'col', 'mc', 'cmp', 'yn', 'nl']) await one(k, k => __ma(k), C[k], { math:true, wait:900, arg:k, shot:['num', 'col'].includes(k) ? k : '' });
       await one('frac', () => __ma('frac'), C.frac, { math:true, wait:900 });
@@ -1012,7 +1014,8 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
       await p.waitForTimeout(500);
       const hl = await he(p);
       if(/[?!.]\./.test(mx.b) || hl.some(x => /[?!.]\./.test(x))) fail(`(u) worked example of ${skill}: a "." after the topic name: ` + JSON.stringify({ b:mx.b, hl }));
-      if(on && !mx.expr && !hl.some(x => x.startsWith(mx.qw) && (x.endsWith('התשובה: ' + mx.ans) || x.endsWith(mx.aw)))) fail(`(u) worked example of ${skill} with heAudio: the question in words and its answer were not read: ` + JSON.stringify({ mx, hl }));
+      // (the answer of a count is said in its noun's gender, "התשובה: שבעה" for עפרונות: math.js mathAnsSay; any answer in words is taken here)
+      if(on && !mx.expr && !hl.some(x => x.startsWith(mx.qw) && (x.endsWith('התשובה: ' + mx.ans) || x.endsWith(mx.aw) || /[.?!:…] התשובה: [א-ת ]+$/.test(x)))) fail(`(u) worked example of ${skill} with heAudio: the question in words and its answer were not read: ` + JSON.stringify({ mx, hl }));
       if(!on && hl.length !== 1) fail(`(u) worked example of ${skill} without heAudio: ${hl.length} lines read: ` + hl.join(' | '));
       await p.evaluate(() => { L = null; hub('tour'); });
     }
