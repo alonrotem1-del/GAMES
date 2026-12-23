@@ -1018,12 +1018,13 @@ async function tryAgain(replay){
   await wait(300);
   await say(replay ? `Try again! ${replay}` : 'Try again!');
 }
-/* c: Robi's first-time line for this kind of exercise (coach(), tour.js): it takes the place of the usual instruction, and is read before the English */
-function prompt(heText, enText, c){
+/* c: Robi's first-time line for this kind of exercise (coach(), tour.js): it takes the place of the usual instruction, and is read before the English.
+   heSay: what a tap on the bubble says instead of heText, a maths question as its Say (heMath: in words); dataset.he stays heText's text */
+function prompt(heText, enText, c, heSay){
   const he = c ? (c.sp || c.t) : heText;
   const p = h('div','prompt', robiSVG('') + `<button class="bubble${c?' coach':''}">${c ? (c.html || esc(c.t)) : heText}${enText?`<span class="en">${enText}</span>`:''}</button>`);
   const b = p.querySelector('.bubble'); b.dataset.he = cleanHe(he);
-  b.onclick = ()=>{ if(enText) say(cleanHe(enText)); else sayHe(he); };
+  b.onclick = ()=>{ if(enText) say(cleanHe(enText)); else sayHe(!c && heSay || he); };
   if(c && L){ L.heCue = true; L.coach = c; }
   return p;
 }

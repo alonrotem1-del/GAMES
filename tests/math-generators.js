@@ -300,6 +300,19 @@ for(const g of [1,2,3,4,5,6]){
   if(t!=='השעה עכשיו 4. מה תהיה השעה בעוד 4 וחצי או 12 ורבע או 7 ו-5 דקות או 17 ו-45 דקות?') bad('say', null, t);
   if(heTime('איזה שעון מראה את השעה 4:00?')!=='איזה שעון מראה את השעה 4?') bad('say', null, 'g1.clock L2 question');
   if(heTime('1,234 ו-3.5')!=='1,234 ו-3.5') bad('say', null, 'numbers that are not times changed'); }
+// the N() tag of a count whose noun is left out (math.js N, read by core.js heMath): on the skills that have one, a known noun, and no space
+// added: core.js cleanHe (which also makes a bubble's dataset.he and the device text) and the screen text are those of the plain number
+{ const cleanHe = new Function(coreSrc.match(/^const cleanHe = .*$/m)[0] + '\nreturn cleanHe;')();
+  const NT = /<span class="n" data-of="([^"]*)">(\d+)<\/span>/g, want = ['g1.word 1', 'g1.word 2', 'g1.word 3', 'g2.wordCmp 1', 'g2.wordCmp 2', 'g2.wordCmp 3', 'g6.ratio 1', 'g5.mixed 3'];
+  const NOUNS = new Set(['תפוחים','כדורים','מדבקות','עפרונות','סוכריות','בנים','חצאים','שלישים','רבעים','חמישיות','שישיות','שביעיות','שמיניות','תשיעיות']), seen = new Set();
+  for(const id of all) for(let l=1;l<=3;l++) for(let k=0;k<(want.some(w=>w.startsWith(id+' '))?600:60);k++){ const p = SK[id].gen(l);
+    for(const t of [p.q, p.hint, ...(p.sol||[])]){ const m = [...String(t||'').matchAll(NT)]; if(!m.length) continue; seen.add(id+' '+l);
+      m.forEach(x => { if(!NOUNS.has(x[1])) bad(id,l,'an N tag with an unknown noun: ' + x[1], t); });
+      const plain = String(t).replace(NT, '$2');
+      if(cleanHe(t) !== cleanHe(plain) || strip(t) !== strip(plain)) bad(id,l,'an N tag changes the text: "' + cleanHe(t) + '" / "' + cleanHe(plain) + '"', t);
+      m.forEach(x => { if(!new RegExp(`(^|[ -])${x[2]}[.,?! ]`).test(cleanHe(t).replace(/<[^>]*>/g, ''))) bad(id,l,'the tagged number is not a word of its own in the text: ' + cleanHe(t), t); }); } }
+  want.forEach(w => { if(!seen.has(w)) bad(w, null, 'no N tag on the elliptic count'); });
+  [...seen].filter(w => !want.includes(w)).forEach(w => bad(w, null, 'an N tag where none was expected')); }
 // continue picks the track that is behind; numbers on a tie
 { const g=3, P = kid(g); O.setS(P); const st = O.mathState(g); st.warm.forEach(n=>P.math.done[n.id]=true);
   const seq = []; for(let i=0;i<12;i++){ const n = O.mathNext(g); seq.push(n.track); P.math.done[n.id] = true; }

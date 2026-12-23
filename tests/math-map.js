@@ -256,8 +256,8 @@ const SEEN = { tour:true, gift:true, team:true, match5:true, slime:true, pet:tru
     B2.forEach(id => { const n = all.find(x => x.id === id); if(!n || !n.done || n.lock) fail(`(i) grade 2: ${id} is not done and open`); });
   });
 
-  // (k) spoken help, Hebrew instructions on: the hint after a miss, again on a tap, the answer after a second miss, a locked stage's message,
-  // a clock question read with its time in words. Off: none of these
+  // (k) spoken help, Hebrew instructions on: the hint after a miss, again on a tap, the answer after a second miss (in words), a locked stage's
+  // message, a clock question read with its time in words. Off: none of these. A tap on the question says it in words, on or off
   await check('(k) spoken help', async () => {
     await oldSave([{ name:'דני', grade:1, v:2, tips:Object.assign({ mtabs:true }, SEEN) }]);
     const he = () => p.evaluate(() => window.__spoken.filter(s => s.startsWith('he')).map(s => s.slice(7)));
@@ -273,8 +273,8 @@ const SEEN = { tour:true, gift:true, team:true, match5:true, slime:true, pet:tru
       const n1 = s.length; await p.click('.mhint'); await wait(200); s = await he();
       if(on ? s.length !== n1 + 1 : s.length !== n1) fail(`(k) heAudio ${on}: a tap on the hint read ${s.length - n1} lines`);
       for(let i = 0; i < 4; i++) await p.locator('.numpad .key', { hasText:'⌫' }).click().catch(()=>{});
-      await wrong(); s = await he(); const ans = await p.evaluate(() => fmt(L.curP.ans));
-      if(on ? !s.includes('התשובה: ' + ans) : s.some(x => /^התשובה/.test(x))) fail(`(k) heAudio ${on}: the answer after the second miss: ` + JSON.stringify(s.slice(-2)));
+      await wrong(); s = await he(); const ans = await p.evaluate(() => String(heMath('התשובה: ' + ansHTML(L.curP))));      // the answer in words ("התשובה: שבע")
+      if(on ? !s.includes(ans) || !/^התשובה: [א-ת ]+$/.test(ans) : s.some(x => /^התשובה/.test(x))) fail(`(k) heAudio ${on}: the answer after the second miss: ` + JSON.stringify(s.slice(-2)));
       if(on) await p.screenshot({ path:path.join(OUT, 'spoken-solution.png') });
       await p.evaluate(() => { L = null; }); await map(1, 'num'); await p.evaluate(() => { window.__spoken = []; });
       const r = await tap('m-g1.cmp'); s = await he();
@@ -283,6 +283,8 @@ const SEEN = { tour:true, gift:true, team:true, match5:true, slime:true, pet:tru
       const qw = await p.evaluate(() => String(heMath(L.curP.q)));      // "השעה 4:00?" is said "השעה ארבע?"
       if(!H) fail('(k) g1.clock L2 question: ' + q);
       else if(on ? !s.includes(qw) || !/^איזה שעון מראה את השעה [א-ת ]+\?$/.test(qw) : s.length) fail(`(k) heAudio ${on}: the clock question was read as ${JSON.stringify(s)}`);
+      await p.click('#stage .prompt .bubble'); await wait(200); s = await he();      // a tap on the question says it in words too, with or without heAudio
+      if(s[s.length - 1] !== qw) fail(`(k) heAudio ${on}: a tap on the clock question said "${s[s.length - 1]}" (want "${qw}")`);
       await p.evaluate(() => { L = null; });
     }
     // a hint is read as maths, in words: a fraction by its name ("רבע", not "14"), signs in words, a "?" for a number as "כמה"; a tap says the same
@@ -297,8 +299,8 @@ const SEEN = { tour:true, gift:true, team:true, match5:true, slime:true, pet:tru
     await run(true, 'g1.add10', 1); await p.evaluate(() => { S.tips.v143 = true; delete S.tips['c.msol']; });
     await wrong(); for(let i = 0; i < 4; i++) await p.locator('.numpad .key', { hasText:'⌫' }).click().catch(()=>{});
     await p.evaluate(() => { window.__spoken = []; }); await wrong(); await wait(600);
-    { const s = await he(), ans = await p.evaluate(() => fmt(L.curP.ans)), line = await p.evaluate(() => (document.querySelector('.mhint.sol .coach') || {}).textContent);
-      const i = s.indexOf(line), j = s.indexOf('התשובה: ' + ans);
+    { const s = await he(), ans = await p.evaluate(() => String(heMath('התשובה: ' + ansHTML(L.curP)))), line = await p.evaluate(() => (document.querySelector('.mhint.sol .coach') || {}).textContent);
+      const i = s.indexOf(line), j = s.indexOf(ans);
       if(!line || i < 0 || j < i) fail('(k) the first worked solution: its line, then the answer: ' + JSON.stringify({ s, line, ans }));
       await p.screenshot({ path:path.join(OUT, 'spoken-first-solution.png') }); }
     await p.evaluate(() => { L = null; });

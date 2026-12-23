@@ -23,6 +23,10 @@ function fracShow(an, ad){ // simplest form, as mixed number when > 1
 }
 const NAMES_M = ['דני','יואב','איתי','עומר','נועם','רון'], NAMES_F = ['נועה','מאיה','תמר','שירה','יעל','אלה'];
 const kid = () => { const f = Math.random()<.5; return { f, n: pick(f?NAMES_F:NAMES_M) }; };
+/* a count whose noun is left out ("הוא נתן לחברים 5": 5 תפוחים). The noun (its plural, as core.js heMath's lexicon has it) is for the spoken
+   words only: Robi says "חמישה", the masculine count. The screen shows the number alone, and cleanHe drops the tag with no space */
+const N = (n, noun) => `<span class="n" data-of="${noun}">${n}</span>`;
+const FR_PL = ['', '', 'חצאים', 'שלישים', 'רבעים', 'חמישיות', 'שישיות', 'שביעיות', 'שמיניות', 'תשיעיות', 'עשיריות'];      // parts of size 1/d: their plural noun
 const hasHe = s => /[֐-׿]/.test(s);
 /* amounts of time in words: one and two have their own Hebrew words (שעה, שעתיים, 3 שעות) */
 const hrs  = k => k===1 ? 'שעה' : k===2 ? 'שעתיים' : `${k} שעות`;
@@ -280,10 +284,10 @@ skill('g1.tens','עשרות שלמות','🔟', l=>{
 skill('g1.word','שאלות סיפור','📖', l=>{
   const top = l===1?10:20, k = kid(), it = pick([['תפוחים','🍎'],['כדורים','⚽'],['מדבקות','⭐'],['עפרונות','✏️'],['סוכריות','🍬']]);
   const kind = l===3 ? 'missing' : pick(['add','sub','combine']);
-  if(kind==='add'){ const a=R(2,top-2), b=R(1,top-a); return num(`ל${k.n} יש ${a} ${it[0]}. ${k.f?'היא קיבלה':'הוא קיבל'} עוד ${b}. כמה ${it[0]} יש ל${k.n} עכשיו?`, null, a+b, {vis: l===1?visDots(a,b,it[1]):null, hint:'"קיבל עוד" — מוסיפים. זה תרגיל חיבור.', sol:[`${a} + ${b} = ${a+b}`]}); }
-  if(kind==='sub'){ const a=R(3,top), b=R(1,a-1); return num(`ל${k.n} היו ${a} ${it[0]}. ${k.f?'היא נתנה':'הוא נתן'} לחברים ${b}. כמה ${it[0]} נשארו ל${k.f?'ה':'ו'}?`, null, a-b, {vis: l===1?visDots(a,0,it[1],b):null, hint:'"נתן" — יורד. זה תרגיל חיסור.', sol:[`${a} − ${b} = ${a-b}`]}); }
+  if(kind==='add'){ const a=R(2,top-2), b=R(1,top-a); return num(`ל${k.n} יש ${a} ${it[0]}. ${k.f?'היא קיבלה':'הוא קיבל'} עוד ${N(b, it[0])}. כמה ${it[0]} יש ל${k.n} עכשיו?`, null, a+b, {vis: l===1?visDots(a,b,it[1]):null, hint:'"קיבל עוד" — מוסיפים. זה תרגיל חיבור.', sol:[`${a} + ${b} = ${a+b}`]}); }
+  if(kind==='sub'){ const a=R(3,top), b=R(1,a-1); return num(`ל${k.n} היו ${a} ${it[0]}. ${k.f?'היא נתנה':'הוא נתן'} לחברים ${N(b, it[0])}. כמה ${it[0]} נשארו ל${k.f?'ה':'ו'}?`, null, a-b, {vis: l===1?visDots(a,0,it[1],b):null, hint:'"נתן" — יורד. זה תרגיל חיסור.', sol:[`${a} − ${b} = ${a-b}`]}); }
   if(kind==='combine'){ const a=R(2,top-2), b=R(2,top-a); return num(`בגינה יש ${a} ציפורים ו-${b} פרפרים. כמה בעלי חיים יש בגינה?`, null, a+b, {vis: l===1?visEmoji(a,'🐦',b,'🦋'):null, hint:'מחברים את שתי הקבוצות.', sol:[`${a} + ${b} = ${a+b}`]}); }
-  const a=R(3,12), b=R(2,top-a); return num(`ל${k.n} היו ${a} ${it[0]}. אחרי ש${k.f?'קיבלה':'קיבל'} עוד, יש ל${k.f?'ה':'ו'} ${a+b}. כמה ${k.f?'היא קיבלה':'הוא קיבל'}?`, null, b, {hint:`כמה חסר מ-${a} עד ${a+b}?`, sol:[`${a+b} − ${a} = ${b}`, `${a} + ${b} = ${a+b}`]});
+  const a=R(3,12), b=R(2,top-a); return num(`ל${k.n} היו ${a} ${it[0]}. אחרי ש${k.f?'קיבלה':'קיבל'} עוד, יש ל${k.f?'ה':'ו'} ${N(a+b, it[0])}. כמה ${k.f?'היא קיבלה':'הוא קיבל'}?`, null, b, {hint:`כמה חסר מ-${a} עד ${a+b}?`, sol:[`${a+b} − ${a} = ${b}`, `${a} + ${b} = ${a+b}`]});
 });
 skill('g1.shape','צורות','🔺', l=>{
   if(l<3){ const n = l===1?R(3,5):R(5,8); return num('כמה קודקודים (פינות) יש לצורה?', null, n, {vis:polySVG(n), hint:'קודקוד הוא פינה. סופרים את הפינות ומסמנים באצבע כדי לא לספור פעמיים.', sol:[`לצורה יש ${n} קודקודים ו-${n} צלעות`]}); }
@@ -390,9 +394,9 @@ skill('g2.div','חילוק','➗', l=>{
 skill('g2.wordCmp','בכמה יותר?','📊', l=>{
   const a=kid(), b=kid(); if(b.n===a.n) b.n = a.f? 'מאיה':'נועם';
   let x,y; if(l===1){ x=R(11,48); y=x+R(1,4)*10+R(0,9-x%10); } else { x=R(12,60); y=x+R(8,38); }
-  if(l<3) return num(`ל${a.n} יש ${x} מדבקות, ול${b.n} יש ${y}. בכמה מדבקות יש ל${b.n} יותר?`, null, y-x, {vis:barModel([{label:a.n,v:x,show:x},{label:b.n,v:y,show:y}]), hint:'"בכמה יותר" = ההפרש. מחסירים את הקטן מהגדול.', sol:[`${y} − ${x} = ${y-x}`]});
+  if(l<3) return num(`ל${a.n} יש ${x} מדבקות, ול${b.n} יש ${N(y, 'מדבקות')}. בכמה מדבקות יש ל${b.n} יותר?`, null, y-x, {vis:barModel([{label:a.n,v:x,show:x},{label:b.n,v:y,show:y}]), hint:'"בכמה יותר" = ההפרש. מחסירים את הקטן מהגדול.', sol:[`${y} − ${x} = ${y-x}`]});
   const d=R(8,30); y=R(d+15,95);
-  return num(`ל${b.n} יש ${y} מדבקות. ל${a.n} יש ${d} פחות. כמה מדבקות יש ל${a.n}?`, null, y-d, {vis:barModel([{label:b.n,v:y,show:y},{label:a.n,v:y-d,show:'?'}]), hint:`"פחות" — מחסירים ${d} מ-${y}.`, sol:[`${y} − ${d} = ${y-d}`]});
+  return num(`ל${b.n} יש ${y} מדבקות. ל${a.n} יש ${N(d, 'מדבקות')} פחות. כמה מדבקות יש ל${a.n}?`, null, y-d, {vis:barModel([{label:b.n,v:y,show:y},{label:a.n,v:y-d,show:'?'}]), hint:`"פחות" — מחסירים ${d} מ-${y}.`, sol:[`${y} − ${d} = ${y-d}`]});
 });
 skill('g2.len','אורך והיקף','📏', l=>{   // the levels in a new order: perimeters first, metres to centimetres last
   if(l===1){ const a=R(3,12), b=R(3,12), c=R(Math.max(3,Math.abs(a-b)+1), Math.min(15,a+b-1)); return num('מה ההיקף של המשולש?', null, a+b+c, {vis:triSides(a,b,c,'ס״מ'), unit:'ס״מ', hint:'היקף = כל הצלעות ביחד.', sol:[`${a} + ${b} + ${c} = ${a+b+c}`]}); }
@@ -774,7 +778,7 @@ skill('g5.fracNL','שבר על ישר המספרים','📏', l=>{
 skill('g5.mixed','מספר מעורב','🍕', l=>{
   const d = l===1 ? R(2,4) : R(2,9), w = l===1 ? R(1,2) : R(1,6), r=R(1,d-1), n=w*d+r;
   if(l<3) return fracP(`${G('כתוב','כתבי')} כמספר מעורב:`, `${FR(n,d)} = ?`, n, d, {mode:'mixed', noSimplify:true, vis: l===1 ? `<div class="pies">${Array.from({length:w},()=>pieSVG(d,d)).join('')}${pieSVG(r,d)}</div>` : null, hint:`כמה פעמים ${d} נכנס ב-${n}? זה מספר השלמים. מה שנשאר — המונה.`, sol:[`${n} : ${d} = ${w} ושארית ${r}`, `${FR(n,d)} = ${MX(w,r,d)}`]});
-  return fracP(`${G('כתוב','כתבי')} כשבר גדול מ-1 (בלי שלמים):`, `${MX(w,r,d)} = ?`, n, d, {mode:'improper', whole:false, hint:`כל שלם = ${FR(d,d)}. ${amount(w,'שלם אחד','שלמים')} = ${FR(w*d,d)}. מוסיפים עוד ${r}.`, sol:[`${w} × ${d} = ${w*d}`, `${w*d} + ${r} = ${n}`, `${MX(w,r,d)} = ${FR(n,d)}`]});
+  return fracP(`${G('כתוב','כתבי')} כשבר גדול מ-1 (בלי שלמים):`, `${MX(w,r,d)} = ?`, n, d, {mode:'improper', whole:false, hint:`כל שלם = ${FR(d,d)}. ${amount(w,'שלם אחד','שלמים')} = ${FR(w*d,d)}. מוסיפים עוד ${N(r, FR_PL[d])}.`, sol:[`${w} × ${d} = ${w*d}`, `${w*d} + ${r} = ${n}`, `${MX(w,r,d)} = ${FR(n,d)}`]});
 });
 skill('g5.equiv','הרחבה וצמצום','🔁', l=>{
   let a=R(1,5), b=R(a+1,9); const g=gcd(a,b); a/=g; b/=g; const k=R(2,5);
@@ -931,7 +935,7 @@ skill('g6.pct','אחוזים','💯', l=>{
   const price=R(2,20)*20, p=pick([10,15,20,25,30]); return num(`מחיר ${price} ₪, והנחה של ${p}%. כמה משלמים?`, null, price*(100-p)/100, {unit:'₪', hint:`מחשבים את ההנחה (${p}% מ-${price}) ומחסירים מהמחיר.`, sol:[`${p}% מ-${price} = ${fmt(price*p/100)}`, `${price} − ${fmt(price*p/100)} = ${fmt(price*(100-p)/100)}`]});
 });
 skill('g6.ratio','יחס','⚖️', l=>{
-  if(l===1){ const a=R(1,4), b=R(a+1,6), k=R(2,6); return num(`היחס בין בנים לבנות בכיתה הוא ${a}:${b}. יש ${a*k} בנים. כמה בנות?`, null, b*k, {hint:`${a*k} בנים זה פי ${k} מ-${a}. גם הבנות פי ${k}.`, sol:[`${a*k} : ${a} = ${k}`, `${b} × ${k} = ${b*k}`]}); }
+  if(l===1){ const a=R(1,4), b=R(a+1,6), k=R(2,6); return num(`היחס בין בנים לבנות בכיתה הוא ${a}:${b}. יש ${a*k} בנים. כמה בנות?`, null, b*k, {hint:`${a*k} בנים זה פי ${k} מ-${N(a, 'בנים')}. גם הבנות פי ${k}.`, sol:[`${a*k} : ${a} = ${k}`, `${b} × ${k} = ${b*k}`]}); }
   if(l===2){ const a=R(1,4), b=R(1,5), k=R(2,10); const big=Math.max(a,b); return num(`מחלקים ${(a+b)*k} ביחס ${a}:${b}. כמה מקבל החלק הגדול?`, null, big*k, {hint:`יש ${a+b} חלקים שווים. כמה שווה כל חלק?`, sol:[`${a} + ${b} = ${a+b}`, `${(a+b)*k} : ${a+b} = ${k}`, `${big} × ${k} = ${big*k}`]}); }
   const k=R(2,10); return num(`מחלקים ${6*k} ביחס 1:2:3. כמה מקבל החלק הקטן?`, null, k, {hint:'1 + 2 + 3 = 6 חלקים.', sol:[`${6*k} : 6 = ${k}`]});
 });
@@ -1201,6 +1205,32 @@ function ansHTML(p){
   if(p.type==='nl') return p.ansShow || XP(fmt(p.ans));
   return '';
 }
+/* ---------- what Robi says (docs/math-voice/plan.md §2.1) ----------
+   A maths line is said from a Say (core.js heMath: the line in Hebrew words, and the clips it is made of). The game builds the Says of its six
+   speech paths with the functions here, and mathSays(p) gives all six for tests/math-voice.js (and the voice collector):
+     q        the question, read when Hebrew instructions are on (core.js mathCue: heMath(p.q))
+     qtap     a tap on the question bubble: the same Say (prompt's 4th argument)
+     hint     the hint box after a miss, and a tap on it: said from the box's innerHTML (null for a column exercise: its box has a column's hint)
+     colhint  a column exercise: the hint of each column, in the same box (one Say a column; null for other exercises)
+     answer   after the second miss: "התשובה: …", said only when its Say is ok; null when it is not read at all (mathAnsSaid)
+     example  the worked example: the question with its answer, as one line; null when the question is not read (an expression line)
+   A question, hint or example whose Say is not ok is said by the device voice in today's words; the coverage test fails on any of them */
+const mathHintHTML = (p, t) => t ? `💡 ${t}` : `<b>💡 רמז:</b> ${p.hint || 'קוראים שוב את השאלה לאט.'}`;
+// the hint box's HTML as the page holds it (its innerHTML, with the browser's own escaping): what the hint is said from
+const mathBoxHTML = html => { const d = document.createElement('div'); d.innerHTML = html; return d.innerHTML; };
+// the answer is read unless it is a picture, a comparison sign or a quotient with its remainder (owner decision D9)
+const mathAnsSaid = p => !p.pics && !/^(cmp|fields)$/.test(p.type);
+const mathAnsSay = p => mathAnsSaid(p) ? heMath('התשובה: ' + ansHTML(p)) : null;
+// a question with no end mark gets a "." before "התשובה:" ("…לעשרות השלמות הקרובות. התשובה: …"): two sentences, not one
+const mathExSay = p => p.expr || !cleanHe(p.q) ? null
+  : heMath(p.q + (mathAnsSaid(p) ? (/[.?!:…]$/.test(cleanHe(p.q)) ? '' : '.') + ' התשובה: ' + ansHTML(p) : ''));
+function mathSays(p){
+  const q = heMath(p.q);
+  const col = p.type==='col' && colSteps(p.a, p.b, p.op).steps;
+  return { q, qtap:q, hint: col ? null : heMath(mathBoxHTML(mathHintHTML(p))),
+    colhint: col ? col.map(s => heMath(mathBoxHTML(mathHintHTML(p, s.hint)))) : null,
+    answer:mathAnsSay(p), example:mathExSay(p) };
+}
 EX.mexample = (st, it, done) => {
   const sk = SK[it.skill]; let p = sk.gen(it.lo||1);      // a warm-up skill's example starts at its lowest level
   // a column exercise shows the method at work: an example with a carry or a borrow (level 1 of g3.col has none), at the level just missed if it had one
@@ -1218,9 +1248,10 @@ EX.mexample = (st, it, done) => {
   st.appendChild(b);
   if(cc) L.coach = cc;
   const spoken = cc ? `נושא חדש: ${sk.name}${dot} ${cc.t}` : S.settings.heAudio ? `נושא חדש: ${sk.name}` : '', my = ++CUE;
-  // Hebrew instructions on: a question in words is read too, with its answer (the rule of mathCue, which reads the questions after it)
-  const ans = /^(num|col|mc|yn)$/.test(p.type) && !p.pics ? heTime(cleanHe(ansHTML(p))) : '', ansOk = /^[\p{L}\d][\p{L}\d\s,.׳״'"-]*$/u.test(ans);      // a number or words only: no sign, picture or fraction to misread
-  const q = S.settings.heAudio && !p.expr && cleanHe(p.q) ? `${heMath(p.q)}${ansOk ? ' התשובה: ' + ans : ''}` : '';
+  // Hebrew instructions on: a question in words is read too, with its answer, as one line in words (mathExSay; the rule of mathCue, which reads
+  // the questions after it). Where nothing here can say that line (no Hebrew voice, and its numbers are not recorded) but the question alone is
+  // recorded, the question plays alone, as before the answers were read
+  const ex = S.settings.heAudio ? mathExSay(p) : null, q = ex && !heCan(ex) && heRec(heMath(p.q)) ? heMath(p.q) : ex;
   setTimeout(async ()=>{ if(my !== CUE || !L) return; if(cc && typeof coachMark==='function') coachMark(cc);
     if(spoken) await sayHe(spoken); if(my !== CUE || !L) return;
     if(q) await sayHe(q); if(my !== CUE || !L) return;
@@ -1234,7 +1265,7 @@ EX.math = (st, it, done) => {
   const ms = L.mstat[it.skill] || (L.mstat[it.skill]={n:0, ok:0});
   // the first time ever of each kind of answer (the keypad, choices, a fraction...): Robi says what to do and which button to press (tour.js)
   const kind = it.kick && p.type==='mc' && p.opts.length===3 && !p.pics ? 'mkick' : p.type==='yn' && p.labels ? 'mc' : p.type;
-  const c = coach(kind, kind==='frac' && p.whole!==false ? 'w' : ''), pr = prompt(p.q, '');
+  const c = coach(kind, kind==='frac' && p.whole!==false ? 'w' : ''), pr = prompt(p.q, '', null, heMath(p.q));      // a tap on the bubble says the question in words
   if(c){ pr.querySelector('.bubble').insertAdjacentHTML('afterbegin', `<span class="coach">${esc(c.t)}</span>`); L.coach = c; }
   st.appendChild(pr);
   if(p.expr) st.appendChild(h('div','mexpr', XP(p.expr)));
@@ -1254,7 +1285,7 @@ EX.math = (st, it, done) => {
   const showHint = () => { const t = input.hint && input.hint();
     if(input.step && !box.hidden) box.style.minHeight = box.offsetHeight + 'px';   // the hint room of a column exercise never shrinks: the grid stays put
     box.hidden=false; box.className='mhint';
-    box.innerHTML = t ? `💡 ${t}` : `<b>💡 רמז:</b> ${p.hint || 'קוראים שוב את השאלה לאט.'}`; reveal();
+    box.innerHTML = mathHintHTML(p, t); reveal();
     if(S.settings.heAudio){ ++CUE; sayHe(heMath(box.innerHTML)); } };      // a child who cannot read yet hears the hint (CUE: a waiting cue says nothing over it)
   const finish = ok => { if(over) return; over = true; ms.n++; if(ok) ms.ok++;
     L.missRow = ok ? 0 : (L.missRow||0)+1;
@@ -1270,9 +1301,9 @@ EX.math = (st, it, done) => {
     // a column exercise shows its grid from the top, so on a short phone its button stays pinned at the bottom, where the keypad was
     if(input.step){ const d = h('div','dock'); d.appendChild(b); st.appendChild(d); } else st.appendChild(b);
     reveal();
-    // Hebrew instructions on: the answer is read when it is a number or words (a picture, a fraction or a sign is not); the first worked
-    // solution ever reads it after its first-time line
-    const a = S.settings.heAudio && !p.pics ? heTime(cleanHe(ansHTML(p))) : '', said = /^[\p{L}\d][\p{L}\d\s,.׳״'"-]*$/u.test(a) ? 'התשובה: ' + a : '';
+    // Hebrew instructions on: the answer is read in words (a number, a fraction, an amount; not a picture, a comparison sign or a quotient with
+    // its remainder: mathAnsSay); the first worked solution ever reads it after its first-time line
+    const a = S.settings.heAudio ? mathAnsSay(p) : null, said = a && a.ok ? a : null;
     if(sc){ L.coach = sc; const my = ++CUE; if(typeof coachMark==='function') coachMark(sc, st);      // CUE: the question is not read over it
       sayHe(sc.t).then(()=>{ if(my === CUE && L && L.coach === sc){ if(typeof coachShow==='function') coachShow(sc, st); if(said) sayHe(said); } }); }
     else if(said){ ++CUE; sayHe(said); }
