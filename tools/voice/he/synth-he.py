@@ -1,6 +1,7 @@
 """Records the game's Hebrew sentences with the BlueV3 voice model ("maya", at 0.85 of its normal speed, for young children).
 
     python -I tools/voice/he/synth-he.py --models MODELS --out REC [--speed 0.85] [--only KEY ...]
+    python -I tools/voice/he/synth-he.py --models MODELS --out REC --parts --asr TURBO_DIR --asr2 LARGE_DIR [--workers 4]   (and the parts)
 
 MODELS is the downloaded notmax123/BlueV3-onnx folder (onnx/, voices/, frontend/renikud/, frontend/polyg2p_data/). Reads
 phrases-he.json (from collect-he.js) and fixes-he.json, and writes REC/wav/<take id>.wav (44.1 kHz mono 16-bit, silence trimmed with
@@ -12,6 +13,9 @@ G2P misreads are put right from fixes-he.json: its "_words" table ({word: IPA}) 
 whole IPA of a sentence ({"ipa": "..."}). The take is made from the IPA with a fixed seed (from the IPA and the take number), 8 flow
 steps and CFG 4, so the same IPA always gives the same audio: a take is only made again when its IPA, take number, voice or speed
 changed, and two keys that read the same (the skill name with and without its final dot) share one file.
+
+With --parts (or --parts-only), the parts of the stitched maths voice too: every number unit and fragment of phrases-he.json, cut out of
+carrier takes and chosen by ear (parts_he.py: REC/parts/ and REC/parts.json).
 """
 import argparse, hashlib, json, os, re, sys, time
 import numpy as np
@@ -216,15 +220,32 @@ def main():
     ap.add_argument('--voice', default=VOICE)
     ap.add_argument('--speed', type=float, default=SPEED)
     ap.add_argument('--only', nargs='*', help='only these keys')
+    ap.add_argument('--parts', action='store_true', help='also the maths parts (number units and fragments: parts_he.py); needs --asr and --asr2')
+    ap.add_argument('--parts-only', action='store_true', help='the parts only, no sentence')
+    ap.add_argument('--asr', help='ivrit-ai/whisper-large-v3-turbo-ct2 (hears the parts\' takes)')
+    ap.add_argument('--asr2', help='ivrit-ai/whisper-large-v3-ct2 (the second opinion on an uncut part take)')
+    ap.add_argument('--workers', type=int, default=os.cpu_count() or 4, help='parallel processes for the parts (one thread each)')
+    ap.add_argument('--hejs', default=os.path.join(HERE, '..', '..', '..', 'robi', 'voice', 'he.js'),
+                    help="the shipped voice: its sentences' median voiced RMS is the parts' loudness")
     a = ap.parse_args()
+    if a.parts_only:
+        a.parts = True
+    if a.parts and not (a.asr and a.asr2):
+        ap.error('--parts needs --asr and --asr2')
     phrases = load_json(a.phrases)
     fixes, words = fixes_of(a.fixes)
     wavdir = os.path.join(a.out, 'wav')
     os.makedirs(wavdir, exist_ok=True)
     out_path = os.path.join(a.out, 'lines.json')
     lines = load_json(out_path, {}) or {}
+    if a.parts:
+        sys.path.insert(0, HERE)         # parts_he (also for its worker processes, which get this path)
+    if a.parts_only:
+        import parts_he
+        parts_he.run(a, phrases, fixes, words)
+        return
     v = Voice(a.models, a.voice, a.speed)
-    keys = [k for k in phrases if not a.only or k in a.only]
+    keys = [k for k in phrases if phrases[k].get('kind', 'sentence') == 'sentence' and (not a.only or k in a.only)]
     t0, made = time.time(), 0
     for i, k in enumerate(keys):
         fx = fixes.get(k, {})
@@ -250,6 +271,11 @@ def main():
     sp = [r['syl'] / r['speech'] for r in lines.values() if r['speech'] > 0.6 and r['syl'] >= 4]
     print(f'{len(keys)} sentences, {made} new takes in {time.time() - t0:.0f} s; audio {sum(r["dur"] for r in lines.values()) / 60:.1f} min; '
           f'pace median {np.median(sp):.2f} syllables/s' if sp else '')
+    if a.parts:
+        del v
+        import gc, parts_he
+        gc.collect()
+        parts_he.run(a, phrases, fixes, words)
 
 
 if __name__ == '__main__':

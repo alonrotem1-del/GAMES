@@ -21,6 +21,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location('synth_he', os.path.join(HERE, 'synth-he.py'))
 SY = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(SY)
+_spec = importlib.util.spec_from_file_location('pack_he', os.path.join(HERE, 'pack-he.py'))
+PK = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(PK)
 
 LATIN = {'yes': 'יס', 'no': 'נו'}
 FINAL = str.maketrans('ךםןףץ', 'כמנפצ')
@@ -74,9 +76,9 @@ def judge(ref, hyp):
 
 
 class Ear:
-    def __init__(self, path):
+    def __init__(self, path, threads=None):
         from faster_whisper import WhisperModel
-        self.m = WhisperModel(path, device='cpu', compute_type='int8', cpu_threads=os.cpu_count() or 4)
+        self.m = WhisperModel(path, device='cpu', compute_type='int8', cpu_threads=threads or os.cpu_count() or 4)
         tok, vocab = self.m.hf_tokenizer, self.m.hf_tokenizer.get_vocab()
         self.ban = [-1] + sorted(i for t, i in vocab.items() if not t.startswith('<|') and re.search(r'[0-9]', tok.decode([i])))
 
@@ -111,6 +113,194 @@ def signal(wav, row):
     return out
 
 
+def ipa_words(ipa):
+    return [re.sub(r'[^\w\u02c8\u02cc\u0294\u0281\u0283\u03c7\u0261]', '', t) for t in re.sub(r'<[^>]*>', ' ', ipa).split() if re.search(r'[^\W\d_]', t)]
+
+
+def check_parts(a):
+    """the parts' report: each one's status (heard right by turbo alone / by large-v3 on an uncut take / doubtful), and the IPA guard: a
+    number unit's words in its carrier take are the IPA of numbers-he.json, and a fragment's words that the _words table (or its own
+    words) fixes are read so in its template take"""
+    parts = SY.load_json(os.path.join(a.rec, 'parts.json'), {}) or {}
+    phrases = SY.load_json(os.path.join(HERE, 'phrases-he.json'))
+    fixes, W = SY.fixes_of(a.fixes)
+    rep, st, guard = {}, {}, []
+    for k, p in parts.items():
+        st[p['status']] = st.get(p['status'], 0) + 1
+        if p['status'] == 'error':
+            continue
+        row = phrases.get(k, {})
+        iw = ipa_words(p['ipa'])
+        if k.startswith('n|'):
+            want = (row.get('ipa') or '').split()
+            if not want or not any(iw[i:i + len(want)] == want for i in range(len(iw))):
+                guard.append(f'{k}: the take reads {" ".join(iw)}, numbers-he.json says {" ".join(want)}')
+        else:
+            tab = dict(W, **fixes.get(k, {}).get('words', {}))
+            src = [w.strip('\'"׳״') for w in SY.HE_WORD.findall(p['carrier'])]
+            if len(src) == len(iw):
+                for w, x in zip(src, iw):
+                    if w in tab and x != re.sub(r'[^\w\u02c8\u02cc\u0294\u0281\u0283\u03c7\u0261]', '', tab[w]):
+                        guard.append(f'{k}: "{w}" read {x}, the table says {tab[w]}')
+            else:
+                guard.append(f'{k}: {len(src)} words but {len(iw)} in the IPA of its template')
+        rep[k] = {x: p.get(x) for x in ('status', 'area', 'recipe', 'take', 'asr', 'rank', 'asr2', 'cost')}
+    missing = [k for k, r in phrases.items() if r.get('kind') in ('num', 'frag') and k not in parts]
+    json.dump({'status': st, 'ipa_guard': guard, 'missing': missing, 'parts': rep}, open(os.path.join(a.rec, 'check-parts.json'), 'w', encoding='utf-8'),
+              ensure_ascii=False, indent=1)
+    print(f'parts: {len(parts)} of {len(parts) + len(missing)}: ' + ', '.join(f'{x} {n}' for x, n in sorted(st.items())) + f'; IPA guard: {len(guard)} problems')
+    for g in guard[:40]:
+        print('  IPA', g)
+    for k, p in parts.items():
+        if p['status'] in ('doubtful', 'error'):
+            print(f'  {p["status"].upper()} [{p["area"]}] {k}: ' + (p.get('error') or f'heard "{p.get("asr")}"'))
+
+
+def check_stitch(a):
+    """the stitched check: each sampled maths line as the game plays it (a sentence's whole take, else its parts joined by the runtime's
+    own heJoin in node with the join table pack-he.py writes; 250 ms between sentences, 350 after a long one), heard per stitched
+    sentence by both ears against its words. large-v3 judges; a miss is excused only when large-v3 also misses the WHOLE take of that
+    sentence (the same words read as one sentence: then it is the ear, not the seam). Measures the silence heard at each join (5 ms frames
+    under -45 dBFS; over 60 ms at a join that is not a comma is flagged) and the loudness step between parts (voiced RMS of their spans).
+    Writes REC/stitch-check.json, REC/stitch/lines/*.wav and REC/stitch-worst.m3u (the 50 worst lines)."""
+    import soundfile as sf
+    sys.path.insert(0, HERE)
+    import parts_he as PH
+    R = PH.R24
+    rec = a.rec
+    S = os.path.join(rec, 'stitch'); [os.makedirs(os.path.join(S, d), exist_ok=True) for d in ('clips', 'sents', 'lines', 'whole')]
+    samples = json.load(open(a.stitch, encoding='utf-8'))
+    parts = SY.load_json(os.path.join(rec, 'parts.json'), {}) or {}
+    lines = SY.load_json(os.path.join(rec, 'lines.json'), {}) or {}
+    fixes, W = SY.fixes_of(a.fixes)
+    J = PH.JOIN
+    def decoded_mp3(path, cache):
+        p = os.path.join(S, 'clips', cache + '.f32')
+        if not os.path.exists(p):
+            PH.PC.decode_mp3(open(path, 'rb').read(), R).astype('<f4').tofile(p)
+        return p
+    def whole_clip(k):
+        f = lines[k]['f']; p = os.path.join(S, 'clips', 'w-' + f + '.f32')
+        if not os.path.exists(p):
+            PH.PC.decode_mp3(PK.mp3(os.path.join(rec, 'wav', f + '.wav'), 32), R).astype('<f4').tofile(p)
+        return p
+    jobs, plan = [], []
+    for li, L in enumerate(samples):
+        ps = []
+        for si, x in enumerate(L['sents']):
+            t, u = x['t'], x.get('u')
+            r = lines.get(t)
+            if r and (not u or len(r) < 4):
+                ps.append({'t': t, 'whole': whole_clip(t)}); continue
+            if not u:
+                ps.append({'t': t, 'missing': 'no take'}); continue
+            keys = [k for k in u if k != ',']
+            lack = [k for k in keys if k not in parts or parts[k].get('status') == 'error']
+            if lack:
+                ps.append({'t': t, 'missing': ', '.join(lack)}); continue
+            out = os.path.join('sents', f'{li}-{si}.f32')
+            clips = [os.path.relpath(decoded_mp3(os.path.join(rec, parts[k]['mp3']), parts[k]['pid']), S) for k in keys]
+            jobs.append({'clips': clips, 'u': u, 'out': out})
+            ps.append({'t': t, 'u': u, 'keys': keys, 'out': os.path.join(S, out), 'job': len(jobs) - 1})
+        plan.append(ps)
+    bj = os.path.join(S, 'batch.json')
+    json.dump({'rate': R, 'join': J, 'jobs': jobs}, open(bj, 'w', encoding='utf-8'), ensure_ascii=False)
+    res = subprocess.run(['node', os.path.join(HERE, 'hejoin.js'), bj], capture_output=True, text=True, check=True).stdout.strip().split('\n')
+    lay = [json.loads(x) for x in res if x.strip()]
+    ear1, ear2 = Ear(a.asr), Ear(a.asr2)
+    voice = None
+    def hear_buf(ear, buf, name):
+        p = os.path.join(S, 'tmp-' + name + '.wav')
+        z = np.zeros(R // 10, np.float32)
+        sf.write(p, np.concatenate([z, buf, z]), R, subtype='PCM_16')
+        return ear.hear(p)[0]
+    out, worst = [], []
+    for li, (L, ps) in enumerate(zip(samples, plan)):
+        bufs, row = [], {'id': L['id'], 'level': L['level'], 'gender': L['gender'], 'kind': L['kind'], 'screen': L['screen'], 'text': L['text'], 'sents': []}
+        for x in ps:
+            if 'missing' in x:
+                row['sents'].append({'t': x['t'], 'missing': x['missing']}); continue
+            if 'whole' in x:
+                bufs.append((np.fromfile(x['whole'], '<f4'), x['t'])); row['sents'].append({'t': x['t'], 'whole': True}); continue
+            buf = np.fromfile(x['out'], '<f4'); lo = lay[x['job']]
+            sp = lo['spans']; n = [b - a_ for a_, b in sp]
+            G = [PH.HJ.rnd(PH.HJ.gap_ms(J, k) * R / 1000) for k in lo['joins']]
+            pos, p_, joins = [], 0, []
+            for i in range(len(n)):
+                pos.append(p_)
+                if i < len(n) - 1:
+                    O = min(-G[i], n[i] // 2, n[i + 1] // 2) if G[i] < 0 else 0
+                    p_ += n[i] + (G[i] if G[i] >= 0 else -O)
+            clips = [np.fromfile(os.path.join(S, c), '<f4') for c in jobs[x['job']]['clips']]
+            lev = [20 * np.log10(PH.PC.voiced_rms(c[a_:b], R)) for c, (a_, b) in zip(clips, sp)]
+            for i, k in enumerate(lo['joins']):
+                c = pos[i] + n[i] + G[i] // 2 if G[i] >= 0 else pos[i + 1] + min(-G[i], n[i] // 2, n[i + 1] // 2) // 2
+                joins.append({'a': x['keys'][i], 'b': x['keys'][i + 1], 'kind': k, 'silence_ms': silence_at(buf, c, R), 'loud_db': round(float(lev[i + 1] - lev[i]), 2)})
+            h1, h2 = hear_buf(ear1, buf, 't'), hear_buf(ear2, buf, 'l')
+            r1, r2 = judge(x['t'], h1)[0], judge(x['t'], h2)[0]
+            e = {'t': x['t'], 'turbo': h1, 'rank': r1, 'large': h2, 'rank2': r2, 'joins': joins}
+            if r2 == 2:      # large-v3 misses it: the WHOLE take of the same words, heard by large-v3, tells the ear from the seam
+                voice = voice or SY.Voice(a.models, a.voice, a.speed)
+                ipa, _ = SY.set_words(x['t'], voice.ipa(x['t']), W)
+                wrow, _ = SY.make(voice, x['t'], x['t'], ipa, 0, os.path.join(S, 'whole'))
+                wh = ear2.hear(os.path.join(S, 'whole', wrow['f'] + '.wav'))[0]
+                e.update(whole_large=wh, excused=judge(x['t'], wh)[0] == 2)
+            row['sents'].append(e); bufs.append((buf, x['t']))
+        st_ = [e for e in row['sents'] if 'joins' in e]
+        row['ok'] = all(e['rank2'] < 2 or e.get('excused') for e in st_) and not any('missing' in e for e in row['sents'])
+        row['max_silence_ms'] = max([j['silence_ms'] for e in st_ for j in e['joins'] if not j['kind'].startswith('comma')] or [0])
+        row['max_loud_db'] = max([abs(j['loud_db']) for e in st_ for j in e['joins']] or [0])
+        if bufs:
+            seq = []
+            for i, (b, t) in enumerate(bufs):
+                seq.append(b)
+                if i < len(bufs) - 1:
+                    seq.append(np.zeros(int((0.35 if re.search(r'[…:]$', t) else 0.25) * R), np.float32))
+            row['wav'] = os.path.join(S, 'lines', f'{li:04d}.wav')
+            sf.write(row['wav'], np.concatenate(seq), R, subtype='PCM_16')
+        out.append(row)
+        if (li + 1) % 25 == 0:
+            print(f'stitched check: {li + 1}/{len(samples)} lines', flush=True)
+    st_all = [e for r in out for e in r['sents'] if 'joins' in e]
+    J_all = [j for e in st_all for j in e['joins']]
+    def pct(xs, q): return round(float(np.percentile(xs, q)), 1) if xs else None
+    word = [j['silence_ms'] for j in J_all if j['kind'].startswith('word')]; num = [j['silence_ms'] for j in J_all if j['kind'].startswith('num')]
+    summ = {'lines': len(out), 'lines_ok': sum(r['ok'] for r in out), 'stitched_sentences': len(st_all),
+            'turbo_right': sum(e['rank'] < 2 for e in st_all), 'large_right': sum(e['rank2'] < 2 for e in st_all),
+            'large_miss_excused': sum(bool(e.get('excused')) for e in st_all), 'large_miss_seam': sum(e['rank2'] == 2 and not e.get('excused') for e in st_all),
+            'missing': sum('missing' in e for r in out for e in r['sents']),
+            'joins': len(J_all), 'word_silence_ms': {'median': pct(word, 50), 'p95': pct(word, 95), 'max': max(word or [0])},
+            'num_silence_ms': {'median': pct(num, 50), 'p95': pct(num, 95), 'max': max(num or [0])},
+            'flagged_joins_over_60ms': sum(j['silence_ms'] > 60 and not j['kind'].startswith('comma') for j in J_all),
+            'loud_step_db': {'median': pct([abs(j['loud_db']) for j in J_all], 50), 'p95': pct([abs(j['loud_db']) for j in J_all], 95),
+                             'max': round(max([abs(j['loud_db']) for j in J_all] or [0]), 1)}}
+    json.dump({'summary': summ, 'join': J, 'lines': out}, open(os.path.join(rec, 'stitch-check.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    bad = sorted(out, key=lambda r: (r['ok'], -sum(e.get('rank2', 0) for e in r['sents']), -r['max_silence_ms'], -r['max_loud_db']))[:50]
+    with open(os.path.join(rec, 'stitch-worst.m3u'), 'w', encoding='utf-8') as f:
+        f.write('#EXTM3U\n' + ''.join(f'#EXTINF:-1,{r["id"]} L{r["level"]} {r["kind"]}: {r["text"]}\n{r["wav"]}\n' for r in bad if r.get('wav')))
+    print('stitched check: ' + json.dumps(summ, ensure_ascii=False))
+
+
+def silence_at(buf, pos, R, thr=-45.0):
+    """ms of the run of 5 ms frames under thr dBFS that holds sample pos (0 when pos is in sound; a quiet run within 10 ms counts)"""
+    n = R // 200; k = len(buf) // n
+    if k == 0:
+        return 0
+    e = 20 * np.log10(np.sqrt((buf[:k * n].astype(np.float64).reshape(k, n) ** 2).mean(1) + 1e-12)) < thr
+    i = min(k - 1, pos // n)
+    if not e[i]:
+        c = [j for j in range(max(0, i - 2), min(k, i + 3)) if e[j]]
+        if not c:
+            return 0
+        i = min(c, key=lambda j: abs(j - i))
+    a_ = b = i
+    while a_ > 0 and e[a_ - 1]:
+        a_ -= 1
+    while b < k - 1 and e[b + 1]:
+        b += 1
+    return (b - a_ + 1) * 5
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--models', required=True); ap.add_argument('--rec', required=True)
@@ -119,7 +309,17 @@ def main():
     ap.add_argument('--takes', type=int, default=4, help='retakes with other seeds')
     ap.add_argument('--only', nargs='*')
     ap.add_argument('--voice', default=SY.VOICE); ap.add_argument('--speed', type=float, default=SY.SPEED)
+    ap.add_argument('--shipped', help='the shipped he.js: a sentence whose take packs to its very bytes there is not heard again (status shipped)')
+    ap.add_argument('--no-sentences', action='store_true', help='skip the sentences (only --parts / --stitch)')
+    ap.add_argument('--parts', action='store_true', help='report on the parts (REC/parts.json): how each was heard, and the IPA guard')
+    ap.add_argument('--stitch', help='a file of maths lines (collect-he.js --lines): render each stitched sentence with heJoin, hear it with both ears')
     a = ap.parse_args()
+    if a.parts:
+        check_parts(a)
+    if a.stitch:
+        check_stitch(a)
+    if a.no_sentences:
+        return
     lines = SY.load_json(os.path.join(a.rec, 'lines.json'))
     wavdir = os.path.join(a.rec, 'wav')
     rep_path = os.path.join(a.rec, 'check-he.json')
@@ -158,12 +358,25 @@ def main():
             json.dump(dict(head, **dict(sorted((k, v) for k, v in fixes.items() if k not in head))), f, ensure_ascii=False, indent=1)
             f.write('\n')
 
+    ship = None
+    if a.shipped:
+        H = json.loads(re.search(r'window\.VOICE_HE = (\{.*\});', open(a.shipped, encoding='utf-8').read(), re.S).group(1))
+        B = {x: open(os.path.join(os.path.dirname(a.shipped), f), 'rb').read() for x, f in H['files'].items()}
+        x, off, ln = next(iter(H['lines'].values()))
+        kb = int(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=bit_rate', '-of', 'csv=p=0', '-f', 'mp3', '-'], input=B[x][off:off + ln],
+                                capture_output=True, check=True).stdout.decode().split()[0]) // 1000
+        ship = (H, B, kb)
     t0, n = time.time(), 0
     for k in keys:
         row = lines[k]
         old = report.get(k)
         if old and old.get('f') == row['f'] and old.get('status') in ('ok', 'retaken', 'by ear'):
             continue                                   # this very take was heard already (a doubtful one is heard again)
+        if ship and k in ship[0]['lines']:
+            x, off, ln = ship[0]['lines'][k]
+            if PK.mp3(os.path.join(wavdir, row['f'] + '.wav'), ship[2]) == ship[1][x][off:off + ln]:
+                report[k] = {'f': row['f'], 'input': row['input'], 'take': row['take'], 'status': 'shipped', 'area': row['area']}
+                continue                               # the very take the game plays today, heard when it was made: never retaken
         res = listen(row, True)
         status = 'ok' if res['rank'] < 2 and not res['sig'] else None
         if not status and isinstance(fixes.get(k), dict) and fixes[k].get('ear'):

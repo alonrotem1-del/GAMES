@@ -926,7 +926,8 @@
    "note": "",
    "ipa_g2p": "ʔesʁˈim veʃtˈajim",
    "syl": 5,
-   "est_s": 1.45
+   "est_s": 1.45,
+   "ipa": "ʔesʁˈim uʃtˈajim"
   },
   {
    "id": "f:23",
@@ -986,7 +987,8 @@
    "note": "",
    "ipa_g2p": "ʔesʁˈim veʃmonˈe",
    "syl": 5,
-   "est_s": 1.45
+   "est_s": 1.45,
+   "ipa": "ʔesʁˈim uʃmonˈe"
   },
   {
    "id": "f:29",
@@ -1026,7 +1028,8 @@
    "note": "",
    "ipa_g2p": "ʃloʃˈim veʃtˈajim",
    "syl": 5,
-   "est_s": 1.45
+   "est_s": 1.45,
+   "ipa": "ʃloʃˈim uʃtˈajim"
   },
   {
    "id": "f:33",
@@ -1086,7 +1089,8 @@
    "note": "",
    "ipa_g2p": "ʃloʃˈim veʃmonˈe",
    "syl": 5,
-   "est_s": 1.45
+   "est_s": 1.45,
+   "ipa": "ʃloʃˈim uʃmonˈe"
   },
   {
    "id": "f:39",
@@ -1126,7 +1130,8 @@
    "note": "",
    "ipa_g2p": "ʔaʁbaʔˈim veʃtˈajim",
    "syl": 6,
-   "est_s": 1.65
+   "est_s": 1.65,
+   "ipa": "ʔaʁbaʔˈim uʃtˈajim"
   },
   {
    "id": "f:43",
@@ -1186,7 +1191,8 @@
    "note": "",
    "ipa_g2p": "ʔaʁbaʔˈim veʃmonˈe",
    "syl": 6,
-   "est_s": 1.65
+   "est_s": 1.65,
+   "ipa": "ʔaʁbaʔˈim uʃmonˈe"
   },
   {
    "id": "f:49",
@@ -1226,7 +1232,8 @@
    "note": "",
    "ipa_g2p": "χamiʃˈim veʃtˈajim",
    "syl": 6,
-   "est_s": 1.65
+   "est_s": 1.65,
+   "ipa": "χamiʃˈim uʃtˈajim"
   },
   {
    "id": "f:53",
@@ -1286,7 +1293,8 @@
    "note": "",
    "ipa_g2p": "χamiʃˈim veʃmonˈe",
    "syl": 6,
-   "est_s": 1.65
+   "est_s": 1.65,
+   "ipa": "χamiʃˈim uʃmonˈe"
   },
   {
    "id": "f:59",
@@ -1326,7 +1334,8 @@
    "note": "",
    "ipa_g2p": "ʃiʃˈim veʃtˈajim",
    "syl": 5,
-   "est_s": 1.45
+   "est_s": 1.45,
+   "ipa": "ʃiʃˈim uʃtˈajim"
   },
   {
    "id": "f:63",
@@ -1386,7 +1395,8 @@
    "note": "",
    "ipa_g2p": "ʃiʃˈim veʃmonˈe",
    "syl": 5,
-   "est_s": 1.45
+   "est_s": 1.45,
+   "ipa": "ʃiʃˈim uʃmonˈe"
   },
   {
    "id": "f:69",
@@ -1426,7 +1436,8 @@
    "note": "",
    "ipa_g2p": "ʃivʔˈim veʃtˈajim",
    "syl": 5,
-   "est_s": 1.45
+   "est_s": 1.45,
+   "ipa": "ʃivʔˈim uʃtˈajim"
   },
   {
    "id": "f:73",
@@ -1486,7 +1497,8 @@
    "note": "",
    "ipa_g2p": "ʃivʔˈim veʃmonˈe",
    "syl": 5,
-   "est_s": 1.45
+   "est_s": 1.45,
+   "ipa": "ʃivʔˈim uʃmonˈe"
   },
   {
    "id": "f:79",
@@ -1526,7 +1538,8 @@
    "note": "",
    "ipa_g2p": "ʃmonˈim veʃtˈajim",
    "syl": 5,
-   "est_s": 1.45
+   "est_s": 1.45,
+   "ipa": "ʃmonˈim uʃtˈajim"
   },
   {
    "id": "f:83",
@@ -1586,7 +1599,8 @@
    "note": "",
    "ipa_g2p": "ʃmonˈim veʃmonˈe",
    "syl": 5,
-   "est_s": 1.45
+   "est_s": 1.45,
+   "ipa": "ʃmonˈim uʃmonˈe"
   },
   {
    "id": "f:89",
@@ -1626,7 +1640,8 @@
    "note": "",
    "ipa_g2p": "tiʃʔˈim veʃtˈajim",
    "syl": 5,
-   "est_s": 1.45
+   "est_s": 1.45,
+   "ipa": "tiʃʔˈim uʃtˈajim"
   },
   {
    "id": "f:93",
@@ -1686,7 +1701,8 @@
    "note": "",
    "ipa_g2p": "tiʃʔˈim veʃmonˈe",
    "syl": 5,
-   "est_s": 1.45
+   "est_s": 1.45,
+   "ipa": "tiʃʔˈim uʃmonˈe"
   },
   {
    "id": "f:99",
@@ -1829,7 +1845,8 @@
    "note": "",
    "ipa_g2p": "veʃlˈoʃ ʔesʁˈe",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "uʃlˈoʃ ʔesʁˈe"
   },
   {
    "id": "f.u:14",
@@ -1869,7 +1886,8 @@
    "note": "",
    "ipa_g2p": "veʃvˈa ʔesʁˈe",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "uʃvˈa ʔesʁˈe"
   },
   {
    "id": "f.u:18",
@@ -1890,7 +1908,8 @@
    "note": "",
    "ipa_g2p": "vetʃˈa ʔesʁˈe",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "utʃˈa ʔesʁˈe"
   },
   {
    "id": "f.u:20",
@@ -2545,7 +2564,8 @@
    "note": "",
    "ipa_g2p": "veʃvˈa meʔˈot",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "uʃvˈa meʔˈot"
   },
   {
    "id": "h:8",
@@ -2586,7 +2606,8 @@
    "note": "",
    "ipa_g2p": "vetʃˈa meʔˈot",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "utʃˈa meʔˈot"
   },
   {
    "id": "k:1",
@@ -2954,7 +2975,8 @@
    "note": "",
    "ipa_g2p": "beʃlˈoʃ ʔesʁˈe",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "biʃlˈoʃ ʔesʁˈe"
   },
   {
    "id": "p.ב:14",
@@ -2994,7 +3016,8 @@
    "note": "",
    "ipa_g2p": "beʃvˈa ʔesʁˈe",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "biʃvˈa ʔesʁˈe"
   },
   {
    "id": "p.ב:18",
@@ -3015,7 +3038,8 @@
    "note": "",
    "ipa_g2p": "betʃˈa ʔesʁˈe",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "bitʃˈa ʔesʁˈe"
   },
   {
    "id": "p.ב:20",
@@ -3056,7 +3080,8 @@
    "note": "",
    "ipa_g2p": "baχamiʃˈim",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "beχamiʃˈim"
   },
   {
    "id": "p.ב:60",
@@ -3127,7 +3152,8 @@
    "note": "",
    "ipa_g2p": "beʃlˈoʃ meʔˈot",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "biʃlˈoʃ meʔˈot"
   },
   {
    "id": "p.ב:h4",
@@ -3167,7 +3193,8 @@
    "note": "",
    "ipa_g2p": "beʃvˈa meʔˈot",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "biʃvˈa meʔˈot"
   },
   {
    "id": "p.ב:h8",
@@ -3188,7 +3215,8 @@
    "note": "",
    "ipa_g2p": "betʃˈa meʔˈot",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "bitʃˈa meʔˈot"
   },
   {
    "id": "p.ב:k1",
@@ -3218,7 +3246,8 @@
    "note": "",
    "ipa_g2p": "beʃlˈoʃet ʔalafˈim",
    "syl": 6,
-   "est_s": 1.65
+   "est_s": 1.65,
+   "ipa": "biʃlˈoʃet ʔalafˈim"
   },
   {
    "id": "p.ב:k4",
@@ -3268,7 +3297,8 @@
    "note": "",
    "ipa_g2p": "beʃmonˈat ʔalafˈim",
    "syl": 6,
-   "est_s": 1.65
+   "est_s": 1.65,
+   "ipa": "biʃmonˈat ʔalafˈim"
   },
   {
    "id": "p.ב:k9",
@@ -3330,7 +3360,8 @@
    "note": "",
    "ipa_g2p": "baχamiʃˈa",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "beχamiʃˈa"
   },
   {
    "id": "p.ב.m:6",
@@ -3401,7 +3432,8 @@
    "note": "",
    "ipa_g2p": "beʃnˈem ʔasˈaʁ",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "biʃnˈem ʔasˈaʁ"
   },
   {
    "id": "p.ב.m:13",
@@ -3411,7 +3443,8 @@
    "note": "",
    "ipa_g2p": "beʃloʃˈa ʔasˈaʁ",
    "syl": 5,
-   "est_s": 1.45
+   "est_s": 1.45,
+   "ipa": "biʃloʃˈa ʔasˈaʁ"
   },
   {
    "id": "p.ב.m:14",
@@ -3461,7 +3494,8 @@
    "note": "",
    "ipa_g2p": "beʃmonˈa ʔasˈaʁ",
    "syl": 5,
-   "est_s": 1.45
+   "est_s": 1.45,
+   "ipa": "biʃmonˈa ʔasˈaʁ"
   },
   {
    "id": "p.ב.m:19",
@@ -3636,7 +3670,8 @@
    "note": "",
    "ipa_g2p": "leʃlˈoʃ ʔesʁˈe",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "liʃlˈoʃ ʔesʁˈe"
   },
   {
    "id": "p.ל:14",
@@ -3676,7 +3711,8 @@
    "note": "",
    "ipa_g2p": "leʃvˈa ʔesʁˈe",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "liʃvˈa ʔesʁˈe"
   },
   {
    "id": "p.ל:18",
@@ -3697,7 +3733,8 @@
    "note": "",
    "ipa_g2p": "letʃˈa ʔesʁˈe",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "litʃˈa ʔesʁˈe"
   },
   {
    "id": "p.ל:20",
@@ -3738,7 +3775,8 @@
    "note": "",
    "ipa_g2p": "laχamiʃˈim",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "leχamiʃˈim"
   },
   {
    "id": "p.ל:60",
@@ -3809,7 +3847,8 @@
    "note": "",
    "ipa_g2p": "leʃlˈoʃ meʔˈot",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "liʃlˈoʃ meʔˈot"
   },
   {
    "id": "p.ל:h4",
@@ -3849,7 +3888,8 @@
    "note": "",
    "ipa_g2p": "leʃvˈa meʔˈot",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "liʃvˈa meʔˈot"
   },
   {
    "id": "p.ל:h8",
@@ -3870,7 +3910,8 @@
    "note": "",
    "ipa_g2p": "letʃˈa meʔˈot",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "litʃˈa meʔˈot"
   },
   {
    "id": "p.ל:k1",
@@ -3900,7 +3941,8 @@
    "note": "",
    "ipa_g2p": "leʃlˈoʃet ʔalafˈim",
    "syl": 6,
-   "est_s": 1.65
+   "est_s": 1.65,
+   "ipa": "liʃlˈoʃet ʔalafˈim"
   },
   {
    "id": "p.ל:k4",
@@ -3950,7 +3992,8 @@
    "note": "",
    "ipa_g2p": "leʃmonˈat ʔalafˈim",
    "syl": 6,
-   "est_s": 1.65
+   "est_s": 1.65,
+   "ipa": "liʃmonˈat ʔalafˈim"
   },
   {
    "id": "p.ל:k9",
@@ -4063,7 +4106,8 @@
    "note": "",
    "ipa_g2p": "laʔasaʁˈa",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "leʔasaʁˈa"
   },
   {
    "id": "p.ל.m:11",
@@ -4083,7 +4127,8 @@
    "note": "",
    "ipa_g2p": "leʃnˈem ʔasˈaʁ",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "liʃnˈem ʔasˈaʁ"
   },
   {
    "id": "p.ל.m:13",
@@ -4093,7 +4138,8 @@
    "note": "",
    "ipa_g2p": "leʃloʃˈa ʔasˈaʁ",
    "syl": 5,
-   "est_s": 1.45
+   "est_s": 1.45,
+   "ipa": "liʃloʃˈa ʔasˈaʁ"
   },
   {
    "id": "p.ל.m:14",
@@ -4143,7 +4189,8 @@
    "note": "",
    "ipa_g2p": "leʃmonˈa ʔasˈaʁ",
    "syl": 5,
-   "est_s": 1.45
+   "est_s": 1.45,
+   "ipa": "liʃmonˈa ʔasˈaʁ"
   },
   {
    "id": "p.ל.m:19",
@@ -4902,7 +4949,8 @@
    "note": "",
    "ipa_g2p": "veʃlˈiʃ",
    "syl": 2,
-   "est_s": 0.85
+   "est_s": 0.85,
+   "ipa": "uʃlˈiʃ"
   },
   {
    "id": "frn:3",
@@ -5022,7 +5070,8 @@
    "note": "",
    "ipa_g2p": "veʃviʔˈit",
    "syl": 3,
-   "est_s": 1.05
+   "est_s": 1.05,
+   "ipa": "uʃviʔˈit"
   },
   {
    "id": "frn:7",
@@ -5052,7 +5101,8 @@
    "note": "",
    "ipa_g2p": "veʃminˈit",
    "syl": 3,
-   "est_s": 1.05
+   "est_s": 1.05,
+   "ipa": "uʃminˈit"
   },
   {
    "id": "frn:8",
@@ -5082,7 +5132,8 @@
    "note": "",
    "ipa_g2p": "vetʃiʔˈit",
    "syl": 3,
-   "est_s": 1.05
+   "est_s": 1.05,
+   "ipa": "utʃiʔˈit"
   },
   {
    "id": "frn:9",
@@ -5142,7 +5193,8 @@
    "note": "",
    "ipa_g2p": "veʃnˈej ʃliʃˈim",
    "syl": 4,
-   "est_s": 1.25
+   "est_s": 1.25,
+   "ipa": "uʃnˈej ʃliʃˈim"
   },
   {
    "id": "fr:3/4",
@@ -5162,7 +5214,8 @@
    "note": "",
    "ipa_g2p": "veʃloʃˈa ʁevaʔˈim",
    "syl": 6,
-   "est_s": 1.65
+   "est_s": 1.65,
+   "ipa": "uʃloʃˈa ʁevaʔˈim"
   },
   {
    "id": "pi:2",
@@ -5624,6 +5677,1775 @@
    "ipa_g2p": "ʃlemˈim",
    "syl": 2,
    "est_s": 0.85
+  },
+  {
+   "id": "f.u:0",
+   "text": "ואפס",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔˈefes",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "fr.c.u:3/4",
+   "text": "ושלושה רבעי",
+   "set": "common fractions, construct, with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃloʃˈa ʁevaʔˈej",
+   "ipa": "uʃloʃˈa ʁivʔˈej",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "fr.c:3/4",
+   "text": "שלושה רבעי",
+   "set": "common fractions, construct (before a noun)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃloʃˈa ʁevaʔˈej",
+   "ipa": "ʃloʃˈa ʁivʔˈej",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב.m:1",
+   "text": "באחד",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʔeχˈad",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב.m:2abs",
+   "text": "בשניים",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃnˈajim",
+   "ipa": "biʃnˈajim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:fr.c3/4",
+   "text": "בשלושה רבעי",
+   "set": "prefix ב- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃloʃˈa ʁevaʔˈej",
+   "ipa": "biʃloʃˈa ʁivʔˈej",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ב:fr10",
+   "text": "בעשירית",
+   "set": "prefix ב- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "baʔasiʁˈit",
+   "ipa": "beʔasiʁˈit",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב:fr2",
+   "text": "בחצי",
+   "set": "prefix ב- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "baχˈetsi",
+   "ipa": "beχˈetsi",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:fr2/3",
+   "text": "בשני שלישים",
+   "set": "prefix ב- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃnˈej ʃliʃˈim",
+   "ipa": "biʃnˈej ʃliʃˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב:fr3",
+   "text": "בשליש",
+   "set": "prefix ב- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃlˈiʃ",
+   "ipa": "biʃlˈiʃ",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "p.ב:fr3/4",
+   "text": "בשלושה רבעים",
+   "set": "prefix ב- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃloʃˈa ʁevaʔˈim",
+   "ipa": "biʃloʃˈa ʁevaʔˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ב:fr4",
+   "text": "ברבע",
+   "set": "prefix ב- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "baʁˈeva",
+   "ipa": "beʁˈeva",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:fr5",
+   "text": "בחמישית",
+   "set": "prefix ב- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "baχamiʃˈit",
+   "ipa": "beχamiʃˈit",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב:fr6",
+   "text": "בשישית",
+   "set": "prefix ב- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "baʃiʃˈit",
+   "ipa": "beʃiʃˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:fr7",
+   "text": "בשביעית",
+   "set": "prefix ב- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "baʃviʔˈit",
+   "ipa": "biʃviʔˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:fr8",
+   "text": "בשמינית",
+   "set": "prefix ב- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "baʃminˈit",
+   "ipa": "biʃminˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:fr9",
+   "text": "בתשיעית",
+   "set": "prefix ב- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "batʃiʔˈit",
+   "ipa": "bitʃiʔˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ומ:0",
+   "text": "ומאפס",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemeʔˈefes",
+   "ipa": "umeʔˈefes",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ומ:1",
+   "text": "ומאחת",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemeʔaχˈat",
+   "ipa": "umeʔaχˈat",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ומ:10",
+   "text": "ומעשר",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemeʔasˈeʁ",
+   "ipa": "umeʔˈeseʁ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ומ:11",
+   "text": "ומאחת עשרה",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemeʔaχˈat ʔesʁˈe",
+   "ipa": "umeʔaχˈat ʔesʁˈe",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ומ:12",
+   "text": "ומשתים עשרה",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemiʃtˈem ʔesʁˈe",
+   "ipa": "umiʃtˈem ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ומ:13",
+   "text": "ומשלוש עשרה",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemiʃlˈoʃ ʔesʁˈe",
+   "ipa": "umiʃlˈoʃ ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ומ:14",
+   "text": "ומארבע עשרה",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemeʔaʁbˈa ʔesʁˈe",
+   "ipa": "umeʔaʁbˈa ʔesʁˈe",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ומ:15",
+   "text": "ומחמש עשרה",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemeχamˈeʃ ʔesʁˈe",
+   "ipa": "umeχamˈeʃ ʔesʁˈe",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ומ:16",
+   "text": "ומשש עשרה",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemiʃˈeʃ ʔesʁˈe",
+   "ipa": "umiʃˈeʃ ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ומ:17",
+   "text": "ומשבע עשרה",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemiʃvˈa ʔesʁˈe",
+   "ipa": "umiʃvˈa ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ומ:18",
+   "text": "ומשמונה עשרה",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemiʃmonˈa ʔesʁˈe",
+   "ipa": "umiʃmonˈe ʔesʁˈe",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ומ:19",
+   "text": "ומתשע עשרה",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemitʃˈa ʔesʁˈe",
+   "ipa": "umitʃˈa ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ומ:2",
+   "text": "ומשתיים",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemiʃtˈajim",
+   "ipa": "umiʃtˈajim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ומ:20",
+   "text": "ומעשרים",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemeʔasʁˈim",
+   "ipa": "umeʔesʁˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ומ:3",
+   "text": "ומשלוש",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemiʃalˈoʃ",
+   "ipa": "umiʃalˈoʃ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ומ:30",
+   "text": "ומשלושים",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemiʃloʃˈim",
+   "ipa": "umiʃloʃˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ומ:4",
+   "text": "ומארבע",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemeʔˈaʁba",
+   "ipa": "umeʔˈaʁba",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ומ:40",
+   "text": "ומארבעים",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemeʔaʁbaʔˈim",
+   "ipa": "umeʔaʁbaʔˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ומ:5",
+   "text": "ומחמש",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemeχamˈeʃ",
+   "ipa": "umeχamˈeʃ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ומ:50",
+   "text": "ומחמישים",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemaχamiʃˈim",
+   "ipa": "umeχamiʃˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ומ:6",
+   "text": "ומשש",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemiʃˈeʃ",
+   "ipa": "umiʃˈeʃ",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ומ:60",
+   "text": "ומשישים",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemeʃiʃˈim",
+   "ipa": "umiʃiʃˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ומ:7",
+   "text": "ומשבע",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemiʃˈeva",
+   "ipa": "umiʃˈeva",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ומ:70",
+   "text": "ומשבעים",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemiʃivʔˈim",
+   "ipa": "umiʃivʔˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ומ:8",
+   "text": "ומשמונה",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemiʃmonˈe",
+   "ipa": "umiʃmonˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ומ:80",
+   "text": "ומשמונים",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemiʃmonˈim",
+   "ipa": "umiʃmonˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ומ:9",
+   "text": "ומתשע",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemitˈeʃa",
+   "ipa": "umitˈeʃa",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ומ:90",
+   "text": "ומתשעים",
+   "set": "prefix ומ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemitiʃʔˈim",
+   "ipa": "umitiʃʔˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל.m:1",
+   "text": "לאחד",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʔeχˈad",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל.m:2abs",
+   "text": "לשניים",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃnˈajim",
+   "ipa": "liʃnˈajim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:fr.c3/4",
+   "text": "לשלושה רבעי",
+   "set": "prefix ל- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃloʃˈa ʁevaʔˈej",
+   "ipa": "liʃloʃˈa ʁivʔˈej",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ל:fr10",
+   "text": "לעשירית",
+   "set": "prefix ל- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "laʔasiʁˈit",
+   "ipa": "leʔasiʁˈit",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל:fr2",
+   "text": "לחצי",
+   "set": "prefix ל- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "laχatsˈi",
+   "ipa": "leχˈetsi",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:fr2/3",
+   "text": "לשני שלישים",
+   "set": "prefix ל- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃnˈej ʃliʃˈim",
+   "ipa": "liʃnˈej ʃliʃˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל:fr3",
+   "text": "לשליש",
+   "set": "prefix ל- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃlˈiʃ",
+   "ipa": "liʃlˈiʃ",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "p.ל:fr3/4",
+   "text": "לשלושה רבעים",
+   "set": "prefix ל- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃloʃˈa ʁevaʔˈim",
+   "ipa": "liʃloʃˈa ʁevaʔˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ל:fr4",
+   "text": "לרבע",
+   "set": "prefix ל- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʁˈeva",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:fr5",
+   "text": "לחמישית",
+   "set": "prefix ל- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "laχamiʃˈit",
+   "ipa": "leχamiʃˈit",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל:fr6",
+   "text": "לשישית",
+   "set": "prefix ל- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "laʃiʃˈit",
+   "ipa": "leʃiʃˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:fr7",
+   "text": "לשביעית",
+   "set": "prefix ל- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "laʃviʔˈit",
+   "ipa": "liʃviʔˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:fr8",
+   "text": "לשמינית",
+   "set": "prefix ל- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "laʃminˈit",
+   "ipa": "liʃminˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:fr9",
+   "text": "לתשיעית",
+   "set": "prefix ל- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "latʃiʔˈit",
+   "ipa": "litʃiʔˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ.f:2",
+   "text": "משתי",
+   "set": "prefix מ- + שתי",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃtˈej",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "p.מ.m:1",
+   "text": "מאחד",
+   "set": "prefix מ- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔeχˈad",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ.m:10",
+   "text": "מעשרה",
+   "set": "prefix מ- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔasaʁˈa",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ.m:2",
+   "text": "משני",
+   "set": "prefix מ- + שני",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃnˈi",
+   "ipa": "miʃnˈej",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "p.מ.m:2abs",
+   "text": "משניים",
+   "set": "prefix מ- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃnˈajim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ.m:3",
+   "text": "משלושה",
+   "set": "prefix מ- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃloʃˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ.m:4",
+   "text": "מארבעה",
+   "set": "prefix מ- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔaʁbaʔˈa",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ.m:5",
+   "text": "מחמישה",
+   "set": "prefix מ- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meχamiʃˈa",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ.m:6",
+   "text": "משישה",
+   "set": "prefix מ- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃiʃˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ.m:7",
+   "text": "משבעה",
+   "set": "prefix מ- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃivʔˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ.m:8",
+   "text": "משמונה",
+   "set": "prefix מ- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃmonˈe",
+   "ipa": "miʃmonˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ.m:9",
+   "text": "מתשעה",
+   "set": "prefix מ- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "mitiʃʔˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:fr.c3/4",
+   "text": "משלושה רבעי",
+   "set": "prefix מ- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃloʃˈa ʁevaʔˈej",
+   "ipa": "miʃloʃˈa ʁivʔˈej",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.מ:fr10",
+   "text": "מעשירית",
+   "set": "prefix מ- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔasiʁˈit",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ:fr2",
+   "text": "מחצי",
+   "set": "prefix מ- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meχˈetsi",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:fr2/3",
+   "text": "משני שלישים",
+   "set": "prefix מ- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃnˈej ʃliʃˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ:fr3",
+   "text": "משליש",
+   "set": "prefix מ- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃlˈiʃ",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "p.מ:fr3/4",
+   "text": "משלושה רבעים",
+   "set": "prefix מ- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃloʃˈa ʁevaʔˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.מ:fr4",
+   "text": "מרבע",
+   "set": "prefix מ- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʁˈeba",
+   "ipa": "meʁˈeva",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:fr5",
+   "text": "מחמישית",
+   "set": "prefix מ- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meχamiʃˈit",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ:fr6",
+   "text": "משישית",
+   "set": "prefix מ- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃiʃˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:fr7",
+   "text": "משביעית",
+   "set": "prefix מ- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃviʔˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:fr8",
+   "text": "משמינית",
+   "set": "prefix מ- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃminˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:fr9",
+   "text": "מתשיעית",
+   "set": "prefix מ- + a fraction name",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "mitʃiʔˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "pv.u:אחדות:0",
+   "text": "ואפס אחדות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔˈefes ʔaχadˈot",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:אחדות:1",
+   "text": "ואחת אחדות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔaχˈat ʔaχadˈot",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:אחדות:2",
+   "text": "ושתי אחדות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃtˈej ʔaχadˈot",
+   "ipa": "uʃtˈej ʔaχadˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv.u:אחדות:3",
+   "text": "ושלוש אחדות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃalˈoʃ ʔaχadˈot",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:אחדות:4",
+   "text": "וארבע אחדות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔˈaʁba ʔaχadˈot",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:אחדות:5",
+   "text": "וחמש אחדות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veχamˈeʃ ʔaχadˈot",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:אחדות:6",
+   "text": "ושש אחדות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃˈeʃ ʔaχadˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv.u:אחדות:7",
+   "text": "ושבע אחדות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃˈeva ʔaχadˈot",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:אחדות:8",
+   "text": "ושמונה אחדות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃmonˈe ʔaχadˈot",
+   "ipa": "uʃmonˈe ʔaχadˈot",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:אחדות:9",
+   "text": "ותשע אחדות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vetˈeʃa ʔaχadˈot",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:מאות:0",
+   "text": "ואפס מאות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔˈefes meʔˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv.u:מאות:1",
+   "text": "ואחת מאות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔaχˈat meʔˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv.u:מאות:2",
+   "text": "ושתי מאות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃtˈej meʔˈot",
+   "ipa": "uʃtˈej meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv.u:מאות:3",
+   "text": "ושלוש מאות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃlˈoʃ meʔˈot",
+   "ipa": "uʃlˈoʃ meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv.u:מאות:4",
+   "text": "וארבע מאות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔaʁbˈa meʔˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv.u:מאות:5",
+   "text": "וחמש מאות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veχamˈeʃ meʔˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv.u:מאות:6",
+   "text": "ושש מאות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃˈeʃ meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv.u:מאות:7",
+   "text": "ושבע מאות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃvˈa meʔˈot",
+   "ipa": "uʃvˈa meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv.u:מאות:8",
+   "text": "ושמונה מאות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃmonˈe meʔˈot",
+   "ipa": "uʃmonˈe meʔˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv.u:מאות:9",
+   "text": "ותשע מאות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vetʃˈa meʔˈot",
+   "ipa": "utʃˈa meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv.u:עשרות:0",
+   "text": "ואפס עשרות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔˈefes ʔasaʁˈot",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:עשרות:1",
+   "text": "ואחת עשרות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔaχˈat ʔasaʁˈot",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:עשרות:2",
+   "text": "ושתי עשרות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃtˈej ʔasaʁˈot",
+   "ipa": "uʃtˈej ʔasaʁˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv.u:עשרות:3",
+   "text": "ושלוש עשרות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃalˈoʃ ʔasaʁˈot",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:עשרות:4",
+   "text": "וארבע עשרות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔˈaʁba ʔasaʁˈot",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:עשרות:5",
+   "text": "וחמש עשרות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veχamˈeʃ ʔasaʁˈot",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:עשרות:6",
+   "text": "ושש עשרות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃˈeʃ ʔasaʁˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv.u:עשרות:7",
+   "text": "ושבע עשרות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃvˈa ʔasaʁˈot",
+   "ipa": "veʃˈeva ʔasaʁˈot",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:עשרות:8",
+   "text": "ושמונה עשרות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃmonˈe ʔasaʁˈot",
+   "ipa": "uʃmonˈe ʔasaʁˈot",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:עשרות:9",
+   "text": "ותשע עשרות",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vetˈeʃa ʔasaʁˈot",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:שלמים:0",
+   "text": "ואפס שלמים",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔˈefes ʃlamˈim",
+   "ipa": "veʔˈefes ʃlemˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv.u:שלמים:1",
+   "text": "ואחד שלמים",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔeχˈad ʃlamˈim",
+   "ipa": "veʔeχˈad ʃlemˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv.u:שלמים:2",
+   "text": "ושני שלמים",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃnˈej ʃlamˈim",
+   "ipa": "uʃnˈej ʃlemˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv.u:שלמים:3",
+   "text": "ושלושה שלמים",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃloʃˈa ʃlamˈim",
+   "ipa": "uʃloʃˈa ʃlemˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv.u:שלמים:4",
+   "text": "וארבעה שלמים",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔaʁbaʔˈa ʃlamˈim",
+   "ipa": "veʔaʁbaʔˈa ʃlemˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:שלמים:5",
+   "text": "וחמישה שלמים",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veχamiʃˈa ʃlamˈim",
+   "ipa": "veχamiʃˈa ʃlemˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pv.u:שלמים:6",
+   "text": "ושישה שלמים",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃiʃˈa ʃlamˈim",
+   "ipa": "veʃiʃˈa ʃlemˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv.u:שלמים:7",
+   "text": "ושבעה שלמים",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃivʔˈa ʃlamˈim",
+   "ipa": "veʃivʔˈa ʃlemˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv.u:שלמים:8",
+   "text": "ושמונה שלמים",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃmonˈa ʃlamˈim",
+   "ipa": "uʃmonˈa ʃlemˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv.u:שלמים:9",
+   "text": "ותשעה שלמים",
+   "set": "place-value count with ו (the screen shows \"ו-2 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vetiʃʔˈa ʃlamˈim",
+   "ipa": "vetiʃʔˈa ʃlemˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:אחדות:0",
+   "text": "אפס אחדות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔˈefes ʔaχadˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:אחדות:1",
+   "text": "אחת אחדות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaχˈat ʔaχadˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:אחדות:10",
+   "text": "עשר אחדות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔˈeseʁ ʔaχadˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:אחדות:2",
+   "text": "שתי אחדות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃtˈej ʔaχadˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv:אחדות:3",
+   "text": "שלוש אחדות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃalˈoʃ ʔaχadˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:אחדות:4",
+   "text": "ארבע אחדות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔˈaʁba ʔaχadˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:אחדות:5",
+   "text": "חמש אחדות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamˈeʃ ʔaχadˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:אחדות:6",
+   "text": "שש אחדות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃˈeʃ ʔaχadˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv:אחדות:7",
+   "text": "שבע אחדות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃˈeva ʔaχadˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:אחדות:8",
+   "text": "שמונה אחדות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈe ʔaχadˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:אחדות:9",
+   "text": "תשע אחדות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tˈeʃa ʔaχadˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:מאות:0",
+   "text": "אפס מאות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔˈefes meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv:מאות:1",
+   "text": "אחת מאות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaχˈat meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv:מאות:10",
+   "text": "עשר מאות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔˈeseʁ meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv:מאות:2",
+   "text": "שתי מאות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃtˈej meʔˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "pv:מאות:3",
+   "text": "שלוש מאות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃlˈoʃ meʔˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "pv:מאות:4",
+   "text": "ארבע מאות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaʁbˈa meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv:מאות:5",
+   "text": "חמש מאות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamˈeʃ meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv:מאות:6",
+   "text": "שש מאות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃˈeʃ meʔˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "pv:מאות:7",
+   "text": "שבע מאות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃvˈa meʔˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "pv:מאות:8",
+   "text": "שמונה מאות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈe meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv:מאות:9",
+   "text": "תשע מאות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tʃˈa meʔˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "pv:עשרות:0",
+   "text": "אפס עשרות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔˈefes ʔasaʁˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:עשרות:1",
+   "text": "אחת עשרות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaχˈat ʔasaʁˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:עשרות:10",
+   "text": "עשר עשרות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔˈeseʁ ʔasaʁˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:עשרות:2",
+   "text": "שתי עשרות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃtˈej ʔasaʁˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv:עשרות:3",
+   "text": "שלוש עשרות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃalˈoʃ ʔasaʁˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:עשרות:4",
+   "text": "ארבע עשרות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔˈaʁba ʔasaʁˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:עשרות:5",
+   "text": "חמש עשרות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamˈeʃ ʔasaʁˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:עשרות:6",
+   "text": "שש עשרות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃˈeʃ ʔasaʁˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv:עשרות:7",
+   "text": "שבע עשרות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃˈeva ʔasaʁˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:עשרות:8",
+   "text": "שמונה עשרות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈe ʔasaʁˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:עשרות:9",
+   "text": "תשע עשרות",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tˈeʃa ʔasaʁˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:שלמים:0",
+   "text": "אפס שלמים",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔˈefes ʃlemˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv:שלמים:1",
+   "text": "אחד שלמים",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔeχˈad ʃlamˈim",
+   "ipa": "ʔeχˈad ʃlemˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv:שלמים:10",
+   "text": "עשרה שלמים",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔasaʁˈa ʃlamˈim",
+   "ipa": "ʔasaʁˈa ʃlemˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:שלמים:2",
+   "text": "שני שלמים",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃnˈej ʃlamˈim",
+   "ipa": "ʃnˈej ʃlemˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "pv:שלמים:3",
+   "text": "שלושה שלמים",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃloʃˈa ʃlamˈim",
+   "ipa": "ʃloʃˈa ʃlemˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv:שלמים:4",
+   "text": "ארבעה שלמים",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaʁbaʔˈa ʃlamˈim",
+   "ipa": "ʔaʁbaʔˈa ʃlemˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:שלמים:5",
+   "text": "חמישה שלמים",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamiʃˈa ʃlamˈim",
+   "ipa": "χamiʃˈa ʃlemˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv:שלמים:6",
+   "text": "שישה שלמים",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃiʃˈa ʃlamˈim",
+   "ipa": "ʃiʃˈa ʃlemˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv:שלמים:7",
+   "text": "שבעה שלמים",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃivʔˈa ʃlamˈim",
+   "ipa": "ʃivʔˈa ʃlemˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv:שלמים:8",
+   "text": "שמונה שלמים",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈa ʃlamˈim",
+   "ipa": "ʃmonˈa ʃlemˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv:שלמים:9",
+   "text": "תשעה שלמים",
+   "set": "place-value count (the screen shows \"2 עשרות\"; said as written: אחת עשרות, שתי מאות)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tiʃʔˈa ʃlamˈim",
+   "ipa": "tiʃʔˈa ʃlemˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "w:פאי",
+   "text": "פאי",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "pˈaj",
+   "syl": 1,
+   "est_s": 0.65
   }
  ],
  "examples": [

@@ -12,7 +12,9 @@
      node tools/voice/he/hejoin.js <job.json> <out.f32>
    job.json: { "rate": 24000, "join": {he.js join, or null for HE_JOIN0}, "clips": ["<raw float32 little-endian mono file>", ...],
                and either "joins": ["word", "num+same", ...] with "kinds": ["x", "n", ...], or "u": [a Say sentence's u] }
-   It writes the sentence as raw float32 little-endian mono, and prints {"samples", "joins", "kinds", "spans"} as JSON. */
+   It writes the sentence as raw float32 little-endian mono, and prints {"samples", "joins", "kinds", "spans"} as JSON.
+     node tools/voice/he/hejoin.js <batch.json>      many sentences in one run: { "rate", "join", "jobs": [{ "clips", "joins" + "kinds" | "u",
+                                                     "out" }] }, each written to its "out" (relative to the batch file), one JSON line each */
 const fs = require('fs'), path = require('path');
 const CORE = path.join(__dirname, '..', '..', '..', 'robi', 'core.js');
 
@@ -28,14 +30,21 @@ const joinTable = j => j && typeof j === 'object' ? Object.assign({}, H.HE_JOIN0
 module.exports = Object.assign({ load, unitText, joinTable, CORE }, H);
 
 if(require.main === module){
+  /* one job: {rate, join, clips:[raw f32 LE files, relative to the job file], joins + kinds | u} -> out.f32, and its layout on stdout;
+     a batch (the voice pipeline's stitched check, check-he.py): {rate, join, jobs:[{clips, joins + kinds | u, out}]} -> each job's out
+     (relative to the job file), and one JSON line of layout a job */
   const [job, out] = process.argv.slice(2);
-  if(!job || !out){ console.error('usage: node hejoin.js <job.json> <out.f32>'); process.exit(2); }
-  const J0 = JSON.parse(fs.readFileSync(job, 'utf8')), J = joinTable(J0.join), rate = +J0.rate;
-  const clips = J0.clips.map(f => { const b = fs.readFileSync(path.resolve(path.dirname(job), f)); return new Float32Array(b.buffer, b.byteOffset, b.length >> 2).slice(); });
-  const k = J0.u ? H.heJoinKinds(J0.u, unitText) : { joins:J0.joins || [], kinds:J0.kinds || null };
-  if(k.joins.length !== clips.length - 1) throw new Error(`${clips.length} clips need ${clips.length - 1} joins, not ${k.joins.length}`);
-  const spans = clips.map((c, i) => H.heSpan(c, rate, J, k.kinds && k.kinds[i]));
-  const pcm = H.heJoin(clips, k.joins, rate, J, k.kinds, spans);
-  fs.writeFileSync(out, Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength));
-  console.log(JSON.stringify({ samples:pcm.length, joins:k.joins, kinds:k.kinds, spans }));
+  if(!job || (!out && !/"jobs"/.test(fs.readFileSync(job, 'utf8')))){ console.error('usage: node hejoin.js <job.json> <out.f32> | node hejoin.js <batch.json>'); process.exit(2); }
+  const J0 = JSON.parse(fs.readFileSync(job, 'utf8')), J = joinTable(J0.join), rate = +J0.rate, rel = f => path.resolve(path.dirname(job), f);
+  const one = (o, dest) => {
+    const clips = o.clips.map(f => { const b = fs.readFileSync(rel(f)); return new Float32Array(b.buffer, b.byteOffset, b.length >> 2).slice(); });
+    const k = o.u ? H.heJoinKinds(o.u, unitText) : { joins:o.joins || [], kinds:o.kinds || null };
+    if(k.joins.length !== clips.length - 1) throw new Error(`${clips.length} clips need ${clips.length - 1} joins, not ${k.joins.length}`);
+    const spans = clips.map((c, i) => H.heSpan(c, rate, J, k.kinds && k.kinds[i]));
+    const pcm = H.heJoin(clips, k.joins, rate, J, k.kinds, spans);
+    fs.writeFileSync(dest, Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength));
+    return { samples:pcm.length, joins:k.joins, kinds:k.kinds, spans };
+  };
+  if(Array.isArray(J0.jobs)) J0.jobs.forEach(o => console.log(JSON.stringify(one(o, rel(o.out)))));
+  else console.log(JSON.stringify(one(J0, out)));
 }

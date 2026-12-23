@@ -16,18 +16,23 @@ sentences, 694 takes, 30.4 minutes, 6.91 MB at 32 kb/s, he.js about 48 KB.
 
 | file | what |
 |---|---|
-| `collect-he.js` | asks the game for every Hebrew sentence it can say (keys from the game's own `heParts()` in `core.js`) and writes `phrases-he.json`; `--check he.js` lists every sentence he.js lacks and exits 1 |
-| `phrases-he.json` | `{sentence: {area, input, src}}`: the pack it goes in, what the voice reads, where the game says it (generated) |
-| `fixes-he.json` | hand-made: `sentence -> "what to read instead"` or `{input, words, ipa, take, ear}`, and `_words`, the words the G2P misreads (see below) |
-| `synth-he.py` | records every sentence into a work folder (`wav/` + `lines.json`); only new or changed sentences are made again |
-| `check-he.py` | hears every take with a Hebrew speech recogniser, retakes what it hears wrong with other seeds, reports what is still doubtful (homophones such as טרפז/תרפז count as heard right); a take chosen by ear (`ear`) is reported, never retaken |
-| `pack-he.py` | writes `robi/voice/he.js` and the area files `robi/voice/h<area>-<sha1:8>.mp3` (removes old ones) |
-| `hejoin.js` | the game's rule for a stitched maths sentence (`heJoin`, `heSpan`, `heJoinKinds` from `robi/core.js` itself) in Node: `require` it, or run `node hejoin.js job.json out.f32` from another language. Offline renders must use it, so they are exactly what plays |
+| `collect-he.js` | asks the game for every Hebrew sentence it can say (keys from the game's own `heParts()` in `core.js`) and every part of its stitched maths sentences, and writes `phrases-he.json`; `--check he.js` lists what he.js lacks and exits 1; `--list` the sentences, `--parts` the parts, `--lines FILE` a sample of maths lines for the stitched check |
+| `phrases-he.json` | `{sentence: {area, input, src}}`, `{"n\|<id>\|M": {kind: "num", area, input, ipa, take}}`, `{"x\|<words>": {kind: "frag", area, input, tpl}}`: the pack each goes in, what the voice reads, where the game says it (generated) |
+| `numbers-he.json` | the number units: the speller's rules and decisions, and per unit id its words, the G2P's IPA (`ipa_g2p`) and the hand IPA (`ipa`) where the G2P is wrong (D2: u-/bi-/li-/mi- before a shva) |
+| `fixes-he.json` | hand-made: `sentence -> "what to read instead"` or `{input, words, ipa, take, ear}`, a part's own `{words}` (`"x\|וחצי"`), and `_words`, the words the G2P misreads (see below) |
+| `synth-he.py` | records every sentence into a work folder (`wav/` + `lines.json`); only new or changed sentences are made again. `--parts` also the parts (`parts_he.py`) |
+| `parts_he.py` | the parts of the stitched maths voice: each number unit and fragment cut out of carrier takes (`partcut.py`), loudness matched, time-compressed, its own MP3, and its take chosen by edge pitch and by ear (`REC/parts/`, `REC/parts.json`) |
+| `partcut.py` | the cut rules and signal tools of the parts (DTW location, cut3, norm_part, YIN), as the listening prototype tuned them |
+| `check-he.py` | hears every take with a Hebrew speech recogniser, retakes what it hears wrong with other seeds, reports what is still doubtful (homophones such as טרפז/תרפז count as heard right); a take chosen by ear (`ear`) is reported, never retaken. `--shipped he.js` skips the takes that are the very bytes the game plays; `--parts` reports on the parts (IPA guard); `--stitch FILE` renders sampled maths lines with heJoin and hears them |
+| `pack-he.py` | writes `robi/voice/he.js` (lines, parts, join) and the area files `robi/voice/h<area>-<sha1:8>.mp3` (removes old ones); `--verify he.js` stops when a shipped sentence's bytes would change |
+| `hejoin.js` | the game's rule for a stitched maths sentence (`heJoin`, `heSpan`, `heJoinKinds` from `robi/core.js` itself) in Node: `require` it, or run `node hejoin.js job.json out.f32` (or a batch file) from another language. Offline renders must use it, so they are exactly what plays |
+| `run-math-voice.sh` | the whole recording of the maths voice in the background (steps 2-6 below into a work folder, resumable), logging to `run.log` |
 
 Areas: `t` the tour, tips and gift lines; `c` every other fixed line (first-time coaching, instruction bubbles and arenas, lock
-messages, the paid and gold sheets, "נושא חדש:" and the skill names, the warm-up's end, the voice test); `m1`..`m6` the maths sentences of
-each grade. A sentence said in several areas is stored once, in the first of t, c, m1..m6, so a grade-3 maths line may also need `m1`
-or `m2` (and `c`, for "רמז:").
+messages, the paid and gold sheets, "נושא חדש:" and the skill names, the warm-up's end, the voice test); `m1`..`m6` the maths sentences and
+fragments of each grade; `d1` the number units first said in grades 1-2, `d2` all the others (grades 3-6, and every unit the speller can
+make that the walk did not meet). A sentence or part said in several areas is stored once, in the first of t, c, m1..m6, so a grade-3 maths
+line may also need `m1` or `m2` (and `c`, for "רמז:").
 
 ## Setup (once)
 
@@ -54,18 +59,48 @@ Model files are data: keep these scripts outside the download folders, and run P
 
 ```sh
 M=~/robi-models; REC=~/robi-he-rec; PY="venv-he/bin/python -I"
-# 1. the sentences -> tools/voice/he/phrases-he.json (about a minute; it also lists sentences with digits that need a spoken form)
+ASR="--asr $M/ivrit-ai__whisper-large-v3-turbo-ct2 --asr2 $M/ivrit-ai__whisper-large-v3-ct2"
+# 1. the sentences and parts -> tools/voice/he/phrases-he.json (about 3 minutes: the page's fixed lines, then every skill and level of
+#    the maths in node; it also lists sentences with digits that need a spoken form, and number units with no IPA in numbers-he.json)
 cd tests && node ../tools/voice/he/collect-he.js && cd ..
-# 2. record (about 0.6 s a sentence on 4 cores; only new or changed sentences)
+# 2. record the sentences (about 0.6 s a sentence; only new or changed sentences)
 $PY tools/voice/he/synth-he.py --models $M/notmax123__BlueV3-onnx --out $REC
-# 3. hear every take, retake what is misheard (writes {"take": n} into fixes-he.json and REC/check-he.json)
-$PY tools/voice/he/check-he.py --models $M/notmax123__BlueV3-onnx --rec $REC \
-    --asr $M/ivrit-ai__whisper-large-v3-turbo-ct2 --asr2 $M/ivrit-ai__whisper-large-v3-ct2
-# 4. pack into robi/voice (he.js + ht/hc/hm1..hm6 files)
-$PY tools/voice/he/pack-he.py --rec $REC --out robi/voice
-# 5. check: every sentence the game says is in he.js
+# 3. hear every take, retake what is misheard (writes {"take": n} into fixes-he.json and REC/check-he.json); --shipped skips the takes
+#    the game plays today (the same bytes), so they are never retaken
+$PY tools/voice/he/check-he.py --models $M/notmax123__BlueV3-onnx --rec $REC $ASR --shipped robi/voice/he.js
+# 4. the maths parts: number units and fragments, cut from carrier takes, chosen by ear (hours: see run-math-voice.sh; resumable)
+$PY tools/voice/he/synth-he.py --models $M/notmax123__BlueV3-onnx --out $REC --parts-only $ASR --workers 4
+# 5. the parts' report and the stitched check: sampled maths lines rendered by the runtime's heJoin and heard by both ears
+cd tests && node ../tools/voice/he/collect-he.js --lines $REC/stitch-lines.json --nlines 600 && cd ..
+$PY tools/voice/he/check-he.py --models $M/notmax123__BlueV3-onnx --rec $REC $ASR --no-sentences --parts --stitch $REC/stitch-lines.json
+#    -> REC/check-parts.json, REC/stitch-check.json, REC/stitch-worst.m3u (listen to these)
+# 6. pack into robi/voice (he.js with lines, parts and join + ht/hc/hm1..hm6/hd1/hd2), checking the shipped sentences keep their bytes
+$PY tools/voice/he/pack-he.py --rec $REC --out $REC/pack --verify robi/voice/he.js      # first into the work folder
+$PY tools/voice/he/pack-he.py --rec $REC --out robi/voice --verify robi/voice/he.js
+# 7. check: every sentence and part the game says is in he.js, and every maths line it met can be played
 cd tests && node ../tools/voice/he/collect-he.js --check ../robi/voice/he.js
 ```
+
+`tools/voice/he/run-math-voice.sh` runs steps 2-6 (into its work folder, not robi/voice) and the check of step 7 on that pack, in the
+background, and can be started again where it stopped. Measured on 4 cores (a dry run of 49 sentences, 168 parts and 68 lines): a
+sentence 0.65 s to make and 7 s to hear, a part about 10 s (4 workers), a line of the stitched check about 14 s; the whole voice (994
+sentences of which 221 new, 1271 number units, 515 fragments, 600 lines checked) about 8 hours.
+
+### How a part is made (parts_he.py)
+
+- A number unit (`n|<id>|M` inside a sentence, `F` at a statement's end, `Q` at a question's end) is read inside a carrier and cut out:
+  M "כפול X כפול." (or "כפול X אחת." when X ends in a vowel), then "X כפול.", then "X,"; F "כפול, X." / "כפול X." / "X." (Q the same with
+  "?"). The unit's words are read with the IPA of numbers-he.json. A fragment (`x|<words>`) is cut out of its template, the shortest real
+  sentence it was met in with each number said as a carrier word (תשע / תשעה, with its prefix letter), else read alone.
+- The cut: DTW of a take of the unit alone inside the carrier take, then partcut.cut3 (voicing offset, stop closure or quietest point),
+  5 ms fades, 20 ms of silence at each edge. Loudness: voiced RMS to the median of the sentences. Time compression: ffmpeg atempo 1.15 for a
+  number, 1.08 for a fragment (the voice stays at 0.85). Then its own 32 kb/s MP3.
+- The take: takes 0-3 are made, scored by how far the pitch at their join edges is from the voice's typical one (184 Hz at a start,
+  191 Hz at an end, a statement's end falling to 162 Hz), and heard in that order as they will play (decoded, trimmed by heJoin with the
+  join table); the first that the turbo recogniser alone hears right is kept. Else take 4, then the next recipes. A part with none heard
+  right is kept as doubtful and listed.
+- The join table that pack-he.py writes into he.js: `{"num": -35, "word": -25, "comma": 100, "same": 30, "guard": [15, 25], "fade": 4,
+  "db": -45}` (ms and dBFS: number to number overlaps 35 ms, number to word 25 ms; the tuning is in docs/math-voice/prototype.md).
 
 ## Adding or fixing a line
 
