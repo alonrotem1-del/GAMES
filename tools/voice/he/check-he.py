@@ -190,7 +190,7 @@ def check_stitch(a):
         for si, x in enumerate(L['sents']):
             t, u = x['t'], x.get('u')
             r = lines.get(t)
-            if r and (not u or len(r) < 4):
+            if r:                       # a whole take wins, as in the game's hePlan (no row here carries a sig)
                 ps.append({'t': t, 'whole': whole_clip(t)}); continue
             if not u:
                 ps.append({'t': t, 'missing': 'no take'}); continue
