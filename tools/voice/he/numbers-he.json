@@ -1,0 +1,7075 @@
+{
+ "title": "Robi: how the maths lines say their numbers in Hebrew, and the clips that cover it",
+ "date": "2026-12-22",
+ "repo_commit": "9cad59c (branch ccr-e7e382c7-zrf9hw), read-only",
+ "scope": {
+  "integers": "0 to 1,020,000 (g4.big reaches 1,020,000; 5-digit amounts in g6.units, e.g. 48,500 מ״ל). No number of 2,000,000 or more, no negative number.",
+  "decimals": "1 to 5 places (g5.decPV/decCmp/decAS 1-2 places; g6.d10 up to 0.00499).",
+  "fractions": "denominators 2-12 most of the time, also 14-100 (and products shown as 6 × 4); mixed numbers with whole parts 1-23.",
+  "times": "H:MM with H 1-22 and every minute 00-55 (g1.clock, g2.time, g2.dur, g3.time, g3.dur); heTime in core.js turns them into words today.",
+  "money": "₪ amounts 1-400 (g1.coins, g6.pct) and prices with agorot 10.01-19.99 (g5.decAS).",
+  "percents": "1, 10, 15, 20, 25, 30, 40, 50, 60, 75.",
+  "other": "ratios a:b with a, b <= 6 (g6.ratio); degrees up to 270 (g5.deg); dates 1-31 with a month (g4.cal); 'פי N' (g3.pi, g6.d10); prefixes glued to numbers: ב- (21k samples, up to 10,000), מ- (10k, up to 999,610), ל- (5k, up to 900), ו- (2.9k, up to 980), ה- (0-8 only), ומ- (12 only).",
+  "how_measured": "scripts/sample-numbers.js, sample-nouns.js, sample-prefix.js over every generator (200-400 problems a level, both genders); logs/sample-*.log. catalog.md did not exist when this was written, so the range was measured here."
+ },
+ "sources": [
+  {
+   "id": "edu-shem-mispar",
+   "title": "שם המספר (Ministry of Education, pedagogical secretariat, Hebrew-language supervision; slides credited to the Academy of the Hebrew Language)",
+   "url": "https://meyda.education.gov.il/files/Pop/0files/ivrit_habaah_lashon/pedagogia/shem-mispar.pdf",
+   "used_for": "abstract numbers in the feminine ('מספרים בתרגילי חשבון ... יש להביע בלשון נקבה', 'אחת ועוד אחת שווה שתיים'); hundreds feminine, thousands and millions masculine; only the last part of a compound agrees with the noun (15,735); 'פי' + masculine; dates masculine cardinals without ה; singular noun allowed from 11 (also אחוז, coins) and for foreign units even after 2-10; ו before the last element and 'מאה ושלושים', 'אלפיים וחמש מאות'; ו pronounced u before a shva and before ב/מ/פ (ושתיים, ושמונה, ומאה, ומאתיים, ומיליון), va before a chataf (וַחֲמישה); the '18' trap (שְׁמוֹנֶה עֶשְׂרֵה)."
+  },
+  {
+   "id": "edu-kita2",
+   "title": "תכנית הלימודים במתמטיקה, כיתה ב' (Ministry of Education)",
+   "url": "https://meyda.education.gov.il/files/Tochniyot_Limudim/Math/Yesodi/kita2.pdf",
+   "used_for": "clock reading in whole, half and quarter hours; times written in words ('בשעה ארבע וחצי', 'שעה וחצי', 'באחת עשרה וחצי', 'בשתיים אחרי הצהריים'); 'בשלם ארבעה רבעים ... נשארים שלושה רבעים'; 'גדול מ-100 או קטן מ-100'; 'אפס חלקי כל מספר'."
+  },
+  {
+   "id": "edu-kita1",
+   "title": "תכנית הלימודים המבוארת, כיתה א', פעולות במספרים טבעיים (Ministry of Education)",
+   "url": "https://meyda.education.gov.il/files/Tochniyot_Limudim/Math/Yesodi/Mevoeret/A.Peulot.pdf",
+   "used_for": "'4 עשרות ועוד 3 עשרות הן 7 עשרות' (ועוד; a count of tens with its digit)."
+  },
+  {
+   "id": "edu-pashut-a2",
+   "title": "פשוט חשבון, כיתה א' ספר 2 (Ministry of Education free textbook)",
+   "url": "https://meyda.education.gov.il/files/free%20books/%D7%A4%D7%A9%D7%95%D7%98%20%D7%97%D7%A9%D7%91%D7%95%D7%9F%20%D7%902.pdf",
+   "used_for": "page 83: a table column 'מספר החבילות' with the row '1 חבילות' next to the prose 'בחבילה 1': in a table the digit goes with the plural, as in the owner's '1 עשרות'."
+  },
+  {
+   "id": "edu-pashut-h2",
+   "title": "פשוט חשבון, כיתה ה' ספר 2 (Ministry of Education free textbook)",
+   "url": "https://meyda.education.gov.il/files/free%20books/%D7%A4%D7%A9%D7%95%D7%98%20%D7%97%D7%A9%D7%91%D7%95%D7%9F%20%D7%942.pdf",
+   "used_for": "decimals said 'אפס נקודה חמש', 'אפס נקודה ארבע' and also 'שלם ושמונה עשיריות', 'שני שלמים ושתי עשיריות', 'שלם וארבעים ושתיים מאיות'; fractions 'שלושה רבעים', 'שני שלישים', 'שתי שמיניות'; 'עשירית שווה ל-10 מאיות'; 'רבע קטן משליש'; '30 כפול 27'."
+  },
+  {
+   "id": "acad-pi",
+   "title": "הבו לנו שמות עבריים (Academy of the Hebrew Language, 26.1.2022)",
+   "url": "https://hebrew-academy.org.il/wp-content/uploads/הבו-לנו-שמות-עבריים.pdf",
+   "used_for": "after פי the number is masculine: 'פי שניים (ולא פי שתיים!)', 'פי שלושה', 'קטן פי חמישה'. Read through a search-engine extract: the Academy's site answered 403 to direct downloads from this machine, so the Academy's rulings here are quoted through the Ministry deck above."
+  },
+  {
+   "id": "wiki-prefixes",
+   "title": "אותיות השימוש (Hebrew Wikipedia)",
+   "url": "https://he.wikipedia.org/wiki/אותיות_השימוש",
+   "used_for": "ב/כ/ל take a chiriq before a shva (בִּשְׁתַּיִם, לִשְׁמוֹנֶה), assimilate to a chataf (לַחֲמִשָּׁה); ו becomes וּ before ב/מ/פ and before a shva."
+  }
+ ],
+ "rules": [
+  {
+   "id": "R1",
+   "topic": "abstract numbers",
+   "rule": "A number that counts nothing (a sum, a digit, a point on the number line, a time, a page, an answer) is said in the feminine: אפס, אחת, שתיים, שלוש, ארבע, חמש, שש, שבע, שמונה (shmone), תשע, עשר, אחת עשרה, שתים עשרה ... תשע עשרה, עשרים ואחת.",
+   "examples": [
+    [
+     "3 + 4 = ?",
+     "שלוש ועוד ארבע שווה כמה"
+    ],
+    [
+     "22 + 8 = 30",
+     "עשרים ושתיים ועוד שמונה שווה שלושים"
+    ],
+    [
+     "ספרת המאות היא 6",
+     "ספרת המאות היא שש"
+    ]
+   ],
+   "sources": [
+    "edu-shem-mispar"
+   ]
+  },
+  {
+   "id": "R2",
+   "topic": "a number with a noun",
+   "rule": "The number takes the gender of the counted noun: masculine nouns get שלושה, ארבעה ... עשרה, אחד עשר ... תשעה עשר; feminine nouns the feminine forms. One: the noun first, then אחד/אחת (שקל אחד, דקה אחת). Two: שני / שתי before the noun (שני מטרים, שתי דקות), or the dual word where Hebrew has one (שעתיים, יומיים, שבועיים, חודשיים, שנתיים, פעמיים). In compounds the two is absolute: עשרים ושניים ימים, עשרים ושתיים דקות. Hundreds are always feminine (שלוש מאות ילדים); the count before אלף/אלפים and מיליון is masculine (ארבעת אלפים / ארבעה אלפים, עשרים וחמישה אלף, שני מיליון); only the last part of a compound agrees with the noun (חמישה עשר אלף שבע מאות שלושים וחמש דירות).",
+   "examples": [
+    [
+     "5 ס״מ",
+     "חמישה סנטימטרים"
+    ],
+    [
+     "8 ₪",
+     "שמונה שקלים"
+    ],
+    [
+     "1 ₪",
+     "שקל אחד"
+    ],
+    [
+     "5 דקות",
+     "חמש דקות"
+    ],
+    [
+     "1 דקות",
+     "דקה אחת"
+    ],
+    [
+     "2 שעות",
+     "שעתיים"
+    ],
+    [
+     "3 ימים",
+     "שלושה ימים"
+    ],
+    [
+     "2 פעמים",
+     "פעמיים"
+    ],
+    [
+     "4,750 ס״מ",
+     "ארבעת אלפים שבע מאות וחמישים סנטימטרים"
+    ],
+    [
+     "ל-10 ילדים",
+     "לעשרה ילדים"
+    ]
+   ],
+   "sources": [
+    "edu-shem-mispar"
+   ],
+   "note": "A number standing for an unsaid noun keeps that noun's gender: 'לעומר היו 19 כדורים. הוא נתן לחברים 13.' -> שלושה עשר. 'במלבן יש 2 צלעות ארוכות ו-2 קצרות' -> שתי צלעות ארוכות ושתיים קצרות. So the generator, which knows the noun, should tag each number (see engine.E1)."
+  },
+  {
+   "id": "R3",
+   "topic": "singular or plural after 11 and up",
+   "rule": "Plural for every count of 2-10. From 11 the Academy allows the singular too; Robi keeps the plural, except אחוז and גרם, which stay singular from 11 up because that is how they are said (עשרים וחמישה אחוז, חמישים אחוז, אלף גרם).",
+   "examples": [
+    [
+     "10%",
+     "עשרה אחוזים"
+    ],
+    [
+     "25%",
+     "עשרים וחמישה אחוז"
+    ],
+    [
+     "1,000 גרם",
+     "אלף גרם"
+    ],
+    [
+     "20 ₪",
+     "עשרים שקלים"
+    ]
+   ],
+   "sources": [
+    "edu-shem-mispar"
+   ],
+   "decision": "D4"
+  },
+  {
+   "id": "R4",
+   "topic": "the owner's digit-plural ('1 עשרות')",
+   "rule": "The screen keeps '1 עשרות', '1 מאות', '1 עשיריות' (a digit with the plural, as in a table). Robi says the grammatical singular: עשרת אחת, מאה אחת, עשירית אחת, מאית אחת (and שלם אחד, which amount() already writes). Two is שתי (שתי עשרות, שתי מאות: in place-value talk, not the number מאתיים).",
+   "examples": [
+    [
+     "1 עשרות = 10",
+     "עשרת אחת שווה עשר"
+    ],
+    [
+     "1 עשרות ו-8 אחדות",
+     "עשרת אחת ושמונה אחדות"
+    ],
+    [
+     "6 מאות, 1 עשרות ו-8 אחדות",
+     "שש מאות, עשרת אחת ושמונה אחדות"
+    ],
+    [
+     "2 עשרות ו-3 אחדות",
+     "שתי עשרות ושלוש אחדות"
+    ],
+    [
+     "1 עשיריות = 10 מאיות",
+     "עשירית אחת שווה עשר מאיות"
+    ],
+    [
+     "3 שלמים",
+     "שלושה שלמים"
+    ]
+   ],
+   "why": "Said literally, '1 עשרות' becomes 'אחת עשרות', which is ungrammatical and sounds almost like 'אחת עשרה' (11): a child who hears it may write 11. 'עשרת אחת' is what the curriculum's wording leads to (עשרת, עשרות) and what the old wording wrote. The digit on the screen and 'עשרת אחת' in the ear do not clash, any more than '1 ₪' and 'שקל אחד'.",
+   "sources": [
+    "edu-pashut-a2",
+    "edu-shem-mispar"
+   ],
+   "decision": "D1",
+   "open": "'1 אחדות' does not occur (the generators leave 1 out of the ones place). If it is ever allowed: 'אחדה אחת' or keep 1 out."
+  },
+  {
+   "id": "R5",
+   "topic": "compound numbers and where ו goes",
+   "rule": "ו comes before the last element of the number (and, inside a thousands count, before that count's last element): מאה עשרים ושלוש, מאה וחמש, מאה ועשר, אלף ומאה, אלף עשרים וחמש, אלפיים וחמש מאות, שלושת אלפים ושבע מאות, מאה ועשרים אלף, שלוש מאות אלף וחמש מאות, שלוש מאות ושישה עשר אלף שש מאות עשרים ותשע, מיליון ועשרים אלף. Leaving the ו out ('מאה שלושים') is everyday speech, not the standard. Thousands: אלף, אלפיים, שלושת ... עשרת אלפים (the construct forms; 'שלושה אלפים' is also correct), then [masculine count] אלף from 11,000: אחד עשר אלף, עשרים וחמישה אלף. Hundreds: מאה, מאתיים, שלוש ... תשע מאות. Million: מיליון.",
+   "examples": [
+    [
+     "123",
+     "מאה עשרים ושלוש"
+    ],
+    [
+     "1,100",
+     "אלף ומאה"
+    ],
+    [
+     "3,700",
+     "שלושת אלפים ושבע מאות"
+    ],
+    [
+     "316,629",
+     "שלוש מאות ושישה עשר אלף שש מאות עשרים ותשע"
+    ],
+    [
+     "1,010,000",
+     "מיליון ועשרת אלפים"
+    ]
+   ],
+   "sources": [
+    "edu-shem-mispar"
+   ]
+  },
+  {
+   "id": "R6",
+   "topic": "ו before a number",
+   "rule": "Text 'ו-2' is said as one word with the number: ושתיים, ושמונה, ושלוש. Pronunciation (Academy): u before a shva and before ב/מ/פ: וּשְׁתַּיִם, וּשְׁמוֹנֶה, וּשְׁלוֹשִׁים, וּשְׁמוֹנִים, וּשְׁנַיִם, וּשְׁלוֹשָׁה, וּמֵאָה, וּמָאתַיִם, וּמִילְיוֹן; ve elsewhere: וְשָׁלוֹשׁ, וְאַרְבַּע, וְחָמֵשׁ, וְעֶשֶׂר, וְעֶשְׂרִים; before a chataf the norm is va (וַחֲמִשָּׁה, וַחֲמִשִּׁים, וַעֲשָׂרָה) and everyday speech says ve. Before a noun two is ושתי / ושני (ושתי אחדות).",
+   "examples": [
+    [
+     "30 ו-6",
+     "שלושים ושש"
+    ],
+    [
+     "ו-2",
+     "ושתיים (u-shtáyim)"
+    ],
+    [
+     "ו-8",
+     "ושמונה (u-shmóne)"
+    ],
+    [
+     "2 עשרות ו-2 אחדות",
+     "שתי עשרות ושתי אחדות"
+    ]
+   ],
+   "sources": [
+    "edu-shem-mispar",
+    "wiki-prefixes"
+   ],
+   "decision": "D2"
+  },
+  {
+   "id": "R7",
+   "topic": "a prefix letter before a number",
+   "rule": "ב-, ל-, מ-, ה-, ומ- join the first word of the number and change nothing else: ל-10 לעשר (le-éser: the stress stays on the number), מ-1 מאחת (me-achát), ב-2 בשתיים (bi-shtáyim), ב-1,000 באלף, ל-25 לעשרים וחמש, מ-553,632 מחמש מאות חמישים ושלושה אלף שש מאות שלושים ושתיים, ה-5 החמש, ה-0 האפס. The vowel of the prefix depends on the first sound of the number: bi/li/mi before a shva (בשתיים, לשמונה, משתיים, לשלושים, בשמונים), me before a guttural (מאחת, מארבע, מחמש, מעשר, מעשרים, מאלף), mi with a doubled consonant elsewhere (משלוש, משש, משבע, מתשע, ממאה), ba/la before a chataf (בחמישים, לעשרה). A counted noun keeps its gender after the prefix: ב-8 ₪ בשמונה שקלים, ל-2 ילדים לשני ילדים.",
+   "examples": [
+    [
+     "יורדים קודם ל-10",
+     "יורדים קודם לעשר"
+    ],
+    [
+     "מתחילים מ-1",
+     "מתחילים מאחת"
+    ],
+    [
+     "מתחלק ב-2",
+     "מתחלק בשתיים"
+    ],
+    [
+     "5 > 1",
+     "חמש גדול מאחת"
+    ],
+    [
+     "9 < 10",
+     "תשע קטן מעשר"
+    ]
+   ],
+   "sources": [
+    "wiki-prefixes"
+   ],
+   "decision": "D2"
+  },
+  {
+   "id": "R8",
+   "topic": "decimals",
+   "rule": "A decimal is said with נקודה and then the digits after the point one by one: 2.5 שתיים נקודה חמש, 3.16 שלוש נקודה אחת שש, 0.021 אפס נקודה אפס שתיים אחת, 47.5 ארבעים ושבע נקודה חמש, 20.00 עשרים נקודה אפס אפס. Where the line itself names the places (g5.decPV) the place words are said as written: 3.16 = 3 שלמים, 1 עשיריות, 6 מאיות -> שלושה שלמים, עשירית אחת, שש מאיות.",
+   "why": "The Ministry's grade-5 book writes 'אפס נקודה חמש' for reading a decimal and uses the place-value names ('שלם וארבעים ושתיים מאיות') when it teaches the places, so both are school forms. Digit by digit after the point is my recommendation: it never makes 0.25 sound bigger than 0.3 (the 'longer is larger' error that '0 נקודה עשרים וחמש' feeds), it needs only the digit clips, and it reads 5-place decimals (0.00499) clearly.",
+   "sources": [
+    "edu-pashut-h2"
+   ],
+   "decision": "D3"
+  },
+  {
+   "id": "R9",
+   "topic": "fractions and mixed numbers",
+   "rule": "Denominators 2-10 by name: חצי, שליש, רבע, חמישית, שישית, שביעית, שמינית, תשיעית, עשירית. Plural: שלישים, רבעים (masculine: שני שלישים, שלושה רבעים, חמישה רבעים) and חמישיות ... עשיריות (feminine: שתי חמישיות, חמש שמיניות). /100 and /1000 by the place names: 25/100 עשרים וחמש מאיות, 1/100 מאית אחת. Other denominators: 'a חלקי b', both feminine (חמש חלקי שתים עשרה). A mixed number joins with ו: 2 3/4 שתיים ושלושה רבעים, 1 1/3 אחת ושליש, 3 2/5 שלוש ושתי חמישיות. heMath today says every fraction as 'a חלקי b' and a mixed number as '2 ו-1 חלקי 3'; it should switch to the names.",
+   "examples": [
+    [
+     "1/2",
+     "חצי"
+    ],
+    [
+     "3/4",
+     "שלושה רבעים"
+    ],
+    [
+     "5/8",
+     "חמש שמיניות"
+    ],
+    [
+     "2/6",
+     "שתי שישיות"
+    ],
+    [
+     "5/12",
+     "חמש חלקי שתים עשרה"
+    ],
+    [
+     "2 3/4",
+     "שתיים ושלושה רבעים"
+    ]
+   ],
+   "sources": [
+    "edu-kita2",
+    "edu-pashut-h2"
+   ],
+   "decision": "D6",
+   "note": "A fraction drawn with a product (6 × 4 under the line) reads ambiguously as 'חלקי שש כפול ארבע'; the generator should show the product, or say 'חלקי, שש כפול ארבע' with a pause."
+  },
+  {
+   "id": "R10",
+   "topic": "times",
+   "rule": "Hours are feminine: השעה אחת, שתיים, שתים עשרה; 24-hour times as numbers (שמונה עשרה). :00 the hour alone (ארבע); :15 ורבע (תשע ורבע); :30 וחצי, said va-chétsi (שבע וחצי); :45 on a 12-hour face רבע ל- the next hour (10:45 רבע לאחת עשרה, 12:45 רבע לאחת); every other minute 'H ו-M דקות' (4:05 ארבע וחמש דקות, 2:55 שתיים וחמישים וחמש דקות, 14:35 ארבע עשרה ושלושים וחמש דקות); 4:01 ארבע ודקה אחת. Never the colloquial masculine 'חמישה לשלוש'.",
+   "examples": [
+    [
+     "4:00",
+     "ארבע"
+    ],
+    [
+     "4:05",
+     "ארבע וחמש דקות"
+    ],
+    [
+     "7:30",
+     "שבע וחצי"
+    ],
+    [
+     "10:45",
+     "רבע לאחת עשרה"
+    ],
+    [
+     "18:00",
+     "שמונה עשרה"
+    ]
+   ],
+   "sources": [
+    "edu-kita2"
+   ],
+   "decision": "D5",
+   "note": "Today heTime says 4:45 as '4 ו-45 דקות'. The clock skills' own hint already says 'על 9: עוד רבע שעה לשעה הבאה (45)', which matches רבע ל-."
+  },
+  {
+   "id": "R11",
+   "topic": "money",
+   "rule": "שקל is masculine: שקל אחד, שני שקלים, שלושה ... עשרה שקלים, עשרים שקלים, ארבע מאות שקלים. Agorot are feminine: 12.30 ₪ שנים עשר שקלים ושלושים אגורות, 10.08 ₪ עשרה שקלים ושמונה אגורות, 19.99 ₪ תשעה עשר שקלים ותשעים ותשע אגורות. A bare decimal that is not money (20.00 in a hint) follows R8.",
+   "examples": [
+    [
+     "קנית משהו ב-8 ₪",
+     "קנית משהו בשמונה שקלים"
+    ],
+    [
+     "ב-12.30 ₪",
+     "בשנים עשר שקלים ושלושים אגורות"
+    ]
+   ],
+   "sources": [
+    "edu-shem-mispar"
+   ]
+  },
+  {
+   "id": "R12",
+   "topic": "percents, פי, degrees, dates, ratios",
+   "rule": "אחוז is masculine: אחוז אחד, עשרה אחוזים, עשרים וחמישה אחוז (R3). פי takes the masculine: פי שניים, פי שלושה, פי עשרה, פי מאה, פי אלף (not פי שתיים / פי עשר). מעלה is feminine: תשעים מעלות, מאה ושמונים מעלות. A date is a masculine cardinal with no ה: עשרים ושבעה ביוני, אחד בינואר (not 'העשרים ושבעה', not 'עשרים ושבע'). A ratio a:b is two abstract numbers with ל: 1:3 אחת לשלוש.",
+   "examples": [
+    [
+     "10%",
+     "עשרה אחוזים"
+    ],
+    [
+     "פי 2",
+     "פי שניים"
+    ],
+    [
+     "פי 10",
+     "פי עשרה"
+    ],
+    [
+     "90°",
+     "תשעים מעלות"
+    ],
+    [
+     "27 ביוני",
+     "עשרים ושבעה ביוני"
+    ],
+    [
+     "1:3",
+     "אחת לשלוש"
+    ]
+   ],
+   "sources": [
+    "edu-shem-mispar",
+    "acad-pi"
+   ]
+  },
+  {
+   "id": "R13",
+   "topic": "signs said as words",
+   "rule": "+ ועוד (school wording; not פלוס); − פחות (מינוס only for a negative number, and the game has none); × כפול; : חלקי; = שווה; > גדול מ- and < קטן מ- with the next number prefixed (חמש גדול מאחת); ≈ שווה בערך ל- (מאה ושלוש עשרה שווה בערך למאה ועשר); ? standing for a number כמה; ° מעלות; % אחוז/אחוזים; ₪ שקלים; — a pause. heMath today has no word for >, < or ≈.",
+   "sources": [
+    "edu-shem-mispar",
+    "edu-kita1",
+    "edu-kita2",
+    "edu-pashut-h2"
+   ]
+  },
+  {
+   "id": "R14",
+   "topic": "spelling the spoken form",
+   "rule": "Write compound numbers with a space, never a maqaf (שמונה עשרה, not שמונה־עשרה). In the probe a maqaf made the G2P join two words into one (it dropped the stress of עשרה in לאחת־עשרה) and made synth-he.py skip the whole _words table for that sentence ('7 words but 6 in the IPA').",
+   "sources": []
+  }
+ ],
+ "decisions": [
+  {
+   "id": "D1",
+   "question": "How does Robi say '1 עשרות' / '1 מאות' / '1 עשיריות'?",
+   "default": "עשרת אחת / מאה אחת / עשירית אחת / מאית אחת (the screen keeps the digit)",
+   "alternatives": [
+    "אחת עשרות (literal; ungrammatical, close to אחת עשרה)",
+    "עשרות: אחת (table reading; stilted inside a sentence)"
+   ]
+  },
+  {
+   "id": "D2",
+   "question": "ו and ב/ל/מ before a shva or ב/מ/פ: the Academy's u-/bi-/li-/mi- or the everyday ve-/be-/le-?",
+   "default": "the Academy's form (ושתיים u-shtáyim, ומאה u-méa, בשתיים bi-shtáyim, לשמונה li-shmóne, משתיים mi-shtáyim); before a chataf the everyday ve-/be- (וחמישה ve-chamishá), and וחצי va-chétsi",
+   "alternatives": [
+    "everyday ve-/be-/le- everywhere (one switch in scripts/numbers_spec.py: --style colloquial)",
+    "the Academy's form also before a chataf (va-chamishá, ba-chamishím)"
+   ],
+   "why": "u-/bi- forms are what teachers and broadcasters use in careful speech and what the Ministry teaches; they are not bookish. va- before a chataf is rarer in speech. The G2P mixes both (ושמונה ve-, ובשלוש u-), so the choice must be written into the clips' IPA either way."
+  },
+  {
+   "id": "D3",
+   "question": "Decimals: digits one by one after נקודה, the whole tail as a number, or place-value words?",
+   "default": "שלוש נקודה אחת שש (digits one by one)",
+   "alternatives": [
+    "שלוש נקודה שש עשרה (common in prices and everyday speech)",
+    "שלוש ושש עשרה מאיות (the textbook's place-value reading; long for 3-5 places)"
+   ]
+  },
+  {
+   "id": "D4",
+   "question": "Singular noun after 11+?",
+   "default": "plural everywhere except אחוז and גרם (עשרים וחמישה אחוז, אלף גרם)",
+   "alternatives": [
+    "plural always (עשרים וחמישה אחוזים, אלף גרמים)",
+    "singular for every noun the Academy allows (עשרים שקל, מאה סנטימטר)"
+   ]
+  },
+  {
+   "id": "D5",
+   "question": "Clock minutes other than :00/:15/:30/:45",
+   "default": "H ו-M דקות (matches the digital display shown next to the face)",
+   "alternatives": [
+    "M דקות ל-(H+1) for :40, :50, :55 (חמש דקות לשלוש)"
+   ]
+  },
+  {
+   "id": "D6",
+   "question": "Fractions: names or 'a חלקי b'?",
+   "default": "names for denominators 2-10, מאיות/אלפיות for /100 and /1000, חלקי for the rest",
+   "alternatives": [
+    "keep 'a חלקי b' everywhere (today's heMath)"
+   ]
+  },
+  {
+   "id": "D7",
+   "question": "Feminine construct before מאות and in the teens: שְׁבַע מֵאוֹת / תְּשַׁע מֵאוֹת / שְׁבַע עֶשְׂרֵה / תְּשַׁע עֶשְׂרֵה (shva, tsha: the norm, and what the G2P reads) or sheva / tesha (everyday)?",
+   "default": "the G2P's normative shva / tsha (שלוש מאות is shlosh in both registers)",
+   "alternatives": [
+    "sheva / tesha (give the IPA in the clips)"
+   ]
+  }
+ ],
+ "engine": [
+  {
+   "id": "E1",
+   "rule": "Each number in a line needs a role: abstract (feminine), counted with a noun (its gender; 1 -> noun first; 2 -> שני/שתי or a dual), elliptic (the gender of the unsaid noun), place-value count, date (masculine), time, money, percent, פי, ratio, fraction, decimal. A resolver can take most of it from the next word with a noun table (gender, singular, plural, dual; the abbreviations ס״מ, מ׳, ק״מ, מ״מ, ק״ג, מ״ל, סמ״ר, מ״ר, סמ״ק, דצמ״ר, ₪, %, °), but elliptic counts (נתן לחברים 13, ו-2 קצרות, לדני יש 22 פחות) and dates need a tag from the generator. Best: the generator writes a spoken twin of each line, or wraps numbers ({13|m}), and a test asserts that every digit line of every generator resolves."
+  },
+  {
+   "id": "E2",
+   "rule": "Compose a number from clips with numbers_spec.number(n, gender, lead): elements = [מיליון] [thousands phrase] [hundreds] [0-99]; ו before the last element (R5); the lead (ב/ל/מ/ה/ו) goes on the first element's clip; 0-99 feminine is one whole clip, 21-99 masculine is [tens] + [ו + masculine unit]."
+  },
+  {
+   "id": "E3",
+   "rule": "Prosody: every clip has a final take (F, falling: the last clip before . ? !) and a medial take (M, not falling: every other position). Joins inside a number: trimmed, 20-40 ms; between a number and a text fragment 60-120 ms; between sentences the engine's 0.25/0.35 s. All clips are -16 LUFS like today's takes, so levels match."
+  },
+  {
+   "id": "E4",
+   "rule": "Making medial takes: a final comma does not reliably keep the pitch up (probe: עשרים, ended at 240 Hz, rising, but שבע, fell to 160 Hz). Make M takes in a carrier, e.g. 'X כפול.', and cut X at the closure of the k (the energy dip inside the window the recogniser's word timestamps give), 8 ms fades; keep the take only if the recogniser still hears X and the last 150 ms do not fall like a sentence end. BlueV3 predicts one duration for the whole utterance, not per sound, so the model cannot give the cut point itself."
+  },
+  {
+   "id": "E5",
+   "rule": "Every clip is made from IPA, not letters: isolated words lose the context the G2P uses (שמונה shmone/shmona, שני ʃnej/ʃani, מעשר meʔeser/maʔaser, מאלף meʔelef/meʔalef). numbers_spec.py writes 'ipa' where the G2P's own reading is wrong or where D2 decides it; review the rest by ear once. The recogniser cannot catch these (it writes the same letters)."
+  },
+  {
+   "id": "E6",
+   "rule": "Keep the 'never a mix' rule per line: a line plays from clips only if every sentence of it resolves to whole-sentence keys or a complete clip plan; otherwise the device voice says the whole line, as today."
+  }
+ ],
+ "stitching_risks": [
+  "A prefix letter (ב, ל, מ, ה, ו) can never be its own clip: its vowel depends on the next sound (bi-shtáyim, me-achát, mi-shalósh, u-méa, va-chétsi) and it is not a syllable on its own. Every prefixed first word is a clip of its own.",
+  "שמונה is two words: shmone (feminine, abstract) and shmona (masculine, before a masculine noun); 18 feminine is shmone esre (the Ministry deck's '18 המתעתע'), and the G2P says shmona esre. Separate clips with explicit IPA.",
+  "Two before a noun is שתי / שני, not שתיים / שניים; 2 hundreds in place-value talk is שתי מאות, not מאתיים. Separate clips.",
+  "Feminine construct before מאות: shlosh, shva, tsha meot (not shalosh, sheva, tesha): the hundreds are whole clips, never 'שלוש' + 'מאות'.",
+  "The teens are one prosodic word (shtem-esré, arba-esré): whole clips, never 'שתיים' + 'עשרה'.",
+  "ו + number: u before a shva and ב/מ/פ (ושתיים, ושמונה, ושלושים, ומאה), ve elsewhere: a clip per form.",
+  "Homographs the G2P gets wrong alone: מעשר (maʔasér, a tithe), בשני / לשני (baʃaní), שני (ʃaní), מאלף (meʔaléf), תשעת (tiʃáʔat), שווה (ʃavá, read so after 'נקודה חמש' in the probe). Give the IPA.",
+  "'1 עשרות' said literally ('אחת עשרות') is heard as 'אחת עשרה' (11): use עשרת אחת.",
+  "Two identical sounds across a join merge (חמש שמיניות: the probe's turbo recogniser heard 'חמש מיניות'): keep 40 ms at such joins or record the pair whole.",
+  "Stress: לעשר keeps the stress on the number (le-éser), as do בעשר, מעשר; a stitched 'ל' + 'עשר' would be wrong even if a lone 'ל' clip existed."
+ ],
+ "entries": 487,
+ "clips": 897,
+ "est_minutes": 18.5,
+ "by_set": {
+  "F0-99 abstract/feminine, whole": {
+   "entries": 100,
+   "clips": 200,
+   "seconds": 266.0
+  },
+  "F-u: ו + a one-word feminine number": {
+   "entries": 27,
+   "clips": 54,
+   "seconds": 62.3
+  },
+  "M1-19 masculine": {
+   "entries": 19,
+   "clips": 38,
+   "seconds": 41.1
+  },
+  "M-u: ו + masculine 1-19": {
+   "entries": 19,
+   "clips": 38,
+   "seconds": 48.7
+  },
+  "construct 2 (before a noun)": {
+   "entries": 2,
+   "clips": 2,
+   "seconds": 1.4
+  },
+  "construct 2 with ו": {
+   "entries": 2,
+   "clips": 2,
+   "seconds": 1.6
+  },
+  "hundreds": {
+   "entries": 9,
+   "clips": 18,
+   "seconds": 19.7
+  },
+  "hundreds with ו": {
+   "entries": 9,
+   "clips": 18,
+   "seconds": 23.3
+  },
+  "thousands 1000-10000 (and אלף after a count)": {
+   "entries": 10,
+   "clips": 20,
+   "seconds": 28.2
+  },
+  "thousands with ו": {
+   "entries": 10,
+   "clips": 20,
+   "seconds": 32.2
+  },
+  "million": {
+   "entries": 1,
+   "clips": 2,
+   "seconds": 1.7
+  },
+  "million with ו": {
+   "entries": 1,
+   "clips": 2,
+   "seconds": 2.1
+  },
+  "prefix ב- + first word of a number": {
+   "entries": 48,
+   "clips": 96,
+   "seconds": 122.0
+  },
+  "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)": {
+   "entries": 17,
+   "clips": 17,
+   "seconds": 22.1
+  },
+  "prefix ב- + שני": {
+   "entries": 1,
+   "clips": 1,
+   "seconds": 0.8
+  },
+  "prefix ב- + שתי": {
+   "entries": 1,
+   "clips": 1,
+   "seconds": 0.8
+  },
+  "prefix ל- + first word of a number": {
+   "entries": 48,
+   "clips": 96,
+   "seconds": 122.0
+  },
+  "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)": {
+   "entries": 17,
+   "clips": 17,
+   "seconds": 22.1
+  },
+  "prefix ל- + שני": {
+   "entries": 1,
+   "clips": 1,
+   "seconds": 0.8
+  },
+  "prefix ל- + שתי": {
+   "entries": 1,
+   "clips": 1,
+   "seconds": 0.8
+  },
+  "prefix מ- + first word of a number": {
+   "entries": 48,
+   "clips": 96,
+   "seconds": 122.0
+  },
+  "prefix מ- + masculine teen (מ-15,000: מחמישה עשר אלף)": {
+   "entries": 9,
+   "clips": 9,
+   "seconds": 13.0
+  },
+  "ה + digit (ה-0 נהיה 9, ה-4 שהעברנו)": {
+   "entries": 10,
+   "clips": 10,
+   "seconds": 10.2
+  },
+  "fraction names": {
+   "entries": 9,
+   "clips": 18,
+   "seconds": 15.7
+  },
+  "fraction names with ו (וחצי, ורבע: also times)": {
+   "entries": 9,
+   "clips": 18,
+   "seconds": 19.3
+  },
+  "fraction plural nouns": {
+   "entries": 9,
+   "clips": 18,
+   "seconds": 19.3
+  },
+  "common fractions, whole": {
+   "entries": 2,
+   "clips": 4,
+   "seconds": 5.0
+  },
+  "common fractions with ו": {
+   "entries": 2,
+   "clips": 4,
+   "seconds": 5.8
+  },
+  "פי + masculine number": {
+   "entries": 11,
+   "clips": 22,
+   "seconds": 24.3
+  },
+  "place-value count of 1 (the screen shows \"1 עשרות\")": {
+   "entries": 6,
+   "clips": 12,
+   "seconds": 15.8
+  },
+  "sign and number words (also part of the text fragments)": {
+   "entries": 29,
+   "clips": 42,
+   "seconds": 40.5
+  }
+ },
+ "missing": {},
+ "inventory": [
+  {
+   "id": "f:0",
+   "text": "אפס",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔˈefes",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "f:1",
+   "text": "אחת",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaχˈat",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "f:2",
+   "text": "שתיים",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃtˈajim",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "f:3",
+   "text": "שלוש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃalˈoʃ",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "f:4",
+   "text": "ארבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔˈaʁba",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "f:5",
+   "text": "חמש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamˈeʃ",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "f:6",
+   "text": "שש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃˈeʃ",
+   "syl": 1,
+   "est_s": 0.65
+  },
+  {
+   "id": "f:7",
+   "text": "שבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃˈeva",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "f:8",
+   "text": "שמונה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈe",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "f:9",
+   "text": "תשע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tˈeʃa",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "f:10",
+   "text": "עשר",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔˈeseʁ",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "f:11",
+   "text": "אחת עשרה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaχˈat ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "f:12",
+   "text": "שתים עשרה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃtˈem ʔesʁˈe",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f:13",
+   "text": "שלוש עשרה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃlˈoʃ ʔesʁˈe",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f:14",
+   "text": "ארבע עשרה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaʁbˈa ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "f:15",
+   "text": "חמש עשרה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamˈeʃ ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "f:16",
+   "text": "שש עשרה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃˈeʃ ʔesʁˈe",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f:17",
+   "text": "שבע עשרה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃvˈa ʔesʁˈe",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f:18",
+   "text": "שמונה עשרה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈa ʔesʁˈe",
+   "ipa": "ʃmonˈe ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "f:19",
+   "text": "תשע עשרה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tʃˈa ʔesʁˈe",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f:20",
+   "text": "עשרים",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔesʁˈim",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "f:21",
+   "text": "עשרים ואחת",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔesʁˈim veʔaχˈat",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:22",
+   "text": "עשרים ושתיים",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔesʁˈim veʃtˈajim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:23",
+   "text": "עשרים ושלוש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔesʁˈim veʃalˈoʃ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:24",
+   "text": "עשרים וארבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔesʁˈim veʔˈaʁba",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:25",
+   "text": "עשרים וחמש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔesʁˈim veχamˈeʃ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:26",
+   "text": "עשרים ושש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔesʁˈim veʃˈeʃ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "f:27",
+   "text": "עשרים ושבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔesʁˈim veʃˈeva",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:28",
+   "text": "עשרים ושמונה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔesʁˈim veʃmonˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:29",
+   "text": "עשרים ותשע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔesʁˈim vetˈeʃa",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:30",
+   "text": "שלושים",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃloʃˈim",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "f:31",
+   "text": "שלושים ואחת",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃloʃˈim veʔaχˈat",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:32",
+   "text": "שלושים ושתיים",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃloʃˈim veʃtˈajim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:33",
+   "text": "שלושים ושלוש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃloʃˈim veʃalˈoʃ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:34",
+   "text": "שלושים וארבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃloʃˈim veʔˈaʁba",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:35",
+   "text": "שלושים וחמש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃloʃˈim veχamˈeʃ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:36",
+   "text": "שלושים ושש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃloʃˈim veʃˈeʃ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "f:37",
+   "text": "שלושים ושבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃloʃˈim veʃˈeva",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:38",
+   "text": "שלושים ושמונה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃloʃˈim veʃmonˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:39",
+   "text": "שלושים ותשע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃloʃˈim vetˈeʃa",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:40",
+   "text": "ארבעים",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaʁbaʔˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f:41",
+   "text": "ארבעים ואחת",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaʁbaʔˈim veʔaχˈat",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "f:42",
+   "text": "ארבעים ושתיים",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaʁbaʔˈim veʃtˈajim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "f:43",
+   "text": "ארבעים ושלוש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaʁbaʔˈim veʃalˈoʃ",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "f:44",
+   "text": "ארבעים וארבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaʁbaʔˈim veʔˈaʁba",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "f:45",
+   "text": "ארבעים וחמש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaʁbaʔˈim veχamˈeʃ",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "f:46",
+   "text": "ארבעים ושש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaʁbaʔˈim veʃˈeʃ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:47",
+   "text": "ארבעים ושבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaʁbaʔˈim veʃˈeva",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "f:48",
+   "text": "ארבעים ושמונה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaʁbaʔˈim veʃmonˈe",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "f:49",
+   "text": "ארבעים ותשע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaʁbaʔˈim vetˈeʃa",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "f:50",
+   "text": "חמישים",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamiʃˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f:51",
+   "text": "חמישים ואחת",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamiʃˈim veʔaχˈat",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "f:52",
+   "text": "חמישים ושתיים",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamiʃˈim veʃtˈajim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "f:53",
+   "text": "חמישים ושלוש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamiʃˈim veʃalˈoʃ",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "f:54",
+   "text": "חמישים וארבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamiʃˈim veʔˈaʁba",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "f:55",
+   "text": "חמישים וחמש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamiʃˈim veχamˈeʃ",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "f:56",
+   "text": "חמישים ושש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamiʃˈim veʃˈeʃ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:57",
+   "text": "חמישים ושבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamiʃˈim veʃˈeva",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "f:58",
+   "text": "חמישים ושמונה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamiʃˈim veʃmonˈe",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "f:59",
+   "text": "חמישים ותשע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamiʃˈim vetˈeʃa",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "f:60",
+   "text": "שישים",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃiʃˈim",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "f:61",
+   "text": "שישים ואחת",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃiʃˈim veʔaχˈat",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:62",
+   "text": "שישים ושתיים",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃiʃˈim veʃtˈajim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:63",
+   "text": "שישים ושלוש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃiʃˈim veʃalˈoʃ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:64",
+   "text": "שישים וארבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃiʃˈim veʔˈaʁba",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:65",
+   "text": "שישים וחמש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃiʃˈim veχamˈeʃ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:66",
+   "text": "שישים ושש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃiʃˈim veʃˈeʃ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "f:67",
+   "text": "שישים ושבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃiʃˈim veʃˈeva",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:68",
+   "text": "שישים ושמונה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃiʃˈim veʃmonˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:69",
+   "text": "שישים ותשע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃiʃˈim vetˈeʃa",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:70",
+   "text": "שבעים",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃivʔˈim",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "f:71",
+   "text": "שבעים ואחת",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃivʔˈim veʔaχˈat",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:72",
+   "text": "שבעים ושתיים",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃivʔˈim veʃtˈajim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:73",
+   "text": "שבעים ושלוש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃivʔˈim veʃalˈoʃ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:74",
+   "text": "שבעים וארבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃivʔˈim veʔˈaʁba",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:75",
+   "text": "שבעים וחמש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃivʔˈim veχamˈeʃ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:76",
+   "text": "שבעים ושש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃivʔˈim veʃˈeʃ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "f:77",
+   "text": "שבעים ושבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃivʔˈim veʃˈeva",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:78",
+   "text": "שבעים ושמונה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃivʔˈim veʃmonˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:79",
+   "text": "שבעים ותשע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃivʔˈim vetˈeʃa",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:80",
+   "text": "שמונים",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈim",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "f:81",
+   "text": "שמונים ואחת",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈim veʔaχˈat",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:82",
+   "text": "שמונים ושתיים",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈim veʃtˈajim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:83",
+   "text": "שמונים ושלוש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈim veʃalˈoʃ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:84",
+   "text": "שמונים וארבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈim veʔˈaʁba",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:85",
+   "text": "שמונים וחמש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈim veχamˈeʃ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:86",
+   "text": "שמונים ושש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈim veʃˈeʃ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "f:87",
+   "text": "שמונים ושבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈim veʃˈeva",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:88",
+   "text": "שמונים ושמונה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈim veʃmonˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:89",
+   "text": "שמונים ותשע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈim vetˈeʃa",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:90",
+   "text": "תשעים",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tiʃʔˈim",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "f:91",
+   "text": "תשעים ואחת",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tiʃʔˈim veʔaχˈat",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:92",
+   "text": "תשעים ושתיים",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tiʃʔˈim veʃtˈajim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:93",
+   "text": "תשעים ושלוש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tiʃʔˈim veʃalˈoʃ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:94",
+   "text": "תשעים וארבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tiʃʔˈim veʔˈaʁba",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:95",
+   "text": "תשעים וחמש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tiʃʔˈim veχamˈeʃ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:96",
+   "text": "תשעים ושש",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tiʃʔˈim veʃˈeʃ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "f:97",
+   "text": "תשעים ושבע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tiʃʔˈim veʃˈeva",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:98",
+   "text": "תשעים ושמונה",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tiʃʔˈim veʃmonˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f:99",
+   "text": "תשעים ותשע",
+   "set": "F0-99 abstract/feminine, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tiʃʔˈim vetˈeʃa",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f.u:1",
+   "text": "ואחת",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔaχˈat",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f.u:2",
+   "text": "ושתיים",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃtˈajim",
+   "ipa": "uʃtˈajim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f.u:3",
+   "text": "ושלוש",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃalˈoʃ",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f.u:4",
+   "text": "וארבע",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔˈaʁba",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f.u:5",
+   "text": "וחמש",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veχamˈeʃ",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f.u:6",
+   "text": "ושש",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃˈeʃ",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "f.u:7",
+   "text": "ושבע",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃˈeva",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f.u:8",
+   "text": "ושמונה",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃmonˈe",
+   "ipa": "uʃmonˈe",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f.u:9",
+   "text": "ותשע",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vetˈeʃa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f.u:10",
+   "text": "ועשר",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔˈeseʁ",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f.u:11",
+   "text": "ואחת עשרה",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔaχˈat ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f.u:12",
+   "text": "ושתים עשרה",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃtˈem ʔesʁˈe",
+   "ipa": "uʃtˈem ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "f.u:13",
+   "text": "ושלוש עשרה",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃlˈoʃ ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "f.u:14",
+   "text": "וארבע עשרה",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔaʁbˈa ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f.u:15",
+   "text": "וחמש עשרה",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veχamˈeʃ ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f.u:16",
+   "text": "ושש עשרה",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃˈeʃ ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "f.u:17",
+   "text": "ושבע עשרה",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃvˈa ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "f.u:18",
+   "text": "ושמונה עשרה",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃmonˈa ʔesʁˈe",
+   "ipa": "uʃmonˈe ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "f.u:19",
+   "text": "ותשע עשרה",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vetʃˈa ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "f.u:20",
+   "text": "ועשרים",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔesʁˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f.u:30",
+   "text": "ושלושים",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃloʃˈim",
+   "ipa": "uʃloʃˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f.u:40",
+   "text": "וארבעים",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔaʁbaʔˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "f.u:50",
+   "text": "וחמישים",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veχamiʃˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "f.u:60",
+   "text": "ושישים",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃiʃˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f.u:70",
+   "text": "ושבעים",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃivʔˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f.u:80",
+   "text": "ושמונים",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃmonˈim",
+   "ipa": "uʃmonˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "f.u:90",
+   "text": "ותשעים",
+   "set": "F-u: ו + a one-word feminine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vetiʃʔˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "m:1",
+   "text": "אחד",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "אחד comes after its noun (שקל אחד)",
+   "ipa_g2p": "ʔeχˈad",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "m.u:1",
+   "text": "ואחד",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔeχˈad",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "m:2",
+   "text": "שניים",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃnˈajim",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "m.u:2",
+   "text": "ושניים",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃnˈajim",
+   "ipa": "uʃnˈajim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "m:3",
+   "text": "שלושה",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃloʃˈa",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "m.u:3",
+   "text": "ושלושה",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃloʃˈa",
+   "ipa": "uʃloʃˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "m:4",
+   "text": "ארבעה",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaʁbaʔˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "m.u:4",
+   "text": "וארבעה",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔaʁbaʔˈa",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "m:5",
+   "text": "חמישה",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamiʃˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "m.u:5",
+   "text": "וחמישה",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veχamiʃˈa",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "m:6",
+   "text": "שישה",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃiʃˈa",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "m.u:6",
+   "text": "ושישה",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃiʃˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "m:7",
+   "text": "שבעה",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃivʔˈa",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "m.u:7",
+   "text": "ושבעה",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃivʔˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "m:8",
+   "text": "שמונה",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈe",
+   "ipa": "ʃmonˈa",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "m.u:8",
+   "text": "ושמונה",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃmonˈe",
+   "ipa": "uʃmonˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "m:9",
+   "text": "תשעה",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tiʃʔˈa",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "m.u:9",
+   "text": "ותשעה",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vetiʃʔˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "m:10",
+   "text": "עשרה",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔasaʁˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "m.u:10",
+   "text": "ועשרה",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔasaʁˈa",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "m:11",
+   "text": "אחד עשר",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔeχˈad ʔasˈaʁ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "m.u:11",
+   "text": "ואחד עשר",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔeχˈad ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "m:12",
+   "text": "שנים עשר",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃnˈem ʔasˈaʁ",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "m.u:12",
+   "text": "ושנים עשר",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃnˈem ʔasˈaʁ",
+   "ipa": "uʃnˈem ʔasˈaʁ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "m:13",
+   "text": "שלושה עשר",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃloʃˈa ʔasˈaʁ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "m.u:13",
+   "text": "ושלושה עשר",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃloʃˈa ʔasˈaʁ",
+   "ipa": "uʃloʃˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "m:14",
+   "text": "ארבעה עשר",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaʁbaʔˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "m.u:14",
+   "text": "וארבעה עשר",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔaʁbaʔˈa ʔasˈaʁ",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "m:15",
+   "text": "חמישה עשר",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamiʃˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "m.u:15",
+   "text": "וחמישה עשר",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veχamiʃˈa ʔasˈaʁ",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "m:16",
+   "text": "שישה עשר",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃiʃˈa ʔasˈaʁ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "m.u:16",
+   "text": "ושישה עשר",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃiʃˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "m:17",
+   "text": "שבעה עשר",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃivʔˈa ʔasˈaʁ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "m.u:17",
+   "text": "ושבעה עשר",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃivʔˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "m:18",
+   "text": "שמונה עשר",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈa ʔasˈaʁ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "m.u:18",
+   "text": "ושמונה עשר",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃmonˈa ʔasˈaʁ",
+   "ipa": "uʃmonˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "m:19",
+   "text": "תשעה עשר",
+   "set": "M1-19 masculine",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tiʃʔˈa ʔasˈaʁ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "m.u:19",
+   "text": "ותשעה עשר",
+   "set": "M-u: ו + masculine 1-19",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vetiʃʔˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "c:שני",
+   "text": "שני",
+   "set": "construct 2 (before a noun)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "ʃanˈi",
+   "ipa": "ʃnˈej",
+   "syl": 1,
+   "est_s": 0.65
+  },
+  {
+   "id": "c.u:שני",
+   "text": "ושני",
+   "set": "construct 2 with ו",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "veʃnˈej",
+   "ipa": "uʃnˈej",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "c:שתי",
+   "text": "שתי",
+   "set": "construct 2 (before a noun)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "ʃtˈej",
+   "syl": 1,
+   "est_s": 0.65
+  },
+  {
+   "id": "c.u:שתי",
+   "text": "ושתי",
+   "set": "construct 2 with ו",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "veʃtˈej",
+   "ipa": "uʃtˈej",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "h:1",
+   "text": "מאה",
+   "set": "hundreds",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "mˈeʔa",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "h.u:1",
+   "text": "ומאה",
+   "set": "hundreds with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemˈeʔa",
+   "ipa": "umˈeʔa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "h:2",
+   "text": "מאתיים",
+   "set": "hundreds",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "matˈajim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "h.u:2",
+   "text": "ומאתיים",
+   "set": "hundreds with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vematˈajim",
+   "ipa": "umatˈajim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "h:3",
+   "text": "שלוש מאות",
+   "set": "hundreds",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃlˈoʃ meʔˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "h.u:3",
+   "text": "ושלוש מאות",
+   "set": "hundreds with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃlˈoʃ meʔˈot",
+   "ipa": "uʃlˈoʃ meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "h:4",
+   "text": "ארבע מאות",
+   "set": "hundreds",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaʁbˈa meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "h.u:4",
+   "text": "וארבע מאות",
+   "set": "hundreds with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔaʁbˈa meʔˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "h:5",
+   "text": "חמש מאות",
+   "set": "hundreds",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamˈeʃ meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "h.u:5",
+   "text": "וחמש מאות",
+   "set": "hundreds with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veχamˈeʃ meʔˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "h:6",
+   "text": "שש מאות",
+   "set": "hundreds",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃˈeʃ meʔˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "h.u:6",
+   "text": "ושש מאות",
+   "set": "hundreds with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃˈeʃ meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "h:7",
+   "text": "שבע מאות",
+   "set": "hundreds",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃvˈa meʔˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "h.u:7",
+   "text": "ושבע מאות",
+   "set": "hundreds with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃvˈa meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "h:8",
+   "text": "שמונה מאות",
+   "set": "hundreds",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈe meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "h.u:8",
+   "text": "ושמונה מאות",
+   "set": "hundreds with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃmonˈe meʔˈot",
+   "ipa": "uʃmonˈe meʔˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "h:9",
+   "text": "תשע מאות",
+   "set": "hundreds",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tʃˈa meʔˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "h.u:9",
+   "text": "ותשע מאות",
+   "set": "hundreds with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vetʃˈa meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "k:1",
+   "text": "אלף",
+   "set": "thousands 1000-10000 (and אלף after a count)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔˈelef",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "k.u:1",
+   "text": "ואלף",
+   "set": "thousands with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔˈelef",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "k:2",
+   "text": "אלפיים",
+   "set": "thousands 1000-10000 (and אלף after a count)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔalpˈajim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "k.u:2",
+   "text": "ואלפיים",
+   "set": "thousands with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔalpˈajim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "k:3",
+   "text": "שלושת אלפים",
+   "set": "thousands 1000-10000 (and אלף after a count)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃlˈoʃet ʔalafˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "k.u:3",
+   "text": "ושלושת אלפים",
+   "set": "thousands with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃlˈoʃet ʔalafˈim",
+   "ipa": "uʃlˈoʃet ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "k:4",
+   "text": "ארבעת אלפים",
+   "set": "thousands 1000-10000 (and אלף after a count)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaʁbˈaʔat ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "k.u:4",
+   "text": "וארבעת אלפים",
+   "set": "thousands with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔaʁbˈaʔat ʔalafˈim",
+   "syl": 7,
+   "est_s": 1.85
+  },
+  {
+   "id": "k:5",
+   "text": "חמשת אלפים",
+   "set": "thousands 1000-10000 (and אלף after a count)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamˈeʃet ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "k.u:5",
+   "text": "וחמשת אלפים",
+   "set": "thousands with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veχamˈeʃet ʔalafˈim",
+   "syl": 7,
+   "est_s": 1.85
+  },
+  {
+   "id": "k:6",
+   "text": "ששת אלפים",
+   "set": "thousands 1000-10000 (and אלף after a count)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃˈeʃet ʔalafˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "k.u:6",
+   "text": "וששת אלפים",
+   "set": "thousands with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃˈeʃet ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "k:7",
+   "text": "שבעת אלפים",
+   "set": "thousands 1000-10000 (and אלף after a count)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃivʔˈat ʔalafˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "k.u:7",
+   "text": "ושבעת אלפים",
+   "set": "thousands with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃivʔˈat ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "k:8",
+   "text": "שמונת אלפים",
+   "set": "thousands 1000-10000 (and אלף after a count)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃmonˈat ʔalafˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "k.u:8",
+   "text": "ושמונת אלפים",
+   "set": "thousands with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃmonˈat ʔalafˈim",
+   "ipa": "uʃmonˈat ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "k:9",
+   "text": "תשעת אלפים",
+   "set": "thousands 1000-10000 (and אלף after a count)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tiʃˈaʔat ʔalafˈim",
+   "ipa": "tiʃʔˈat ʔalafˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "k.u:9",
+   "text": "ותשעת אלפים",
+   "set": "thousands with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vetʃˈaʔat ʔalafˈim",
+   "ipa": "vetiʃʔˈat ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "k:10",
+   "text": "עשרת אלפים",
+   "set": "thousands 1000-10000 (and אלף after a count)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔasˈeʁet ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "k.u:10",
+   "text": "ועשרת אלפים",
+   "set": "thousands with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔasˈeʁet ʔalafˈim",
+   "syl": 7,
+   "est_s": 1.85
+  },
+  {
+   "id": "mil",
+   "text": "מיליון",
+   "set": "million",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miljˈon",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "mil.u",
+   "text": "ומיליון",
+   "set": "million with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vemiljˈon",
+   "ipa": "umiljˈon",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:0",
+   "text": "באפס",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʔˈefes",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:1",
+   "text": "באחת",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʔaχˈat",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:2",
+   "text": "בשתיים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃtˈajim",
+   "ipa": "biʃtˈajim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:3",
+   "text": "בשלוש",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃalˈoʃ",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:4",
+   "text": "בארבע",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʔˈaʁba",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:5",
+   "text": "בחמש",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beχamˈeʃ",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:6",
+   "text": "בשש",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃˈeʃ",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "p.ב:7",
+   "text": "בשבע",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃˈeva",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:8",
+   "text": "בשמונה",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃmonˈe",
+   "ipa": "biʃmonˈe",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:9",
+   "text": "בתשע",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "betˈeʃa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:10",
+   "text": "בעשר",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʔˈeseʁ",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:11",
+   "text": "באחת עשרה",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʔaχˈat ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ב:12",
+   "text": "בשתים עשרה",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃtˈem ʔesʁˈe",
+   "ipa": "biʃtˈem ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב:13",
+   "text": "בשלוש עשרה",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃlˈoʃ ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב:14",
+   "text": "בארבע עשרה",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʔaʁbˈa ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ב:15",
+   "text": "בחמש עשרה",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beχamˈeʃ ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ב:16",
+   "text": "בשש עשרה",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃˈeʃ ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב:17",
+   "text": "בשבע עשרה",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃvˈa ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב:18",
+   "text": "בשמונה עשרה",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃmonˈa ʔesʁˈe",
+   "ipa": "biʃmonˈe ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ב:19",
+   "text": "בתשע עשרה",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "betʃˈa ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב:20",
+   "text": "בעשרים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʔesʁˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:30",
+   "text": "בשלושים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃloʃˈim",
+   "ipa": "biʃloʃˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:40",
+   "text": "בארבעים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʔaʁbaʔˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב:50",
+   "text": "בחמישים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "baχamiʃˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב:60",
+   "text": "בשישים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃiʃˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:70",
+   "text": "בשבעים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃivʔˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:80",
+   "text": "בשמונים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃmonˈim",
+   "ipa": "biʃmonˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:90",
+   "text": "בתשעים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "betiʃʔˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:h1",
+   "text": "במאה",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "bemˈeʔa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:h2",
+   "text": "במאתיים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "bematˈajim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב:h3",
+   "text": "בשלוש מאות",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃlˈoʃ meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב:h4",
+   "text": "בארבע מאות",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʔaʁbˈa meʔˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ב:h5",
+   "text": "בחמש מאות",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beχamˈeʃ meʔˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ב:h6",
+   "text": "בשש מאות",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃˈeʃ meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב:h7",
+   "text": "בשבע מאות",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃvˈa meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב:h8",
+   "text": "בשמונה מאות",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃmonˈa meʔˈot",
+   "ipa": "biʃmonˈe meʔˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ב:h9",
+   "text": "בתשע מאות",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "betʃˈa meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב:k1",
+   "text": "באלף",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʔˈelef",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב:k2",
+   "text": "באלפיים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʔalpˈajim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב:k3",
+   "text": "בשלושת אלפים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃlˈoʃet ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ב:k4",
+   "text": "בארבעת אלפים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʔaʁbˈaʔat ʔalafˈim",
+   "syl": 7,
+   "est_s": 1.85
+  },
+  {
+   "id": "p.ב:k5",
+   "text": "בחמשת אלפים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beχamˈeʃet ʔalafˈim",
+   "syl": 7,
+   "est_s": 1.85
+  },
+  {
+   "id": "p.ב:k6",
+   "text": "בששת אלפים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃˈeʃet ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ב:k7",
+   "text": "בשבעת אלפים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃivʔˈat ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ב:k8",
+   "text": "בשמונת אלפים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʃmonˈat ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ב:k9",
+   "text": "בתשעת אלפים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "betʃˈaʔat ʔalafˈim",
+   "ipa": "betiʃʔˈat ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ב:k10",
+   "text": "בעשרת אלפים",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "beʔasˈeʁet ʔalafˈim",
+   "syl": 7,
+   "est_s": 1.85
+  },
+  {
+   "id": "p.ב:mil",
+   "text": "במיליון",
+   "set": "prefix ב- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "bemiljˈon",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב.m:3",
+   "text": "בשלושה",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "beʃloʃˈa",
+   "ipa": "biʃloʃˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב.m:4",
+   "text": "בארבעה",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "beʔaʁbaʔˈa",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב.m:5",
+   "text": "בחמישה",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "baχamiʃˈa",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב.m:6",
+   "text": "בשישה",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "beʃiʃˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב.m:7",
+   "text": "בשבעה",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "beʃivʔˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב.m:8",
+   "text": "בשמונה",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "beʃmonˈe",
+   "ipa": "biʃmonˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב.m:9",
+   "text": "בתשעה",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "betiʃʔˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ב.m:10",
+   "text": "בעשרה",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "beʔasaʁˈa",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב.m:11",
+   "text": "באחד עשר",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "beʔeχˈad ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ב.m:12",
+   "text": "בשנים עשר",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "beʃnˈem ʔasˈaʁ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ב.m:13",
+   "text": "בשלושה עשר",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "beʃloʃˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ב.m:14",
+   "text": "בארבעה עשר",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "beʔaʁbaʔˈa ʔasˈaʁ",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ב.m:15",
+   "text": "בחמישה עשר",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "beχamiʃˈa ʔasˈaʁ",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ב.m:16",
+   "text": "בשישה עשר",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "beʃiʃˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ב.m:17",
+   "text": "בשבעה עשר",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "beʃivʔˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ב.m:18",
+   "text": "בשמונה עשר",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "beʃmonˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ב.m:19",
+   "text": "בתשעה עשר",
+   "set": "prefix ב- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "betiʃʔˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ב.m:2",
+   "text": "בשני",
+   "set": "prefix ב- + שני",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "baʃenˈi",
+   "ipa": "biʃnˈej",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "p.ב.f:2",
+   "text": "בשתי",
+   "set": "prefix ב- + שתי",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "beʃtˈej",
+   "ipa": "biʃtˈej",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "p.ל:0",
+   "text": "לאפס",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʔˈefes",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:1",
+   "text": "לאחת",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʔaχˈat",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:2",
+   "text": "לשתיים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃtˈajim",
+   "ipa": "liʃtˈajim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:3",
+   "text": "לשלוש",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃalˈoʃ",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:4",
+   "text": "לארבע",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʔˈaʁba",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:5",
+   "text": "לחמש",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leχamˈeʃ",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:6",
+   "text": "לשש",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃˈeʃ",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "p.ל:7",
+   "text": "לשבע",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃˈeva",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:8",
+   "text": "לשמונה",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃmonˈe",
+   "ipa": "liʃmonˈe",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:9",
+   "text": "לתשע",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "letˈeʃa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:10",
+   "text": "לעשר",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʔˈeseʁ",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:11",
+   "text": "לאחת עשרה",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʔaχˈat ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ל:12",
+   "text": "לשתים עשרה",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃtˈem ʔesʁˈe",
+   "ipa": "liʃtˈem ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל:13",
+   "text": "לשלוש עשרה",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃlˈoʃ ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל:14",
+   "text": "לארבע עשרה",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʔaʁbˈa ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ל:15",
+   "text": "לחמש עשרה",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leχamˈeʃ ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ל:16",
+   "text": "לשש עשרה",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃˈeʃ ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל:17",
+   "text": "לשבע עשרה",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃvˈa ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל:18",
+   "text": "לשמונה עשרה",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃmonˈa ʔesʁˈe",
+   "ipa": "liʃmonˈe ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ל:19",
+   "text": "לתשע עשרה",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "letʃˈa ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל:20",
+   "text": "לעשרים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʔesʁˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:30",
+   "text": "לשלושים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃloʃˈim",
+   "ipa": "liʃloʃˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:40",
+   "text": "לארבעים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʔaʁbaʔˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל:50",
+   "text": "לחמישים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "laχamiʃˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל:60",
+   "text": "לשישים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃiʃˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:70",
+   "text": "לשבעים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃivʔˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:80",
+   "text": "לשמונים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃmonˈim",
+   "ipa": "liʃmonˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:90",
+   "text": "לתשעים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "letiʃʔˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:h1",
+   "text": "למאה",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "lemˈeʔa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:h2",
+   "text": "למאתיים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "lematˈajim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל:h3",
+   "text": "לשלוש מאות",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃlˈoʃ meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל:h4",
+   "text": "לארבע מאות",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʔaʁbˈa meʔˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ל:h5",
+   "text": "לחמש מאות",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leχamˈeʃ meʔˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ל:h6",
+   "text": "לשש מאות",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃˈeʃ meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל:h7",
+   "text": "לשבע מאות",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃvˈa meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל:h8",
+   "text": "לשמונה מאות",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃmonˈa meʔˈot",
+   "ipa": "liʃmonˈe meʔˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ל:h9",
+   "text": "לתשע מאות",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "letʃˈa meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל:k1",
+   "text": "לאלף",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʔˈelef",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל:k2",
+   "text": "לאלפיים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʔalpˈajim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל:k3",
+   "text": "לשלושת אלפים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃlˈoʃet ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ל:k4",
+   "text": "לארבעת אלפים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʔaʁbˈaʔat ʔalafˈim",
+   "syl": 7,
+   "est_s": 1.85
+  },
+  {
+   "id": "p.ל:k5",
+   "text": "לחמשת אלפים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leχamˈeʃet ʔalafˈim",
+   "syl": 7,
+   "est_s": 1.85
+  },
+  {
+   "id": "p.ל:k6",
+   "text": "לששת אלפים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃˈeʃet ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ל:k7",
+   "text": "לשבעת אלפים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃivʔˈat ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ל:k8",
+   "text": "לשמונת אלפים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʃmonˈat ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ל:k9",
+   "text": "לתשעת אלפים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "letʃˈaʔat ʔalafˈim",
+   "ipa": "letiʃʔˈat ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ל:k10",
+   "text": "לעשרת אלפים",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "leʔasˈeʁet ʔalafˈim",
+   "syl": 7,
+   "est_s": 1.85
+  },
+  {
+   "id": "p.ל:mil",
+   "text": "למיליון",
+   "set": "prefix ל- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "lemiljˈon",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל.m:3",
+   "text": "לשלושה",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "leʃloʃˈa",
+   "ipa": "liʃloʃˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל.m:4",
+   "text": "לארבעה",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "leʔaʁbaʔˈa",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל.m:5",
+   "text": "לחמישה",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "leχamiʃˈa",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל.m:6",
+   "text": "לשישה",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "leʃiʃˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל.m:7",
+   "text": "לשבעה",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "leʃivʔˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל.m:8",
+   "text": "לשמונה",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "leʃmonˈe",
+   "ipa": "liʃmonˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל.m:9",
+   "text": "לתשעה",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "letiʃʔˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ל.m:10",
+   "text": "לעשרה",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "laʔasaʁˈa",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל.m:11",
+   "text": "לאחד עשר",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "leʔeχˈad ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ל.m:12",
+   "text": "לשנים עשר",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "leʃnˈem ʔasˈaʁ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.ל.m:13",
+   "text": "לשלושה עשר",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "leʃloʃˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ל.m:14",
+   "text": "לארבעה עשר",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "leʔaʁbaʔˈa ʔasˈaʁ",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ל.m:15",
+   "text": "לחמישה עשר",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "leχamiʃˈa ʔasˈaʁ",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.ל.m:16",
+   "text": "לשישה עשר",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "leʃiʃˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ל.m:17",
+   "text": "לשבעה עשר",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "leʃivʔˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ל.m:18",
+   "text": "לשמונה עשר",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "leʃmonˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ל.m:19",
+   "text": "לתשעה עשר",
+   "set": "prefix ל- + masculine count (ב-8 ₪, ל-10 ילדים)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "letiʃʔˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ל.m:2",
+   "text": "לשני",
+   "set": "prefix ל- + שני",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "laʃenˈi",
+   "ipa": "liʃnˈej",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "p.ל.f:2",
+   "text": "לשתי",
+   "set": "prefix ל- + שתי",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "leʃtˈej",
+   "ipa": "liʃtˈej",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "p.מ:0",
+   "text": "מאפס",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔˈefes",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:1",
+   "text": "מאחת",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔaχˈat",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:2",
+   "text": "משתיים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃtˈajim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:3",
+   "text": "משלוש",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃalˈoʃ",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:4",
+   "text": "מארבע",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔˈaʁba",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:5",
+   "text": "מחמש",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meχamˈeʃ",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:6",
+   "text": "משש",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃˈeʃ",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "p.מ:7",
+   "text": "משבע",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃˈeva",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:8",
+   "text": "משמונה",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃmonˈe",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:9",
+   "text": "מתשע",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "mitˈeʃa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:10",
+   "text": "מעשר",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "maʔasˈeʁ",
+   "ipa": "meʔˈeseʁ",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:11",
+   "text": "מאחת עשרה",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔaχˈat ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.מ:12",
+   "text": "משתים עשרה",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃtˈem ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ:13",
+   "text": "משלוש עשרה",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃlˈoʃ ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ:14",
+   "text": "מארבע עשרה",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔaʁbˈa ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.מ:15",
+   "text": "מחמש עשרה",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meχamˈeʃ ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.מ:16",
+   "text": "משש עשרה",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃˈeʃ ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ:17",
+   "text": "משבע עשרה",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃvˈa ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ:18",
+   "text": "משמונה עשרה",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃmonˈa ʔesʁˈe",
+   "ipa": "miʃmonˈe ʔesʁˈe",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.מ:19",
+   "text": "מתשע עשרה",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "mitʃˈa ʔesʁˈe",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ:20",
+   "text": "מעשרים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔesʁˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:30",
+   "text": "משלושים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃloʃˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:40",
+   "text": "מארבעים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔaʁbaʔˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ:50",
+   "text": "מחמישים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meχamiʃˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ:60",
+   "text": "משישים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃiʃˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:70",
+   "text": "משבעים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃivʔˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:80",
+   "text": "משמונים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃmonˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:90",
+   "text": "מתשעים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "mitiʃʔˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:h1",
+   "text": "ממאה",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "mimˈeʔa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:h2",
+   "text": "ממאתיים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "mimatˈajim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ:h3",
+   "text": "משלוש מאות",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃlˈoʃ meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ:h4",
+   "text": "מארבע מאות",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔaʁbˈa meʔˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.מ:h5",
+   "text": "מחמש מאות",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meχamˈeʃ meʔˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.מ:h6",
+   "text": "משש מאות",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃˈeʃ meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ:h7",
+   "text": "משבע מאות",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃvˈa meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ:h8",
+   "text": "משמונה מאות",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃmonˈa meʔˈot",
+   "ipa": "miʃmonˈe meʔˈot",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.מ:h9",
+   "text": "מתשע מאות",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "mitʃˈa meʔˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ:k1",
+   "text": "מאלף",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔalˈef",
+   "ipa": "meʔˈelef",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ:k2",
+   "text": "מאלפיים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔalpˈajim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ:k3",
+   "text": "משלושת אלפים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃlˈoʃet ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.מ:k4",
+   "text": "מארבעת אלפים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔaʁbˈaʔat ʔalafˈim",
+   "syl": 7,
+   "est_s": 1.85
+  },
+  {
+   "id": "p.מ:k5",
+   "text": "מחמשת אלפים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meχamˈeʃet ʔalafˈim",
+   "syl": 7,
+   "est_s": 1.85
+  },
+  {
+   "id": "p.מ:k6",
+   "text": "מששת אלפים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃˈeʃet ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.מ:k7",
+   "text": "משבעת אלפים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃivˈaʔat ʔalafˈim",
+   "ipa": "miʃivʔˈat ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.מ:k8",
+   "text": "משמונת אלפים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "miʃmonˈat ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.מ:k9",
+   "text": "מתשעת אלפים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "mitʃˈaʔat ʔalafˈim",
+   "ipa": "mitiʃʔˈat ʔalafˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.מ:k10",
+   "text": "מעשרת אלפים",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔasˈeʁet ʔalafˈim",
+   "syl": 7,
+   "est_s": 1.85
+  },
+  {
+   "id": "p.מ:mil",
+   "text": "ממיליון",
+   "set": "prefix מ- + first word of a number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "mimiljˈon",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.מ.m:11",
+   "text": "מאחד עשר",
+   "set": "prefix מ- + masculine teen (מ-15,000: מחמישה עשר אלף)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "meʔeχˈad ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.מ.m:12",
+   "text": "משנים עשר",
+   "set": "prefix מ- + masculine teen (מ-15,000: מחמישה עשר אלף)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "miʃnˈem ʔasˈaʁ",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "p.מ.m:13",
+   "text": "משלושה עשר",
+   "set": "prefix מ- + masculine teen (מ-15,000: מחמישה עשר אלף)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "miʃloʃˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.מ.m:14",
+   "text": "מארבעה עשר",
+   "set": "prefix מ- + masculine teen (מ-15,000: מחמישה עשר אלף)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "meʔaʁbaʔˈa ʔasˈaʁ",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.מ.m:15",
+   "text": "מחמישה עשר",
+   "set": "prefix מ- + masculine teen (מ-15,000: מחמישה עשר אלף)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "meχamiʃˈa ʔasˈaʁ",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "p.מ.m:16",
+   "text": "משישה עשר",
+   "set": "prefix מ- + masculine teen (מ-15,000: מחמישה עשר אלף)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "miʃiʃˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.מ.m:17",
+   "text": "משבעה עשר",
+   "set": "prefix מ- + masculine teen (מ-15,000: מחמישה עשר אלף)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "miʃivʔˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.מ.m:18",
+   "text": "משמונה עשר",
+   "set": "prefix מ- + masculine teen (מ-15,000: מחמישה עשר אלף)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "miʃmonˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.מ.m:19",
+   "text": "מתשעה עשר",
+   "set": "prefix מ- + masculine teen (מ-15,000: מחמישה עשר אלף)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "mitiʃʔˈa ʔasˈaʁ",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "p.ה:0",
+   "text": "האפס",
+   "set": "ה + digit (ה-0 נהיה 9, ה-4 שהעברנו)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "haʔˈefes",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ה:1",
+   "text": "האחת",
+   "set": "ה + digit (ה-0 נהיה 9, ה-4 שהעברנו)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "haʔaχˈat",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ה:2",
+   "text": "השתיים",
+   "set": "ה + digit (ה-0 נהיה 9, ה-4 שהעברנו)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "haʃtˈajim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ה:3",
+   "text": "השלוש",
+   "set": "ה + digit (ה-0 נהיה 9, ה-4 שהעברנו)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "haʃalˈoʃ",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ה:4",
+   "text": "הארבע",
+   "set": "ה + digit (ה-0 נהיה 9, ה-4 שהעברנו)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "haʔˈaʁba",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ה:5",
+   "text": "החמש",
+   "set": "ה + digit (ה-0 נהיה 9, ה-4 שהעברנו)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "haχamˈeʃ",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ה:6",
+   "text": "השש",
+   "set": "ה + digit (ה-0 נהיה 9, ה-4 שהעברנו)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "haʃˈeʃ",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "p.ה:7",
+   "text": "השבע",
+   "set": "ה + digit (ה-0 נהיה 9, ה-4 שהעברנו)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "haʃˈeva",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ה:8",
+   "text": "השמונה",
+   "set": "ה + digit (ה-0 נהיה 9, ה-4 שהעברנו)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "haʃmonˈe",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "p.ה:9",
+   "text": "התשע",
+   "set": "ה + digit (ה-0 נהיה 9, ה-4 שהעברנו)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "hatˈeʃa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "fr:2",
+   "text": "חצי",
+   "set": "fraction names",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χˈetsi",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "fr.u:2",
+   "text": "וחצי",
+   "set": "fraction names with ו (וחצי, ורבע: also times)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veχˈetsi",
+   "ipa": "vaχˈetsi",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "frn:2",
+   "text": "חצאים",
+   "set": "fraction plural nouns",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χatsaʔˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "fr:3",
+   "text": "שליש",
+   "set": "fraction names",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃlˈiʃ",
+   "syl": 1,
+   "est_s": 0.65
+  },
+  {
+   "id": "fr.u:3",
+   "text": "ושליש",
+   "set": "fraction names with ו (וחצי, ורבע: also times)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃlˈiʃ",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "frn:3",
+   "text": "שלישים",
+   "set": "fraction plural nouns",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃliʃˈim",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "fr:4",
+   "text": "רבע",
+   "set": "fraction names",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʁˈeva",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "fr.u:4",
+   "text": "ורבע",
+   "set": "fraction names with ו (וחצי, ורבע: also times)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʁˈeva",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "frn:4",
+   "text": "רבעים",
+   "set": "fraction plural nouns",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʁevaʔˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "fr:5",
+   "text": "חמישית",
+   "set": "fraction names",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamiʃˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "fr.u:5",
+   "text": "וחמישית",
+   "set": "fraction names with ו (וחצי, ורבע: also times)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veχamiʃˈit",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "frn:5",
+   "text": "חמישיות",
+   "set": "fraction plural nouns",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "χamiʃijˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "fr:6",
+   "text": "שישית",
+   "set": "fraction names",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃiʃˈit",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "fr.u:6",
+   "text": "ושישית",
+   "set": "fraction names with ו (וחצי, ורבע: also times)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃiʃˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "frn:6",
+   "text": "שישיות",
+   "set": "fraction plural nouns",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃiʃijˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "fr:7",
+   "text": "שביעית",
+   "set": "fraction names",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃviʔˈit",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "fr.u:7",
+   "text": "ושביעית",
+   "set": "fraction names with ו (וחצי, ורבע: also times)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃviʔˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "frn:7",
+   "text": "שביעיות",
+   "set": "fraction plural nouns",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃviʔijˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "fr:8",
+   "text": "שמינית",
+   "set": "fraction names",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃminˈit",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "fr.u:8",
+   "text": "ושמינית",
+   "set": "fraction names with ו (וחצי, ורבע: also times)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃminˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "frn:8",
+   "text": "שמיניות",
+   "set": "fraction plural nouns",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃminijˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "fr:9",
+   "text": "תשיעית",
+   "set": "fraction names",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tʃiʔˈit",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "fr.u:9",
+   "text": "ותשיעית",
+   "set": "fraction names with ו (וחצי, ורבע: also times)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "vetʃiʔˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "frn:9",
+   "text": "תשיעיות",
+   "set": "fraction plural nouns",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "tʃiʔijˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "fr:10",
+   "text": "עשירית",
+   "set": "fraction names",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔasiʁˈit",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "fr.u:10",
+   "text": "ועשירית",
+   "set": "fraction names with ו (וחצי, ורבע: also times)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʔasiʁˈit",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "frn:10",
+   "text": "עשיריות",
+   "set": "fraction plural nouns",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔasiʁijˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "fr:2/3",
+   "text": "שני שלישים",
+   "set": "common fractions, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃnˈej ʃliʃˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "fr.u:2/3",
+   "text": "ושני שלישים",
+   "set": "common fractions with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃnˈej ʃliʃˈim",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "fr:3/4",
+   "text": "שלושה רבעים",
+   "set": "common fractions, whole",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃloʃˈa ʁevaʔˈim",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "fr.u:3/4",
+   "text": "ושלושה רבעים",
+   "set": "common fractions with ו",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "veʃloʃˈa ʁevaʔˈim",
+   "syl": 6,
+   "est_s": 1.65
+  },
+  {
+   "id": "pi:2",
+   "text": "פי שניים",
+   "set": "פי + masculine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "pˈi ʃnˈajim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "pi:3",
+   "text": "פי שלושה",
+   "set": "פי + masculine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "pˈi ʃloʃˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "pi:4",
+   "text": "פי ארבעה",
+   "set": "פי + masculine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "pˈi ʔaʁbaʔˈa",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pi:5",
+   "text": "פי חמישה",
+   "set": "פי + masculine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "pˈi χamiʃˈa",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pi:6",
+   "text": "פי שישה",
+   "set": "פי + masculine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "pˈi ʃiʃˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "pi:7",
+   "text": "פי שבעה",
+   "set": "פי + masculine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "pˈi ʃivʔˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "pi:8",
+   "text": "פי שמונה",
+   "set": "פי + masculine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "pˈi ʃmonˈe",
+   "ipa": "pˈi ʃmonˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "pi:9",
+   "text": "פי תשעה",
+   "set": "פי + masculine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "pˈi tiʃʔˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "pi:10",
+   "text": "פי עשרה",
+   "set": "פי + masculine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "pˈi ʔasaʁˈa",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pi:100",
+   "text": "פי מאה",
+   "set": "פי + masculine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "pˈi mˈeʔa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "pi:1000",
+   "text": "פי אלף",
+   "set": "פי + masculine number",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "pˈi ʔˈelef",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "pv1:עשרות",
+   "text": "עשרת אחת",
+   "set": "place-value count of 1 (the screen shows \"1 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔasˈeʁet ʔaχˈat",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv1:מאות",
+   "text": "מאה אחת",
+   "set": "place-value count of 1 (the screen shows \"1 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "mˈeʔa ʔaχˈat",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv1:עשיריות",
+   "text": "עשירית אחת",
+   "set": "place-value count of 1 (the screen shows \"1 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔasiʁˈit ʔaχˈat",
+   "syl": 5,
+   "est_s": 1.45
+  },
+  {
+   "id": "pv1:מאיות",
+   "text": "מאית אחת",
+   "set": "place-value count of 1 (the screen shows \"1 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔˈit ʔaχˈat",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv1:אלפיות",
+   "text": "אלפית אחת",
+   "set": "place-value count of 1 (the screen shows \"1 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔalpˈit ʔaχˈat",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "pv1:שלמים",
+   "text": "שלם אחד",
+   "set": "place-value count of 1 (the screen shows \"1 עשרות\")",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃalˈem ʔeχˈad",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "w:ועוד",
+   "text": "ועוד",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "veʔˈod",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "w:פחות",
+   "text": "פחות",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "paχˈot",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "w:כפול",
+   "text": "כפול",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "kafˈul",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "w:חלקי",
+   "text": "חלקי",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "χelkˈej",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "w:שווה",
+   "text": "שווה",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "ʃavˈe",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "w:כמה",
+   "text": "כמה",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "kˈama",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "w:נקודה",
+   "text": "נקודה",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "nekudˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "w:גדול",
+   "text": "גדול",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "ɡadˈol",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "w:קטן",
+   "text": "קטן",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "katˈan",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "w:בערך",
+   "text": "בערך",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "beʔˈeʁeχ",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "w:פי",
+   "text": "פי",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "pˈi",
+   "syl": 1,
+   "est_s": 0.65
+  },
+  {
+   "id": "w:דקות",
+   "text": "דקות",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "dakˈot",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "w:ודקה",
+   "text": "ודקה",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "vedakˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "w:אחוזים",
+   "text": "אחוזים",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaχuzˈim",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "w:אחוז",
+   "text": "אחוז",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaχˈuz",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "w:שקלים",
+   "text": "שקלים",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃkalˈim",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "w:שקל",
+   "text": "שקל",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "ʃˈekel",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "w:אגורות",
+   "text": "אגורות",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaɡoʁˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "w:אגורה",
+   "text": "אגורה",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "ʔaɡoʁˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "w:ואגורה",
+   "text": "ואגורה",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "veʔaɡoʁˈa",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "w:מעלות",
+   "text": "מעלות",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "maʔalˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "w:מעלה",
+   "text": "מעלה",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "maʔalˈa",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "w:עשרות",
+   "text": "עשרות",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔasaʁˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "w:מאות",
+   "text": "מאות",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔˈot",
+   "syl": 2,
+   "est_s": 0.85
+  },
+  {
+   "id": "w:אחדות",
+   "text": "אחדות",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔaχadˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "w:עשיריות",
+   "text": "עשיריות",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʔasiʁijˈot",
+   "syl": 4,
+   "est_s": 1.25
+  },
+  {
+   "id": "w:מאיות",
+   "text": "מאיות",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "meʔijˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "w:אלפיות",
+   "text": "אלפיות",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "M",
+   "note": "",
+   "ipa_g2p": "ʔalpijˈot",
+   "syl": 3,
+   "est_s": 1.05
+  },
+  {
+   "id": "w:שלמים",
+   "text": "שלמים",
+   "set": "sign and number words (also part of the text fragments)",
+   "variants": "MF",
+   "note": "",
+   "ipa_g2p": "ʃlemˈim",
+   "syl": 2,
+   "est_s": 0.85
+  }
+ ],
+ "examples": [
+  {
+   "written": "3 + 4 = ?",
+   "said": "שלוש ועוד ארבע שווה כמה",
+   "clips": [
+    "f:3",
+    "w:ועוד",
+    "f:4",
+    "w:שווה",
+    "w:כמה"
+   ]
+  },
+  {
+   "written": "22 + 8 = 30",
+   "said": "עשרים ושתיים ועוד שמונה שווה שלושים",
+   "clips": [
+    "f:22",
+    "w:ועוד",
+    "f:8",
+    "w:שווה",
+    "f:30"
+   ]
+  },
+  {
+   "written": "123",
+   "said": "מאה עשרים ושלוש",
+   "clips": [
+    "h:1",
+    "f:23"
+   ]
+  },
+  {
+   "written": "105",
+   "said": "מאה וחמש",
+   "clips": [
+    "h:1",
+    "f.u:5"
+   ]
+  },
+  {
+   "written": "110",
+   "said": "מאה ועשר",
+   "clips": [
+    "h:1",
+    "f.u:10"
+   ]
+  },
+  {
+   "written": "1,100",
+   "said": "אלף ומאה",
+   "clips": [
+    "k:1",
+    "h.u:1"
+   ]
+  },
+  {
+   "written": "2,500",
+   "said": "אלפיים וחמש מאות",
+   "clips": [
+    "k:2",
+    "h.u:5"
+   ]
+  },
+  {
+   "written": "3,700",
+   "said": "שלושת אלפים ושבע מאות",
+   "clips": [
+    "k:3",
+    "h.u:7"
+   ]
+  },
+  {
+   "written": "1,025",
+   "said": "אלף עשרים וחמש",
+   "clips": [
+    "k:1",
+    "f:25"
+   ]
+  },
+  {
+   "written": "15,735 (abstract)",
+   "said": "חמישה עשר אלף שבע מאות שלושים וחמש",
+   "clips": [
+    "m:15",
+    "k:1",
+    "h:7",
+    "f:35"
+   ]
+  },
+  {
+   "written": "120,000",
+   "said": "מאה ועשרים אלף",
+   "clips": [
+    "h:1",
+    "f.u:20",
+    "k:1"
+   ]
+  },
+  {
+   "written": "316,629",
+   "said": "שלוש מאות ושישה עשר אלף שש מאות עשרים ותשע",
+   "clips": [
+    "h:3",
+    "m.u:16",
+    "k:1",
+    "h:6",
+    "f:29"
+   ]
+  },
+  {
+   "written": "300,500",
+   "said": "שלוש מאות אלף וחמש מאות",
+   "clips": [
+    "h:3",
+    "k:1",
+    "h.u:5"
+   ]
+  },
+  {
+   "written": "990,000",
+   "said": "תשע מאות ותשעים אלף",
+   "clips": [
+    "h:9",
+    "f.u:90",
+    "k:1"
+   ]
+  },
+  {
+   "written": "1,010,000",
+   "said": "מיליון ועשרת אלפים",
+   "clips": [
+    "mil",
+    "k.u:10"
+   ]
+  },
+  {
+   "written": "1,020,000",
+   "said": "מיליון ועשרים אלף",
+   "clips": [
+    "mil",
+    "f.u:20",
+    "k:1"
+   ]
+  },
+  {
+   "written": "ל-10",
+   "said": "לעשר",
+   "clips": [
+    "p.ל:10"
+   ]
+  },
+  {
+   "written": "מ-1",
+   "said": "מאחת",
+   "clips": [
+    "p.מ:1"
+   ]
+  },
+  {
+   "written": "ב-2",
+   "said": "בשתיים",
+   "clips": [
+    "p.ב:2"
+   ]
+  },
+  {
+   "written": "ה-5",
+   "said": "החמש",
+   "clips": [
+    "p.ה:5"
+   ]
+  },
+  {
+   "written": "ו-2 (abstract)",
+   "said": "ושתיים",
+   "clips": [
+    "f.u:2"
+   ]
+  },
+  {
+   "written": "ו-8",
+   "said": "ושמונה",
+   "clips": [
+    "f.u:8"
+   ]
+  },
+  {
+   "written": "מ-553,632",
+   "said": "מחמש מאות חמישים ושלושה אלף שש מאות שלושים ושתיים",
+   "clips": [
+    "p.מ:h5",
+    "f:50",
+    "m.u:3",
+    "k:1",
+    "h:6",
+    "f:32"
+   ]
+  },
+  {
+   "written": "ב-1,000",
+   "said": "באלף",
+   "clips": [
+    "p.ב:k1"
+   ]
+  },
+  {
+   "written": "ל-25",
+   "said": "לעשרים וחמש",
+   "clips": [
+    "p.ל:20",
+    "f.u:5"
+   ]
+  },
+  {
+   "written": "1 עשרות",
+   "said": "עשרת אחת",
+   "clips": [
+    "pv1:עשרות"
+   ]
+  },
+  {
+   "written": "2 עשרות ו-3 אחדות",
+   "said": "שתי עשרות ושלוש אחדות",
+   "clips": [
+    "c:שתי",
+    "w:עשרות",
+    "f.u:3",
+    "w:אחדות"
+   ]
+  },
+  {
+   "written": "6 מאות, 1 עשרות ו-8 אחדות",
+   "said": "שש מאות עשרת אחת ושמונה אחדות",
+   "clips": [
+    "f:6",
+    "w:מאות",
+    "pv1:עשרות",
+    "f.u:8",
+    "w:אחדות"
+   ]
+  },
+  {
+   "written": "3.16 = 3 שלמים, 1 עשיריות, 6 מאיות",
+   "said": "שלוש נקודה אחת שש שווה שלושה שלמים עשירית אחת שש מאיות",
+   "clips": [
+    "f:3",
+    "w:נקודה",
+    "f:1",
+    "f:6",
+    "w:שווה",
+    "m:3",
+    "w:שלמים",
+    "pv1:עשיריות",
+    "f:6",
+    "w:מאיות"
+   ]
+  },
+  {
+   "written": "2.5",
+   "said": "שתיים נקודה חמש",
+   "clips": [
+    "f:2",
+    "w:נקודה",
+    "f:5"
+   ]
+  },
+  {
+   "written": "0.021",
+   "said": "אפס נקודה אפס שתיים אחת",
+   "clips": [
+    "f:0",
+    "w:נקודה",
+    "f:0",
+    "f:2",
+    "f:1"
+   ]
+  },
+  {
+   "written": "47.5",
+   "said": "ארבעים ושבע נקודה חמש",
+   "clips": [
+    "f:47",
+    "w:נקודה",
+    "f:5"
+   ]
+  },
+  {
+   "written": "1/2",
+   "said": "חצי",
+   "clips": [
+    "fr:2"
+   ]
+  },
+  {
+   "written": "3/4",
+   "said": "שלושה רבעים",
+   "clips": [
+    "fr:3/4"
+   ]
+  },
+  {
+   "written": "5/8",
+   "said": "חמש שמיניות",
+   "clips": [
+    "f:5",
+    "frn:8"
+   ]
+  },
+  {
+   "written": "2/6",
+   "said": "שתי שישיות",
+   "clips": [
+    "c:שתי",
+    "frn:6"
+   ]
+  },
+  {
+   "written": "7/4",
+   "said": "שבעה רבעים",
+   "clips": [
+    "m:7",
+    "frn:4"
+   ]
+  },
+  {
+   "written": "5/12",
+   "said": "חמש חלקי שתים עשרה",
+   "clips": [
+    "f:5",
+    "w:חלקי",
+    "f:12"
+   ]
+  },
+  {
+   "written": "2 3/4",
+   "said": "שתיים ושלושה רבעים",
+   "clips": [
+    "f:2",
+    "fr.u:3/4"
+   ]
+  },
+  {
+   "written": "1 1/3",
+   "said": "אחת ושליש",
+   "clips": [
+    "f:1",
+    "fr.u:3"
+   ]
+  },
+  {
+   "written": "3 2/5",
+   "said": "שלוש ושתי חמישיות",
+   "clips": [
+    "f:3",
+    "c.u:שתי",
+    "frn:5"
+   ]
+  },
+  {
+   "written": "4:00",
+   "said": "ארבע",
+   "clips": [
+    "f:4"
+   ]
+  },
+  {
+   "written": "4:05",
+   "said": "ארבע וחמש דקות",
+   "clips": [
+    "f:4",
+    "f.u:5",
+    "w:דקות"
+   ]
+  },
+  {
+   "written": "7:30",
+   "said": "שבע וחצי",
+   "clips": [
+    "f:7",
+    "fr.u:2"
+   ]
+  },
+  {
+   "written": "9:15",
+   "said": "תשע ורבע",
+   "clips": [
+    "f:9",
+    "fr.u:4"
+   ]
+  },
+  {
+   "written": "10:45",
+   "said": "רבע לאחת עשרה",
+   "clips": [
+    "fr:4",
+    "p.ל:11"
+   ]
+  },
+  {
+   "written": "12:45",
+   "said": "רבע לאחת",
+   "clips": [
+    "fr:4",
+    "p.ל:1"
+   ]
+  },
+  {
+   "written": "2:55",
+   "said": "שתיים וחמישים וחמש דקות",
+   "clips": [
+    "f:2",
+    "f.u:50",
+    "f.u:5",
+    "w:דקות"
+   ]
+  },
+  {
+   "written": "14:35",
+   "said": "ארבע עשרה ושלושים וחמש דקות",
+   "clips": [
+    "f:14",
+    "f.u:30",
+    "f.u:5",
+    "w:דקות"
+   ]
+  },
+  {
+   "written": "18:00",
+   "said": "שמונה עשרה",
+   "clips": [
+    "f:18"
+   ]
+  },
+  {
+   "written": "8 ₪",
+   "said": "שמונה שקלים",
+   "clips": [
+    "m:8",
+    "w:שקלים"
+   ]
+  },
+  {
+   "written": "1 ₪",
+   "said": "שקל אחד",
+   "clips": [
+    "w:שקל",
+    "m:1"
+   ]
+  },
+  {
+   "written": "2 ₪",
+   "said": "שני שקלים",
+   "clips": [
+    "c:שני",
+    "w:שקלים"
+   ]
+  },
+  {
+   "written": "ב-8 ₪",
+   "said": "בשמונה שקלים",
+   "clips": [
+    "p.ב.m:8",
+    "w:שקלים"
+   ]
+  },
+  {
+   "written": "20 ₪",
+   "said": "עשרים שקלים",
+   "clips": [
+    "f:20",
+    "w:שקלים"
+   ]
+  },
+  {
+   "written": "12.30 ₪",
+   "said": "שנים עשר שקלים ושלושים אגורות",
+   "clips": [
+    "m:12",
+    "w:שקלים",
+    "f.u:30",
+    "w:אגורות"
+   ]
+  },
+  {
+   "written": "10.08 ₪",
+   "said": "עשרה שקלים ושמונה אגורות",
+   "clips": [
+    "m:10",
+    "w:שקלים",
+    "f.u:8",
+    "w:אגורות"
+   ]
+  },
+  {
+   "written": "19.99 ₪",
+   "said": "תשעה עשר שקלים ותשעים ותשע אגורות",
+   "clips": [
+    "m:19",
+    "w:שקלים",
+    "f.u:90",
+    "f.u:9",
+    "w:אגורות"
+   ]
+  },
+  {
+   "written": "ב-12.30 ₪",
+   "said": "בשנים עשר שקלים ושלושים אגורות",
+   "clips": [
+    "p.ב.m:12",
+    "w:שקלים",
+    "f.u:30",
+    "w:אגורות"
+   ]
+  },
+  {
+   "written": "25/100",
+   "said": "עשרים וחמש מאיות",
+   "clips": [
+    "f:25",
+    "w:מאיות"
+   ]
+  },
+  {
+   "written": "1/100",
+   "said": "מאית אחת",
+   "clips": [
+    "pv1:מאיות"
+   ]
+  },
+  {
+   "written": "20.00 (not money)",
+   "said": "עשרים נקודה אפס אפס",
+   "clips": [
+    "f:20",
+    "w:נקודה",
+    "f:0",
+    "f:0"
+   ]
+  },
+  {
+   "written": "10%",
+   "said": "עשרה אחוזים",
+   "clips": [
+    "m:10",
+    "w:אחוזים"
+   ]
+  },
+  {
+   "written": "25%",
+   "said": "עשרים וחמישה אחוז",
+   "clips": [
+    "f:20",
+    "m.u:5",
+    "w:אחוז"
+   ]
+  },
+  {
+   "written": "50%",
+   "said": "חמישים אחוז",
+   "clips": [
+    "f:50",
+    "w:אחוז"
+   ]
+  },
+  {
+   "written": "1%",
+   "said": "אחוז אחד",
+   "clips": [
+    "w:אחוז",
+    "m:1"
+   ]
+  },
+  {
+   "written": "פי 2",
+   "said": "פי שניים",
+   "clips": [
+    "pi:2"
+   ]
+  },
+  {
+   "written": "פי 10",
+   "said": "פי עשרה",
+   "clips": [
+    "pi:10"
+   ]
+  },
+  {
+   "written": "פי 1,000",
+   "said": "פי אלף",
+   "clips": [
+    "pi:1000"
+   ]
+  },
+  {
+   "written": "5 ס״מ",
+   "said": "חמישה סנטימטרים",
+   "clips": [
+    "m:5",
+    "w:סנטימטרים"
+   ]
+  },
+  {
+   "written": "1 ס״מ",
+   "said": "סנטימטר אחד",
+   "clips": [
+    "w:סנטימטר",
+    "m:1"
+   ]
+  },
+  {
+   "written": "4,750 ס״מ",
+   "said": "ארבעת אלפים שבע מאות וחמישים סנטימטרים",
+   "clips": [
+    "k:4",
+    "h:7",
+    "f.u:50",
+    "w:סנטימטרים"
+   ]
+  },
+  {
+   "written": "1,000 גרם",
+   "said": "אלף גרם",
+   "clips": [
+    "k:1",
+    "w:גרם"
+   ]
+  },
+  {
+   "written": "2 דקות",
+   "said": "שתי דקות",
+   "clips": [
+    "c:שתי",
+    "w:דקות"
+   ]
+  },
+  {
+   "written": "1 דקות→דקה אחת",
+   "said": "דקה אחת",
+   "clips": [
+    "w:דקה",
+    "f:1"
+   ]
+  },
+  {
+   "written": "5 דקות",
+   "said": "חמש דקות",
+   "clips": [
+    "f:5",
+    "w:דקות"
+   ]
+  },
+  {
+   "written": "2 שעות",
+   "said": "שעתיים",
+   "clips": [
+    "w:שעתיים"
+   ]
+  },
+  {
+   "written": "3 ימים",
+   "said": "שלושה ימים",
+   "clips": [
+    "m:3",
+    "w:ימים"
+   ]
+  },
+  {
+   "written": "22 ימים",
+   "said": "עשרים ושניים ימים",
+   "clips": [
+    "f:20",
+    "m.u:2",
+    "w:ימים"
+   ]
+  },
+  {
+   "written": "2 פעמים",
+   "said": "פעמיים",
+   "clips": [
+    "w:פעמיים"
+   ]
+  },
+  {
+   "written": "ל-2 ילדים",
+   "said": "לשני ילדים",
+   "clips": [
+    "p.ל.m:2",
+    "w:ילדים"
+   ]
+  },
+  {
+   "written": "ל-10 ילדים",
+   "said": "לעשרה ילדים",
+   "clips": [
+    "p.ל.m:10",
+    "w:ילדים"
+   ]
+  },
+  {
+   "written": "25,000 דירות (Ministry deck)",
+   "said": "עשרים וחמישה אלף דירות",
+   "clips": [
+    "f:20",
+    "m.u:5",
+    "k:1",
+    "w:דירות"
+   ]
+  },
+  {
+   "written": "27 ביוני",
+   "said": "עשרים ושבעה ביוני",
+   "clips": [
+    "f:20",
+    "m.u:7",
+    "w:ביוני"
+   ]
+  },
+  {
+   "written": "1 בינואר",
+   "said": "אחד בינואר",
+   "clips": [
+    "m:1",
+    "w:בינואר"
+   ]
+  },
+  {
+   "written": "90°",
+   "said": "תשעים מעלות",
+   "clips": [
+    "f:90",
+    "w:מעלות"
+   ]
+  },
+  {
+   "written": "1:3 (ratio)",
+   "said": "אחת לשלוש",
+   "clips": [
+    "f:1",
+    "p.ל:3"
+   ]
+  },
+  {
+   "written": "5 > 1",
+   "said": "חמש גדול מאחת",
+   "clips": [
+    "f:5",
+    "w:גדול",
+    "p.מ:1"
+   ]
+  },
+  {
+   "written": "9 < 10",
+   "said": "תשע קטן מעשר",
+   "clips": [
+    "f:9",
+    "w:קטן",
+    "p.מ:10"
+   ]
+  },
+  {
+   "written": "113 ≈ 110",
+   "said": "מאה ושלוש עשרה שווה בערך למאה ועשר",
+   "clips": [
+    "h:1",
+    "f.u:13",
+    "w:שווה",
+    "w:בערך",
+    "p.ל:h1",
+    "f.u:10"
+   ]
+  },
+  {
+   "written": "\"לעומר היו 19 כדורים. הוא נתן לחברים 13.\" (13 counts כדורים: masculine)",
+   "said": "שלושה עשר",
+   "clips": [
+    "m:13"
+   ]
+  }
+ ],
+ "lexicon": {
+  "note": "The counted nouns the generators use most (logs/sample-nouns.log lists 92). gender: m/f; sg: said after 1 (noun first: שקל אחד) and also after a digit 1 written with the plural, which the solution lines do too (\"1 שעות\" -> שעה אחת, \"1 מ׳\" -> מטר אחד); dual: said instead of 2; sg_from_11: D4. Abbreviations are always said in full; ס״מ etc. are never spelled out.",
+  "nouns": [
+   {
+    "written": "₪",
+    "gender": "m",
+    "sg": "שקל",
+    "pl": "שקלים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "אגורות",
+    "gender": "f",
+    "sg": "אגורה",
+    "pl": "אגורות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "%",
+    "gender": "m",
+    "sg": "אחוז",
+    "pl": "אחוזים",
+    "dual": "",
+    "sg_from_11": true
+   },
+   {
+    "written": "°",
+    "gender": "f",
+    "sg": "מעלה",
+    "pl": "מעלות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "ס״מ",
+    "gender": "m",
+    "sg": "סנטימטר",
+    "pl": "סנטימטרים",
+    "dual": "",
+    "sg_from_11": false,
+    "ipa_note": "G2P reads santimˈetʁim (the everyday stress, as for מטרים mˈetʁim): fine"
+   },
+   {
+    "written": "מ׳",
+    "gender": "m",
+    "sg": "מטר",
+    "pl": "מטרים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "ק״מ",
+    "gender": "m",
+    "sg": "קילומטר",
+    "pl": "קילומטרים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "מ״מ",
+    "gender": "m",
+    "sg": "מילימטר",
+    "pl": "מילימטרים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "ק״ג",
+    "gender": "m",
+    "sg": "קילוגרם",
+    "pl": "קילוגרמים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "מיליונים",
+    "gender": "m",
+    "sg": "מיליון",
+    "pl": "מיליונים",
+    "dual": "",
+    "sg_from_11": false,
+    "ipa_note": "G2P stresses miljˈonim: give miljonˈim"
+   },
+   {
+    "written": "גרם",
+    "gender": "m",
+    "sg": "גרם",
+    "pl": "גרמים",
+    "dual": "",
+    "sg_from_11": true
+   },
+   {
+    "written": "ליטר",
+    "gender": "m",
+    "sg": "ליטר",
+    "pl": "ליטרים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "מ״ל",
+    "gender": "m",
+    "sg": "מיליליטר",
+    "pl": "מיליליטרים",
+    "dual": "",
+    "sg_from_11": false,
+    "ipa_note": "G2P says mililitˈaʁim: give mililˈitʁim"
+   },
+   {
+    "written": "סמ״ר",
+    "gender": "m",
+    "sg": "סנטימטר רבוע",
+    "pl": "סנטימטרים רבועים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "מ״ר",
+    "gender": "m",
+    "sg": "מטר רבוע",
+    "pl": "מטרים רבועים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "סמ״ק",
+    "gender": "m",
+    "sg": "סנטימטר מעוקב",
+    "pl": "סנטימטרים מעוקבים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "דצמ״ר",
+    "gender": "m",
+    "sg": "דצימטר רבוע",
+    "pl": "דצימטרים רבועים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "דונם",
+    "gender": "m",
+    "sg": "דונם",
+    "pl": "דונמים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "דקות",
+    "gender": "f",
+    "sg": "דקה",
+    "pl": "דקות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "שעות",
+    "gender": "f",
+    "sg": "שעה",
+    "pl": "שעות",
+    "dual": "שעתיים",
+    "sg_from_11": false
+   },
+   {
+    "written": "ימים",
+    "gender": "m",
+    "sg": "יום",
+    "pl": "ימים",
+    "dual": "יומיים",
+    "sg_from_11": false
+   },
+   {
+    "written": "שבועות",
+    "gender": "m",
+    "sg": "שבוע",
+    "pl": "שבועות",
+    "dual": "שבועיים",
+    "sg_from_11": false
+   },
+   {
+    "written": "חודשים",
+    "gender": "m",
+    "sg": "חודש",
+    "pl": "חודשים",
+    "dual": "חודשיים",
+    "sg_from_11": false
+   },
+   {
+    "written": "שנים",
+    "gender": "f",
+    "sg": "שנה",
+    "pl": "שנים",
+    "dual": "שנתיים",
+    "sg_from_11": false
+   },
+   {
+    "written": "פעמים",
+    "gender": "f",
+    "sg": "פעם",
+    "pl": "פעמים",
+    "dual": "פעמיים",
+    "sg_from_11": false
+   },
+   {
+    "written": "עשרות",
+    "gender": "f",
+    "sg": "עשרת",
+    "pl": "עשרות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "מאות",
+    "gender": "f",
+    "sg": "מאה",
+    "pl": "מאות",
+    "dual": "",
+    "sg_from_11": false,
+    "ipa_note": "place-value count: שתי מאות, not מאתיים"
+   },
+   {
+    "written": "אחדות",
+    "gender": "f",
+    "sg": "אחדה",
+    "pl": "אחדות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "עשיריות",
+    "gender": "f",
+    "sg": "עשירית",
+    "pl": "עשיריות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "מאיות",
+    "gender": "f",
+    "sg": "מאית",
+    "pl": "מאיות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "אלפיות",
+    "gender": "f",
+    "sg": "אלפית",
+    "pl": "אלפיות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "שלמים",
+    "gender": "m",
+    "sg": "שלם",
+    "pl": "שלמים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "חלקים",
+    "gender": "m",
+    "sg": "חלק",
+    "pl": "חלקים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "מקומות",
+    "gender": "m",
+    "sg": "מקום",
+    "pl": "מקומות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "צלעות",
+    "gender": "f",
+    "sg": "צלע",
+    "pl": "צלעות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "קודקודים",
+    "gender": "m",
+    "sg": "קודקוד",
+    "pl": "קודקודים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "פאות",
+    "gender": "f",
+    "sg": "פאה",
+    "pl": "פאות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "ילדים",
+    "gender": "m",
+    "sg": "ילד",
+    "pl": "ילדים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "בנים",
+    "gender": "m",
+    "sg": "בן",
+    "pl": "בנים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "בנות",
+    "gender": "f",
+    "sg": "בת",
+    "pl": "בנות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "עוגיות",
+    "gender": "f",
+    "sg": "עוגייה",
+    "pl": "עוגיות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "מדבקות",
+    "gender": "f",
+    "sg": "מדבקה",
+    "pl": "מדבקות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "קוביות",
+    "gender": "f",
+    "sg": "קובייה",
+    "pl": "קוביות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "ריבועים",
+    "gender": "m",
+    "sg": "ריבוע",
+    "pl": "ריבועים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "קלפים",
+    "gender": "m",
+    "sg": "קלף",
+    "pl": "קלפים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "פיצות",
+    "gender": "f",
+    "sg": "פיצה",
+    "pl": "פיצות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "צעדים",
+    "gender": "m",
+    "sg": "צעד",
+    "pl": "צעדים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "ממתקים",
+    "gender": "m",
+    "sg": "ממתק",
+    "pl": "ממתקים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "שורות",
+    "gender": "f",
+    "sg": "שורה",
+    "pl": "שורות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "משבצות",
+    "gender": "f",
+    "sg": "משבצת",
+    "pl": "משבצות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "שכבות",
+    "gender": "f",
+    "sg": "שכבה",
+    "pl": "שכבות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "מבחנים",
+    "gender": "m",
+    "sg": "מבחן",
+    "pl": "מבחנים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "ציפורים",
+    "gender": "f",
+    "sg": "ציפור",
+    "pl": "ציפורים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "פרפרים",
+    "gender": "m",
+    "sg": "פרפר",
+    "pl": "פרפרים",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "שנתות",
+    "gender": "f",
+    "sg": "שנתה",
+    "pl": "שנתות",
+    "dual": "",
+    "sg_from_11": false
+   },
+   {
+    "written": "שקיות",
+    "gender": "f",
+    "sg": "שקית",
+    "pl": "שקיות",
+    "dual": "",
+    "sg_from_11": false
+   }
+  ]
+ },
+ "probe": {
+  "how": "scripts/probe.py loads /home/user/GAMES/tools/voice/he/synth-he.py and check-he.py and reads each phrase once with their exact settings (BlueV3 ONNX int8, voice maya, speed 0.85, 8 steps, CFG 4, the fixes-he.json _words table, -16 LUFS); the ivrit-ai whisper turbo recogniser (digits banned) transcribes and judge() ranks it: 0 exact, 1 differs only in spelling or punctuation, 2 a word differs. Rank 2 goes to large-v3 for a second opinion, as check-he.py does.",
+  "result": "15 of 15 read right. Turbo: 13 rank 0-1, p12 rank 2 (\"חמש מיניות\" for \"חמש שמיניות\": the two sh sounds across the word gap merge; large-v3 heard it right). 81.8 s of audio. Two silent pronunciation errors the recogniser cannot catch: p11 שווה read ʃavá (should be ʃavé), p13 the maqaf in לאחת־עשרה lost the stress of עשרה; p01 the maqaf in שמונה־עשרה made set_words skip the table. p04 ארבעת read ʔaʁbˈat (ʔaʁbˈaʔat is the norm). p06 מיליונים stressed miljˈonim (should be miljonˈim).",
+  "wav_dir": "/tmp/claude-0/s/597170894939/scratchpad/mathvoice/numbers-probe/wav/",
+  "phrases": {
+   "p01": {
+    "text": "עשרת אחת ושמונה אחדות זה שמונה־עשרה.",
+    "ipa": "ʔasˈeʁet ʔaχˈat veʃmonˈe ʔaχadˈot zˈe ʃmona־ʔesʁˈe.",
+    "dur_s": 3.21,
+    "turbo": "עשרת אחת ושמונה אחדות זה שמונה עשרה.",
+    "rank": 0,
+    "wav": "50c2a7372daf.wav",
+    "table_note": [
+     "7 words but 6 in the IPA"
+    ]
+   },
+   "p02": {
+    "text": "שלוש עשרות ועוד ארבע עשרות שווה שבע עשרות.",
+    "ipa": "ʃalˈoʃ ʔasaʁˈot veʔˈod ʔˈaʁba ʔasaʁˈot ʃavˈe ʃˈeva ʔasaʁˈot.",
+    "dur_s": 4.12,
+    "turbo": "שלוש עשרות ועוד ארבע עשרות שווה שבע עשרות.",
+    "rank": 0,
+    "wav": "29210407e42b.wav"
+   },
+   "p03": {
+    "text": "מאה עשרים ושלוש, מאה וחמש, אלף ומאה.",
+    "ipa": "mˈeʔa ʔesʁˈim veʃalˈoʃ, mˈeʔa veχamˈeʃ, ʔˈelef vemˈeʔa.",
+    "dur_s": 4.13,
+    "turbo": "מאה עשרים ושלוש, מאה וחמש, אלף ומאה.",
+    "rank": 0,
+    "wav": "2a78d125ada2.wav"
+   },
+   "p04": {
+    "text": "שלושת אלפים ושבע מאות, ארבעת אלפים, ארבעה אלפים, עשרת אלפים.",
+    "ipa": "ʃlˈoʃet ʔalafˈim veʃvˈa meʔˈot, ʔaʁbˈat ʔalafˈim, ʔaʁbaʔˈa ʔalafˈim, ʔasˈeʁet ʔalafˈim.",
+    "dur_s": 5.86,
+    "turbo": "שלושת אלפים ושבע מאות, ארבעת אלפים, ארבעה אלפים, עשרת אלפים.",
+    "rank": 0,
+    "wav": "b4f5ca19b280.wav"
+   },
+   "p05": {
+    "text": "שלוש מאות שישה עשר אלף, שש מאות עשרים ותשע.",
+    "ipa": "ʃlˈoʃ meʔˈot ʃiʃˈa ʔasˈaʁ ʔˈelef, ʃˈeʃ meʔˈot ʔesʁˈim vetˈeʃa.",
+    "dur_s": 4.49,
+    "turbo": "שלוש מאות שישה עשר אלף שש מאות עשרים ותשע.",
+    "rank": 0,
+    "wav": "531fa3b1e8bd.wav"
+   },
+   "p06": {
+    "text": "מיליון ועשרים אלף, תשע מאות ותשעים אלף, שני מיליונים.",
+    "ipa": "miljˈon veʔesʁˈim ʔˈelef, tʃˈa meʔˈot vetiʃʔˈim ʔˈelef, ʃnˈej miljˈonim.",
+    "dur_s": 5.23,
+    "turbo": "מיליון ועשרים אלף, תשע מאות ותשעים אלף, שני מיליונים.",
+    "rank": 0,
+    "wav": "041ecf6fb8c2.wav"
+   },
+   "p07": {
+    "text": "יורדים קודם לעשר: שתים עשרה פחות שתיים שווה עשר.",
+    "ipa": "joʁdˈim kˈodem leʔˈeseʁ: ʃtˈem ʔesʁˈe paχˈot ʃtˈajim ʃavˈe ʔˈeseʁ.",
+    "dur_s": 4.29,
+    "turbo": "יורדים קודם ל-עשר. שתים עשרה פחות שתיים שווה עשר.",
+    "rank": 1,
+    "wav": "fc0342f320fc.wav"
+   },
+   "p08": {
+    "text": "מתחילים מאחת וסופרים עד שמונה. מתחלק בשתיים ובשלוש.",
+    "ipa": "matχilˈim meʔaχˈat vesofʁˈim ʔˈad ʃmonˈe. mitχalˈek beʃtˈajim uveʃalˈoʃ.",
+    "dur_s": 5.13,
+    "turbo": "מתחילים מאחת וסופרים עד שמונה. מתחלק בשתיים ובשלוש.",
+    "rank": 0,
+    "wav": "548994113909.wav"
+   },
+   "p09": {
+    "text": "עשרים ושתיים ועוד שמונה שווה שלושים. שלושים ושמונה פחות שמונה שווה שלושים.",
+    "ipa": "ʔesʁˈim veʃtˈajim veʔˈod ʃmonˈe ʃavˈe ʃloʃˈim. ʃloʃˈim veʃmonˈe paχˈot ʃmonˈe ʃavˈe ʃloʃˈim.",
+    "dur_s": 6.46,
+    "turbo": "עשרים ושתיים ועוד שמונה שווה שלושים. שלושים ושמונה פחות שמונה שווה שלושים.",
+    "rank": 0,
+    "wav": "68e9c50e785f.wav"
+   },
+   "p10": {
+    "text": "שבע כפול שמונה שווה חמישים ושש. ארבעים ושמונה חלקי שש שווה שמונה.",
+    "ipa": "ʃˈeva kafˈul ʃmonˈe ʃavˈe χamiʃˈim veʃˈeʃ. ʔaʁbaʔˈim veʃmonˈe χelkˈej ʃˈeʃ ʃavˈe ʃmonˈe.",
+    "dur_s": 6.04,
+    "turbo": "שבע כפול שמונה שווה חמישים ושש. ארבעים ושמונה חלקי שש שווה שמונה.",
+    "rank": 0,
+    "wav": "1a0d7860a3ad.wav"
+   },
+   "p11": {
+    "text": "שתיים נקודה חמש שווה שתיים וחמש עשיריות. אפס נקודה אפס עשרים ואחת.",
+    "ipa": "ʃtˈajim nekudˈa χamˈeʃ ʃavˈa ʃtˈajim veχamˈeʃ ʔasiʁijˈot. ʔˈefes nekudˈa ʔˈefes ʔesʁˈim veʔaχˈat.",
+    "dur_s": 6.4,
+    "turbo": "שתיים נקודה חמש שווה שתיים וחמש עשיריות, אפס נקודה אפס עשרים ואחת.",
+    "rank": 0,
+    "wav": "baf766a0d176.wav"
+   },
+   "p12": {
+    "text": "שתיים ושלושה רבעים, חמש שמיניות, שליש ועוד שני שלישים.",
+    "ipa": "ʃtˈajim veʃloʃˈa ʁevaʔˈim, χamˈeʃ ʃminijˈot, ʃlˈiʃ veʔˈod ʃnˈej ʃliʃˈim.",
+    "dur_s": 5.7,
+    "turbo": "שתיים ושלושה רבעים, חמש מיניות, שליש ועוד שני שלישים.",
+    "rank": 2,
+    "wav": "f2efa2b499cf.wav",
+    "large_v3": "שתיים ושלושה רבעים, חמש שמיניות, שליש ועוד שני שלישים.",
+    "rank_large_v3": 0
+   },
+   "p13": {
+    "text": "השעה ארבע וחמש דקות. שבע וחצי. רבע לאחת־עשרה. עשר ארבעים וחמש.",
+    "ipa": "haʃaʔˈa ʔˈaʁba veχamˈeʃ dakˈot. ʃˈeva vaχˈetsi. ʁˈeva leʔaχˈat־ʔesʁe. ʔˈeseʁ ʔaʁbaʔˈim veχamˈeʃ.",
+    "dur_s": 6.85,
+    "turbo": "השעה ארבע וחמש דקות, שבע וחצי, רבע לאחת עשרה, עשר ארבעים וחמש.",
+    "rank": 0,
+    "wav": "e1e55daadaea.wav"
+   },
+   "p14": {
+    "text": "קנית משהו בשמונה שקלים ושילמת עשרים שקלים. שקל אחד. חמש דקות ודקה אחת.",
+    "ipa": "kanˈita mˈaʃu beʃmonˈa ʃkalˈim veʃilˈamta ʔesʁˈim ʃkalˈim. ʃˈekel ʔeχˈad. χamˈeʃ dakˈot vedakˈa ʔaχˈat.",
+    "dur_s": 7.17,
+    "turbo": "קנית משהו בשמונה שקלים ושילמת עשרים שקלים. שקל אחד. חמש דקות ודקה אחת.",
+    "rank": 0,
+    "wav": "34b9a850d399.wav"
+   },
+   "p15": {
+    "text": "עשרה אחוזים ממאה ועשרים. פי עשרה. חמישה סנטימטרים. שמונה גדול משלוש.",
+    "ipa": "ʔasaʁˈa ʔaχuzˈim mimˈeʔa veʔesʁˈim. pˈi ʔasaʁˈa. χamiʃˈa santimˈetʁim. ʃmonˈe ɡadˈol miʃalˈoʃ.",
+    "dur_s": 6.74,
+    "turbo": "עשרה אחוזים מ-מאה ועשרים, פי עשרה, חמישה סנטימטרים, שמונה גדול משלוש.",
+    "rank": 1,
+    "wav": "7d3ee9596c24.wav"
+   }
+  },
+  "prosody": {
+   "how": "scripts/prosody-probe.py: the same words read with a final \".\" and with a final \",\", F0 measured at the start and over the last 150 ms.",
+   "result": "A comma does not reliably keep the pitch up: עשרים, rose 203->240 Hz but שבע, fell 217->160 Hz and שלושים ושמונה, fell 205->177 Hz. Final \".\" always fell (188->166, 206->185, 187->161). So medial takes need the carrier-and-cut method (engine.E4), which is not tested yet.",
+   "takes": {
+    "עשרים.": {
+     "f": "3b32c45b859a",
+     "ipa": "<he>ʔesʁˈim.</he>",
+     "dur": 0.88,
+     "f0_start": 188.5,
+     "f0_end": 166.4,
+     "f0_median": 186.1
+    },
+    "עשרים,": {
+     "f": "6a6f0854dbf5",
+     "ipa": "<he>ʔesʁˈim,</he>",
+     "dur": 0.98,
+     "f0_start": 203.2,
+     "f0_end": 239.7,
+     "f0_median": 226.2
+    },
+    "שבע.": {
+     "f": "f62a5b3758e9",
+     "ipa": "<he>ʃˈeva.</he>",
+     "dur": 0.79,
+     "f0_start": 206.1,
+     "f0_end": 184.5,
+     "f0_median": 192.2
+    },
+    "שבע,": {
+     "f": "f03cd13308a4",
+     "ipa": "<he>ʃˈeva,</he>",
+     "dur": 0.91,
+     "f0_start": 217.2,
+     "f0_end": 159.8,
+     "f0_median": 183.0
+    },
+    "שלושים ושמונה.": {
+     "f": "cb995c0f0411",
+     "ipa": "<he>ʃloʃˈim veʃmonˈe.</he>",
+     "dur": 1.45,
+     "f0_start": 186.9,
+     "f0_end": 160.9,
+     "f0_median": 180.7
+    },
+    "שלושים ושמונה,": {
+     "f": "3f3cae3d4871",
+     "ipa": "<he>ʃloʃˈim veʃmonˈe,</he>",
+     "dur": 1.2,
+     "f0_start": 205.1,
+     "f0_end": 177.1,
+     "f0_median": 238.4
+    },
+    "ועוד": {
+     "f": "8a8ee2d4a21d",
+     "ipa": "<he>veʔˈod.</he>",
+     "dur": 0.86,
+     "f0_start": 182.2,
+     "f0_end": 250.6,
+     "f0_median": 246.4
+    },
+    "שווה,": {
+     "f": "abdfd3493479",
+     "ipa": "<he>ʃavˈe,</he>",
+     "dur": 1.0,
+     "f0_start": 196.9,
+     "f0_end": 192.6,
+     "f0_median": 181.5
+    }
+   }
+  }
+ },
+ "outputs": {
+  "spec": "/tmp/claude-0/s/597170894939/scratchpad/mathvoice/hebrew-numbers.md",
+  "json": "/tmp/claude-0/s/597170894939/scratchpad/mathvoice/hebrew-numbers.json",
+  "composer": "/tmp/claude-0/s/597170894939/scratchpad/mathvoice/scripts/numbers_spec.py",
+  "rules_source": "/tmp/claude-0/s/597170894939/scratchpad/mathvoice/scripts/rules-he.json",
+  "probe_wavs": "/tmp/claude-0/s/597170894939/scratchpad/mathvoice/numbers-probe/wav/",
+  "logs": "/tmp/claude-0/s/597170894939/scratchpad/mathvoice/logs/"
+ }
+}
