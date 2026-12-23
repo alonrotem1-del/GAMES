@@ -71,9 +71,9 @@ const check = (id, l, g, p, mode) => {
     }
   }
   // what played from the recordings before must play from them now (the 774 recorded sentences keep their keys)
-  // (a worked example that now has its answer in words plays its question alone from the recording where there is no Hebrew voice: EX.mexample)
+  // (a worked example whose answer now has numbers in words plays its question alone from the recording where there is no Hebrew voice: EX.mexample)
   for(const kind of ['qtap', 'answer', 'example']){ const b = B[kind]; if(!b || !rec(b) || S[kind] && rec(S[kind])) continue;
-    if(kind === 'example' && S.example && rec(S.q)){ st.exAlone.add(S.q.text); continue; }
+    if(kind === 'example' && S.example && S.example.sents && S.example.sents.some(x => x.u) && rec(S.q)){ st.exAlone.add(S.q.text); continue; }
     once(`${id} L${l} lost ${kind}`, `${id} L${l} ${g} ${kind}: played from the recordings as "${b}", now "${S[kind] ? S[kind].text : '(not said)'}"`); }
 };
 // a problem is checked once: what mathSays reads of it (its question, hint, answer, type, expression line, pictures and column sums) makes a key
