@@ -4,7 +4,8 @@ Robi's Hebrew lines (the tour, tips, first-time explanations, instruction bubble
 the maths sentences with no numbers) are recorded in advance with a natural voice, so every computer and phone hears them, even one with
 no Hebrew voice of its own. A line plays from the recording only when every sentence of it is recorded; otherwise the whole line goes to
 the device's Hebrew voice, as before (never a mix inside one line). Lines with numbers in them (most maths questions, hints and answers)
-stay with the device voice for now.
+stay with the device voice for now. The game can already play them stitched from recorded parts once he.js has a `parts` table (number clips in the
+areas `d1` and `d2`, fragments in `m1`..`m6`) and a `join` table: see `hejoin.js` and docs/math-voice/plan.md §4.
 
 Voice: **BlueV3** (BlueTTS, flow matching, ONNX), voice **maya**, read at **0.85** of its normal speed for young children (about 4.3
 syllables a second; 0.88 and 0.92 were tried and were faster than wanted), 8 flow steps, CFG 4. Each sentence: silence trimmed with 60 ms pads, -16 LUFS, peaks under -1 dBFS, then MP3
@@ -21,6 +22,7 @@ sentences, 694 takes, 30.4 minutes, 6.91 MB at 32 kb/s, he.js about 48 KB.
 | `synth-he.py` | records every sentence into a work folder (`wav/` + `lines.json`); only new or changed sentences are made again |
 | `check-he.py` | hears every take with a Hebrew speech recogniser, retakes what it hears wrong with other seeds, reports what is still doubtful (homophones such as טרפז/תרפז count as heard right); a take chosen by ear (`ear`) is reported, never retaken |
 | `pack-he.py` | writes `robi/voice/he.js` and the area files `robi/voice/h<area>-<sha1:8>.mp3` (removes old ones) |
+| `hejoin.js` | the game's rule for a stitched maths sentence (`heJoin`, `heSpan`, `heJoinKinds` from `robi/core.js` itself) in Node: `require` it, or run `node hejoin.js job.json out.f32` from another language. Offline renders must use it, so they are exactly what plays |
 
 Areas: `t` the tour, tips and gift lines; `c` every other fixed line (first-time coaching, instruction bubbles and arenas, lock
 messages, the paid and gold sheets, "נושא חדש:" and the skill names, the warm-up's end, the voice test); `m1`..`m6` the maths sentences of

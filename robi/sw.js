@@ -21,7 +21,7 @@ self.addEventListener('fetch', e => {
   // a bad answer (404, 500) or no internet never replaces the saved copy: use the saved copy, or the game for a page
   const saved = res => caches.match(req, {ignoreSearch:true}).then(m => m || (req.mode === 'navigate' ? caches.match('./').then(m => m || caches.match('index.html')) : null))
     .then(m => plain(m) || res || Response.error());
-  if(/\/voice\/([ns]|h[a-z0-9]+)-[0-9a-f]+\.mp3$/.test(url.pathname))   // recorded voice (English n-, s-; Hebrew ht-, hc-, hm1-...): the name changes with the content
+  if(/\/voice\/([ns]|h[a-z0-9]+)-[0-9a-f]+\.mp3$/.test(url.pathname))   // recorded voice (English n-, s-; Hebrew ht-, hc-, hm1-..., the number clips hd1-, hd2-): the name changes with the content
     e.respondWith(caches.match(req).then(m => m || fetch(req).then(res => keep(req, res))));
   else
     e.respondWith(fetch(req).then(res => {

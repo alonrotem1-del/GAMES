@@ -1,5 +1,6 @@
 'use strict';
-/* The game's maths in node: robi/math.js and core.js's maths speech (cleanHe, heParts, heTime, heMathText, the compiler heMath, heNumVocab)
+/* The game's maths in node: robi/math.js and core.js's maths speech (cleanHe, heParts, heTime, heMathText, the compiler heMath, heNumVocab,
+   and the stitched-sentence rule heJoin with heUnitText)
    loaded into one vm context, the way the page has them, so the tests call the real generators and the real mathSays(p).
    R / pick / shuffle / Math.random()<p go through a choice engine, so a generator can be
      - sampled like the game: mode 'rand' (the same draws, in the same order, as core.js's R, pick and shuffle, from a seeded generator),
@@ -56,7 +57,7 @@ mcP = function(q, opts, o){ if(__mode === 'rand' || __mode === 'edge') return __
   opts = opts.filter((x,i)=>opts.indexOf(x)===i); return Object.assign({__e:new Error(), type:'mc', q, opts, ans:0}, o||{}); };
 ({ SK, MUNITS, WARMUP, ansHTML, colSteps, fmt, fracShow, FR, MX, XP, N, NAMES_M, NAMES_F, WEEKDAYS, MONTHS, COLS, COLD, TABLE_HINT,
    mathSays, mathHintHTML, mathBoxHTML, mathAnsSaid, mathAnsSay, mathExSay, mathAnsHTML, mathAnsNoun, mathTopicDev,
-   cleanHe, heParts, heTime, HE_SIGN, heMathText, heMath, heNumVocab, HEN, isSay,
+   cleanHe, heParts, heTime, HE_SIGN, heMathText, heMath, heNumVocab, HEN, isSay, heUnitText, HE_JOIN0, heSpan, heJoin, heJoinKinds,
    setMode: (m, rng) => { __mode = m; if(rng) __rng = rng; },
    setGender: g => { S.gender = g; },
    setShufFull: v => { __shufFull = v; },

@@ -334,9 +334,10 @@ function deviceSpeak(text, lang, rate){
    tools/voice/synth.py split them. A line that isn't recorded, or a first download that is too slow, uses the
    device's own speech engine instead.
    The Hebrew lines are recorded too (voice/he.js, VOICE_HE: one file per area, t the tour and tips, c the rest, m1..m6 the maths of
-   a grade), split by heParts. A Hebrew line plays from the recording only when every sentence of it is recorded; otherwise the whole
-   line goes to the device's Hebrew voice (maths with numbers), never half and half. Both languages share this engine, so hush(),
-   VOICE.seq and CUE stop and order them alike. A pack is one file, fetched once: by its id ('n', 's', 't', 'c', 'm1'...) */
+   a grade, d1 and d2 the number clips of grades 1-2 and 3-6), split by heParts. A Hebrew line plays from the recording only when every
+   sentence of it is recorded, as a whole take or (a maths sentence with numbers) stitched from its recorded clips (hePlan, heJoin);
+   otherwise the whole line goes to the device's Hebrew voice, never half and half. Both languages share this engine, so hush(),
+   VOICE.seq and CUE stop and order them alike. A pack is one file, fetched once: by its id ('n', 's', 't', 'c', 'm1', 'd1'...) */
 const VOICE = { packs:{}, ready:{}, failed:{}, bufs:new Map(), secs:0, seq:0, nodes:[], waited:{}, done:null };
 function voiceParts(text){
   return String(text).replace(/\.\.\.\s*/g,'…|').replace(/([.!?])\s+/g,'$1|').split('|').map(x=>x.trim()).filter(Boolean)
@@ -350,16 +351,17 @@ function voicePack(sp){
   return VOICE.packs[sp] || (VOICE.packs[sp] = fetch('voice/' + f).then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
     .then(b=>{ VOICE.ready[sp] = true; delete VOICE.failed[sp]; return b; }, e=>{ delete VOICE.packs[sp]; VOICE.failed[sp] = Date.now(); throw e; }));
 }
-/* a decoded sentence; the decoded ones kept are capped by their length (a Hebrew sentence is seconds long, and decoded sound is big) */
+/* a decoded sentence (he 'p': a part of a stitched Hebrew sentence, VOICE_HE.parts); the decoded ones kept are capped by their length
+   (a Hebrew sentence is seconds long, and decoded sound is big) and their count (a stitched line needs 3-12 parts of about half a second) */
 function voiceClip(sp, key, he){
-  const id = (he ? 'he' : sp) + '|' + key, have = VOICE.bufs.get(id);
+  const id = (he === 'p' ? 'hp' : he ? 'he' : sp) + '|' + key, have = VOICE.bufs.get(id);
   if(have){ VOICE.bufs.delete(id); VOICE.bufs.set(id, have); return Promise.resolve(have); }
-  const row = he ? window.VOICE_HE.lines[key] : window.VOICE_INDEX.lines[key], pack = he ? row[0] : sp;
+  const row = he === 'p' ? window.VOICE_HE.parts[key] : he ? window.VOICE_HE.lines[key] : window.VOICE_INDEX.lines[key], pack = he ? row[0] : sp;
   const off = he ? row[1] : row[sp==='s' ? 2 : 0], len = he ? row[2] : row[sp==='s' ? 3 : 1];
   return voicePack(pack).then(buf=>new Promise((res, rej)=>ac().decodeAudioData(buf.slice(off, off + len), res, rej))).then(b=>{
     const was = VOICE.bufs.get(id); if(was){ VOICE.secs -= was.duration; VOICE.bufs.delete(id); }
     VOICE.bufs.set(id, b); VOICE.secs += b.duration;
-    while(VOICE.bufs.size > 1 && (VOICE.secs > 120 || VOICE.bufs.size > 200)){ const k = VOICE.bufs.keys().next().value; VOICE.secs -= VOICE.bufs.get(k).duration; VOICE.bufs.delete(k); }
+    while(VOICE.bufs.size > 1 && (VOICE.secs > 120 || VOICE.bufs.size > 400)){ const k = VOICE.bufs.keys().next().value; VOICE.secs -= VOICE.bufs.get(k).duration; VOICE.bufs.delete(k); }
     return b; });
 }
 function voiceStop(){
@@ -368,27 +370,31 @@ function voiceStop(){
   if(VOICE.done){ const d = VOICE.done; VOICE.done = null; d(); }
 }
 /* true when the line was played (or cut short by a newer line), false when the device voice should say it.
-   he: a Hebrew line (VOICE_HE, at its own one speed: the speech-rate setting is for English only).
+   he: a Hebrew line, a string or a Say (VOICE_HE, at its own one speed: the speech-rate setting is for English only), played by its hePlan:
+   one sound per sentence (a whole take, or its parts joined into one buffer).
    quick: more is said right after it (a cue's English word), so it never waits long for its file */
 async function playVoice(text, rate, he, quick){
-  const I = he ? window.VOICE_HE : window.VOICE_INDEX, parts = he ? heParts(text).map(k=>({ k, long:/[…:]$/.test(k) })) : voiceParts(text);
-  if(!I || !I.lines || !parts.length || !parts.every(p=>hasKey(I.lines, p.k))) return false;
+  const I = he ? window.VOICE_HE : window.VOICE_INDEX, parts = he ? hePlan(text) : voiceParts(text);
+  if(he ? !parts : !I || !I.lines || !parts.length || !parts.every(p=>hasKey(I.lines, p.k))) return false;
   const ctx = ac(); if(!ctx || !ctx.decodeAudioData) return false;
   voiceStop(); const my = VOICE.seq, sp = he ? 'he' : voiceSpeed(rate), pr = !he && rate > 0.9 ? 1.12 : 1;
-  const packs = he ? [...new Set(parts.map(p=>I.lines[p.k][0]))] : [sp];      // a Hebrew line may span areas
+  const packs = he ? parts.areas : [sp];      // a Hebrew line may span areas (c, m1, d1...)
   // no voice of the device to say it instead (many computers, some phones): wait for the recording rather than say nothing.
   // Hebrew waits so only once for each file (with no device voice it was silent before): a slow or stuck download holds up one line, not every line
   const noDev = !quick && (he ? !heVoice : NATIVE ? !!ttsError : !(window.speechSynthesis && (voice || (pickVoices(), voice))));
   if((!noDev || he) && packs.some(id=>!VOICE.ready[id] && VOICE.waited[id])){ packs.forEach(id=>voicePack(id).catch(()=>{})); return false; }   // still downloading: don't keep the child waiting
   packs.forEach(id=>{ VOICE.waited[id] = true; });            // each file: wait once
   let bufs = null;
-  try{ bufs = await Promise.race([ Promise.all(parts.map(p=>voiceClip(sp, p.k, he))), wait(noDev ? 15000 : 2500).then(()=>null) ]); }catch(e){}
+  try{ bufs = await Promise.race([ Promise.all(parts.map(p=>!he ? voiceClip(sp, p.k) : p.parts ? heStitch(ctx, p) : voiceClip(sp, p.whole, true))),
+    wait(noDev ? 15000 : 2500).then(()=>null) ]); }catch(e){}
   if(my !== VOICE.seq) return true;
   if(!bufs) return false;
-  if(ctx.state === 'suspended'){ try{ await ctx.resume(); }catch(e){} }
+  // iPad: also 'interrupted' (a call, Siri, another app), not only 'suspended'. A resume that never comes doesn't hold the line up
+  if(ctx.state !== 'running'){ try{ await Promise.race([ctx.resume(), wait(2000)]); }catch(e){} }
   if(my !== VOICE.seq) return true;
   if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel();
-  if(window.__voiceLog) window.__voiceLog.push((he ? 'rec he: ' : 'rec en: ') + text);      // the tests see what played from a recording
+  if(window.__voiceLog){ window.__voiceLog.push((he ? 'rec he: ' + heWords(text) : 'rec en: ' + text));      // the tests see what played from a recording
+    if(he) parts.forEach(p=>{ if(p.parts) window.__voiceLog.push('rec he parts: ' + JSON.stringify(p.parts)); }); }
   let t = ctx.currentTime + 0.03;
   VOICE.nodes = bufs.map((b, i)=>{
     const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = pr; s.connect(ctx.destination); s.start(t);
@@ -405,7 +411,7 @@ async function playVoice(text, rate, he, quick){
 /* Hebrew resolves true when Robi said it (or a newer line cut it), false when there was no voice to say it */
 function speak(text, lang, rate, quick){
   if(lang === 'he'){
-    const dv = heDev(text);      // the device voice reads π and a unit's abbreviation in words (core.js heDev); the recordings keep their keys
+    const dv = heDev(heWords(text));      // the device voice reads π and a unit's abbreviation in words (core.js heDev); the recordings keep their keys
     if(!heRec(text)){ voiceStop(); return deviceSpeak(dv, lang, rate).then(()=>true); }
     const p = playVoice(text, 1, true, quick), my = VOICE.seq;      // stopped the line before it at once (tour.js reads VOICE.seq right after)
     const dev = ()=>my !== VOICE.seq ? true : heVoice ? deviceSpeak(dv, lang, rate).then(()=>true)      // the recording could not play
@@ -419,6 +425,12 @@ function speak(text, lang, rate, quick){
 const say = (t,r) => speak(t,'en',r);
 /* the recorded Hebrew packs: heFetch starts loading one (nothing when it isn't recorded). A child whose tour is still due needs the tour's */
 const heFetch = id => { const H = window.VOICE_HE; return H && H.files && hasKey(H.files, id) ? voicePack(id).catch(()=>{}) : Promise.resolve(); };
+/* the packs a grade's maths lines need (docs/math-voice/plan.md §4.4), as its lesson starts or its map opens: its own maths sentences first,
+   then the core lines, the number clips (d1; d2 from grade 3) and the lower grades' maths (a sentence or fragment is in the lowest grade
+   that says it). Each pack loads once; one that he.js does not have is skipped */
+const heFetchMath = g => { g = Math.max(1, Math.min(6, Math.round(+g) || 1));
+  const ids = ['m' + g, 'c', 'd1'].concat(g >= 3 ? ['d2'] : [], Array.from({ length:g - 1 }, (_, i)=>'m' + (i + 1)));
+  return Promise.all(ids.map(heFetch)); };
 const heTourDue = p => !p || !isObj(p.tips) || !p.tips.tour || !p.tips.gift;
 // as the game opens: the tour's Hebrew (a new child hears it first), the rest of the Hebrew, then the normal-speed English,
 // so the first words of the first lesson are already there
@@ -441,21 +453,62 @@ function heCheck(){
     for(const t of ['he-IL','iw-IL','he','iw']){ try{ const r = await CP.TextToSpeech.isLanguageSupported({lang:t}); if(r && r.supported){ heTag = t; heVoice = {native:true}; break; } }catch(e){} }
     heAsk = null; return !!heVoice; })());
 }
-/* a Hebrew line recorded in full (every sentence, and no file of it failed to load): it plays from the recording, with no device voice needed.
-   A file that failed is asked for again (in the background) after a while: the connection may be back */
-function heRec(t){
-  const H = window.VOICE_HE; if(!H || !H.lines || !H.files || !(window.AudioContext || window.webkitAudioContext)) return false;
-  const ks = heParts(t), now = Date.now();
-  return !!ks.length && ks.every(k=>{ const r = hasKey(H.lines, k) && H.lines[k], id = r && r[0];
-    if(!id || !hasKey(H.files, id)) return false;
-    if(VOICE.failed[id] && now - VOICE.failed[id] > 20000){ VOICE.failed[id] = now; voicePack(id).catch(()=>{}); }
-    return !VOICE.failed[id]; });
+/* the words of a Hebrew line (a string, or a Say: heMath) */
+const heWords = t => isSay(t) ? cleanHe(t.text) : String(t);
+/* how a Hebrew line plays from the recordings (docs/math-voice/plan.md §4.1), or null when it cannot: then the whole line goes to the device
+   voice, as the Say's words (never a mix within a line). For each sentence of heParts: its whole take (VOICE_HE.lines), which always wins;
+   else, for a sentence of a Say with numbers (its u), its parts (VOICE_HE.parts: every clip id of u) joined by heJoin. A lines row may
+   carry a 4th field, the clip ids of u joined by ' ': that take is then for a sentence with those very clips only (a homograph: שמונה is
+   m:8 or f:8). A he.js with no parts (an old one, a test's stand-in) stitches nothing. Also null when a file of it failed to load: it is
+   asked for again (in the background) after a while, the connection may be back.
+   [{ k, long, whole:key } | { k, long, parts:[keys], joins:[heJoinKinds], kinds }], with .areas: the files it needs. Memoised by the Say
+   (or the text): heRec asks it before every line, and a Say's plan never changes */
+const HE_PLAN = new WeakMap(), HE_PLAN_T = new Map();
+function heMakePlan(H, t){
+  const say = isSay(t) ? t : null, ks = heParts(say ? say.text : t), P = H.parts && typeof H.parts === 'object' ? H.parts : null;
+  const ss = say && say.ok && Array.isArray(say.sents) && say.sents.length === ks.length ? say.sents : null, areas = new Set(), plan = [];
+  for(let i = 0; i < ks.length; i++){
+    const k = ks[i], long = /[…:]$/.test(k), u = ss && ss[i] && ss[i].t === k && Array.isArray(ss[i].u) && ss[i].u.length ? ss[i].u : null;
+    const r = hasKey(H.lines, k) && H.lines[k];
+    if(Array.isArray(r) && hasKey(H.files, r[0]) && (!u || r[3] == null || r[3] === u.join(' '))){ areas.add(r[0]); plan.push({ k, long, whole:k }); continue; }
+    if(!u || !P) return null;
+    const j = heJoinKinds(u, heUnitText);
+    if(!j.keys.length || !j.keys.every(x=>hasKey(P, x) && Array.isArray(P[x]) && hasKey(H.files, P[x][0]))) return null;
+    j.keys.forEach(x=>areas.add(P[x][0]));
+    plan.push({ k, long, parts:j.keys, joins:j.joins, kinds:j.kinds });
+  }
+  if(!plan.length) return null;
+  plan.areas = [...areas]; return plan;
+}
+function hePlan(t){
+  const H = window.VOICE_HE; if(!H || !H.lines || !H.files || !(window.AudioContext || window.webkitAudioContext)) return null;
+  const say = isSay(t), key = say ? t : String(t);
+  let m = say ? HE_PLAN.get(t) : HE_PLAN_T.get(key);
+  if(!m || m.H !== H){ m = { H, p:heMakePlan(H, t) };
+    if(say) HE_PLAN.set(t, m); else { if(HE_PLAN_T.size > 500) HE_PLAN_T.clear(); HE_PLAN_T.set(key, m); } }
+  const p = m.p, now = Date.now();
+  return p && p.areas.every(id=>{ if(VOICE.failed[id] && now - VOICE.failed[id] > 20000){ VOICE.failed[id] = now; voicePack(id).catch(()=>{}); }
+    return !VOICE.failed[id]; }) ? p : null;
+}
+/* a Hebrew line that plays from the recordings, with no device voice needed */
+const heRec = t => !!hePlan(t);
+/* a stitched sentence as one buffer: its parts decoded (each is its own MP3 in its area file), cut to their speech and joined by heJoin with
+   he.js join (HE_JOIN0 when it has none). A part's speech span is found once and kept on its decoded buffer */
+let HE_J = null;
+const heJoinTable = () => { const j = window.VOICE_HE && window.VOICE_HE.join; if(!j || typeof j !== 'object') return HE_JOIN0;
+  if(!HE_J || HE_J.src !== j) HE_J = { src:j, v:Object.assign({}, HE_JOIN0, j) }; return HE_J.v; };
+function heStitch(ctx, s){
+  return Promise.all(s.parts.map(k=>voiceClip('he', k, 'p'))).then(bs=>{
+    const J = heJoinTable(), rate = bs[0].sampleRate;
+    const spans = bs.map((b, i)=>{ if(!b._span || b._span.J !== J) b._span = { J, v:heSpan(b.getChannelData(0), rate, J, s.kinds[i]) }; return b._span.v; });
+    const pcm = heJoin(bs.map(b=>b.getChannelData(0)), s.joins, rate, J, s.kinds, spans), out = ctx.createBuffer(1, Math.max(1, pcm.length), rate);
+    out.getChannelData(0).set(pcm); return out; });
 }
 /* can Robi say this Hebrew line here (the recording, or the device's Hebrew voice)? For what the screen does around a line: a speaker button, a scroll after it */
 const heCan = t => heRec(t) || !!heVoice;
 /* resolves true when the line was said (or cut by a newer one), false when nothing could say it.
    A recorded line never waits for heCheck: it stops the line before it at once. quick: see playVoice */
-const sayHe = (t, quick) => { const s = cleanHe(isSay(t) ? t.text : t);      // a Say (heMath) is said as its words
+const sayHe = (t, quick) => { const s = isSay(t) ? t : cleanHe(t);      // a Say (heMath) plays from its plan, or the device says its words
   return heRec(s) || heVoice ? speak(s,'he',undefined,quick) : NATIVE ? heCheck().then(ok=>ok ? speak(s,'he',undefined,quick) : false) : Promise.resolve(false); };
 /* a time read aloud. The device's Hebrew voice may read "4:00" as "ארבע אפס אפס": 4:00 → 4, 4:30 → 4 וחצי, 4:15 → 4 ורבע, 4:05 → 4 ו-5 דקות */
 const heTime = t => String(t).replace(/(\d{1,2}):(\d\d)(?!\d)/g, (_, h, m) => +m===0 ? h : +m===30 ? `${h} וחצי` : +m===15 ? `${h} ורבע` : `${h} ו-${+m} דקות`);
@@ -490,7 +543,7 @@ const HEN = (() => {
     FRN = ['', '', 'חצאים', 'שלישים', 'רבעים', 'חמישיות', 'שישיות', 'שביעיות', 'שמיניות', 'תשיעיות', 'עשיריות'],
     PI = {2:1, 3:1, 4:1, 5:1, 6:1, 7:1, 8:1, 9:1, 10:1, 100:1, 1000:1},
     BAD = new Error('heMath: cannot say this'), no = why => { BAD.why = why; throw BAD; },
-    U = (id, t) => ({ id, t }), Wd = w => ({ w }),
+    UT = new Map(), U = (id, t) => { if(!UT.has(id)) UT.set(id, t); return { id, t }; }, Wd = w => ({ w }),      // UT: each clip id's words (heUnitText)
     // a word with its lead: '' | 'ו' (the .u clip) | a prefix letter ב ל מ ה, or ומ (the p.<lead>: clip). The vowel of the prefix depends on the
     // next sound, so a prefix is never a clip of its own
     lw = (f, k, w, l) => !l ? U(`${f}:${k}`, w) : l === 'ו' ? U(`${f}.u:${k}`, 'ו' + w) : U(`p.${l}:${f === 'f' ? '' : f}${k}`, l + w),
@@ -753,7 +806,7 @@ const HEN = (() => {
       const pv = i >= 2 ? core(w[i - 2]) : '', d = /(?:^|-)([\d.,]+)$/.exec(pv);
       w[i] = w[i].replace(c, abw(ab, d ? d[1] !== '1' : KAMA.test(pv))); }
     return w.join(''); };
-  return { compile, vocab, dev, BAD, N };
+  return { compile, vocab, dev, BAD, N, UT };
 })();
 const heDev = HEN.dev;
 const isSay = t => !!t && typeof t === 'object' && typeof t.text === 'string' && 'sents' in t;
@@ -765,6 +818,69 @@ const heMath = (html, opt) => {
 };
 let HE_VOCAB = null;
 const heNumVocab = () => HE_VOCAB || (HE_VOCAB = HEN.vocab());
+/* the words of a clip id of a Say's u: a fragment's are in its key, a number unit's are what the speller gave it (heNumVocab lists them all) */
+const heUnitText = k => { k = String(k); if(k.slice(0, 2) === 'x|') return k.slice(2);
+  const id = k.replace(/^n\|/, '').replace(/\|[MFQ]$/, ''); if(!HEN.UT.has(id)) heNumVocab(); return HEN.UT.get(id) || ''; };
+/* ---------- a stitched sentence (docs/math-voice/plan.md §4.3) ----------
+   The one rule for the seam tuning, this runtime and the voice pipeline's renders. It is pure (no page, no Web Audio):
+   tools/voice/he/hejoin.js runs this very block in Node, so an offline render is exactly what plays. tools/voice/he/math-proto/hejoin.py
+   is its numpy port. J is he.js "join" (HE_JOIN0 when it has none), in ms and dBFS:
+     num, word, comma  the gap added at a join of that kind; same  added on top when the two sides share a letter (heJoinKinds)
+     guard [pre, post]  kept around the speech of a clip; guards {n:[pre, post], x:[pre, post]} (optional) in its place for a number unit (n)
+                        or a fragment (x)
+     fade  the raised-cosine fade at a span's edge; db  the speech threshold
+   round(x) below is Math.round (a half goes up: at 44.1 kHz a 25 ms guard is 1103 samples, not Python's 1102).
+   heSpan(x, rate, J, kind) -> [a, b): windows of w = round(rate / 100) samples from sample 0 (whole windows only), a window's level
+     20 log10(sqrt(mean(x²) + 1e-12)) dBFS; from the start of the first window at or over J.db minus pre to the end of the last one plus
+     post, clamped to the clip. No such window (or no whole window): the whole clip.
+   heJoin(clips, joins, rate, J, kinds, spans) -> Float32Array, one sentence. clips: mono PCM at one rate (each part decoded on its own);
+     joins[i] ('num' | 'word' | 'comma', each with an optional '+same'): the join of clip i and i + 1; kinds: 'n' | 'x' per clip (for
+     guards); spans (optional): each clip's heSpan, found before. A join's gap is G = round((J[kind] + (same ? J.same : 0)) * rate / 1000)
+     samples. G >= 0: G samples of silence between the two spans, and a fade of F = min(round(J.fade * rate / 1000), floor(n / 2)) samples
+     at that edge of each (in: 0.5 - 0.5 cos(pi (k + 0.5) / F), k = 0..F-1; out: the same reversed); the first span's start and the last
+     span's end are faded too. G < 0: the spans overlap by O = min(-G, floor(nL / 2), floor(nR / 2)) samples, the left one times
+     cos(pi/2 (k + 0.5) / O) and the right one times sin(pi/2 (k + 0.5) / O), k = 0..O-1 (an equal-power crossfade, no other fade there).
+     The spans are laid one after another and summed.
+   heJoinKinds(u, textOf) -> { keys, joins, kinds }: a Say sentence's u as heJoin's input. A ',' marker → 'comma'; two number units →
+     'num', but a fragment (x|) or a sign word (n|w:…) on either side → 'word'; '+same' when the last letter of the left unit's words is the
+     first letter of the right unit's words (Hebrew letters only, the final forms ך ם ן ף ץ counted as כ מ נ פ צ). textOf(key): a unit's words */
+const HE_JOIN0 = { num:0, word:30, comma:140, same:30, guard:[15, 25], fade:4, db:-45 };
+const heSpan = (x, rate, J, kind) => {
+  const n = x.length, w = Math.round(rate / 100), m = w > 0 ? Math.floor(n / w) : 0; let f = -1, l = -1;
+  for(let i = 0; i < m; i++){ let e = 0; for(let j = i * w, z = j + w; j < z; j++) e += x[j] * x[j];
+    if(20 * Math.log10(Math.sqrt(e / w + 1e-12)) >= J.db){ if(f < 0) f = i; l = i; } }
+  if(f < 0) return [0, n];
+  const g = J.guards && J.guards[kind] || J.guard;
+  return [Math.max(0, f * w - Math.round(g[0] * rate / 1000)), Math.min(n, (l + 1) * w + Math.round(g[1] * rate / 1000))];
+};
+const heJoin = (clips, joins, rate, J, kinds, spans) => {
+  const sp = clips.map((c, i) => { const s = spans && spans[i] || heSpan(c, rate, J, kinds && kinds[i]); return c.subarray(s[0], s[1]); });
+  if(!sp.length) return new Float32Array(0);
+  const G = sp.slice(1).map((_, i) => { const [k, same] = String(joins[i]).split('+'), ms = /^(num|word|comma)$/.test(k) ? J[k] : J.word;
+    return Math.round((ms + (same === 'same' ? J.same : 0)) * rate / 1000); });
+  const O = G.map((g, i) => g < 0 ? Math.min(-g, Math.floor(sp[i].length / 2), Math.floor(sp[i + 1].length / 2)) : 0);
+  const F0 = Math.round(J.fade * rate / 1000), last = sp.length - 1, pos = []; let p = 0;
+  sp.forEach((s, i) => { pos.push(p); if(i < last) p += s.length + (G[i] >= 0 ? G[i] : -O[i]); });
+  const acc = new Float64Array(pos[last] + sp[last].length);
+  sp.forEach((s, i) => { const n = s.length, F = Math.min(F0, Math.floor(n / 2)), at = pos[i];
+    const oL = i > 0 && G[i - 1] < 0 ? O[i - 1] : 0, oR = i < last && G[i] < 0 ? O[i] : 0;
+    for(let k = 0; k < n; k++){ let v = s[k];
+      if(oL > 0){ if(k < oL) v *= Math.sin(Math.PI / 2 * (k + 0.5) / oL); } else if(k < F) v *= 0.5 - 0.5 * Math.cos(Math.PI * (k + 0.5) / F);
+      if(oR > 0){ if(k >= n - oR) v *= Math.cos(Math.PI / 2 * (k - (n - oR) + 0.5) / oR); } else if(k >= n - F) v *= 0.5 - 0.5 * Math.cos(Math.PI * (n - 1 - k + 0.5) / F);
+      acc[at + k] += v; } });
+  return Float32Array.from(acc);
+};
+const heJoinKinds = (u, textOf) => {
+  const keys = [], joins = [], word = k => /^(x\||n\|w:)/.test(k);
+  const letters = t => String(t).replace(/[^\u05d0-\u05ea]/g, '').replace(/[ךםןףץ]/g, c => 'כמנפצ'['ךםןףץ'.indexOf(c)]);
+  let comma = false;
+  (u || []).forEach(x => { if(x === ','){ comma = true; return; }
+    if(keys.length){ const a = keys[keys.length - 1], l = letters(textOf(a)), r = letters(textOf(x));
+      joins.push((comma ? 'comma' : word(a) || word(x) ? 'word' : 'num') + (l && r && l[l.length - 1] === r[0] ? '+same' : '')); }
+    keys.push(x); comma = false; });
+  return { keys, joins, kinds:keys.map(k => k[0]) };
+};
+/* end of heJoin */
 /* end of the maths speech compiler */
 /* Speak the exercise target. Robi first reads the Hebrew instruction when the parent turned on Hebrew instructions (only the first time each
    exercise type appears in a lesson), and always the first time ever that a child meets an exercise type (first-time coaching, tour.js).
@@ -789,6 +905,7 @@ function mathCue(p, c){
 
 let AC=null;
 document.addEventListener('pointerdown', ()=>{ try{ ac(); }catch(e){} }, {passive:true});   // wake sound on the first touch
+document.addEventListener('touchend', ()=>{ try{ ac(); }catch(e){} }, {passive:true});      // older iOS: only a touchend (or a click) may start the sound
 /* iPhone and iPad (Safari) say nothing until the page has spoken once during a tap. The recorded lines play as sound, so the first tap
    speaks an empty, silent line: the lines the device voice says later (maths with numbers) are heard */
 if(!NATIVE && 'speechSynthesis' in window && (/iP(hone|ad|od)/.test(navigator.platform) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))){
@@ -799,7 +916,8 @@ if(!NATIVE && 'speechSynthesis' in window && (/iP(hone|ad|od)/.test(navigator.pl
 function ac(){
   if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; }
     try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){} }   // iPad: sound plays like a video app, also with the silent switch on
-  if(AC.state==='suspended') AC.resume(); return AC; }
+  if(AC.state!=='running'){ try{ const r = AC.resume(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }   // iPad: also 'interrupted' (a call, Siri, another app)
+  return AC; }
 function tone(f, t0, dur, type, vol){
   const a=ac(); if(!a) return; const t=a.currentTime+t0;
   const o=a.createOscillator(), g=a.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f,t);

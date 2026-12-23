@@ -12,7 +12,8 @@
    B. In the game page (Chromium):
       - the node copy is the game: the same seeded draws give the same Says (words and clips) in the page, with its real DOM, as in node;
       - the game says what mathSays says: real exercises with Hebrew instructions on (the question, a tap on its bubble, the hint after a miss,
-        the answer after a second miss, a column's hint) and worked examples, heard at the speech engine.
+        the answer after a second miss, a column's hint) and worked examples, heard at the speech engine (the question, the tap and the hint
+        handed over as their very Say, clips and all: what a stitched line plays from).
    FAIL on: a Say that is not ok; a digit left in its words; its sentences not heParts(words); a number clip not in heNumVocab(); a line that
    played from the recordings before and does not now. Printed: skill, level, gender, kind, the screen text and why.
    WARNING only (counted): sentences with numbers, which have no recorded clips yet (no "parts" table in voice/he.js: plan.md phase 2), and
@@ -163,8 +164,9 @@ const tA = Date.now();
   await p.goto(GAME); await p.waitForFunction(() => typeof mathSays === 'function' && typeof heMath === 'function');
   await p.evaluate(() => { S = newProfile({ name:'ZZQX', gender:'m', grade:3, fav:'ball', tips:{ v143:true }, settings:Object.assign(newProfile().settings, { heAudio:true }) });
     STORE = { profiles:[S], cur:S.id };
-    // every Hebrew line the game hands to the speech engine, at once (no sound, no waiting)
-    window.__heard = []; window.speak = (t, lang) => { if(lang === 'he') window.__heard.push(t); return Promise.resolve(true); }; });
+    // every Hebrew line the game hands to the speech engine, at once (no sound, no waiting): its words, and a Say's sentences and clips
+    // (what it plays from the recordings)
+    window.__heard = []; window.speak = (t, lang) => { if(lang === 'he') window.__heard.push({ w:heWords(t), s:isSay(t) ? JSON.stringify(t.sents) : null }); return Promise.resolve(true); }; });
 
   // B1. the same seeded draws give the same Says in the page as in node (the node copy, its DOM stand-in included, is the game)
   const sig = s => s ? s.text + '\u0001' + JSON.stringify(s.sents) : '-';
@@ -193,13 +195,16 @@ const tA = Date.now();
   let live = 0;
   for(const [sk, lvl] of LIVE){
     const r = await p.evaluate(async ([sk, lvl]) => {
-      const out = [], w = ms => new Promise(f => setTimeout(f, ms)), heard = () => window.__heard.splice(0), txt = s => s ? s.text : null;
+      let hs = []; const out = [], w = ms => new Promise(f => setTimeout(f, ms)), txt = s => s ? s.text : null;
+      const heard = () => { const x = window.__heard.splice(0); hs = x.map(y => y.s); return x.map(y => y.w); }, clips = s => JSON.stringify([JSON.stringify(s.sents)]);
       Object.assign(S.tips, coachMarks()); S.settings.heAudio = true; S.math.skills[sk] = { s:1, n:3, ok:3, due:0, up:'' }; window.__heard = [];
       runLesson({ id:'mv-' + sk, kind:'mlearn', grade:1, skill:sk, unit:MUNITS[1][0] }, [{ t:'math', skill:sk, lvl, key:sk, lo:lvl }], { finish:()=>{}, back:()=>{}, restart:()=>{} });
       await w(600); const P = L.curP, M = mathSays(P);
       let h = heard(); if(!P.expr && JSON.stringify(h) !== JSON.stringify([M.q.text])) out.push(`the question was heard as ${JSON.stringify(h)}, mathSays: "${M.q.text}"`);
+      else if(!P.expr && JSON.stringify(hs) !== clips(M.q)) out.push(`the question was said from other clips: ${hs}, mathSays: ${JSON.stringify(M.q.sents)}`);
       document.querySelector('#stage .prompt .bubble').click(); await w(50); h = heard();
       if(JSON.stringify(h) !== JSON.stringify([M.qtap.text])) out.push(`a tap on the bubble said ${JSON.stringify(h)}, mathSays: "${M.qtap.text}"`);
+      else if(JSON.stringify(hs) !== clips(M.qtap)) out.push(`a tap on the bubble was said from other clips: ${hs}, mathSays: ${JSON.stringify(M.qtap.sents)}`);
       const keys = v => { for(const ch of String(v)) [...document.querySelectorAll('.numpad .key')].find(k => k.textContent === ch).click(); };
       const pad = () => { [...document.querySelectorAll('.numpad .key')].filter(k => k.textContent === '⌫').forEach(k => { for(let i = 0; i < 12; i++) k.click(); }); };
       const right = P.type === 'cmp' ? ['<', '=', '>'].indexOf(P.ans) : P.type === 'yn' ? (P.ans ? 0 : 1) : P.ans;
@@ -211,9 +216,11 @@ const tA = Date.now();
       else if(P.type === 'num'){ const bad = String(Math.round(P.ans) + 1);
         document.querySelector('.fbox') && document.querySelector('.fbox').click(); keys(bad); document.querySelector('.btn.check').click(); await w(300); h = heard();
         if(JSON.stringify(h) !== JSON.stringify([M.hint.text])) out.push(`a miss: the hint was heard as ${JSON.stringify(h)}, mathSays: "${M.hint.text}"`);
+        else if(JSON.stringify(hs) !== clips(M.hint)) out.push(`a miss: the hint was said from other clips: ${hs}, mathSays: ${JSON.stringify(M.hint.sents)}`);
         pad(); keys(bad); document.querySelector('.btn.check').click(); await w(300); h = heard(); ans = true; }
       else if(wrongs.length >= 2){ wrongs[0].click(); await w(300); h = heard();
         if(JSON.stringify(h) !== JSON.stringify([M.hint.text])) out.push(`a wrong choice: the hint was heard as ${JSON.stringify(h)}, mathSays: "${M.hint.text}"`);
+        else if(JSON.stringify(hs) !== clips(M.hint)) out.push(`a wrong choice: the hint was said from other clips: ${hs}, mathSays: ${JSON.stringify(M.hint.sents)}`);
         wrongs[1].click(); await w(300); h = heard(); ans = true; }
       else { L.pw.hint(); await w(100); h = heard();
         if(JSON.stringify(h) !== JSON.stringify([M.hint.text])) out.push(`the hint power: the hint was heard as ${JSON.stringify(h)}, mathSays: "${M.hint.text}"`); }
@@ -236,7 +243,8 @@ const tA = Date.now();
       for(const sk of ['g2.mul', 'g6.d10', 'g1.word']){ window.__heard = [];
         runLesson({ id:'mvt-' + sk, kind:'mlearn', grade:1, skill:sk, unit:MUNITS[1][0] }, [{ t:'mexample', skill:sk, lvl:1, lo:1 }], { finish:()=>{}, back:()=>{}, restart:()=>{} });
         await w(500); const t = 'נושא חדש: ' + SK[sk].name, want = /\d/.test(t) ? mathTopicDev(t).text : t;
-        if(window.__heard[0] !== want || /\d/.test(window.__heard[0])) out.push(`${sk}: the topic line was heard as "${window.__heard[0]}", want "${want}"`); L = null; } }
+        const h0 = window.__heard[0] && window.__heard[0].w;
+        if(h0 !== want || /\d/.test(h0)) out.push(`${sk}: the topic line was heard as "${h0}", want "${want}"`); L = null; } }
     finally{ window.VOICE_HE = H; }
     return out; }).catch(e => ['error ' + e.message]);
   b3.forEach(m => fail('B3 ' + m));

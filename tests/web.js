@@ -1,5 +1,7 @@
 /* The web version, served over http as on the site: the CSP blocks nothing, nothing is fetched from outside the site,
    the fonts load, a lesson plays, and the service worker keeps the saved copy when the server answers 404 or is offline.
+   The recorded Hebrew packs are saved on first use; the maths map loads its grade's packs, and with recorded numbers (he.js parts) the
+   number clips d1 (d2 from grade 3) and the lower grades' maths, all saved for offline.
    Usage: node web.js [folder]   (default ../robi) */
 const path = require('path'), http = require('http'), fs = require('fs');
 const { chromium } = require('playwright');
@@ -161,6 +163,35 @@ server.listen(0, async () => {
     else if(!fv.want.length) fail('first visit: no voice file was loaded');
     else if(fv.missing.length) fail('first visit: voice files loaded before the service worker took over were not saved for offline: ' + fv.missing.join(', '));
     await ctx3.close(); slowSw = 0;
+    // the number clips of the stitched maths lines (voice/he.js with parts and d1, d2): opening the maths map loads them with its grade's
+    // packs and the lower grades' (d2 from grade 3 only), and they are saved for offline; a new voice/he.js deletes an old hd1- file
+    const HD = { t:'ht-31313131.mp3', c:'hc-32323232.mp3', m1:'hm1-33333333.mp3', m2:'hm2-34343434.mp3', m3:'hm3-35353535.mp3', d1:'hd1-36363636.mp3', d2:'hd2-37373737.mp3' };
+    extra.set(HE_JS, `window.VOICE_HE = ${JSON.stringify({ v:'test', files:HD, lines:{}, parts:{ 'n|f:5|M':['d1', 0, 96] }, join:{ word:30 } })};\n`);
+    Object.entries(HD).forEach(([id, f]) => extra.set('/voice/' + f, 'pack ' + id));
+    const ctx5 = await browser.newContext({ viewport:{ width:405, height:760 }, hasTouch:true }), p5 = await ctx5.newPage(), asked = [];
+    await ctx5.addInitScript(() => { const ss = window.speechSynthesis; if(ss){ ss.getVoices = () => []; ss.speak = u => setTimeout(() => u.onend && u.onend(), 10); ss.cancel = () => {}; } });
+    p5.on('request', r => { const m = new URL(r.url()).pathname.match(/^\/voice\/(h[a-z0-9]+-[0-9a-f]+\.mp3)$/); if(m) asked.push(m[1]); });
+    await p5.goto(base);
+    if(!await p5.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise(r => setTimeout(() => r(false), 8000))]))) throw new Error('number packs: the service worker did not install');
+    await p5.reload(); await p5.waitForSelector('#app *');
+    await p5.click('.plist .btn'); await p5.waitForSelector('#pf'); await p5.fill('#pname', 'נועה'); await p5.click('#pf button[type=submit]'); await p5.waitForSelector('.hub');
+    await p5.evaluate(() => { if(typeof tourClose === 'function' && document.querySelector('.tour')) tourClose(); });
+    const cached = want => p5.evaluate(async ([C, want]) => { const t0 = Date.now(); let have = [];
+      while(Date.now() - t0 < 8000){ have = (await (await caches.open(C)).keys()).map(r => new URL(r.url).pathname.split('/').pop()); if(want.every(f => have.includes(f))) break; await new Promise(r => setTimeout(r, 200)); }
+      return want.filter(f => !have.includes(f)); }, [CACHE, want]);
+    if(asked.includes(HD.d1) || asked.includes(HD.m1)) fail('number packs: d1 or m1 was loaded before any maths: ' + asked.join(', '));
+    await p5.evaluate(() => mathMap(1));
+    let miss = await cached([HD.m1, HD.d1, HD.c]);
+    if(miss.length) fail('number packs: the grade-1 maths map did not load and save ' + miss.join(', '));
+    if(asked.includes(HD.d2) || asked.includes(HD.m2)) fail('number packs: the grade-1 maths map loaded a pack of grades 3-6: ' + asked.join(', '));
+    await p5.evaluate(() => mathMap(3));
+    miss = await cached([HD.d2, HD.m2, HD.m3]);
+    if(miss.length) fail('number packs: the grade-3 maths map did not load and save ' + miss.join(', '));
+    const pr = await p5.evaluate(async C => { const c = await caches.open(C); await c.put('/voice/hd1-00000000.mp3', new Response('old'));
+      await fetch('voice/he.js', { cache:'no-store' }); await new Promise(r => setTimeout(r, 500));
+      return (await c.keys()).map(r => new URL(r.url).pathname); }, CACHE);
+    if(pr.includes('/voice/hd1-00000000.mp3') || !pr.includes('/voice/' + HD.d1)) fail('number packs: a new voice/he.js kept an old d1 file or deleted the one it names');
+    await ctx5.close(); extra.clear();
   } catch(e) { fail(e.message.split('\n')[0]); }
   if(csp.length) fail('CSP violations: ' + csp.join(', '));
   if(outside.length) fail('requests outside the site: ' + [...new Set(outside)].join(', '));

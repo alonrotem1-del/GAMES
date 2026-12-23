@@ -336,6 +336,21 @@ All values live in `he.js` `join`, so they can be tuned by ear without a code ch
 - **Prefetch** (math.js:1075 lesson start, :1090 map open): `c`, `d1`, `d2` when the grade is 3 or more, and `m1..m<grade>`. Otherwise the first stitched line misses its 2.5 s window once per pack, falls back whole to the device, and the pack is ready for the next line (`VOICE.waited`, core.js:382-383).
 - **Offline on the web:** sw.js saves each pack on first fetch (cache-first, sw.js:24-25). With the prefetch above, opening the maths map once while online is enough. A new he.js prunes old pack names.
 
+### 4.5 As built (phase B runtime)
+
+- **Where:** `robi/core.js`: `hePlan`, `heRec`, `heStitch`, `heJoinTable`, `heFetchMath` next to the voice engine; `heUnitText` and the pure block `HE_JOIN0`, `heSpan`, `heJoin`, `heJoinKinds` at the end of the maths speech compiler (from `/* ---------- a stitched sentence` to `/* end of heJoin */`). The block comment is the exact rule.
+- **Node:** `tools/voice/he/hejoin.js` loads that block from core.js itself. Offline renders must use it:
+  `const HJ = require('<repo>/tools/voice/he/hejoin.js'); HJ.heJoin(clips, joins, rate, HJ.joinTable(he.join), kinds)`.
+  From another language: `node tools/voice/he/hejoin.js job.json out.f32` (raw float32 in and out). `tests/lib/engine.js` exports the same functions.
+- **he.js keys the runtime reads:**
+  - `parts`: `{clip id: [area, off, len]}`. No `parts`: nothing is stitched.
+  - `join`: `num`, `word`, `comma`, `same` (ms), `guard` ([pre, post] ms), optional `guards` (`{n:[pre, post], x:[pre, post]}`, by the clip's kind), `fade` (ms), `db` (dBFS). Missing keys come from `HE_JOIN0` = the defaults above. A negative gap is an overlap with an equal-power crossfade.
+  - `lines` rows may carry a 4th field: the sentence's clip ids joined by `' '`. The whole take is then used only for a sentence with those clips (homographs).
+- **Join kinds** (`heJoinKinds`): a `,` marker is `comma`. Two number units are `num`, but a fragment (`x|`) or a sign word (`n|w:`) on either side is `word`. `+same` when the last letter of the left unit's words is the first letter of the right unit's words (final forms folded).
+- **Playback:** one `AudioBufferSourceNode` per sentence. A part's speech span is kept on its decoded buffer. Part cache key `hp|<key>`, LRU 400 clips or 120 s. `__voiceLog` gets `rec he: <words>` and `rec he parts: <JSON list of keys>` for each stitched sentence.
+- **Prefetch** (`heFetchMath`, at lesson start and map open): `m<grade>`, `c`, `d1`, `d2` from grade 3, then `m1..m<grade-1>`. A pack he.js does not name is skipped.
+- **Audio context:** resumed in any state but `running` (also WebKit's `interrupted`), in `ac()` and before a line plays; `touchend` wakes it as `pointerdown` does.
+
 ---
 
 ## 5. Pipeline (spec item 4)

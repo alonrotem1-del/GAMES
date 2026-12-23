@@ -37,13 +37,15 @@ export function twistNames(src, out) {
     writeFileSync(vf, vi[1] + JSON.stringify(V) + ';\n');
   }
   // the recorded Hebrew (voice/he.js): no line of the game says a player's name in Hebrew, so none is recorded. One that is would be
-  // wrong in the store build either way (dropped: the line goes quiet; twisted: the sound still says the real name), so the build stops
+  // wrong in the store build either way (dropped: the line goes quiet; twisted: the sound still says the real name), so the build stops.
+  // The parts of the stitched maths lines too (when he.js has them): their fragments hold the word problems' names
   const hf = join(vd, 'he.js');
   if (existsSync(hf)) {
     const win = {}; new Script(readFileSync(hf, 'utf8'), { filename: 'voice/he.js' }).runInNewContext({ window: win });
     const H = win.VOICE_HE;
     if (!H || typeof H.lines !== 'object' || typeof H.files !== 'object') throw new Error('store build: voice/he.js has no VOICE_HE lines and files');
-    const bad = Object.keys(H.lines).filter(named);
+    const parts = H.parts && typeof H.parts === 'object' ? Object.keys(H.parts).map(k => k.replace(/^[nx]\|/, '')) : [];
+    const bad = Object.keys(H.lines).concat(parts).filter(named);
     if (bad.length) throw new Error(`store build: the recorded Hebrew says a real player's name: ${bad.slice(0, 5).join(' | ')} (re-record without it)`);
   }
   for (const f of readdirSync(out, { recursive: true }).filter(f => /\.(js|html|css)$/.test(f))) {

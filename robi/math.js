@@ -1076,7 +1076,7 @@ function mathDue(g){ const now=Date.now(); return [...new Set(MUNITS[g].flatMap(
 /* =========================================================
    MAP
    ========================================================= */
-function runMath(node){ if(!freeStage(node) && !S.math.done[node.id]){ paidSheet(); return; } S.lastSubj='ma'; heFetch('m' + node.grade); if(node.track==='num' || node.track==='geo') MTAB[S.id+':'+node.grade] = node.track;   // the map comes back on the tab of the lesson just played
+function runMath(node){ if(!freeStage(node) && !S.math.done[node.id]){ paidSheet(); return; } S.lastSubj='ma'; heFetchMath(node.grade); if(node.track==='num' || node.track==='geo') MTAB[S.id+':'+node.grade] = node.track;   // the map comes back on the tab of the lesson just played
   runLesson(node, buildMath(node), { finish: mathFinish, back: ()=>mathMap(node.grade), restart: ()=>runMath(node) }); }
 const MTAB = {};      // the track tab open on each child's map of each grade, this visit only (not saved). Key: child id + grade
 /* the end of a track's map (under its worlds) */
@@ -1091,7 +1091,7 @@ function mathEnd(g, st, tab){
   return `סיימת את כל השלבים של כיתה ${X}! התרגול המעורב שומר על הכול חזק.`;
 }
 function mathMap(g){
-  clearFx(); L=null; g = g||S.grade; heFetch('m' + g);      // this grade's recorded maths sentences
+  clearFx(); L=null; g = g||S.grade; heFetchMath(g);      // this grade's recorded maths (core.js: its sentences, number clips, lower grades)
   const st = mathState(g), due = mathDue(g), nx = mathNext(g), key = S.id+':'+g;
   const tab = MTAB[key] || (nx && nx.track!=='warm' ? nx.track : 'num');
   // one current stage: the warm-up's while it holds the tracks or "continue" picks the review; else the tab's next stage (none when it is done)
