@@ -42,7 +42,9 @@ line's sentences with a short pause, and a longer one after "...", as in "bee...
 
 A sentence a speech recogniser mishears is taken again (`retake.py`, which keeps the take in `fixes.json`). Hear a changed
 word as the game plays it too, after `pack.py` (the MP3 can sound different from the WAV): "bed" said with ɛ was heard as
-"bad" in the MP3s, one of its look-alike spellings in the sounds game, so `synth.py` spells it with ᵻ.
+"bad" in the MP3s, one of its look-alike spellings in the sounds game, so `synth.py` spells it with ᵻ. `retake.py --mp3` hears
+each take that way (made into the game's MP3 and decoded again): run it after the plain pass. Level 3's "Dan's Party" was right as
+a WAV and "dance party" as the MP3. In a sentence, "bed" said with ᵻ was heard as "bid", so a sentence may keep ɛ (`fixes.json`).
 
 ## The Hebrew voice
 
