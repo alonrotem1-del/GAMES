@@ -334,9 +334,10 @@ function deviceSpeak(text, lang, rate){
    tools/voice/synth.py split them. A line that isn't recorded, or a first download that is too slow, uses the
    device's own speech engine instead.
    The Hebrew lines are recorded too (voice/he.js, VOICE_HE: one file per area, t the tour and tips, c the rest, m1..m6 the maths of
-   a grade), split by heParts. A Hebrew line plays from the recording only when every sentence of it is recorded; otherwise the whole
-   line goes to the device's Hebrew voice (maths with numbers), never half and half. Both languages share this engine, so hush(),
-   VOICE.seq and CUE stop and order them alike. A pack is one file, fetched once: by its id ('n', 's', 't', 'c', 'm1'...) */
+   a grade, d1 and d2 the number clips of grades 1-2 and 3-6), split by heParts. A Hebrew line plays from the recording only when every
+   sentence of it is recorded, as a whole take or (a maths sentence with numbers) stitched from its recorded clips (hePlan, heJoin);
+   otherwise the whole line goes to the device's Hebrew voice, never half and half. Both languages share this engine, so hush(),
+   VOICE.seq and CUE stop and order them alike. A pack is one file, fetched once: by its id ('n', 's', 't', 'c', 'm1', 'd1'...) */
 const VOICE = { packs:{}, ready:{}, failed:{}, bufs:new Map(), secs:0, seq:0, nodes:[], waited:{}, done:null };
 function voiceParts(text){
   return String(text).replace(/\.\.\.\s*/g,'…|').replace(/([.!?])\s+/g,'$1|').split('|').map(x=>x.trim()).filter(Boolean)
@@ -350,16 +351,17 @@ function voicePack(sp){
   return VOICE.packs[sp] || (VOICE.packs[sp] = fetch('voice/' + f).then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
     .then(b=>{ VOICE.ready[sp] = true; delete VOICE.failed[sp]; return b; }, e=>{ delete VOICE.packs[sp]; VOICE.failed[sp] = Date.now(); throw e; }));
 }
-/* a decoded sentence; the decoded ones kept are capped by their length (a Hebrew sentence is seconds long, and decoded sound is big) */
+/* a decoded sentence (he 'p': a part of a stitched Hebrew sentence, VOICE_HE.parts); the decoded ones kept are capped by their length
+   (a Hebrew sentence is seconds long, and decoded sound is big) and their count (a stitched line needs 3-12 parts of about half a second) */
 function voiceClip(sp, key, he){
-  const id = (he ? 'he' : sp) + '|' + key, have = VOICE.bufs.get(id);
+  const id = (he === 'p' ? 'hp' : he ? 'he' : sp) + '|' + key, have = VOICE.bufs.get(id);
   if(have){ VOICE.bufs.delete(id); VOICE.bufs.set(id, have); return Promise.resolve(have); }
-  const row = he ? window.VOICE_HE.lines[key] : window.VOICE_INDEX.lines[key], pack = he ? row[0] : sp;
+  const row = he === 'p' ? window.VOICE_HE.parts[key] : he ? window.VOICE_HE.lines[key] : window.VOICE_INDEX.lines[key], pack = he ? row[0] : sp;
   const off = he ? row[1] : row[sp==='s' ? 2 : 0], len = he ? row[2] : row[sp==='s' ? 3 : 1];
   return voicePack(pack).then(buf=>new Promise((res, rej)=>ac().decodeAudioData(buf.slice(off, off + len), res, rej))).then(b=>{
     const was = VOICE.bufs.get(id); if(was){ VOICE.secs -= was.duration; VOICE.bufs.delete(id); }
     VOICE.bufs.set(id, b); VOICE.secs += b.duration;
-    while(VOICE.bufs.size > 1 && (VOICE.secs > 120 || VOICE.bufs.size > 200)){ const k = VOICE.bufs.keys().next().value; VOICE.secs -= VOICE.bufs.get(k).duration; VOICE.bufs.delete(k); }
+    while(VOICE.bufs.size > 1 && (VOICE.secs > 120 || VOICE.bufs.size > 400)){ const k = VOICE.bufs.keys().next().value; VOICE.secs -= VOICE.bufs.get(k).duration; VOICE.bufs.delete(k); }
     return b; });
 }
 function voiceStop(){
@@ -368,27 +370,31 @@ function voiceStop(){
   if(VOICE.done){ const d = VOICE.done; VOICE.done = null; d(); }
 }
 /* true when the line was played (or cut short by a newer line), false when the device voice should say it.
-   he: a Hebrew line (VOICE_HE, at its own one speed: the speech-rate setting is for English only).
+   he: a Hebrew line, a string or a Say (VOICE_HE, at its own one speed: the speech-rate setting is for English only), played by its hePlan:
+   one sound per sentence (a whole take, or its parts joined into one buffer).
    quick: more is said right after it (a cue's English word), so it never waits long for its file */
 async function playVoice(text, rate, he, quick){
-  const I = he ? window.VOICE_HE : window.VOICE_INDEX, parts = he ? heParts(text).map(k=>({ k, long:/[…:]$/.test(k) })) : voiceParts(text);
-  if(!I || !I.lines || !parts.length || !parts.every(p=>hasKey(I.lines, p.k))) return false;
+  const I = he ? window.VOICE_HE : window.VOICE_INDEX, parts = he ? hePlan(text) : voiceParts(text);
+  if(he ? !parts : !I || !I.lines || !parts.length || !parts.every(p=>hasKey(I.lines, p.k))) return false;
   const ctx = ac(); if(!ctx || !ctx.decodeAudioData) return false;
   voiceStop(); const my = VOICE.seq, sp = he ? 'he' : voiceSpeed(rate), pr = !he && rate > 0.9 ? 1.12 : 1;
-  const packs = he ? [...new Set(parts.map(p=>I.lines[p.k][0]))] : [sp];      // a Hebrew line may span areas
+  const packs = he ? parts.areas : [sp];      // a Hebrew line may span areas (c, m1, d1...)
   // no voice of the device to say it instead (many computers, some phones): wait for the recording rather than say nothing.
   // Hebrew waits so only once for each file (with no device voice it was silent before): a slow or stuck download holds up one line, not every line
   const noDev = !quick && (he ? !heVoice : NATIVE ? !!ttsError : !(window.speechSynthesis && (voice || (pickVoices(), voice))));
   if((!noDev || he) && packs.some(id=>!VOICE.ready[id] && VOICE.waited[id])){ packs.forEach(id=>voicePack(id).catch(()=>{})); return false; }   // still downloading: don't keep the child waiting
   packs.forEach(id=>{ VOICE.waited[id] = true; });            // each file: wait once
   let bufs = null;
-  try{ bufs = await Promise.race([ Promise.all(parts.map(p=>voiceClip(sp, p.k, he))), wait(noDev ? 15000 : 2500).then(()=>null) ]); }catch(e){}
+  try{ bufs = await Promise.race([ Promise.all(parts.map(p=>!he ? voiceClip(sp, p.k) : p.parts ? heStitch(ctx, p) : voiceClip(sp, p.whole, true))),
+    wait(noDev ? 15000 : 2500).then(()=>null) ]); }catch(e){}
   if(my !== VOICE.seq) return true;
   if(!bufs) return false;
-  if(ctx.state === 'suspended'){ try{ await ctx.resume(); }catch(e){} }
+  // iPad: also 'interrupted' (a call, Siri, another app), not only 'suspended'. A resume that never comes doesn't hold the line up
+  if(ctx.state !== 'running'){ try{ await Promise.race([ctx.resume(), wait(2000)]); }catch(e){} }
   if(my !== VOICE.seq) return true;
   if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel();
-  if(window.__voiceLog) window.__voiceLog.push((he ? 'rec he: ' : 'rec en: ') + text);      // the tests see what played from a recording
+  if(window.__voiceLog){ window.__voiceLog.push((he ? 'rec he: ' + heWords(text) : 'rec en: ' + text));      // the tests see what played from a recording
+    if(he) parts.forEach(p=>{ if(p.parts) window.__voiceLog.push('rec he parts: ' + JSON.stringify(p.parts)); }); }
   let t = ctx.currentTime + 0.03;
   VOICE.nodes = bufs.map((b, i)=>{
     const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = pr; s.connect(ctx.destination); s.start(t);
@@ -405,10 +411,11 @@ async function playVoice(text, rate, he, quick){
 /* Hebrew resolves true when Robi said it (or a newer line cut it), false when there was no voice to say it */
 function speak(text, lang, rate, quick){
   if(lang === 'he'){
-    if(!heRec(text)){ voiceStop(); return deviceSpeak(text, lang, rate).then(()=>true); }
+    const dv = heDev(heWords(text));      // the device voice reads π and a unit's abbreviation in words (core.js heDev); the recordings keep their keys
+    if(!heRec(text)){ voiceStop(); return deviceSpeak(dv, lang, rate).then(()=>true); }
     const p = playVoice(text, 1, true, quick), my = VOICE.seq;      // stopped the line before it at once (tour.js reads VOICE.seq right after)
-    const dev = ()=>my !== VOICE.seq ? true : heVoice ? deviceSpeak(text, lang, rate).then(()=>true)      // the recording could not play
-      : NATIVE ? heCheck().then(ok=>ok && my === VOICE.seq ? deviceSpeak(text, lang, rate).then(()=>true) : false) : false;
+    const dev = ()=>my !== VOICE.seq ? true : heVoice ? deviceSpeak(dv, lang, rate).then(()=>true)      // the recording could not play
+      : NATIVE ? heCheck().then(ok=>ok && my === VOICE.seq ? deviceSpeak(dv, lang, rate).then(()=>true) : false) : false;
     return p.then(ok=>ok || dev(), dev);
   }
   const p = playVoice(text, rate || (S ? S.settings.rate : 0.8)), my = VOICE.seq;      // playVoice has already stopped the line before it
@@ -418,6 +425,12 @@ function speak(text, lang, rate, quick){
 const say = (t,r) => speak(t,'en',r);
 /* the recorded Hebrew packs: heFetch starts loading one (nothing when it isn't recorded). A child whose tour is still due needs the tour's */
 const heFetch = id => { const H = window.VOICE_HE; return H && H.files && hasKey(H.files, id) ? voicePack(id).catch(()=>{}) : Promise.resolve(); };
+/* the packs a grade's maths lines need (docs/math-voice/plan.md §4.4), as its lesson starts or its map opens: its own maths sentences first,
+   then the core lines, the number clips (d1; d2 from grade 3) and the lower grades' maths (a sentence or fragment is in the lowest grade
+   that says it). Each pack loads once; one that he.js does not have is skipped */
+const heFetchMath = g => { g = Math.max(1, Math.min(6, Math.round(+g) || 1));
+  const ids = ['m' + g, 'c', 'd1'].concat(g >= 3 ? ['d2'] : [], Array.from({ length:g - 1 }, (_, i)=>'m' + (i + 1)));
+  return Promise.all(ids.map(heFetch)); };
 const heTourDue = p => !p || !isObj(p.tips) || !p.tips.tour || !p.tips.gift;
 // as the game opens: the tour's Hebrew (a new child hears it first), the rest of the Hebrew, then the normal-speed English,
 // so the first words of the first lesson are already there
@@ -426,7 +439,7 @@ addEventListener('load', ()=>setTimeout(()=>{
     .then(()=>{ if(window.VOICE_INDEX) voicePack('n').catch(()=>{}); });
 }, 800));
 function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
-const cleanHe = t => String(t).replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/[\u200e\u200f\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();      // bidi marks are for the screen only (ltrRuns, english-levels.js)
+const cleanHe = t => String(t).replace(/<span class="n"[^>]*>([^<]*)<\/span>/g,'$1').replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/[\u200e\u200f\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();      // bidi marks are for the screen only (ltrRuns, english-levels.js)
 /* the recorded Hebrew sentences of a line (the keys of voice/he.js; tools/voice/he collects them with this very function): no tags or emoji,
    no vowel marks (the maqaf stays), no space before a sign, split after . ! ? … and after ':' when a space follows ("נושא חדש:", "התשובה:") */
 const heParts = t => cleanHe(t).replace(/[֑-ֽֿ-ׇ]/g,'').replace(/\s+([.,!?:;…])/g,'$1').replace(/\s+/g,' ').trim()
@@ -440,32 +453,437 @@ function heCheck(){
     for(const t of ['he-IL','iw-IL','he','iw']){ try{ const r = await CP.TextToSpeech.isLanguageSupported({lang:t}); if(r && r.supported){ heTag = t; heVoice = {native:true}; break; } }catch(e){} }
     heAsk = null; return !!heVoice; })());
 }
-/* a Hebrew line recorded in full (every sentence, and no file of it failed to load): it plays from the recording, with no device voice needed.
-   A file that failed is asked for again (in the background) after a while: the connection may be back */
-function heRec(t){
-  const H = window.VOICE_HE; if(!H || !H.lines || !H.files || !(window.AudioContext || window.webkitAudioContext)) return false;
-  const ks = heParts(t), now = Date.now();
-  return !!ks.length && ks.every(k=>{ const r = hasKey(H.lines, k) && H.lines[k], id = r && r[0];
-    if(!id || !hasKey(H.files, id)) return false;
-    if(VOICE.failed[id] && now - VOICE.failed[id] > 20000){ VOICE.failed[id] = now; voicePack(id).catch(()=>{}); }
-    return !VOICE.failed[id]; });
+/* the words of a Hebrew line (a string, or a Say: heMath) */
+const heWords = t => isSay(t) ? cleanHe(t.text) : String(t);
+/* how a Hebrew line plays from the recordings (docs/math-voice/plan.md §4.1), or null when it cannot: then the whole line goes to the device
+   voice, as the Say's words (never a mix within a line). For each sentence of heParts: its whole take (VOICE_HE.lines), which always wins;
+   else, for a sentence of a Say with numbers (its u), its parts (VOICE_HE.parts: every clip id of u) joined by heJoin. A lines row may
+   carry a 4th field, the clip ids of u joined by ' ': that take is then for a sentence with those very clips only (a homograph: שמונה is
+   m:8 or f:8). A he.js with no parts (an old one, a test's stand-in) stitches nothing. Also null when a file of it failed to load: it is
+   asked for again (in the background) after a while, the connection may be back.
+   [{ k, long, whole:key } | { k, long, parts:[keys], joins:[heJoinKinds], kinds }], with .areas: the files it needs. Memoised by the Say
+   (or the text): heRec asks it before every line, and a Say's plan never changes */
+const HE_PLAN = new WeakMap(), HE_PLAN_T = new Map();
+function heMakePlan(H, t){
+  const say = isSay(t) ? t : null, ks = heParts(say ? say.text : t), P = H.parts && typeof H.parts === 'object' ? H.parts : null;
+  const ss = say && say.ok && Array.isArray(say.sents) && say.sents.length === ks.length ? say.sents : null, areas = new Set(), plan = [];
+  for(let i = 0; i < ks.length; i++){
+    const k = ks[i], long = /[…:]$/.test(k), u = ss && ss[i] && ss[i].t === k && Array.isArray(ss[i].u) && ss[i].u.length ? ss[i].u : null;
+    const r = hasKey(H.lines, k) && H.lines[k];
+    if(Array.isArray(r) && hasKey(H.files, r[0]) && (!u || r[3] == null || r[3] === u.join(' '))){ areas.add(r[0]); plan.push({ k, long, whole:k }); continue; }
+    if(!u || !P) return null;
+    const j = heJoinKinds(u, heUnitText);
+    if(!j.keys.length || !j.keys.every(x=>hasKey(P, x) && Array.isArray(P[x]) && hasKey(H.files, P[x][0]))) return null;
+    j.keys.forEach(x=>areas.add(P[x][0]));
+    plan.push({ k, long, parts:j.keys, joins:j.joins, kinds:j.kinds });
+  }
+  if(!plan.length) return null;
+  plan.areas = [...areas]; return plan;
+}
+function hePlan(t){
+  const H = window.VOICE_HE; if(!H || !H.lines || !H.files || !(window.AudioContext || window.webkitAudioContext)) return null;
+  const say = isSay(t), key = say ? t : String(t);
+  let m = say ? HE_PLAN.get(t) : HE_PLAN_T.get(key);
+  if(!m || m.H !== H){ m = { H, p:heMakePlan(H, t) };
+    if(say) HE_PLAN.set(t, m); else { if(HE_PLAN_T.size > 500) HE_PLAN_T.clear(); HE_PLAN_T.set(key, m); } }
+  const p = m.p, now = Date.now();
+  return p && p.areas.every(id=>{ if(VOICE.failed[id] && now - VOICE.failed[id] > 20000){ VOICE.failed[id] = now; voicePack(id).catch(()=>{}); }
+    return !VOICE.failed[id]; }) ? p : null;
+}
+/* a Hebrew line that plays from the recordings, with no device voice needed */
+const heRec = t => !!hePlan(t);
+/* he.js has the parts of the stitched maths voice (VOICE_HE.parts): then the maths lines with numbers play from the recordings too */
+const heHasParts = () => { const P = window.VOICE_HE && window.VOICE_HE.parts; if(!P || typeof P !== 'object') return false; for(const k in P) return true; return false; };
+/* a stitched sentence as one buffer: its parts decoded (each is its own MP3 in its area file), cut to their speech and joined by heJoin with
+   he.js join (HE_JOIN0 when it has none). A part's speech span is found once and kept on its decoded buffer */
+let HE_J = null;
+const heJoinTable = () => { const j = window.VOICE_HE && window.VOICE_HE.join; if(!j || typeof j !== 'object') return HE_JOIN0;
+  if(!HE_J || HE_J.src !== j) HE_J = { src:j, v:Object.assign({}, HE_JOIN0, j) }; return HE_J.v; };
+function heStitch(ctx, s){
+  return Promise.all(s.parts.map(k=>voiceClip('he', k, 'p'))).then(bs=>{
+    const J = heJoinTable(), rate = bs[0].sampleRate;
+    const spans = bs.map((b, i)=>{ if(!b._span || b._span.J !== J) b._span = { J, v:heSpan(b.getChannelData(0), rate, J, s.kinds[i]) }; return b._span.v; });
+    const pcm = heJoin(bs.map(b=>b.getChannelData(0)), s.joins, rate, J, s.kinds, spans), out = ctx.createBuffer(1, Math.max(1, pcm.length), rate);
+    out.getChannelData(0).set(pcm); return out; });
 }
 /* can Robi say this Hebrew line here (the recording, or the device's Hebrew voice)? For what the screen does around a line: a speaker button, a scroll after it */
 const heCan = t => heRec(t) || !!heVoice;
 /* resolves true when the line was said (or cut by a newer one), false when nothing could say it.
    A recorded line never waits for heCheck: it stops the line before it at once. quick: see playVoice */
-const sayHe = (t, quick) => { const s = cleanHe(t);
+const sayHe = (t, quick) => { const s = isSay(t) ? t : cleanHe(t);      // a Say (heMath) plays from its plan, or the device says its words
   return heRec(s) || heVoice ? speak(s,'he',undefined,quick) : NATIVE ? heCheck().then(ok=>ok ? speak(s,'he',undefined,quick) : false) : Promise.resolve(false); };
 /* a time read aloud. The device's Hebrew voice may read "4:00" as "ארבע אפס אפס": 4:00 → 4, 4:30 → 4 וחצי, 4:15 → 4 ורבע, 4:05 → 4 ו-5 דקות */
 const heTime = t => String(t).replace(/(\d{1,2}):(\d\d)(?!\d)/g, (_, h, m) => +m===0 ? h : +m===30 ? `${h} וחצי` : +m===15 ? `${h} ורבע` : `${h} ו-${+m} דקות`);
-/* maths read aloud (a question, a hint): a stacked fraction is "1 חלקי 6" (its two numbers would run together as 16), a mixed number
-   "2 ו-1 חלקי 3", a sign between spaces a word, and a "?" that stands for a number "כמה". Then the times (heTime) */
+/* maths read aloud, as the device voice has had it so far (a question, a hint): a stacked fraction is "1 חלקי 6" (its two numbers would run
+   together as 16), a mixed number "2 ו-1 חלקי 3", a sign between spaces a word, and a "?" that stands for a number "כמה". Then the times (heTime).
+   heMath (below) gives these words when it cannot say a line, and keeps them exactly for every sentence with no number */
 const HE_SIGN = {'+':'ועוד', '−':'פחות', '×':'כפול', ':':'חלקי', '=':'שווה'};
-const heMath = html => { const d = document.createElement('div');
+const heMathText = html => { const d = document.createElement('div');
   d.innerHTML = String(html).replace(/(?:<span class="mw">(\d+)<\/span>)?<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, (_, w, n, m) => ` ${w ? w + ' ו-' : ''}${n} חלקי ${m}`)
-    .replace(/<[^>]+>/g, ' ');      // no tag is left: the entities only are read back as text
+    .replace(/<span class="n"[^>]*>([^<]*)<\/span>/g, '$1').replace(/<[^>]+>/g, ' ');      // no tag is left: the entities only are read back as text
   return heTime(cleanHe(d.textContent)).replace(/(^|[\d+−×:=] )\?(?= |$)/g, '$1כמה').replace(/(^|\s)\?(?= [\d+−×:=])/g, '$1כמה')      // a "?" next to a number or a sign
     .replace(/ ([+−×:=]) /g, (_, x) => ` ${HE_SIGN[x]} `); };
+/* The maths line in Hebrew words, and the clips it is made of (docs/math-voice/plan.md, design H; the rules: docs/math-voice/hebrew-numbers.md
+   and tools/voice/he/math-proto/numbers_spec.py, with the owner's decisions). heMath(html) always gives a Say:
+     { text: the line in words (what the device voice gets: no digits, signs or niqqud), ok, toString() = text,
+       sents: [{ t, u }] — t is the i-th sentence of heParts(text); u is null for a sentence with no number (looked up whole, as today),
+              else its clips in order: 'n|<id>|M|F|Q' a number unit (F ends a sentence, Q ends a question that starts with "האם", M elsewhere),
+              'x|<words>' the words between two numbers, ',' a pause between two number units }
+   ok false (sents null): something it cannot say (an unknown sign, a number of 2,000,000 or more, more than 5 decimals, an unknown noun
+   after a number; HEN.BAD.why says which); text is then today's heMathText. opt.ratio: read a:b as a ratio (else only when the sentence says יחס). A line with no digit is heMathText, every sentence u null.
+   A number is read by the first rule that fits: an N tag (<span class="n" data-of="noun">), a fraction or mixed number, a time, money,
+   a decimal, a place-value noun after it, another noun or unit, פי, a date, a ratio, else the abstract feminine number */
+const HEN = (() => {
+  const F = ['אפס', 'אחת', 'שתיים', 'שלוש', 'ארבע', 'חמש', 'שש', 'שבע', 'שמונה', 'תשע', 'עשר', 'אחת עשרה', 'שתים עשרה', 'שלוש עשרה', 'ארבע עשרה',
+      'חמש עשרה', 'שש עשרה', 'שבע עשרה', 'שמונה עשרה', 'תשע עשרה'],
+    M = ['', 'אחד', 'שניים', 'שלושה', 'ארבעה', 'חמישה', 'שישה', 'שבעה', 'שמונה', 'תשעה', 'עשרה', 'אחד עשר', 'שנים עשר', 'שלושה עשר', 'ארבעה עשר',
+      'חמישה עשר', 'שישה עשר', 'שבעה עשר', 'שמונה עשר', 'תשעה עשר'],
+    TENS = ['', '', 'עשרים', 'שלושים', 'ארבעים', 'חמישים', 'שישים', 'שבעים', 'שמונים', 'תשעים'],
+    H = ['', 'מאה', 'מאתיים', 'שלוש מאות', 'ארבע מאות', 'חמש מאות', 'שש מאות', 'שבע מאות', 'שמונה מאות', 'תשע מאות'],
+    K = ['', 'אלף', 'אלפיים', 'שלושת אלפים', 'ארבעת אלפים', 'חמשת אלפים', 'ששת אלפים', 'שבעת אלפים', 'שמונת אלפים', 'תשעת אלפים', 'עשרת אלפים'],
+    FR1 = ['', '', 'חצי', 'שליש', 'רבע', 'חמישית', 'שישית', 'שביעית', 'שמינית', 'תשיעית', 'עשירית'],
+    FRN = ['', '', 'חצאים', 'שלישים', 'רבעים', 'חמישיות', 'שישיות', 'שביעיות', 'שמיניות', 'תשיעיות', 'עשיריות'],
+    PI = {2:1, 3:1, 4:1, 5:1, 6:1, 7:1, 8:1, 9:1, 10:1, 100:1, 1000:1},
+    BAD = new Error('heMath: cannot say this'), no = why => { BAD.why = why; throw BAD; },
+    UT = new Map(), U = (id, t) => { if(!UT.has(id)) UT.set(id, t); return { id, t }; }, Wd = w => ({ w }),      // UT: each clip id's words (heUnitText)
+    // a word with its lead: '' | 'ו' (the .u clip) | a prefix letter ב ל מ ה, or ומ (the p.<lead>: clip). The vowel of the prefix depends on the
+    // next sound, so a prefix is never a clip of its own
+    lw = (f, k, w, l) => !l ? U(`${f}:${k}`, w) : l === 'ו' ? U(`${f}.u:${k}`, 'ו' + w) : U(`p.${l}:${f === 'f' ? '' : f}${k}`, l + w),
+    two = (n, g, l) => {      // 1..99; g 'f' (abstract, or a feminine noun) or 'm'
+      const X = g === 'm' ? M : F;
+      if(n < 20) return [!l ? U(`${g}:${n}`, X[n]) : l === 'ו' ? U(`${g}.u:${n}`, 'ו' + X[n]) : g === 'f' ? U(`p.${l}:${n}`, l + F[n])
+        : U(`p.${l}.m:${n === 2 ? '2abs' : n}`, l + M[n])];      // p.ב.m:2 is the construct בשני (numbers-he.json): the absolute בשניים is 2abs
+      const t = n - n % 10, u = n % 10, w = TENS[t / 10];
+      if(!u) return [lw('f', t, w, l)];
+      if(!l && g === 'f') return [U(`f:${n}`, `${w} ו${F[u]}`)];      // 21..99 feminine: one clip
+      return [lw('f', t, w, l), U(`${g}.u:${u}`, 'ו' + X[u])];
+    },
+    group = (n, g) => { const e = [], h = Math.floor(n / 100), r = n % 100; if(h) e.push(['h', h, g]); if(r) e.push(['r', r, g]); return e; },
+    render = (els, ld) => {      // the ו before the last element (the Academy's rule); the lead on the first
+      const out = [];
+      els.forEach(([k, v, g], i) => {
+        let l = i ? '' : ld;
+        if(i && i === els.length - 1 && !(k === 'r' && v > 20 && v % 10)) l = 'ו';
+        if(k === 'r') out.push(...two(v, g, l));
+        else if(k === 'h') out.push(lw('h', v, H[v], l));
+        else if(k === 'k') out.push(lw('k', v, K[v], l));
+        else if(k === 'kx') out.push(...render(group(v, 'm'), l), U('k:1', 'אלף'));      // 11..999 thousand: a masculine count, then אלף
+        else out.push(!l ? U('mil', 'מיליון') : l === 'ו' ? U('mil.u', 'ומיליון') : U(`p.${l}:mil`, l + 'מיליון'));
+      });
+      return out;
+    },
+    num = (n, g = 'f', l = '') => {      // an integer 0..1,999,999
+      if(!(n >= 0 && n < 2e6 && n % 1 === 0) || l === 'ה' && n > 9 || l === 'ומ' && n > 99) no('range ' + l + n);
+      if(!n) return [!l ? U('f:0', F[0]) : l === 'ו' ? U('f.u:0', 'ואפס') : U(`p.${l}:0`, l + F[0])];
+      const mil = Math.floor(n / 1e6), T = Math.floor(n % 1e6 / 1000), R = n % 1000, els = [];
+      if(mil) els.push(['mil', 1, 'm']);
+      if(T) els.push([T <= 10 ? 'k' : 'kx', T, 'm']);
+      return render(els.concat(R ? group(R, g) : []), l);
+    },
+    c2 = (g, l) => { const w = g === 'm' ? 'שני' : 'שתי'; return !l ? U(`c:${w}`, w) : l === 'ו' ? U(`c.u:${w}`, 'ו' + w) : U(`p.${l}.${g}:2`, l + w); },
+    // n of a noun: 1 → the noun first (שקל אחד; a prefix goes on the noun: בשקל אחד), 2 → the dual or שני/שתי, else the number and the plural
+    // (the singular from 11 for אחוז and גרם, D4). The noun is words of the fragment
+    cnt = (n, N, l = '') => n === 1 ? [Wd(l + N.sg), U(N.g + ':1', N.g === 'm' ? M[1] : F[1])] : n === 2 ? (N.dual ? [Wd(l + N.dual)] : [c2(N.g, l), Wd(N.pl)])
+      : [...num(n, N.g, l), Wd(N.s11 && n >= 11 ? N.sg : N.pl)],
+    frac = (a, b, l = '') => {      // D6: by name for 2..10, מאיות / אלפיות, else "a חלקי b"
+      if(b >= 2 && b <= 10){
+        if(a === 1) return [lw('fr', b, FR1[b], l)];
+        if(a === 2 && b === 3 || a === 3 && b === 4) return [lw('fr', `${a}/${b}`, b === 3 ? 'שני שלישים' : 'שלושה רבעים', l)];
+        const g = b <= 4 ? 'm' : 'f';
+        return [...(a === 2 ? [c2(g, l)] : num(a, g, l)), U(`frn:${b}`, FRN[b])];
+      }
+      if(b === 100 || b === 1000) return cnt(a, b === 100 ? { g:'f', sg:'מאית', pl:'מאיות' } : { g:'f', sg:'אלפית', pl:'אלפיות' }, l);
+      if(!b) no();
+      return [...num(a, 'f', l), U('w:חלקי', 'חלקי'), ...num(b, 'f')];
+    },
+    dec = (i, d, l) => { if(d.length > 5) no(); return [...num(i, 'f', l), U('w:נקודה', 'נקודה'), ...[...d].map(c => U(`f:${c}`, F[c]))]; },      // D3
+    clock = (h, m, l) => {      // :00 the hour, :15 ורבע, :30 וחצי, else "H ו-M דקות" (never "רבע ל-": it gives away the duration answers)
+      if(h > 23 || m > 59) no();
+      const o = num(h, 'f', l);
+      return !m ? o : m === 15 ? [...o, U('fr.u:4', 'ורבע')] : m === 30 ? [...o, U('fr.u:2', 'וחצי')] : m === 1 ? [...o, Wd('ודקה'), U('f:1', F[1])]
+        : m === 2 ? [...o, c2('f', 'ו'), Wd('דקות')] : [...o, ...two(m, 'f', 'ו'), Wd('דקות')];      // :02 the construct ושתי דקות
+    },
+    hours = (i, d, l) => {      // D8: 0.25 שעות → רבע שעה, 0.75 → שלושה רבעי שעה, 1.5 → שעה וחצי, 2.25 → שעתיים ורבע, 3.5 → שלוש שעות וחצי
+      const q = { '25':4, '5':2, '75':'3/4' }[d.replace(/0+$/, '')];
+      if(!q) return null;
+      if(!i) return [q === '3/4' ? lw('fr.c', q, 'שלושה רבעי', l) : lw('fr', q, FR1[q], l), Wd('שעה')];
+      const after = q === '3/4' ? U('fr.u:3/4', 'ושלושה רבעים') : U(`fr.u:${q}`, 'ו' + FR1[q]);
+      return [...(i === 1 ? [Wd(l + 'שעה')] : i === 2 ? [Wd(l + 'שעתיים')] : [...num(i, 'f', l), Wd('שעות')]), after];
+    },
+    SH = { g:'m', sg:'שקל', pl:'שקלים' }, AG = { g:'f', sg:'אגורה', pl:'אגורות' },
+    money = (i, d, l) => {      // שקלים masculine, אגורות feminine (two digits: 7.7 ₪ is 70 אגורות)
+      if(d.length > 2) no();
+      const ag = d ? +(d + '0').slice(0, 2) : 0;
+      if(!i && ag) return cnt(ag, AG, l);
+      const o = i ? cnt(i, SH, l) : [...num(0, 'f', l), Wd('שקלים')];
+      return ag === 1 ? [...o, Wd('ואגורה'), U('f:1', F[1])] : ag === 2 ? [...o, c2('f', 'ו'), Wd('אגורות')] : ag ? [...o, ...two(ag, 'f', 'ו'), Wd('אגורות')] : o;
+    },
+    // D1: a place-value count is said as written, in the plural also for 1 ("1 עשרות" → אחת עשרות). Counts 0..10 of מאות/עשרות/אחדות/שלמים are one
+    // clip with their noun (pv:, and pv.u: with ו for 0..9); other counts and leads are the count and the noun's words
+    PV = { 'מאות':'f', 'עשרות':'f', 'אחדות':'f', 'שלמים':'m', 'עשיריות':'f', 'מאיות':'f', 'אלפיות':'f' }, PV1 = { 'מאות':1, 'עשרות':1, 'אחדות':1, 'שלמים':1 },
+    pvw = (n, w) => `${n === 2 ? (PV[w] === 'm' ? 'שני' : 'שתי') : n ? (PV[w] === 'm' ? M : F)[n] : F[0]} ${w}`,
+    place = (n, w, l) => PV1[w] && n <= 10 && !l ? [U(`pv:${w}:${n}`, pvw(n, w))] : PV1[w] && n <= 9 && l === 'ו' ? [U(`pv.u:${w}:${n}`, 'ו' + pvw(n, w))]
+      : [...(n === 2 ? [c2(PV[w], l)] : num(n, PV[w], l)), Wd(w)],
+    times = n => PI[n] ? [U(`pi:${n}`, 'פי ' + (n <= 10 ? M[n] : n === 100 ? 'מאה' : 'אלף'))] : [U('w:פי', 'פי'), ...num(n, 'm')],      // פי + masculine
+    // the nouns a number counts (numbers-he.json lexicon, and what the generators write); a written abbreviation is said in full
+    N = {}, nn = (ws, g, sg, pl, dual, s11) => ws.split(' ').forEach(w => { N[w] = { g, sg, pl:pl || w, dual, s11 }; });
+  nn('₪', 'm', 'שקל', 'שקלים'); nn('אגורות', 'f', 'אגורה'); nn('%', 'm', 'אחוז', 'אחוזים', '', 1); nn('° מעלות', 'f', 'מעלה', 'מעלות');
+  nn('ס״מ סנטימטרים', 'm', 'סנטימטר', 'סנטימטרים'); nn('מ׳ מטרים', 'm', 'מטר', 'מטרים'); nn('ק״מ קילומטרים', 'm', 'קילומטר', 'קילומטרים');
+  nn('מ״מ מילימטרים', 'm', 'מילימטר', 'מילימטרים'); nn('דצ״מ דצימטרים', 'm', 'דצימטר', 'דצימטרים'); nn('ק״ג קילוגרמים', 'm', 'קילוגרם', 'קילוגרמים');
+  nn('גרם', 'm', 'גרם', 'גרמים', '', 1); nn('ליטר ליטרים', 'm', 'ליטר', 'ליטרים'); nn('מ״ל מיליליטרים', 'm', 'מיליליטר', 'מיליליטרים');
+  nn('סמ״ר', 'm', 'סנטימטר רבוע', 'סנטימטרים רבועים'); nn('מ״ר', 'm', 'מטר רבוע', 'מטרים רבועים'); nn('סמ״ק', 'm', 'סנטימטר מעוקב', 'סנטימטרים מעוקבים');
+  nn('דצמ״ר', 'm', 'דצימטר רבוע', 'דצימטרים רבועים'); nn('דונם', 'm', 'דונם', 'דונמים'); nn('מיליונים', 'm', 'מיליון');
+  nn('דקות', 'f', 'דקה'); nn('שעות', 'f', 'שעה', '', 'שעתיים'); nn('ימים', 'm', 'יום', '', 'יומיים'); nn('יממות', 'f', 'יממה');
+  nn('שבועות', 'm', 'שבוע', '', 'שבועיים'); nn('חודשים', 'm', 'חודש', '', 'חודשיים'); nn('שנים', 'f', 'שנה', '', 'שנתיים'); nn('פעמים', 'f', 'פעם', '', 'פעמיים');
+  nn('חלקים', 'm', 'חלק'); nn('מקומות', 'm', 'מקום'); nn('צלעות', 'f', 'צלע'); nn('קודקודים', 'm', 'קודקוד'); nn('פאות', 'f', 'פאה');
+  nn('ילדים', 'm', 'ילד'); nn('בנים', 'm', 'בן'); nn('בנות', 'f', 'בת'); nn('עוגיות', 'f', 'עוגייה'); nn('מדבקות', 'f', 'מדבקה'); nn('קוביות', 'f', 'קובייה');
+  nn('ריבועים', 'm', 'ריבוע'); nn('משולשים', 'm', 'משולש'); nn('קלפים', 'm', 'קלף'); nn('פיצות', 'f', 'פיצה'); nn('צעדים', 'm', 'צעד');
+  nn('ממתקים', 'm', 'ממתק'); nn('שורות', 'f', 'שורה'); nn('משבצות', 'f', 'משבצת'); nn('שכבות', 'f', 'שכבה'); nn('מבחנים', 'm', 'מבחן');
+  nn('ציפורים', 'f', 'ציפור'); nn('פרפרים', 'm', 'פרפר'); nn('שנתות', 'f', 'שנתה'); nn('שקיות', 'f', 'שקית'); nn('תפוחים', 'm', 'תפוח');
+  nn('כדורים', 'm', 'כדור'); nn('עפרונות', 'm', 'עיפרון'); nn('סוכריות', 'f', 'סוכרייה'); nn('קווים', 'm', 'קו'); nn('דירות', 'f', 'דירה');
+  nn('מקצועות', 'm', 'מקצוע');
+  N['בעלי חיים'] = { g:'m', sg:'בעל חיים', pl:'בעלי חיים' };      // two words: only an N tag's noun (math.js g1.word), the lexer reads one word at a time
+  FRN.forEach((w, b) => { if(w) nn(w, b <= 4 ? 'm' : 'f', FR1[b], w); });
+  const ABBR = /^(ומ|[ובלמה])?(ס״מ|מ׳|ק״מ|מ״מ|דצ״מ|ק״ג|מ״ל|סמ״ר|מ״ר|סמ״ק|דצמ״ר)$/,
+    // an abbreviation with no number before it, in full: the plural after כמה ("כמה מ״ר?" מטרים רבועים) or with a prefix letter ("בס״מ"
+    // בסנטימטרים), else the unit itself in the singular ("מטר = 100 ס״מ, אז מ״ר = …" אז מטר רבוע שווה)
+    abw = (ab, many) => (ab[1] || '') + N[ab[2]][ab[1] || many ? 'pl' : 'sg'],
+    KAMA = /^ב?כמה$/,
+    MONTH = /^ב(ינואר|פברואר|מרץ|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)$/,
+    SIGNW = { 'ועוד':1, 'פחות':1, 'כפול':1, 'חלקי':1, 'שווה':1, 'כמה':1 },
+    // the words that may follow a number that do not count it (it is then the abstract feminine number): anything else after a number is an
+    // unknown noun, and the line goes to the device voice (the coverage test lists it)
+    FREE = new Set(('מתחלק מתחלקים בלי למאות לעשרות לאלפים יותר ממה הוא היא הם הן זה זו נהיה נהיית שהעברנו ונמשך ונמשכה ונגמר ונגמרה קטן קטנה גדול גדולה ממספר ' +
+      'ביחס עד נכנס שלא הכי בערב בבוקר בצהריים בלילה אחר וסופרים נותן אחורה כדי יש מחולק המונה המכנה עם אם מתוך וכופלים חסר ומעלה ומטה או ' +
+      'ובעצמו נמצא קצרות ארוכות לעמודה ועוד ' + Object.keys(SIGNW).join(' ')).split(' '));
+  const SP = /^[ \u00a0]/;
+  /* tokens of the cleaned line: numbers (with a prefix letter and hyphen, thousands commas, a decimal point, colons), the fraction and N tags
+     (marked before the tags are dropped), words, and single signs or punctuation. sp: a space before it */
+  const RX = /(\s*)(?:(?:(ומ|[ובלמה])-)?\uE000(\d+)\uE001|(?:(ומ|[ובלמה])-)?(\d{1,3}(?:,\d{3})+(?!\d)|\d+)((?::\d+)*)(?:\.(\d+))?(?![\d.,]\d)|([\u05d0-\u05ea][\u05d0-\u05ea׳״־-]*)|(\.\.\.|\S))/gy;
+  const lex = s => { const o = []; let m; RX.lastIndex = 0;
+    while(RX.lastIndex < s.length && (m = RX.exec(s))){ const sp = !!m[1] || !o.length;
+      if(m[3] != null) o.push({ k:'st', pre:m[2] || '', i:+m[3], sp });
+      else if(m[5] != null) o.push({ k:'num', pre:m[4] || '', i:m[5].replace(/,/g, ''), c:m[6] ? m[6].slice(1).split(':') : null, d:m[7], sp });
+      else if(m[8] != null) o.push({ k:'w', v:m[8], sp });
+      else o.push({ k:'s', v:m[9], sp });
+    }
+    if(RX.lastIndex < s.length && s.slice(RX.lastIndex).trim()) no('lex');
+    return o; };
+  const isNum = t => t && (t.k === 'num' || t.k === 'st'), PAUSE = /[,;:—–()…]/, KEEP = /["'()]/g;
+  /* one sentence of tokens → parts: units {id, t}, words {w}, punctuation {p}; each with sp */
+  const parts = (T, st, ratio, haam) => {
+    const P = [], put = (xs, sp) => xs.forEach((x, j) => P.push(Object.assign({ sp:j ? true : sp }, x)));
+    let pend = '';
+    for(let i = 0; i < T.length; i++){
+      const t = T[i], nx = T[i + 1];
+      const lead = () => { if(pend && t.pre) no(); const l = pend || t.pre; pend = ''; return l; };
+      const after = () => { if(nx && nx.k === 'w' && !FREE.has(nx.v) && !MONTH.test(nx.v)) no('word ' + nx.v); };      // the word after an abstract number
+      // a pause where the words would run into one number: "30 ו-7" (two numbers, not שלושים ושבע: "שלושים, ושבע"), "צלע אחת 10" (not אחת עשרה:
+      // "צלע אחת, עשרה סנטימטרים")
+      const gap = () => { const a = T[i - 1]; if(a && (isNum(a) && t.pre === 'ו' || a.k === 'w' && /^ו?(אחת|אחד)$/.test(a.v) && !t.pre && !pend)) P.push({ p:',', sp:false }); };
+      if(t.k === 'w' && t.v === 'פי' && nx && nx.k === 'num' && !nx.pre && !nx.c && !nx.d){ put(times(+nx.i), t.sp); i++; continue; }
+      if(t.k === 'st'){ gap(); const S = st[t.i], l = lead();
+        if(S.k === 'N'){ const W = N[S.of]; if(!W || !/^\d+$/.test(S.n)) no('N ' + S.of); put(num(+S.n, W.g, l), t.sp); after(); continue; }
+        if(!/^\d+$/.test(S.a) || !/^\d+$/.test(S.b) || S.w != null && !/^\d+$/.test(S.w)) no();
+        put(S.w != null ? [...num(+S.w, 'f', l), ...frac(+S.a, +S.b, 'ו')] : frac(+S.a, +S.b, l), t.sp); after(); continue; }
+      if(t.k === 'num'){ gap(); const l = lead(), n = +t.i, nw = nx && nx.k === 'w' ? nx.v : nx && nx.k === 's' && /^[%°₪]$/.test(nx.v) ? nx.v : null;
+        if(t.c){      // H:MM, or a ratio (the sentence speaks of יחס; or three parts)
+          if(ratio || t.c.length > 1 || t.c[0].length !== 2 || t.i.length > 2){ if(t.d) no();
+            put([...num(n, 'f', l), ...[].concat(...t.c.map(x => num(+x, 'f', 'ל')))], t.sp); }
+          else put(clock(n, +t.c[0], l), t.sp);
+          after(); continue; }
+        if(nw === '₪'){ put(money(n, t.d || '', l), t.sp); i++; continue; }
+        if(t.d != null){ let o = null;
+          if(nw === 'שעות' || nw === 'שעה') o = hours(n, t.d, l);
+          if(o){ put(o, t.sp); i++; continue; }
+          o = dec(n, t.d, l);
+          if(nw && N[nw] && !PV[nw]){ put([...o, Wd(N[nw].pl)], t.sp); i++; continue; }      // a decimal then a unit: the plural
+          put(o, t.sp); after(); continue; }
+        if(nw && PV[nw]){ put(place(n, nw, l), t.sp); i++; continue; }
+        if(nw && N[nw]){ put(cnt(n, N[nw], l), t.sp); i++; continue; }
+        if(nw && MONTH.test(nw)){ put([...num(n, 'm', l), Wd(nw)], t.sp); i++; continue; }      // a date: masculine (תשעה באב)
+        put(num(n, 'f', l), t.sp); after(); continue; }
+      if(t.k === 's'){
+        if(t.sign){ put([U('w:' + HE_SIGN[t.v], HE_SIGN[t.v])], t.sp); continue; }
+        if(t.v === '?' && t.kama){ put([U('w:כמה', 'כמה')], t.sp); if(t.q) P.push({ p:'?', sp:false }); continue; }
+        if(t.v === '≈'){ put([U('w:שווה', 'שווה'), U('w:בערך', 'בערך')], t.sp); pend = 'ל'; continue; }
+        if(t.v === '>' || t.v === '<'){ put([t.v === '>' ? U('w:גדול', 'גדול') : U('w:קטן', 'קטן')], t.sp); pend = 'מ'; continue; }
+        if(t.v === 'π'){ put([U('w:פאי', 'פאי')], t.sp); continue; }
+        if(/^[.,!?:;…"'()—–-]$|^\.\.\.$/.test(t.v)){ P.push({ p:t.v, sp:t.sp }); continue; }
+        no('sign ' + t.v); }
+      // a word: the sign words are the signs' clips (ʃavé, not ʃavá), except the construct שווה צלעות / שווה שוקיים; an abbreviation is said in full
+      if(SIGNW[t.v] && !(t.v === 'שווה' && nx && /^(צלעות|שוקיים)$/.test(nx.v))){ put([U('w:' + t.v, t.v)], t.sp); continue; }
+      const ab = ABBR.exec(t.v), pv = T[i - 1];
+      put([Wd(ab ? abw(ab, !!pv && (pv.kama || pv.k === 'w' && KAMA.test(pv.v))) : t.v)], t.sp);
+    }
+    if(pend) no();
+    return P;
+  };
+  /* a sentence's parts → its text and its clips: a run of words with their punctuation is one fragment (quotes and brackets left out of its key);
+     punctuation alone between two number units is a pause (',') */
+  const clips = (P, haam) => {
+    let text = '', frag = '', pause = false;
+    const u = [], unitLast = () => u.length && typeof u[u.length - 1] === 'object',
+      flush = () => { const k = frag.replace(KEEP, '').replace(/\s+([.,!?:;…])/g, '$1').replace(/\s+/g, ' ').trim(); if(k) u.push('x|' + k); frag = ''; };
+    P.forEach(x => { const w = x.p != null ? x.p : x.w != null ? x.w : x.t, s = (x.sp && !(x.p && /^[.,!?:;…]/.test(x.p)) ? ' ' : '') + w; text += s;
+      if(x.id){ flush(); if(pause && unitLast()) u.push(','); pause = false; u.push({ id:x.id }); }
+      else if(x.w != null){ if(!frag && pause && unitLast()) u.push(','); pause = false; frag += frag ? s : w; }
+      else if(frag) frag += s;      // a fragment keeps its punctuation
+      else if(PAUSE.test(x.p)) pause = true; });      // punctuation alone after a number: a pause before what comes next
+    flush();
+    const last = u.length - 1;
+    return { text:text.trim(), u:u.map((x, j) => typeof x !== 'object' ? x : `n|${x.id}|${j === last ? (haam ? 'Q' : 'F') : 'M'}`) };
+  };
+  const compile = (html, opt) => {
+    const st = [];
+    let s = String(html).replace(/(?:<span class="mw">([^<]*)<\/span>)?<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, (_, w, a, b) => `\uE000${st.push({ k:'fr', w, a, b }) - 1}\uE001`)
+      .replace(/<span class="n"([^>]*)>([^<]*)<\/span>/g, (_, at, n) => `\uE000${st.push({ k:'N', of:(/data-of="([^"]*)"/.exec(at) || [])[1], n }) - 1}\uE001`);
+    const d = document.createElement('div'); d.innerHTML = s.replace(/<[^>]+>/g, ' ');
+    const T = lex(cleanHe(d.textContent).replace(/[֑-ֽֿ-ׇ]/g, ''));
+    // the signs between spaces, and a "?" next to a number or a sign (as heMathText); a "?" that ends the question stays after כמה
+    T.forEach((t, i) => { const a = T[i - 1], b = T[i + 1];
+      if(t.k !== 's') return;
+      if(/^[+−×:=]$/.test(t.v) && t.sp && a && b && b.sp) t.sign = true;
+      if(t.v === '?' && (t.sp || !a)){
+        const numL = x => x && (isNum(x) || x.k === 's' && /^[+−×:=]$/.test(x.v));
+        if((!a || numL(a)) && (!b || b.sp) || b && b.sp && numL(b) && !(b.k === 'num' && b.pre) && !(b.k === 'st' && b.pre)){ t.kama = true; t.q = !b || !numL(b); } } });
+    // sentences: after . ! ? … : (or a "?" kept after כמה) when a space follows, as heParts
+    // a bracket that opens a sentence and holds a number, "(π ≈ 3.14)", is a sentence of its own, said without its brackets, when the sentence
+    // ends there or words follow it; a sign after it keeps it in the sum ("(5 + 3) × 2 = ?" is one sentence, brackets and all)
+    const S = [[]];
+    T.forEach((t, i) => { const c = S[S.length - 1], b = T[i + 1]; c.push(t);
+      if(t.v === ')' && c[0].v === '(' && c.lastIndexOf(c.find(x => x.v === ')')) === c.length - 1 && c.some(x => isNum(x) || x.v === 'π')
+        && (!b || b.k === 'w' || /^[.!?…:]$/.test(b.v))){
+        c.shift(); c.pop(); if(c[0]) c[0] = Object.assign({}, c[0], { sp:true }); c.push({ k:'s', v:'.', sp:false });
+        if(b && /^[.!?…:]$/.test(b.v)) T[i + 1] = Object.assign({}, b, { drop:true });
+        if(b) S.push([]); return; }
+      if(t.drop){ c.pop(); return; }
+      if(b && b.sp && t.k === 's' && !t.sign && (/^[.!?…:]$|^\.\.\.$/.test(t.v) && (!t.kama || t.q))) S.push([]); });
+    const out = S.filter(x => x.length).map(x => {
+      if(!x.some(t => isNum(t) || t.v === 'π')){      // no number: today's words exactly
+        const text = x.map(t => (t.sp && !(!t.sign && !t.kama && /^[.,!?:;…]/.test(t.v)) ? ' ' : '') + (t.sign ? HE_SIGN[t.v] : t.kama ? (t.q && x[x.length - 1] === t ? 'כמה?' : 'כמה') : t.v)).join('').trim();
+        return { text, u:null }; }
+      const words = x.filter(t => t.k === 'w').map(t => t.v);
+      const haam = words[0] === 'האם' && x[x.length - 1].v === '?';
+      return clips(parts(x, st, !!(opt && opt.ratio) || /יחס/.test(words.join(' ')), haam), haam);
+    });
+    const text = out.map(x => x.text).join(' '), ks = heParts(text);
+    if(ks.length !== out.length || ks.some((k, i) => k !== heParts(out[i].text).join(' ')) || /\d/.test(text)) no('split');
+    return { text, sents:ks.map((t, i) => ({ t, u:out[i].u && out[i].u.length ? out[i].u : null })) };
+  };
+  /* every number unit the speller can produce over its declared ranges, with each take: integers 0..1,999,999 abstract and masculine with
+     no lead, ו, ב, ל, מ (ה 0..9, ומ 0..99), the construct 2, fractions (2..10 by name; a mixed number's ו), decimals, every time H:MM,
+     money to 999.99, the hours of D8, פי N, the place-value phrases, the sign words. Q: the ב-N that ends a divisibility question */
+  const vocab = () => {
+    const V = new Map(), add = us => us.forEach(x => { if(x.id) V.set(x.id, x.t); }), L = ['', 'ו', 'ב', 'ל', 'מ'];
+    const ints = [];
+    for(const m of [0, 1e6]) for(let x = 0; x < 1000; x++) for(const y of [0, 1]) ints.push(m + x * 1000 + y, m + y * 1000 + x);
+    for(const l of L) for(const n of ints){ add(num(n, 'f', l)); add(num(n, 'm', l)); }
+    for(let n = 0; n < 10; n++) add(num(n, 'f', 'ה'));
+    for(let n = 0; n < 100; n++) add(num(n, 'f', 'ומ'));
+    for(const l of L){
+      add([c2('m', l), c2('f', l)]);
+      for(let b = 2; b <= 12; b++) for(let a = 1; a <= 3 * b; a++) add(frac(a, b, l));
+      for(const b of [100, 1000]) for(let a = 1; a < 100; a++) add(frac(a, b, l));
+      for(let h = 0; h < 24; h++) for(let m = 0; m < 60; m++) add(clock(h, m, l));
+      for(let i = 0; i < 1000; i++) add(money(i, '', l));
+      for(let a = 0; a < 100; a++) add(money(1, String(a).padStart(2, '0'), l));
+      for(let i = 0; i < 25; i++) for(const d of ['25', '5', '75']) add(hours(i, d, l));
+      for(const w of Object.keys(PV)) for(let n = 0; n <= 12; n++) add(place(n, w, l));
+    }
+    for(let n = 1; n <= 1000; n++) add(times(n));
+    for(let c = 0; c < 10; c++) add(dec(0, String(c), ''));
+    ['ועוד', 'פחות', 'כפול', 'חלקי', 'שווה', 'כמה', 'נקודה', 'גדול', 'קטן', 'בערך', 'פי', 'פאי'].forEach(w => add([U('w:' + w, w)]));
+    const out = [];
+    [...V].sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0).forEach(([id, t]) => {
+      ['M', 'F'].concat(/^p\.ב:([2-9]|10)$/.test(id) ? ['Q'] : []).forEach(k => out.push({ key:`n|${id}|${k}`, id, take:k, text:t })); });
+    return out;
+  };
+  /* the words the device voice gets for a Hebrew line (core.js speak): a sentence with no digit keeps its recorded key, signs and abbreviations
+     included ("רמז: היקף שווה π כפול קוטר.", "כמה ס״מ זה?"), so the device reads π as פאי and a unit's abbreviation in full, by abw's rule
+     (and after a number written in digits, the plural but for 1) */
+  const dev = t => { t = String(t); if(!/[π״׳]/.test(t)) return t;
+    const w = t.replace(/π/g, 'פאי').split(/(\s+)/), core = x => x.replace(/^[("'«]+|[)"'».,!?:;…]+$/g, '');
+    for(let i = 0; i < w.length; i += 2){ const c = core(w[i]), ab = ABBR.exec(c); if(!ab) continue;
+      const pv = i >= 2 ? core(w[i - 2]) : '', d = /(?:^|-)([\d.,]+)$/.exec(pv);
+      w[i] = w[i].replace(c, abw(ab, d ? d[1] !== '1' : KAMA.test(pv))); }
+    return w.join(''); };
+  return { compile, vocab, dev, BAD, N, UT };
+})();
+const heDev = HEN.dev;
+const isSay = t => !!t && typeof t === 'object' && typeof t.text === 'string' && 'sents' in t;
+const heMath = (html, opt) => {
+  const legacy = heMathText(html), say = (text, sents, ok) => ({ text, sents, ok, toString(){ return this.text; } });
+  if(!/\d/.test(legacy)) return say(legacy, heParts(legacy).map(t => ({ t, u:null })), true);
+  try{ const r = HEN.compile(html, opt); return say(r.text, r.sents, true); }
+  catch(e){ return say(legacy, null, false); }      // cannot be said: the device voice gets today's words
+};
+let HE_VOCAB = null;
+const heNumVocab = () => HE_VOCAB || (HE_VOCAB = HEN.vocab());
+/* the words of a clip id of a Say's u: a fragment's are in its key, a number unit's are what the speller gave it (heNumVocab lists them all) */
+const heUnitText = k => { k = String(k); if(k.slice(0, 2) === 'x|') return k.slice(2);
+  const id = k.replace(/^n\|/, '').replace(/\|[MFQ]$/, ''); if(!HEN.UT.has(id)) heNumVocab(); return HEN.UT.get(id) || ''; };
+/* ---------- a stitched sentence (docs/math-voice/plan.md §4.3) ----------
+   The one rule for the seam tuning, this runtime and the voice pipeline's renders. It is pure (no page, no Web Audio):
+   tools/voice/he/hejoin.js runs this very block in Node, so an offline render is exactly what plays. tools/voice/he/math-proto/hejoin.py
+   is its numpy port. J is he.js "join" (HE_JOIN0 when it has none), in ms and dBFS:
+     num, word, comma  the gap added at a join of that kind; same  added on top when the two sides share a letter (heJoinKinds)
+     guard [pre, post]  kept around the speech of a clip; guards {n:[pre, post], x:[pre, post]} (optional) in its place for a number unit (n)
+                        or a fragment (x)
+     fade  the raised-cosine fade at a span's edge; db  the speech threshold
+   round(x) below is Math.round (a half goes up: at 44.1 kHz a 25 ms guard is 1103 samples, not Python's 1102).
+   heSpan(x, rate, J, kind) -> [a, b): windows of w = round(rate / 100) samples from sample 0 (whole windows only), a window's level
+     20 log10(sqrt(mean(x²) + 1e-12)) dBFS; from the start of the first window at or over J.db minus pre to the end of the last one plus
+     post, clamped to the clip. No such window (or no whole window): the whole clip.
+   heJoin(clips, joins, rate, J, kinds, spans) -> Float32Array, one sentence. clips: mono PCM at one rate (each part decoded on its own);
+     joins[i] ('num' | 'word' | 'comma', each with an optional '+same'): the join of clip i and i + 1; kinds: 'n' | 'x' per clip (for
+     guards); spans (optional): each clip's heSpan, found before. A join's gap is G = round((J[kind] + (same ? J.same : 0)) * rate / 1000)
+     samples. G >= 0: G samples of silence between the two spans, and a fade of F = min(round(J.fade * rate / 1000), floor(n / 2)) samples
+     at that edge of each (in: 0.5 - 0.5 cos(pi (k + 0.5) / F), k = 0..F-1; out: the same reversed); the first span's start and the last
+     span's end are faded too. G < 0: the spans overlap by O = min(-G, floor(nL / 2), floor(nR / 2)) samples, the left one times
+     cos(pi/2 (k + 0.5) / O) and the right one times sin(pi/2 (k + 0.5) / O), k = 0..O-1 (an equal-power crossfade, no other fade there).
+     The spans are laid one after another and summed.
+   heJoinKinds(u, textOf) -> { keys, joins, kinds }: a Say sentence's u as heJoin's input. A ',' marker → 'comma'; two number units →
+     'num', but a fragment (x|) or a sign word (n|w:…) on either side → 'word'; '+same' when the last letter of the left unit's words is the
+     first letter of the right unit's words (Hebrew letters only, the final forms ך ם ן ף ץ counted as כ מ נ פ צ). textOf(key): a unit's words */
+const HE_JOIN0 = { num:0, word:30, comma:140, same:30, guard:[15, 25], fade:4, db:-45 };
+const heSpan = (x, rate, J, kind) => {
+  const n = x.length, w = Math.round(rate / 100), m = w > 0 ? Math.floor(n / w) : 0; let f = -1, l = -1;
+  for(let i = 0; i < m; i++){ let e = 0; for(let j = i * w, z = j + w; j < z; j++) e += x[j] * x[j];
+    if(20 * Math.log10(Math.sqrt(e / w + 1e-12)) >= J.db){ if(f < 0) f = i; l = i; } }
+  if(f < 0) return [0, n];
+  const g = J.guards && J.guards[kind] || J.guard;
+  return [Math.max(0, f * w - Math.round(g[0] * rate / 1000)), Math.min(n, (l + 1) * w + Math.round(g[1] * rate / 1000))];
+};
+const heJoin = (clips, joins, rate, J, kinds, spans) => {
+  const sp = clips.map((c, i) => { const s = spans && spans[i] || heSpan(c, rate, J, kinds && kinds[i]); return c.subarray(s[0], s[1]); });
+  if(!sp.length) return new Float32Array(0);
+  const G = sp.slice(1).map((_, i) => { const [k, same] = String(joins[i]).split('+'), ms = /^(num|word|comma)$/.test(k) ? J[k] : J.word;
+    return Math.round((ms + (same === 'same' ? J.same : 0)) * rate / 1000); });
+  const O = G.map((g, i) => g < 0 ? Math.min(-g, Math.floor(sp[i].length / 2), Math.floor(sp[i + 1].length / 2)) : 0);
+  const F0 = Math.round(J.fade * rate / 1000), last = sp.length - 1, pos = []; let p = 0;
+  sp.forEach((s, i) => { pos.push(p); if(i < last) p += s.length + (G[i] >= 0 ? G[i] : -O[i]); });
+  const acc = new Float64Array(pos[last] + sp[last].length);
+  sp.forEach((s, i) => { const n = s.length, F = Math.min(F0, Math.floor(n / 2)), at = pos[i];
+    const oL = i > 0 && G[i - 1] < 0 ? O[i - 1] : 0, oR = i < last && G[i] < 0 ? O[i] : 0;
+    for(let k = 0; k < n; k++){ let v = s[k];
+      if(oL > 0){ if(k < oL) v *= Math.sin(Math.PI / 2 * (k + 0.5) / oL); } else if(k < F) v *= 0.5 - 0.5 * Math.cos(Math.PI * (k + 0.5) / F);
+      if(oR > 0){ if(k >= n - oR) v *= Math.cos(Math.PI / 2 * (k - (n - oR) + 0.5) / oR); } else if(k >= n - F) v *= 0.5 - 0.5 * Math.cos(Math.PI * (n - 1 - k + 0.5) / F);
+      acc[at + k] += v; } });
+  return Float32Array.from(acc);
+};
+const heJoinKinds = (u, textOf) => {
+  const keys = [], joins = [], word = k => /^(x\||n\|w:)/.test(k);
+  const letters = t => String(t).replace(/[^\u05d0-\u05ea]/g, '').replace(/[ךםןףץ]/g, c => 'כמנפצ'['ךםןףץ'.indexOf(c)]);
+  let comma = false;
+  (u || []).forEach(x => { if(x === ','){ comma = true; return; }
+    if(keys.length){ const a = keys[keys.length - 1], l = letters(textOf(a)), r = letters(textOf(x));
+      joins.push((comma ? 'comma' : word(a) || word(x) ? 'word' : 'num') + (l && r && l[l.length - 1] === r[0] ? '+same' : '')); }
+    keys.push(x); comma = false; });
+  return { keys, joins, kinds:keys.map(k => k[0]) };
+};
+/* end of heJoin */
+/* end of the maths speech compiler */
 /* Speak the exercise target. Robi first reads the Hebrew instruction when the parent turned on Hebrew instructions (only the first time each
    exercise type appears in a lesson), and always the first time ever that a child meets an exercise type (first-time coaching, tour.js).
    CUE: a cue that a newer exercise or card has replaced says nothing more. The coaching hand and glow are put on once per coaching line. */
@@ -489,6 +907,7 @@ function mathCue(p, c){
 
 let AC=null;
 document.addEventListener('pointerdown', ()=>{ try{ ac(); }catch(e){} }, {passive:true});   // wake sound on the first touch
+document.addEventListener('touchend', ()=>{ try{ ac(); }catch(e){} }, {passive:true});      // older iOS: only a touchend (or a click) may start the sound
 /* iPhone and iPad (Safari) say nothing until the page has spoken once during a tap. The recorded lines play as sound, so the first tap
    speaks an empty, silent line: the lines the device voice says later (maths with numbers) are heard */
 if(!NATIVE && 'speechSynthesis' in window && (/iP(hone|ad|od)/.test(navigator.platform) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))){
@@ -499,7 +918,8 @@ if(!NATIVE && 'speechSynthesis' in window && (/iP(hone|ad|od)/.test(navigator.pl
 function ac(){
   if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; }
     try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){} }   // iPad: sound plays like a video app, also with the silent switch on
-  if(AC.state==='suspended') AC.resume(); return AC; }
+  if(AC.state!=='running'){ try{ const r = AC.resume(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }   // iPad: also 'interrupted' (a call, Siri, another app)
+  return AC; }
 function tone(f, t0, dur, type, vol){
   const a=ac(); if(!a) return; const t=a.currentTime+t0;
   const o=a.createOscillator(), g=a.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f,t);
@@ -740,12 +1160,13 @@ async function tryAgain(replay){
   await wait(300);
   await say(replay ? `Try again! ${replay}` : 'Try again!');
 }
-/* c: Robi's first-time line for this kind of exercise (coach(), tour.js): it takes the place of the usual instruction, and is read before the English */
-function prompt(heText, enText, c){
+/* c: Robi's first-time line for this kind of exercise (coach(), tour.js): it takes the place of the usual instruction, and is read before the English.
+   heSay: what a tap on the bubble says instead of heText, a maths question as its Say (heMath: in words); dataset.he stays heText's text */
+function prompt(heText, enText, c, heSay){
   const he = c ? (c.sp || c.t) : heText;
   const p = h('div','prompt', robiSVG('') + `<button class="bubble${c?' coach':''}">${c ? (c.html || esc(c.t)) : heText}${enText?`<span class="en">${enText}</span>`:''}</button>`);
   const b = p.querySelector('.bubble'); b.dataset.he = cleanHe(he);
-  b.onclick = ()=>{ if(enText) say(cleanHe(enText)); else sayHe(he); };
+  b.onclick = ()=>{ if(enText) say(cleanHe(enText)); else sayHe(!c && heSay || he); };
   if(c && L){ L.heCue = true; L.coach = c; }
   return p;
 }
@@ -1571,7 +1992,7 @@ function parents(pid){
     <form class="form" id="sf">
       <div class="setrow"><label for="s-he">המילה בעברית, בכרטיס של מילה חדשה<small>כשמופיעה מילה חדשה, למשל dog עם תמונה של כלב, כתוב מתחתיה גם "כלב". עוזר בהתחלה. כשהמילים כבר מוכרות, אפשר לכבות ולהשאיר רק תמונה ומילה באנגלית.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
       <div class="setrow"><label for="s-tr">איך אומרים, באותיות עבריות<small>בכרטיס של מילה חדשה כתוב "אומרים: דוֹג", לילדים שעוד לא קוראים אנגלית.</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
-      <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור, ואת שאלות החשבון. אחרי טעות בחשבון רובי מקריא גם את הרמז ואת התשובה, ובמפות גם למה שלב נעול. מופעל מראש בכל פרופיל חדש. את ההסבר בפעם הראשונה של כל סוג תרגיל רובי מקריא תמיד. ${heVoice?'':heRec('שלום! אני רובי.')?(NATIVE?'ההוראות מוקלטות. שאלות חשבון עם מספרים רובי מקריא בקול העברי של הטלפון, ולא נמצא קול כזה. אפשר להתקין: הגדרות ← "המרת טקסט לדיבור" ← מנוע של Google ← עברית.':'ההוראות מוקלטות. שאלות חשבון עם מספרים רובי מקריא בקול העברי של הדפדפן, ולא נמצא קול כזה בדפדפן הזה.'):NATIVE?'⚠️ לא נמצא קול עברי בטלפון הזה. אפשר להתקין: הגדרות ← "המרת טקסט לדיבור" ← מנוע של Google ← עברית.':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small>${!heVoice && NATIVE && CP.TextToSpeech ? '<button class="btn btn-ghost" type="button" id="heinst">התקנת קול עברי</button>' : ''}</label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
+      <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור, ואת שאלות החשבון. אחרי טעות בחשבון רובי מקריא גם את הרמז ואת התשובה, ובמפות גם למה שלב נעול. מופעל מראש בכל פרופיל חדש. את ההסבר בפעם הראשונה של כל סוג תרגיל רובי מקריא תמיד. ${heVoice?'':heRec('שלום! אני רובי.')?(heHasParts()?'ההוראות ושאלות החשבון מוקלטות, גם אלה עם מספרים.':NATIVE?'ההוראות מוקלטות. שאלות חשבון עם מספרים רובי מקריא בקול העברי של הטלפון, ולא נמצא קול כזה. אפשר להתקין: הגדרות ← "המרת טקסט לדיבור" ← מנוע של Google ← עברית.':'ההוראות מוקלטות. שאלות חשבון עם מספרים רובי מקריא בקול העברי של הדפדפן, ולא נמצא קול כזה בדפדפן הזה.'):NATIVE?'⚠️ לא נמצא קול עברי בטלפון הזה. אפשר להתקין: הגדרות ← "המרת טקסט לדיבור" ← מנוע של Google ← עברית.':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small>${!heVoice && NATIVE && CP.TextToSpeech ? '<button class="btn btn-ghost" type="button" id="heinst">התקנת קול עברי</button>' : ''}</label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
       <div class="setrow"><label for="s-rate">מהירות הדיבור באנגלית</label><select id="s-rate"><option value="0.65">איטי</option><option value="0.8">רגיל לילדים</option><option value="0.95">מהיר</option></select></div>
       <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>סופרים רק זמן בתוך שיעורים, לכל ילד בנפרד. רובי מציע לנוח, ולא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
       ${NATIVE ? '' : `<div class="setrow"><label for="s-mic">תרגילי דיבור עם מיקרופון<small>באתגרי האנגלית. עובד רק בדפדפנים שתומכים בזיהוי דיבור. בחלק מהדפדפנים הקול נשלח לזיהוי בשרתים של יצרן הדפדפן.</small></label><input type="checkbox" id="s-mic" ${st.mic?'checked':''}></div>`}

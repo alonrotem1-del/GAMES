@@ -1,6 +1,6 @@
 /* Offline support for the web version (for example an iPad with "Add to Home Screen").
    Always tries the network first, so updates arrive by themselves; with no internet it uses the saved copy. */
-const CACHE = 'robi-web-v9';
+const CACHE = 'robi-web-v10';
 const FONTS = [500, 600, 700].flatMap(w => [`fredoka-hebrew-${w}`, `fredoka-latin-${w}`]).concat('varela-round-hebrew-400', 'varela-round-latin-400')
   .map(f => `fonts/${f}-normal.woff2`).concat('fonts/OFL-Fredoka.txt', 'fonts/OFL-VarelaRound.txt');
 const CORE = ['./', 'index.html', 'fonts.css', 'app.css', 'creatures.css', 'slime.css', 'parents.css', 'tour.css', 'core.js', 'rewards.js', 'creatures.js',
@@ -21,7 +21,7 @@ self.addEventListener('fetch', e => {
   // a bad answer (404, 500) or no internet never replaces the saved copy: use the saved copy, or the game for a page
   const saved = res => caches.match(req, {ignoreSearch:true}).then(m => m || (req.mode === 'navigate' ? caches.match('./').then(m => m || caches.match('index.html')) : null))
     .then(m => plain(m) || res || Response.error());
-  if(/\/voice\/([ns]|h[a-z0-9]+)-[0-9a-f]+\.mp3$/.test(url.pathname))   // recorded voice (English n-, s-; Hebrew ht-, hc-, hm1-...): the name changes with the content
+  if(/\/voice\/([ns]|h[a-z0-9]+)-[0-9a-f]+\.mp3$/.test(url.pathname))   // recorded voice (English n-, s-; Hebrew ht-, hc-, hm1-..., the number clips hd1-, hd2-): the name changes with the content
     e.respondWith(caches.match(req).then(m => m || fetch(req).then(res => keep(req, res))));
   else
     e.respondWith(fetch(req).then(res => {
