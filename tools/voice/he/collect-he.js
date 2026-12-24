@@ -17,7 +17,7 @@
      i0..i1 are the fragment's words in it.
 
    What is walked, for a boy and a girl: tourLines (every value of a counted line) and tourSteps in all modes, coachLines (sp || t), the
-   real instruction bubbles of every English exercise and arena (window.prompt is wrapped), the flip line of the real pack and card overlays,
+   real instruction bubbles of every English exercise and arena and of Robi's tower's cards (window.prompt is wrapped), the flip line of the real pack and card overlays,
    the real locked map stages, the paid and gold sheets, a real level-up in English (the last stage of level 1), the worked example's lines
    for every skill, the warm-up's end lines and the voice test (all in the game page). Maths (in node, tests/lib/engine.js: the game's own
    math.js and maths speech): every skill and level a grade plays (its warm-up skills at their levels), both genders, walked like
@@ -106,7 +106,8 @@ async function walkStatic(page){
           ['listen4', { t:'listen4', w:W0 }], ['picword', { t:'picword', w:W0 }], ['bubbles', { t:'bubbles', w:W0 }], ['yesno', { t:'yesno', w:wq }],
           ['memory', { t:'memory', words:[W0, ALLWORDS[1], ALLWORDS[2]] }], ['memory.abc', { t:'memory', letters:['A', 'B', 'C'] }], ['robot', { t:'robot', w:wt }],
           ['speak', { t:'speak', w:W0 }], ['letterListen', { t:'letterListen', L:'A', pool:['A','B','C'] }], ['letterPic', { t:'letterPic', L:'A', pool:['A','B','C'] }],
-          ['letterPic.x', { t:'letterPic', L:'X', pool:['X','B','C'] }] ];
+          ['letterPic.x', { t:'letterPic', L:'X', pool:['X','B','C'] }],
+          ['placeintro', { t:'placeintro' }], ['floor', { t:'floor', n:2 }] ];      // Robi's tower (english-levels.js): its first card and the card between floors
         for(const [name, it] of items){
           if(!EX[it.t]) continue;
           window.__ex = name; st().innerHTML = '';

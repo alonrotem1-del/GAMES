@@ -283,7 +283,7 @@ function actTick(){
   const now = Date.now();
   if(ACT && ACT.id===S.id){ const dt = Math.max(0, Math.min(ACT_CAP, now - ACT.t)), d = dayRec();
     d.app = (d.app||0) + dt;
-    if(L && L.start && !L.end){ d.lm = (d.lm == null ? d.ms||0 : d.lm) + dt; const c = SITTING[S.id]; if(c) c.lms = (c.lms||0) + dt; } }
+    if(L && L.start && !L.end && !L.node.place){ d.lm = (d.lm == null ? d.ms||0 : d.lm) + dt; const c = SITTING[S.id]; if(c) c.lms = (c.lms||0) + dt; } }      // (Robi's tower is not a lesson: no day's stats)
   ACT = { id:S.id, t:now };
 }
 addEventListener('pointerdown', actTick, true); addEventListener('keydown', actTick, true);
@@ -1042,7 +1042,7 @@ const EX = {};
 function runLesson(node, items, hooks){
   clearFx();
   if(!items.length){ hooks.back(); return; }
-  L = { node, items, i:0, stars:0, scored:0, firstOk:0, res:{}, missed:[], round:0, start:Date.now(), hooks, seen:new Set(), double:(S.doubleLeft||0)>0, pw:{}, gold: node.place ? false : GOLD_NEXT };
+  L = { node, items, i:0, stars:0, scored:0, firstOk:0, res:{}, missed:[], round:0, start:Date.now(), hooks, seen:new Set(), double:!node.place && (S.doubleLeft||0)>0, pw:{}, gold: node.place ? false : GOLD_NEXT };
   GOLD_NEXT = false;
   app.innerHTML = `<div class="ltop pad"><button class="iconbtn" id="x" aria-label="יציאה">${ICON.close}</button>
       <div class="bar"><div class="fill" id="fill"></div><span class="rk" id="rk">🚀</span></div></div>
@@ -1073,7 +1073,7 @@ function nextItem(){
   const it = L.items[L.i]; const st = document.getElementById('stage'); st.innerHTML=''; st.scrollTop=0;
   const ty = it.t.replace(/4$/, '');      // listen4 is listen with four pictures: its instruction is read once a lesson with listen's (and not after listen's first-time line)
   L.heCue = S.settings.heAudio && !L.seen.has(ty); L.seen.add(ty);
-  L.pw = {}; L.struck = false; L.retryNow = !!it.retry; L.once = !!it.pl; renderPowers();
+  L.pw = {}; L.struck = false; L.retryNow = !!it.retry; L.once = !!it.pl; L.idk = null; renderPowers();
   let finished = false;
   const done = ok => {
     if(finished) return; finished = true;
@@ -1085,6 +1085,9 @@ function nextItem(){
     if(L.hooks.after) L.hooks.after(it, ok);
     L.lastOk = ok; L.i++; nextItem();
   };
+  // a one-try question (Robi's tower): "don't know" is an answer too, and moves on like a pick (not once an option is picked). It sits in the
+  // powers' row, which the tower has no powers for: in view on every screen, also over four big pictures on a short phone
+  if(it.pl){ L.idk = ()=>{ if(finished || st.querySelector('.picked')) return; SFX.tap(); done(false); }; renderPowers(); }
   (EX[it.t] || EX.listen)(st, it, done);
   if(it.ctx!=null && typeof storyCtx==='function') storyCtx(st, it.ctx);      // a story's question (english-levels.js): the 📜 button opens the story again
 }
@@ -1100,7 +1103,8 @@ function confirmExit(){
 function setPowers(p){ if(!L) return; L.pw = p||{}; renderPowers(); }
 function renderPowers(){
   const bar = document.getElementById('pwbar'); if(!bar) return;
-  if(L && L.node.place){ bar.innerHTML = ''; return; }
+  if(L && L.node.place){ bar.innerHTML = L.idk ? `<button class="idk" type="button">${G('🤷 לא יודע','🤷 לא יודעת')}</button>` : '';      // Robi's tower: no powers, its "don't know" (nextItem)
+    if(L.idk) bar.firstChild.onclick = L.idk; return; }
   if(L.gold){ bar.innerHTML = `<span class="goldbar">👑 אתגר זהב: בלי עזרים, וכמעט בלי טעויות</span>`; return; }
   const P = S.power;
   bar.innerHTML = ['hint','half','double'].map(k=>{
@@ -1497,12 +1501,13 @@ function goldSheet(go){
   o.querySelector('#gNo').onclick = ()=>run(false);
   o.addEventListener('click', e=>{ if(e.target===o){ hush(); o.remove(); } });
 }
-/* opts: {stars, title (html), sticker, stickerSmall, chips (html), coplay, pack, onBind(o), back} */
+/* opts: {stars, title (html), sticker, stickerSmall, chips (html), coplay, pack, onBind(o), back, effort (the line under the stars, in place of
+   one about practising), noGift (no first-lesson gift here: Robi's tower, which is not a lesson)} */
 function celebrate(opts){
   CUE++; SFX.win(); confetti(60);      // CUE: a cue still waiting from the last exercise says nothing over the celebration
   const safe = (f, d) => { try{ return f(); }catch(e){ console.warn(e); return d; } };      // an error in tour.js never takes the celebration away
   // a new child's first lesson: Robi tops the stars up to a mixed pack, and "ממשיכים" goes home to the shop tour (tour.js)
-  const gift = typeof tourGift==='function' && !!safe(tourGift, false), pack = opts.pack;
+  const gift = !opts.noGift && typeof tourGift==='function' && !!safe(tourGift, false), pack = opts.pack;
   let giftLine = '';
   if(gift){ const n = Math.max(0, MIX_COST - S.stars); S.stars += n; S.tips.gift = true; S.tips.shopDue = true; save();
     giftLine = typeof tourLines==='function' ? safe(()=>n ? tourLines().giftStars(n) : tourLines().giftReady, '') : ''; }
@@ -1518,7 +1523,7 @@ function celebrate(opts){
     ${L&&L.fresh ? `<div class="newstep">🌟 שלב חדש! בונוס +${NEW_STEP_BONUS}⭐${L.double?' (כפול!)':''}</div>` : ''}
     ${cele ? `<p class="note cele-tip">${esc(cele.t)}</p>` : ''}
     ${st ? `<div class="sticker ${opts.stickerSmall?'en small':''}">${st}</div><p>מדבקה חדשה לאלבום! 📒</p>` : ''}
-    <p>${pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
+    <p>${opts.effort || pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
     ${CELEBRATE_EXTRA.map(f=>{ try{ return f()||''; }catch(e){ console.warn(e); return ''; } }).join('')}
     ${opts.chips||''}
     ${giftLine ? `<p class="note cele-tip gift-tip tour-wait">${esc(giftLine)}</p>` : ''}

@@ -226,7 +226,8 @@ function wordHTML(en, hiFirst){ return hiFirst ? `<span class="first">${en[0]}</
 /* =========================================================
    ENGLISH MAP · ALBUM · END OF LESSON
    ========================================================= */
-function runEnglish(node){ if(!freeStage(node) && !S.done[node.id]){ paidSheet(); return; } S.lastSubj='en'; runLesson(node, buildItems(node), { finish: englishFinish, back: englishMap, restart: ()=>runEnglish(node) }); }
+function runEnglish(node){ if(node.kind==='place') return runPlace();      // Robi's tower (english-levels.js)
+  if(!freeStage(node) && !S.done[node.id]){ paidSheet(); return; } S.lastSubj='en'; runLesson(node, buildItems(node), { finish: englishFinish, back: englishMap, restart: ()=>runEnglish(node) }); }
 /* ---------- the English map: every unit is a planet with its own colour and landscape ---------- */
 const WORLD_LOOK = {   // field colour, darker landscape colour, text colour, landscape kind
   hello:['#ffcf4a','#f0a92a','#3d2600','sun'],      colors:['#ff9fd2','#e86fb4','#4a0f33','rainbow'], animals:['#46c97a','#2e9e5c','#062b16','hills'],

@@ -1246,6 +1246,39 @@ button.readme{border:none;font-family:inherit}
 .lv-row .seg{flex:1 1 100%}
 .lv-row .seg button{background:var(--sky-line);font-size:16px;min-width:0}
 .lv-row .seg button.on{background:var(--sun);color:var(--on-sun)}
+/* Robi's tower (english-levels.js): a flag on the roof, three floors and the ground floor's door; Robi stands on the floor he is on (.tat,
+   0 the door .. 4 the roof) and the floors under him are lit (.lit). Small enough that its card, the instruction and the green button fit a
+   320x568 phone. A one-try question's "don't know" (.idk) is a quiet pill in the powers' row, which the tower leaves empty */
+.towercard{gap:2px;padding:14px 16px 14px}
+.towercard .ttl{font-family:var(--display);font-size:25px;line-height:1.15;margin-top:6px;text-wrap:balance}
+.towercard .tnote{font-size:17px;color:var(--ink-soft)}
+.tower{display:flex;flex-direction:column;align-items:center;width:150px;margin-top:2px}
+.tower>div{position:relative;width:112px;height:30px;display:flex;align-items:center;justify-content:space-around}
+.tower .ttop{height:34px;justify-content:center}
+.tower .tflag{font-size:24px;line-height:1;position:absolute;inset-inline-end:10px;bottom:0}
+.tower .troof{width:136px;height:10px;border-radius:5px 5px 2px 2px;background:var(--coral);box-shadow:0 3px 0 var(--coral-deep)}
+.tower .tfl{background:var(--lilac);border-inline:4px solid var(--lilac-deep);border-bottom:3px solid var(--lilac-deep)}
+.tower .tfl i{width:20px;height:14px;border-radius:4px;background:var(--sky-lift);transition:background .4s}
+.tower .tfl.lit i{background:var(--sun);box-shadow:0 0 7px var(--sun)}
+.tower .tg{height:34px;border-bottom:5px solid var(--grass)}
+.tower .tdoor{width:22px;height:26px;align-self:flex-end;border-radius:11px 11px 0 0;background:var(--sun-deep)}
+.tower .trobi{position:absolute;bottom:1px;left:50%;width:36px;margin-left:-18px;z-index:1;animation:tclimb .7s cubic-bezier(.3,1.5,.5,1) both}
+.tower .tg .trobi{left:auto;margin-left:0;inset-inline-start:-32px}      /* at the door: beside the tower, about to go in */
+.tower .ttop .trobi{bottom:-2px}
+@keyframes tclimb{from{transform:translateY(30px);opacity:.2}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.tower .trobi{animation:none}}
+/* in the celebration: a small tower, all lit, under the stars (Robi dances over it) */
+.celebrate .tower{width:96px;margin-top:-6px}
+.celebrate .tower>div{width:64px;height:17px}
+.celebrate .tower .ttop{height:22px}
+.celebrate .tower .tflag{font-size:16px;inset-inline-end:4px}
+.celebrate .tower .troof{width:80px;height:6px}
+.celebrate .tower .tfl{border-inline-width:3px;border-bottom-width:2px}
+.celebrate .tower .tfl i{width:11px;height:8px;border-radius:3px}
+.celebrate .tower .tg{height:20px;border-bottom-width:3px}
+.celebrate .tower .tdoor{width:12px;height:14px}
+.pwbar .idk{margin-inline-start:auto;border:none;border-radius:99px;padding:5px 16px;background:var(--sky-lift);color:var(--fg);font:700 18px var(--display);box-shadow:0 3px 0 var(--sky-deep)}
+.pwbar .idk:active{transform:translateY(2px);box-shadow:0 1px 0 var(--sky-deep)}
 
 /* ---------- tall screens: a lesson grows into the height it has ----------
    The exercises are drawn for a 568-740px phone, so a taller phone used to get an empty band under them. Here their parts grow by shares

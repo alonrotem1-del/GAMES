@@ -402,24 +402,25 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     await p.evaluate(() => { const q = newProfile({ name:'מיה', gender:'f', grade:2, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
       STORE.profiles.push(q); save(); enterProfile(q); });
     await p.waitForSelector('.hub');
-    // the tower's seams (node.place, it.pl): the pick is final, nothing is green or red, no correction round, no powers or gold;
+    // the tower's seams (node.place, it.pl): the pick is final, nothing is green or red, no correction round, no powers or gold (the powers' row holds only "don't know");
     // after() hears every answer; the bar's length is node.total
     const r = await p.evaluate(async () => { const W = UNITS[2].words, log = [], said = [], keep = speak; speak = (t, lang) => { if(lang === 'en') said.push(t); return Promise.resolve(); };
       let fin = null; GOLD_NEXT = true;      // a gold stage was asked for: the tower still has none
       runLesson({ id:'t-once', kind:'test', total:8, place:true }, [{ t:'listen', w:W[0], n:3, prefer:W, pl:1, noStar:true }, { t:'listen', w:W[1], n:3, prefer:W, pl:1, noStar:true }],
         { finish: L => { fin = { missed:L.missed.length, items:L.items.length }; }, back: () => {}, after: (it, ok) => log.push([it.w.en, ok]) });
       const bar = () => document.getElementById('fill').style.width;
-      const b0 = bar(), pw = document.getElementById('pwbar').innerHTML, gold = L.gold; said.length = 0;
+      const b0 = bar(), pb = document.getElementById('pwbar'), pw = pb.querySelectorAll('.pw, .goldbar').length, idk = [...pb.children].map(b => b.className + ':' + b.textContent).join(), gold = L.gold; said.length = 0;
       // right or wrong is looked for on the picked button itself, before the next question replaces it (450 ms)
       const shown = () => !!document.querySelector('.choice.wrong, .choice.right, .choice.hint');
       [...document.querySelectorAll('.choice')].find(b => b._o !== W[0]).click(); let wrongShown = shown(); await wait(250); wrongShown = wrongShown || shown();
       await wait(450); const b1 = bar(), saidOnPick = said.slice();
       const right = [...document.querySelectorAll('.choice')].find(b => b._o === W[1]); right.click(); const picked = right.classList.contains('picked'); await wait(700);
-      speak = keep; return { log, fin, b0, b1, wrongShown, saidOnPick, picked, pw, gold }; });
+      speak = keep; return { log, fin, b0, b1, wrongShown, saidOnPick, picked, pw, idk, gold }; });
     if(JSON.stringify(r.log) !== JSON.stringify([[ 'dog', false ], [ 'cat', true ]])) fail('R: after() heard ' + JSON.stringify(r.log));
     if(!r.fin || r.fin.missed || r.fin.items !== 2) fail('R: one-try lesson ended with ' + JSON.stringify(r.fin));
     if(r.b0 !== '0%' || r.b1 !== '13%') fail(`R: the bar with total 8: ${r.b0}, ${r.b1}`);
     if(r.pw || r.gold) fail('R: powers or gold in the tower: ' + JSON.stringify([r.pw, r.gold]));
+    if(r.idk !== 'idk:🤷 לא יודעת') fail('R: the powers\' row of a one-try question is not just "don\'t know": ' + r.idk);
     if(r.wrongShown || !r.picked) fail('R: a one-try pick showed right or wrong, or was not marked as picked');
     if(r.saidOnPick.some(t => /Try again|Great|Super|got it/i.test(t))) fail('R: a one-try pick said ' + JSON.stringify(r.saidOnPick));
     // a one-try "which word" (picword, whose normal wrong pick says the word picked): nothing is said and nothing is coloured
