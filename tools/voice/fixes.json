@@ -3,6 +3,9 @@
   "A": {
    "shift": -3
   },
+  "A Letter from Ben": {
+   "shift": 3
+  },
   "A, bee, em, ess": {
    "shift": 6,
    "speed": 0.92
@@ -38,6 +41,9 @@
   },
   "Hi Robi!": {
    "shift": -3
+  },
+  "How are you?": {
+   "shift": 3
   },
   "How old are you?": {
    "shift": 3
@@ -96,6 +102,9 @@
   },
   "Truck!": {
    "shift": 3
+  },
+  "Where is Robi?": {
+   "shift": -3
   },
   "aitch": {
    "shift": -6
@@ -179,11 +188,21 @@
   "Cheese!": {
    "shift": -3
   },
+  "Dan's Party": {
+   "shift": -10,
+   "speed": 0.92
+  },
   "Hello Robi!": {
    "shift": -3
   },
   "Hen!": {
    "shift": -3
+  },
+  "Hi Robi!": {
+   "shift": -3
+  },
+  "How old is Ben?": {
+   "shift": 6
   },
   "I am Robi.": {
    "shift": 3

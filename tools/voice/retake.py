@@ -5,6 +5,8 @@
 For a misheard sentence it tries other takes (a nearby voice style, slightly slower or faster, a clearer spelling of
 the sound) until the recogniser hears the right words, keeps that take and writes it to fixes.json, so the next
 synth.py run makes the same take. Prints what it could not fix. Needs: pip install faster-whisper scipy
+With --mp3 each take is heard as the game plays it: made into pack.py's MP3 and decoded again (a take can be heard right
+as a WAV and wrong as the MP3: "Dan's Party" became "dance party").
 """
 import argparse, json, os, re, subprocess, sys, hashlib
 import numpy as np
@@ -39,14 +41,22 @@ def main():
     ap.add_argument('--out', required=True); ap.add_argument('--asr', default='small.en')
     ap.add_argument('--confirm', default='medium.en', help='a bigger model asked before retaking ("" to skip)')
     ap.add_argument('--fixes', default=os.path.join(HERE, 'fixes.json'))
+    ap.add_argument('--mp3', action='store_true', help="hear each take as the game plays it (pack.py's MP3), not the WAV")
     a = ap.parse_args()
-    import soundfile as sf, scipy.signal as ss
+    import soundfile as sf, scipy.signal as ss, tempfile
+    from pack import mp3
     from faster_whisper import WhisperModel
     asr = WhisperModel(a.asr, device='cpu', compute_type='int8')
     big = WhisperModel(a.confirm, device='cpu', compute_type='int8') if a.confirm else None
 
+    def played(w):                                                 # the take -> the game's MP3 -> 16 kHz
+        with tempfile.NamedTemporaryFile(suffix='.wav') as f:
+            sf.write(f.name, w, SR); b = mp3(f.name)
+        return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', '-', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'],
+                                            input=b, capture_output=True, check=True).stdout, np.float32)
+
     def hear(w, m=None):
-        x = ss.resample_poly(w, 2, 3).astype(np.float32)          # 24 kHz -> 16 kHz
+        x = played(w) if a.mp3 else ss.resample_poly(w, 2, 3).astype(np.float32)          # 24 kHz -> 16 kHz
         segs, _ = (m or asr).transcribe(x, language='en', beam_size=5, without_timestamps=True)
         return ' '.join(s.text for s in segs).strip()
 
