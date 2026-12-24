@@ -19,10 +19,11 @@ LET = {'bee': 'b', 'be': 'b', 'pee': 'p', 'pea': 'p', 'see': 'c', 'sea': 'c', 'd
 SAME = {'robie': 'robi', 'roby': 'robi', 'robbie': 'robi', 'robey': 'robi', 'yoyo': 'yo yo', 'too': 'two', 'to': 'two',
         'for': 'four', 'won': 'one', 'ate': 'eight', 'know': 'no', 'grandmother': 'grandma', 'okay': 'ok',
         'messy': 'messi', 'lameen': 'lamine', 'jamal': 'yamal', 'genes': 'jeans', 'lunchtime': 'lunch time',
+        'noah': 'noa',
         **{str(i): w for i, w in enumerate('zero one two three four five six seven eight nine ten'.split())},
-        '14': 'fourteen', '19': 'nineteen'}
+        '11': 'eleven', '12': 'twelve', '14': 'fourteen', '19': 'nineteen'}
 # clearer spellings of sounds the model blurs
-ALT = [('nˈOː', 'nˈoʊ'), ('sˈɪks', 'sˈɪːks'), ('mˈWθ', 'mˈaʊθ'), ('ˈɛɡ', 'ˈɛːɡ'), ('ɪz ɪt', 'ɪz ˌɪt'), ('ˈɪz ɪt', 'ˈɪz ˌɪt')]
+ALT = [('bˈᵻd', 'bˈɛd'), ('nˈOː', 'nˈoʊ'), ('sˈɪks', 'sˈɪːks'), ('mˈWθ', 'mˈaʊθ'), ('ˈɛɡ', 'ˈɛːɡ'), ('ɪz ɪt', 'ɪz ˌɪt'), ('ˈɪz ɪt', 'ˈɪz ˌɪt')]
 
 
 def norm(s, letter=False):

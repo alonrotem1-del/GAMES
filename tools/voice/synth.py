@@ -21,6 +21,7 @@ EXTRA = {
     'close': 'klˈOz',  # the verb ("Close your eyes!"), not the dictionary's "near" (klˈOs)
     'bed': 'bˈᵻd',     # with ɛ the voice said "bad" (one of bed's look-alike spellings in the sounds game); ᵻ is heard as "bed"
     'sandwiches': 'sˈændwˌɪʧᵻz', 'carrots': 'kˈɛɹəts',
+    'dogs': 'dˈɔɡz', 'questions': 'kwˈɛsʧᵊnz', 'tv': 'tˌivˈi',     # level 3 words the dictionaries lack
 }
 # letter names as the game passes them (LETTERS[..][3]) -> stressed letter name
 LETTER = {
@@ -93,6 +94,9 @@ class G2P:
         for k in (w, lw, lw.capitalize()):
             if k in self.d: return self.d[k]
         if '-' in w: return ' '.join(self.word(p, None) for p in w.split('-'))
+        if lw.endswith("'s"):                                               # "Noa's Day", "the cat's name"
+            b = self.word(w[:-2], None)
+            return b + ('ᵻz' if b[-1] in 'szʃʒʧʤ' else 's' if b[-1] in 'ptkfθ' else 'z')
         raise KeyError(w)
 
     def __call__(self, text, letter=False):

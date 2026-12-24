@@ -29,6 +29,8 @@ python tools/voice/synth.py --model MODEL --lexicon LEX --voice af_heart --speed
 
 # 4. pack into robi/voice (two MP3 files + index.js)
 python tools/voice/pack.py --normal rec/n --slow rec/s --out robi/voice --name af_heart
+#    or, after recording only the new sentences (synth.py --only "a|b|c"): the other sentences keep their MP3s, byte for byte
+python tools/voice/pack.py --normal rec/n --slow rec/s --out robi/voice --name af_heart --keep robi/voice
 
 # 5. check
 cd tests && node voice.js
