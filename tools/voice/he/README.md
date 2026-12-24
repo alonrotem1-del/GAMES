@@ -10,8 +10,9 @@ plays the whole take.
 
 Voice: **BlueV3** (BlueTTS, flow matching, ONNX), voice **maya**, read at **0.85** of its normal speed for young children (about 4.3
 syllables a second; 0.88 and 0.92 were tried and were faster than wanted), 8 flow steps, CFG 4. Each sentence: silence trimmed with 60 ms pads, -16 LUFS, peaks under -1 dBFS, then MP3
-24 kHz mono at a constant bit rate (32 kb/s; 40 kb/s, like the English voice, when the Hebrew total would stay under 7 MB). Now: 774
-sentences, 694 takes, 30.4 minutes, 6.91 MB at 32 kb/s, he.js about 48 KB. The game still says 773 of them: the tap on a units question
+24 kHz mono at a constant bit rate (32 kb/s; 40 kb/s, like the English voice, when the Hebrew total would stay under 7 MB). Now: 994
+sentences (913 takes) and 1786 parts (1271 number units, 515 fragments), 65.8 minutes, 15.80 MB at 32 kb/s, he.js about 126 KB. Of the
+774 sentences recorded before the parts, the game still says 773: the tap on a units question
 now says "שעתיים שווה כמה דקות?" (heMath), not "שעתיים = כמה דקות?", and both keys point at the same take. So `collect-he.js --check`
 says 773/773, and `pack-he.py --verify` says 773/773 and lists the old key as no longer said.
 
@@ -22,7 +23,7 @@ says 773/773, and `pack-he.py --verify` says 773/773 and lists the old key as no
 | `collect-he.js` | asks the game for every Hebrew sentence it can say (keys from the game's own `heParts()` in `core.js`) and every part of its stitched maths sentences, and writes `phrases-he.json`; `--check he.js` lists what he.js lacks and exits 1; `--list` the sentences, `--parts` the parts, `--lines FILE` a sample of maths lines for the stitched check |
 | `phrases-he.json` | `{sentence: {area, input, src}}`, `{"n\|<id>\|M": {kind: "num", area, input, ipa, take}}`, `{"x\|<words>": {kind: "frag", area, input, tpl}}`: the pack each goes in, what the voice reads, where the game says it (generated) |
 | `numbers-he.json` | the number units: the speller's rules and decisions, and per unit id its words, the G2P's IPA (`ipa_g2p`) and the hand IPA (`ipa`) where the G2P is wrong (D2: u-/bi-/li-/mi- before a shva) |
-| `fixes-he.json` | hand-made: `sentence -> "what to read instead"` or `{input, words, ipa, take, ear}`, a part's own `{words}` (`"x\|וחצי"`), and `_words`, the words the G2P misreads (see below) |
+| `fixes-he.json` | hand-made: `sentence -> "what to read instead"` or `{input, words, ipa, take, ear}`, a part's own `{words, carrier, recipes, note}` (`"x\|וחצי"`, `"n\|w:שווה\|M"`), and `_words`, the words the G2P misreads (see below) |
 | `synth-he.py` | records every sentence into a work folder (`wav/` + `lines.json`); only new or changed sentences are made again. `--parts` also the parts (`parts_he.py`) |
 | `parts_he.py` | the parts of the stitched maths voice: each number unit and fragment cut out of carrier takes (`partcut.py`), loudness matched, time-compressed, its own MP3, and its take chosen by edge pitch and by ear (`REC/parts/`, `REC/parts.json`) |
 | `partcut.py` | the cut rules and signal tools of the parts (DTW location, cut3, norm_part, YIN), as the listening prototype tuned them |
@@ -99,8 +100,9 @@ fragments, 600 lines checked) about 8 hours.
   (`x|<words>`) is cut out of its template, the shortest real sentence it was met in with each number said as a carrier word (תשע /
   תשעה, with its prefix letter), else read alone.
 - The cut: DTW of a take of the unit alone inside the carrier take, then partcut.cut3 (voicing offset, stop closure or quietest point),
-  5 ms fades, 20 ms of silence at each edge. A take whose right cut at a closure is loud on both sides (`partcut.mid_sound`: it kept
-  the release of the next word, heard as "אחת כ..." in "אחת לשתיים") is set aside unheard, so the next take is heard. Loudness: voiced RMS to the median of the sentences. Time compression: ffmpeg atempo 1.15 for a
+  5 ms fades, 20 ms of silence at each edge. A take cut before a voiceless stop (כפול, תשע) that is loud on both sides of the cut
+  (`partcut.mid_sound`: the cut sits after the stop's release, so the part keeps it, heard as "אחת כ..." in "אחת לשתיים") is not heard,
+  so the next take is, and it is not the fallback of a doubtful part when another take is there. Loudness: voiced RMS to the median of the sentences. Time compression: ffmpeg atempo 1.15 for a
   number, 1.08 for a fragment (the voice stays at 0.85). Then its own 32 kb/s MP3.
 - The take: takes 0-3 are made, scored by how far the pitch at their join edges is from the voice's typical one (184 Hz at a start,
   191 Hz at an end, a statement's end falling to 162 Hz), and heard in that order as they will play (decoded, trimmed by heJoin with the
@@ -130,7 +132,8 @@ fragments, 600 lines checked) about 8 hours.
   ("shve", as in "במשולש שווה צלעות ... שוות."). Its template takes are then made again (`synth-he.py --parts-only --only KEY`).
   `check-he.py --parts` lists a fragment whose template reads such a word with the same word next to it the other way.
 - **A number unit's cut keeps a sound of its carrier** (heard alone right, wrong in a sentence: "שווה החצי"): give the unit another
-  carrier word, `"n|w:שווה|M": {"carrier": "תשע"}` ("תשע שווה תשע."), then `synth-he.py --parts-only --only KEY` and the stitched check.
+  carrier word, `"n|w:שווה|M": {"carrier": "תשע"}` ("תשע שווה תשע."), or only some recipes, `"n|f.u:8|M": {"recipes": ["T2", "T1"]}`
+  ("ושמונה כפול.", its ו uncut), then `synth-he.py --parts-only --only KEY` and the stitched check. `note` says why (no tool reads it).
 - **A take sounds wrong** but reads right: `{"take": 2}` (or a different number) picks another seed; check-he.py does this itself for
   what it hears wrong.
 - **English letters inside a line** (the sounds tips of English level 2: "sh כמו ב-ship, ch כמו ב-chips."): a Latin letter is read by its

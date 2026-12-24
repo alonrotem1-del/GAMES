@@ -8,6 +8,21 @@ after it ends. Nothing here changes a sentence take, and nothing here needs a ne
 The work folder survived. The patch below was applied before the run was started again, so the resumed run makes `n|w:כפול` right,
 and it reads the three fragments with their fixed IPA. Skip steps 1 and 2 below; start at step 3 only if the run's own step 4 did not run.
 
+**Update 2026-12-24 07:00 UTC, after the run:** the run ended "RUN DONE ok" (249 min; 773/773 shipped sentences keep their bytes,
+994/994 sentences, 1786/1786 parts, 349910/349910 different maths lines play; IPA guard 0). The stitched check of 600 lines heard two
+seams that the parts check alone does not hear, and they were fixed before shipping:
+
+| heard | cause | fix |
+|---|---|---|
+| "שווה החצי", "שווה הכמה" (9 of 600 lines) | `n\|w:שווה\|M`: every "כפול שווה כפול." take kept the start of the next כפול; the fallback "כפול שווה אחת." cut before a vowel and kept a breath | fixes-he.json `"carrier": "תשע"` ("תשע שווה תשע.") |
+| "אחת כלי שתיים" | a right cut in a short dip after the /k/ release of כפול (the part keeps the release) | `partcut.mid_sound`: such a take (before a word starting with a voiceless stop) is not heard; 13 units had one chosen |
+| "מאה שמונה" for "מאה ושמונה" | `n\|f.u:8\|M`: the ו is weak after the cut after כפול (ואחת..ותשע are heard right there) | fixes-he.json `"recipes": ["T2", "T1"]` ("ושמונה כפול.") |
+
+Stitched check, 600 lines: lines heard right 564 -> 579 after the first two fixes; no line that was heard right before is heard wrong
+after. REC keeps the runs' reports: parts-run1.json, stitch-check-run1.json, stitch-check-ctx*.json (29 lines of the fixed parts in
+context). The remaining misses are the ears' (large-v3 stops after a few words, or writes מ-עשרים) or known (the Q unit after a
+comma: "איפה נמצא? שלושים.").
+
 ## What the run makes wrong
 
 | part | why | fix |

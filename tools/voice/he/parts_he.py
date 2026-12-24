@@ -12,7 +12,9 @@ recogniser). The rules are the ones the listening prototype and the seam tuning 
 - Where: MFCC subsequence DTW of a take of the unit alone (take 0) inside the carrier take (for a fragment, within its words' share of
   the take by letters, so a word said twice is not taken for the other one); the cut rules of partcut.cut3 (a voicing offset, a stop
   closure or the quietest point), 5 ms fades, PART_PAD of silence at a cut edge (and at an uncut edge the take's own 60 ms are cut to it).
-  A take whose right cut at a closure is loud on both sides (partcut.mid_sound: the cut kept the next word's release) is set aside unheard.
+  A take whose right cut before a voiceless stop (כפול, תשע) is loud on both sides (partcut.mid_sound: it sits after that stop's release,
+  which the part keeps) is not heard, and it is not the fallback of a doubtful part when another take is there.
+  fixes-he.json can give a part its own carrier word ("carrier") or keep only some recipes ("recipes": ["T2", "T1"]).
 - Then: loudness (partcut.norm_part: its voiced span to the median speech RMS of the sentences, -1 dBFS limit), time compression with
   ffmpeg atempo (TEMPO: 1.15 a number, 1.08 a fragment; the voice stays at 0.85 for every take), then its own MP3 (pack-he.py mp3, 32 kb/s).
 - The take: takes 0-3 of the first recipe are made and cut; their join edges' F0 (YIN on the decoded MP3, median of the first and last
@@ -111,6 +113,8 @@ def part_spec(key, row, fixes, words, v):
                 + [('T2', f'{text} {K}.', False, True), ('T1', f'{text},', False, False)]
         else:
             chain = [(f'T3c{tk}', f'{K}, {text}{end}', True, False), (f'T3{tk}', f'{K} {text}{end}', True, False), (f'T1{tk}', f'{text}{end}', False, False)]
+        if fx.get('recipes'):       # the part's own recipes (fixes-he.json), in the chain's order
+            chain = [x for x in chain if x[0] in fx['recipes']] or chain
         chain = [dict(name=n, car=c, L=L, R=R, reg=None) for n, c, L, R in chain]
         ref, final, tempo = text + end, tk == 'F', TEMPO['num']
     else:
@@ -306,9 +310,22 @@ def _hear_job(args):
     return key, out, None
 
 
-def mid_cut(rec, m):
-    """a take whose right cut at a stop closure fell inside a sound (partcut.mid_sound): it is not heard, so the next take is"""
-    if not m.get('isCut') or 'R:closure' not in (m.get('how') or ''):
+STOPS0 = 'כקתטפ'                                     # a word that starts with a voiceless stop: its closure is silent
+
+
+def next_word(sp, ci):
+    """the carrier's word right after the part (a number unit's carrier ends with it; a fragment's is the template's word i1), or ''"""
+    c = sp['chain'][ci]
+    cw = c['car'].split(' ')
+    if c['reg']:
+        return cw[c['reg'][1]] if c['reg'][1] < len(cw) else ''
+    return cw[-1].strip('.,?!:;') if c['R'] else ''
+
+
+def mid_cut(rec, m, sp):
+    """a take whose right cut, before a word starting with a voiceless stop, fell in a dip after that stop's release (partcut.mid_sound):
+    it is not heard, so the next take is"""
+    if not m.get('isCut') or 'R:closure' not in (m.get('how') or '') or next_word(sp, m['ci'])[:1] not in STOPS0:
         return False
     if 'mid' not in m:
         host, rate = read_wav(os.path.join(rec, 'parts', 'host', m['tid'] + '.wav'))
@@ -392,7 +409,7 @@ def run(a, phrases, fixes, words):
         for k in todo:
             cs = sorted(by.get(k, []), key=lambda m: (m['cost'], m['take']))
             state[k]['tries'] += [m['pid'] for m in cs]
-            cs = [m for m in cs if not mid_cut(rec, m)]      # set aside, not heard: a right cut inside a sound
+            cs = [m for m in cs if not mid_cut(rec, m, specs[k])]      # set aside, not heard: a cut that kept the next stop's release
             if cs:
                 hj.append((k, specs[k]['text'], [m['pid'] for m in cs], rec, 'turbo'))
         res = pool_map(_hear_job, hj, W, _ear_init, (a.asr, max(1, (os.cpu_count() or 4) // W)), 'parts heard')
@@ -424,8 +441,9 @@ def run(a, phrases, fixes, words):
             out[k] = {'kind': sp['kind'], 'area': sp['area'], 'text': sp['text'], 'status': 'error', 'error': 'no take could be made'}
             continue
         else:
-            first = [p for p in state[k]['tries'] if metas[p]['ci'] == 0]
-            pid = min(first or state[k]['tries'], key=lambda p: (metas[p]['cost'], metas[p]['take'])); ear, status = None, 'doubtful'
+            pool = [p for p in state[k]['tries'] if not metas[p].get('mid')] or state[k]['tries']      # never a set-aside take if any other
+            first = [p for p in pool if metas[p]['ci'] == 0]
+            pid = min(first or pool, key=lambda p: (metas[p]['cost'], metas[p]['take'])); ear, status = None, 'doubtful'
         m = metas[pid]
         out[k] = {'kind': sp['kind'], 'area': sp['area'], 'text': sp['text'], 'recipe': m['recipe'], 'take': m['take'], 'pid': pid,
                   'tempo': sp['tempo'], 'ipa': sp['chain'][m['ci']]['ipa'], 'uipa': sp['uipa'], 'carrier': sp['chain'][m['ci']]['car'],

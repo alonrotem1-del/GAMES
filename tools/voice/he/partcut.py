@@ -271,10 +271,12 @@ def cut3(host, rate, t0, t1, ipa, left=True, right=True, pad=0.06, fade_ms=5):
     return x, s / rate, e / rate, ' '.join(how)
 
 
-def mid_sound(host, rate, t, inside=-32.0, outside=-25.0):
-    """a right cut at time t (s) that is not at a closure: loud in the 15 ms before it (the unit's end) and in the 15 ms after it (3-18 ms;
-    a stop closure there is silent), against the take's loudest 10 ms. Such a cut kept the next word's release (the /k/ of כפול heard
-    as "אחת כ..." in "אחת לשתיים")."""
+def mid_sound(host, rate, t, inside=-30.0, outside=-25.0):
+    """a right cut at time t (s), made before a word that starts with a voiceless stop (כפול, תשע), that is not at that stop's closure:
+    loud in the 15 ms before it (the unit's end) and in the 3-18 ms after it, against the take's loudest 10 ms. A closure of /k/ or /t/ is
+    silent for 30 ms or more, so such a cut sits in a short dip after the stop's release, and the part keeps that release (the /k/ of
+    כפול heard as "אחת כ..." in "אחת לשתיים"). Before any other word (ו, ב, ש, the vowel of אחת) a short dip can be the true boundary:
+    the caller does not ask then."""
     def db(x):
         return 20 * np.log10(np.sqrt(np.mean(np.asarray(x, np.float64) ** 2)) + 1e-9) if len(x) else -180.0
     w = int(rate * 0.01)
