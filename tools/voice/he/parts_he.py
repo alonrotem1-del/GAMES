@@ -12,6 +12,7 @@ recogniser). The rules are the ones the listening prototype and the seam tuning 
 - Where: MFCC subsequence DTW of a take of the unit alone (take 0) inside the carrier take (for a fragment, within its words' share of
   the take by letters, so a word said twice is not taken for the other one); the cut rules of partcut.cut3 (a voicing offset, a stop
   closure or the quietest point), 5 ms fades, PART_PAD of silence at a cut edge (and at an uncut edge the take's own 60 ms are cut to it).
+  A take whose right cut at a closure is loud on both sides (partcut.mid_sound: the cut kept the next word's release) is set aside unheard.
 - Then: loudness (partcut.norm_part: its voiced span to the median speech RMS of the sentences, -1 dBFS limit), time compression with
   ffmpeg atempo (TEMPO: 1.15 a number, 1.08 a fragment; the voice stays at 0.85 for every take), then its own MP3 (pack-he.py mp3, 32 kb/s).
 - The take: takes 0-3 of the first recipe are made and cut; their join edges' F0 (YIN on the decoded MP3, median of the first and last
@@ -103,8 +104,8 @@ def part_spec(key, row, fixes, words, v):
         tab = {**words, **CARRIERS, **dict(zip(tw, iw)), **fx.get('words', {})}
         end = {'M': ',', 'F': '.', 'Q': '?'}[tk]
         # the carrier word: כפול, but תשע around the unit כפול itself (in «כפול כפול כפול.» DTW finds the unit at the take's last word,
-        # said with a statement's end)
-        K = 'תשע' if 'כפול' in tw else 'כפול'
+        # said with a statement's end), or the part's own in fixes-he.json ("carrier")
+        K = fx.get('carrier') or ('תשע' if 'כפול' in tw else 'כפול')
         if tk == 'M':
             chain = [('T3', f'{K} {text} {K}.', True, True)] + ([('T3a', f'{K} {text} אחת.', True, True)] if PC.last_sound(uipa) in PC.VOWELS_IPA else []) \
                 + [('T2', f'{text} {K}.', False, True), ('T1', f'{text},', False, False)]
@@ -305,6 +306,16 @@ def _hear_job(args):
     return key, out, None
 
 
+def mid_cut(rec, m):
+    """a take whose right cut at a stop closure fell inside a sound (partcut.mid_sound): it is not heard, so the next take is"""
+    if not m.get('isCut') or 'R:closure' not in (m.get('how') or ''):
+        return False
+    if 'mid' not in m:
+        host, rate = read_wav(os.path.join(rec, 'parts', 'host', m['tid'] + '.wav'))
+        m['mid'] = bool(PC.mid_sound(host, rate, m['cut'][1]))
+    return m['mid']
+
+
 # ---------- the run ----------
 def pool_map(fn, jobs, workers, init, initargs, what):
     """fn over jobs in `workers` processes (spawned, one model each); progress with counts and ETA; results in order of completion"""
@@ -381,6 +392,7 @@ def run(a, phrases, fixes, words):
         for k in todo:
             cs = sorted(by.get(k, []), key=lambda m: (m['cost'], m['take']))
             state[k]['tries'] += [m['pid'] for m in cs]
+            cs = [m for m in cs if not mid_cut(rec, m)]      # set aside, not heard: a right cut inside a sound
             if cs:
                 hj.append((k, specs[k]['text'], [m['pid'] for m in cs], rec, 'turbo'))
         res = pool_map(_hear_job, hj, W, _ear_init, (a.asr, max(1, (os.cpu_count() or 4) // W)), 'parts heard')

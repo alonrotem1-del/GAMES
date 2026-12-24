@@ -1,5 +1,5 @@
 {
- "_doc": "Sentence -> what the voice model reads instead (a string), or {input, words, ipa, take}: numbers as words in the right gender, English as <en>...</en>, a clearer wording. _words: {word: IPA} for words the G2P (RenikudPlus) misreads, used in every sentence; a sentence's own words: {word: IPA} for a word read differently in that sentence only; ipa: the whole sentence's IPA. take: another seed, chosen by check-he.py. ear: why a take was chosen by ear (check-he.py reports it and never retakes it). See README.md.",
+ "_doc": "Sentence -> what the voice model reads instead (a string), or {input, words, ipa, take}: numbers as words in the right gender, English as <en>...</en>, a clearer wording. _words: {word: IPA} for words the G2P (RenikudPlus) misreads, used in every sentence; a sentence's own words: {word: IPA} for a word read differently in that sentence only; ipa: the whole sentence's IPA. take: another seed, chosen by check-he.py. ear: why a take was chosen by ear (check-he.py reports it and never retakes it). A part (n|<id>|M, x|<words>): words, and carrier: the word around a number unit instead of כפול. See README.md.",
  "_words": {
   "אחדות": "ʔaχadˈot",
   "אמור": "ʔemˈoʁ",
@@ -113,6 +113,10 @@
  },
  "ship או sheep?": {
   "ear": "Hebrew recognisers write both words שיפ; the vowels differ (ship: about 70 ms, F1 about 440 Hz; sheep: about 120 ms, F1 about 290 Hz)"
+ },
+ "n|w:שווה|M": {
+  "carrier": "תשע",
+  "ear": "in «כפול שווה כפול.» every take kept the start of the next כפול (heard שווה כפי); in «כפול שווה אחת.» the cut before the vowel left a breath heard as ה in context (שווה החצי, שווה הכמה)"
  },
  "x|במשולש שווה צלעות כל צלע": {
   "words": {

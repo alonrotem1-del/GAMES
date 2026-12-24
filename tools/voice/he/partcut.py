@@ -271,6 +271,18 @@ def cut3(host, rate, t0, t1, ipa, left=True, right=True, pad=0.06, fade_ms=5):
     return x, s / rate, e / rate, ' '.join(how)
 
 
+def mid_sound(host, rate, t, inside=-32.0, outside=-25.0):
+    """a right cut at time t (s) that is not at a closure: loud in the 15 ms before it (the unit's end) and in the 15 ms after it (3-18 ms;
+    a stop closure there is silent), against the take's loudest 10 ms. Such a cut kept the next word's release (the /k/ of כפול heard
+    as "אחת כ..." in "אחת לשתיים")."""
+    def db(x):
+        return 20 * np.log10(np.sqrt(np.mean(np.asarray(x, np.float64) ** 2)) + 1e-9) if len(x) else -180.0
+    w = int(rate * 0.01)
+    mx = max(db(host[i:i + w]) for i in range(0, max(1, len(host) - w), w))
+    e = int(t * rate)
+    return db(host[max(0, e - int(0.015 * rate)):e]) - mx > inside and db(host[e + int(0.003 * rate):e + int(0.018 * rate)]) - mx > outside
+
+
 def speech_only(a, rate):
     s, e = SY.speech_span(a, rate)
     return a[s:e]

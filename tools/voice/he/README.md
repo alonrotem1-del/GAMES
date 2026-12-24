@@ -99,7 +99,8 @@ fragments, 600 lines checked) about 8 hours.
   (`x|<words>`) is cut out of its template, the shortest real sentence it was met in with each number said as a carrier word (תשע /
   תשעה, with its prefix letter), else read alone.
 - The cut: DTW of a take of the unit alone inside the carrier take, then partcut.cut3 (voicing offset, stop closure or quietest point),
-  5 ms fades, 20 ms of silence at each edge. Loudness: voiced RMS to the median of the sentences. Time compression: ffmpeg atempo 1.15 for a
+  5 ms fades, 20 ms of silence at each edge. A take whose right cut at a closure is loud on both sides (`partcut.mid_sound`: it kept
+  the release of the next word, heard as "אחת כ..." in "אחת לשתיים") is set aside unheard, so the next take is heard. Loudness: voiced RMS to the median of the sentences. Time compression: ffmpeg atempo 1.15 for a
   number, 1.08 for a fragment (the voice stays at 0.85). Then its own 32 kb/s MP3.
 - The take: takes 0-3 are made, scored by how far the pitch at their join edges is from the voice's typical one (184 Hz at a start,
   191 Hz at an end, a statement's end falling to 162 Hz), and heard in that order as they will play (decoded, trimmed by heJoin with the
@@ -128,6 +129,8 @@ fragments, 600 lines checked) about 8 hours.
   own `words` do not reach it. Give the fragment's key the same words: `"x|במשולש שווה צלעות כל צלע": {"words": {"שווה": "ʃvˈe"}}`
   ("shve", as in "במשולש שווה צלעות ... שוות."). Its template takes are then made again (`synth-he.py --parts-only --only KEY`).
   `check-he.py --parts` lists a fragment whose template reads such a word with the same word next to it the other way.
+- **A number unit's cut keeps a sound of its carrier** (heard alone right, wrong in a sentence: "שווה החצי"): give the unit another
+  carrier word, `"n|w:שווה|M": {"carrier": "תשע"}` ("תשע שווה תשע."), then `synth-he.py --parts-only --only KEY` and the stitched check.
 - **A take sounds wrong** but reads right: `{"take": 2}` (or a different number) picks another seed; check-he.py does this itself for
   what it hears wrong.
 - **English letters inside a line** (the sounds tips of English level 2: "sh כמו ב-ship, ch כמו ב-chips."): a Latin letter is read by its
