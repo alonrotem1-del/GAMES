@@ -8,9 +8,12 @@ const heOf = x => Array.isArray(x.he) ? G(x.he[0], x.he[1]) : x.he;      // [m,f
 const unitOf = x => x.u || UNITS[x.unit];                                // level-1 words and nodes have no .u; levels 2-3 carry their unit
 const gradeLevel = g => g>=5 ? 3 : g===4 ? 2 : 1;
 const enLevel = () => enLvOf(S);
-/* pictures that look alike are never on screen together: options, a memory board, a yes/no picture (each pair has a level-2 member, so
-   level-1 sets never change). In Noto Color Emoji the sofa has a floor lamp, the bath a shower head, and the rain and storm are clouds */
-const LOOKALIKE = [['⛵','🚢'],['☀️','🌞'],['📖','📓'],['🌧️','⛈️'],['☁️','🌫️'],['☁️','🌬️'],['☁️','🌧️'],['☁️','⛈️'],['🛋️','💡'],['🛁','🚿']];
+/* pictures that look alike are never on screen together: options, a memory board, a yes/no picture (each pair has a level-2 or level-3
+   member, so level-1 sets never change). In Noto Color Emoji the sofa has a floor lamp, the bath a shower head, and the rain and storm are
+   clouds. Level 3's pairs are pictures that fit each other's sentence: the smiling hug is happy and a friend, friends and a family are people
+   together, the alarm clock and the bed are both a time of the day */
+const LOOKALIKE = [['⛵','🚢'],['☀️','🌞'],['📖','📓'],['🌧️','⛈️'],['☁️','🌫️'],['☁️','🌬️'],['☁️','🌧️'],['☁️','⛈️'],['🛋️','💡'],['🛁','🚿'],
+  ['😀','🤗'],['👫','🤗'],['👫','👨‍👩‍👧‍👦'],['🤗','👨‍👩‍👧‍👦'],['⏰','🛌']];
 const lookalike = (a, list) => list.some(b => LOOKALIKE.some(([x,y]) => (x===a&&y===b)||(x===b&&y===a)));
 /* the first n of a list (in its order) with no two look-alike pictures: a list with none gives its first n, unchanged */
 const noLook = (list, n) => { const out = []; for(const w of list){ if(out.length>=n) break; if(!lookalike(w.e, out.map(o=>o.e))) out.push(w); } return out; };
@@ -148,7 +151,8 @@ const UNITS3 = [
      S3('where-4','The bird is in the tree.',null,'הציפור על העץ.','in',['under','next to'],{sc:['🐦','in','🌳'], alt:['under','next']}),
      S3('where-5','The mouse is under the sofa.',null,'העכבר מתחת לספה.','under',['on','in'],{sc:['🐭','under','🛋️']}),
      S3('where-6','The key is in the bag.',null,'המפתח בתיק.','in',['on','under'],{sc:['🔑','in','🎒']}),
-     S3('where-7','The book is on the bed.',null,'הספר על המיטה.','on',['in','under'],{sc:['📖','on','🛏️']}) ] },
+     // the bed's mattress is low in its picture: a book "in" the bed lies on it, so it is never offered as a wrong picture
+     S3('where-7','The book is on the bed.',null,'הספר על המיטה.','on',['in','under'],{sc:['📖','on','🛏️'], alt:['under','next']}) ] },
  { id:'ican', name:'מה אפשר לעשות?', en:'I can', icon:'🏊', color:'#53d3f5', fly:'⭐', look:'actions', spell:['swim','jump','bird','bike'],
    home:'שחקו "מה אפשר לעשות?": אחד אומר <b>I can jump!</b> ומדגים, והשני עונה <b>I can jump too!</b>',
    words:[ S3('ican-0','I can swim.','🏊',['אני יודע לשחות.','אני יודעת לשחות.'],'can',['is','are']),
@@ -191,14 +195,15 @@ const UNITS3 = [
      S3('myday-7','I go to bed at nine.','🛌',['אני הולך לישון בתשע.','אני הולכת לישון בתשע.'],'at',['in','on']) ] },
  { id:'wh', name:'שאלות', en:'Questions', icon:'❓', color:'#7fd3ff', fly:'❓', look:'feelings', spell:['blue','pizza','robot','sun'],
    home:'שחקו "ראיון": הוא שואל אתכם <b>What is your name?</b> <b>How old are you?</b> ואתם עונים, ואז מתחלפים.',
-   words:[ S3('wh-0','What is your name?','🏷️','מה השם שלך?','What',['Where','Who'],{a:'My name is Robi.'}),
-     S3('wh-1','How old are you?','🎂',['בן כמה אתה?','בת כמה את?'],'How',['What','Who'],{a:'I am ten.'}),
+   // the questions are asked to Robi, and the answers are his (EX.chat): never a fact about the child, so the Hebrew speaks to Robi
+   words:[ S3('wh-0','What is your name?','🏷️','מה שמך?','What',['Where','Who'],{a:'My name is Robi.'}),
+     S3('wh-1','How old are you?','🎂','בן כמה אתה?','How',['What','Who'],{a:'I am ten.'}),
      S3('wh-2','Where is the cat?','🐱','איפה החתול?','Where',['Who','What'],{a:'It is under the bed.'}),
      S3('wh-3','Who is that?','👦','מי זה?','Who',['Where','How'],{a:'That is my brother.'}),
      S3('wh-4','What color is the sky?','🌤️','באיזה צבע השמיים?','What',['Who','Where'],{a:'It is blue.'}),
      S3('wh-5','How are you?','🙂','מה שלומך?','How',['Who','Where'],{a:'I am fine, thank you.'}),
-     S3('wh-6','Where do you live?','🏡',['איפה אתה גר?','איפה את גרה?'],'Where',['What','Who'],{a:'I live in a small town.'}),
-     S3('wh-7','What do you like?','🍕',['מה אתה אוהב?','מה את אוהבת?'],'What',['Where','How'],{a:'I like pizza.'}) ] },
+     S3('wh-6','Where do you live?','🏡','איפה אתה גר?','Where',['What','Who'],{a:'I live in a small town.'}),
+     S3('wh-7','What do you like?','🍕','מה אתה אוהב?','What',['Where','How'],{a:'I like pizza.'}) ] },
  { id:'past', name:'אתמול', en:'Yesterday', icon:'📸', color:'#ff8fcf', fly:'⭐', look:'space', spell:['lion','pizza','banana','frog'],
    home:'בארוחת ערב, כל אחד מספר משפט אחד על אתמול: <b>Yesterday I played football.</b> <b>Yesterday I ate pizza.</b>',
    words:[ S3('past-0','Yesterday I played football.','⚽','אתמול שיחקתי כדורגל.','played',['play','plays']),
@@ -211,12 +216,13 @@ const UNITS3 = [
      S3('past-7','Yesterday the frog jumped.','🐸','אתמול הצפרדע קפצה.','jumped',['jump','jumps']) ] } ];
 
 /* ---------- the stories strand of level 3: story-g sits after level-3 world g+1. lines: [English, Hebrew]; qs: three questions after the
-   story, a true-or-false sentence (tf, yes), a question with three written answers (q, a, no) or a question with three pictures (pic, a, no) ---------- */
+   story, a true-or-false sentence (tf, yes), a question with three written answers (q, a, no) or a question with three pictures (pic, a, no).
+   Three of the seven true-or-false sentences are false, so Yes alone never passes ---------- */
 const STORIES = [
  { title:"Maya's Cat", he:'החתול של מאיה', icon:'🐱',
    lines:[['This is Maya.','זאת מאיה.'],['She is ten.','היא בת עשר.'],['Maya has a cat.','למאיה יש חתול.'],
           ['The cat is small and orange.','החתול קטן וכתום.'],['Its name is Pepper.','קוראים לו פפר.'],['Pepper is on the bed.','פפר על המיטה.']],
-   qs:[ {tf:'Maya is ten.', yes:true}, {q:"What is the cat's name?", a:'Pepper.', no:['Maya.','Robi.']},
+   qs:[ {tf:'The cat is big.', yes:false}, {q:"What is the cat's name?", a:'Pepper.', no:['Maya.','Robi.']},
         {pic:'Where is Pepper?', a:SC('🐱','on','🛏️'), no:[SC('🐱','under','🛏️'), SC('🐱','next','🛏️')]} ] },
  { title:'Robi at the Beach', he:'רובי בחוף הים', icon:'🏖️',
    lines:[['Robi is at the beach.','רובי בחוף הים.'],['The sun is hot.','השמש חמה.'],['Robi can swim.','רובי יודע לשחות.'],
@@ -248,7 +254,7 @@ const STORIES = [
  { title:'Yesterday at the Zoo', he:'אתמול בגן החיות', icon:'🦁',
    lines:[['Yesterday we went to the zoo.','אתמול הלכנו לגן החיות.'],['We saw a big lion.','ראינו אריה גדול.'],['The lion was sleeping.','האריה ישן.'],
           ['A monkey ate a banana.','קוף אכל בננה.'],['We were very happy.','היינו מאוד שמחים.']],
-   qs:[ {tf:'The lion was sleeping.', yes:true}, {q:'Where did they go?', a:'To the zoo.', no:['To the beach.','To school.']},
+   qs:[ {tf:'The lion was eating.', yes:false}, {q:'Where did they go?', a:'To the zoo.', no:['To the beach.','To school.']},
         {pic:'What did the monkey eat?', a:'🍌', no:['🍎','🥕']} ] } ];
 
 /* =========================================================
@@ -306,7 +312,7 @@ function levelLines(){ const out = [], add = (t, tag) => out.push([t, tag]);
   UNITS3.forEach(u=>u.words.forEach(s=>{ add(s.en, 'l3'); add('Try again! ' + s.en, 'try');
     if(s.a) add(s.a, 'l3'); else { add('Yes! ' + s.en, 'q'); if(!s.sc && !s.cnt) add('No! ' + s.en, 'q'); } }));      // a question's answer; the others' true-or-false (a "no" picture of another sentence says it)
   STORIES.forEach(t=>{ add(t.title, 'story'); t.lines.forEach(([en])=>add(en, 'story')); add(t.lines.map(l=>l[0]).join(' '), 'story');
-    t.qs.forEach(q=>{ if('tf' in q){ add(q.tf, 'story'); add('Yes! ' + q.tf, 'story'); }
+    t.qs.forEach(q=>{ if('tf' in q){ add(q.tf, 'story'); if(q.yes) add('Yes! ' + q.tf, 'story'); }      // a false one: "No!" (level 1's)
       if(q.q){ add(q.q, 'story'); add('Try again! ' + q.q, 'try'); add(q.a, 'story'); }
       if(q.pic) add(q.pic, 'story'); }); });
   return out; }
@@ -332,10 +338,10 @@ const roadNodes = P => roadLevels(P).flatMap(k=>levelPath(k).map((n,i)=>({n, i, 
 /* the words of the levels on the road, in ALLWORDS's order: a child on level 1 gets level 1's 104 words, exactly the list from before level 2
    (the football drill and teaching a creature take their wrong pictures from it, rewards.js and creatures.js) */
 const roadWords = P => { const ks = roadLevels(P); return ALLWORDS.filter(w=>ks.includes(w.lvl||1)); };
-/* a world's name inside a line: level 3's names are questions ("מי אני?"), so in a line they go in quotes ("נמשיך עם "מי אני?"",
-   "האתגר "מי אני?"") and never end in "??"; level 1's and 2's as before ("האתגר של חיות") */
-const wq = n => /\?$/.test(n) ? `"${n}"` : n;
-const wOf = u => /\?$/.test(u.name) ? wq(u.name) : 'של ' + u.name;
+/* a world's name inside a line: level 3's names are questions ("מי אני?") or time words ("אתמול", "היום שלי"), so in a line they all go in
+   quotes ("נמשיך עם "מי אני?"", "האתגר "אתמול"") and never end in "??"; level 1's and 2's as before ("האתגר של חיות") */
+const wq = n => UNITS3.some(u=>u.name===n) ? `"${n}"` : n;
+const wOf = u => UNITS3.includes(u) ? wq(u.name) : 'של ' + u.name;
 /* the parents' zone (core.js parents()): the level the child plays now, with its grades, and why */
 function lvNote(P){ const e = isObj(P.eng) ? P.eng : null, lv = enLvOf(P), r = roadLv(P);
   const why = r>lv ? `רמה ${lv} הושלמה` : !e ? 'כמו עד היום' : e.by==='parent' ? 'נבחרה כאן' : e.by==='up' ? 'נפתחה בסוף הרמה הקודמת'
@@ -548,12 +554,14 @@ EX.gap = (st, it, done) => {
   grid.querySelectorAll('.choice').forEach(b=>b.classList.add('word'));
   cue(null);
 };
-/* chat: Robi asks (said, and written), three written answers: it.foils (a story's), or the other answers of the question's world */
+/* chat: a question (said, and written), three written answers: it.foils (a story's), or the other answers of the question's world.
+   A story's question is Robi's, about the story; a question of the wh world ("How old are you?") is asked to Robi, and the answer is his,
+   never a fact about the child */
 EX.chat = (st, it, done) => {
-  const q = it.w, right = { en:q.a };
+  const q = it.w, right = { en:q.a }, robi = q.kind==='s';
   const foils = it.foils || shuffle([...new Set(unitOf(q).words.filter(o=>o!==q && o.a && o.a!==q.a).map(o=>o.a))]).slice(0,2);
   const opts = shuffle([right, ...foils.map(en=>({en}))]); it.ans = right;
-  st.appendChild(prompt('רובי שואל באנגלית. מה התשובה הנכונה?', '', coach('chat')));
+  st.appendChild(prompt(robi ? 'שואלים את רובי באנגלית. מה הוא עונה?' : 'רובי שואל באנגלית. מה התשובה הנכונה?', '', coach('chat', robi ? 'wh' : '')));
   const sb = sayButton(q.en); sb.classList.add('mid'); st.appendChild(sb);
   st.appendChild(h('div','readme en sent ask', esc(q.en)));      // Robi's question: his own colour, never a fourth answer (a 320 px phone wraps it to the answers' width)
   const grid = h('div','choices words chat'); st.appendChild(grid);
@@ -595,7 +603,7 @@ function storyCtx(st, g){
 function yesnoTF(st, it, done){
   const w = it.w, isYes = 'yes' in it ? it.yes : Math.random()<0.5, shown = it.shown || (isYes ? w : picOpts(w)[1]);
   it.isYes = isYes;      // the right answer, for the tests (the picture alone does not tell it: a scene's text is its two emoji)
-  st.appendChild(prompt(it.story ? 'לפי הסיפור: זה נכון?' : G('קרא את המשפט. הוא מתאים לתמונה?','קראי את המשפט. הוא מתאים לתמונה?'), '', coach('yesno', 'tf')));
+  st.appendChild(prompt(it.story ? 'לפי הסיפור: זה נכון?' : G('קרא את המשפט. הוא מתאים לתמונה?','קראי את המשפט. הוא מתאים לתמונה?'), '', coach('yesno', it.story ? 'st' : 'tf')));
   st.appendChild(h('div', 'bigpic tfpic', shown.e));
   st.appendChild(h('div', 'readme en sent', esc(w.en)));
   const yn = h('div','yn');

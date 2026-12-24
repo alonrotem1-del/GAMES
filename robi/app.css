@@ -344,6 +344,7 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 @media (max-height:600px){ .readme.ask{font-size:24px;padding:8px 14px} .choices.chat .choice.word{min-height:56px;font-size:23px} }      /* a short phone: the three answers in view */
 button.readme{border:none;font-family:inherit}
 .bigpic.tfpic{width:auto;min-width:180px;height:180px;padding:0 12px;font-size:110px}
+@media (max-height:600px){ .bigpic.tfpic{min-width:116px;height:116px;font-size:72px;border-radius:26px} }      /* a 568 px phone: Yes and No in view under a two-line sentence and a story's 📜 */
 .tilehead .tpic:has(.scn.next),.gpic:has(.scn.next){width:auto;min-width:108px;padding:0 8px}      /* a thing next to a place is wider than its box */
 .story{align-self:stretch;background:var(--paper);color:var(--ink);border-radius:var(--r-l);padding:10px 12px 14px;box-shadow:0 7px 0 var(--paper-deep);display:flex;flex-direction:column;gap:2px}
 .story.mail{border:9px solid transparent;background:linear-gradient(var(--paper),var(--paper)) padding-box,repeating-linear-gradient(-45deg,var(--coral) 0 10px,var(--paper) 10px 20px,var(--cyan) 20px 30px,var(--paper) 30px 40px) border-box}      /* a letter: an airmail border */
@@ -356,8 +357,8 @@ button.readme{border:none;font-family:inherit}
 .story .sl.on .he{color:var(--fg-soft)}
 .story .saybig.mid{margin-top:8px}
 .ctxbtn{align-self:center;border:none;border-radius:99px;background:var(--paper);color:var(--ink);font-size:18px;font-weight:700;padding:6px 16px;box-shadow:0 4px 0 var(--paper-deep);display:flex;align-items:center;gap:6px}
-.storyov{justify-content:flex-start}
-.storyov .story{max-width:560px;width:100%}
+.storyov{justify-content:flex-start;--g:0px}      /* --g: the tall-screen sizes (below) of the story's speaker; the overlay is not in the stage, which sets it */
+.storyov .story,.storyov>.btn{max-width:560px;width:100%;align-self:center}      /* a tablet: the card and its button in one centred column */
 .card .word.sent{font-size:30px;line-height:1.25}
 .chip.s{font-size:17px;text-align:left}
 @media (max-width:360px){ .shead .stitle{font-size:22px} .story .sl{font-size:20px} .card .word.sent{font-size:26px} }
@@ -1126,6 +1127,13 @@ button.readme{border:none;font-family:inherit}
 .mp.add:disabled{opacity:.5}
 .saybig .ic{width:50%;height:50%}
 .whead .wsub{font:600 17px var(--display);opacity:.85;margin-top:3px}
+/* a narrow phone: level 3's long names ("מה אפשר לעשות?") take two lines at most, beside a smaller pill; the full game's longer pill goes to
+   two lines (english.js: w3, wpaid) */
+@media (max-width:360px){
+  .world.w3 .whead{gap:8px}
+  .world.w3 .whead .wpr{font-size:15px;padding:6px 8px}
+  .world.w3.wpaid .whead .wpr{white-space:normal;text-wrap:balance;text-align:center;line-height:1.15;max-width:96px;border-radius:16px}
+}
 .wlabel{position:absolute;z-index:2;transform:translateX(-50%);max-width:150px;width:max-content;text-align:center;background:rgba(255,248,236,.92);color:var(--ink);font:600 15px/1.2 var(--display);padding:4px 10px;border-radius:var(--r-s);box-shadow:0 2px 0 rgba(0,0,0,.12)}
 .wlabel .st{position:static;transform:none;display:inline-flex;margin-inline-start:4px;vertical-align:middle;font-size:13px;padding:1px 5px}
 .wlabel.cur{font-weight:700;box-shadow:0 0 0 3px var(--sun)}

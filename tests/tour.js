@@ -104,10 +104,13 @@ const COACH = g => { const lis = G(g, 'הקשב', 'הקשיבי'), tap = G(g, '�
     'intro.s': `משפטים חדשים! ${lis} ו${G(g, 'חזור', 'חזרי')} אחריי בקול רם. אחר כך ${tap} על הכפתור הירוק.`,
     'listen.s': `${lis} למשפט באנגלית, ו${tap} על התמונה הנכונה. ${tap} על הרמקול כדי לשמוע שוב.`,
     'read.s': `${G(g, 'קרא', 'קראי')} את המשפט, ואז ${tap} על התמונה שמתאימה לו.`,
-    'yesno.tf': `${G(g, 'קרא', 'קראי')} את המשפט. הוא נכון? ${tap} על Yes. לא נכון? ${tap} על No.`,
-    'yesno.tf.sp': `${G(g, 'קרא', 'קראי')} את המשפט. הוא נכון? ${tap} על יֶס. לא נכון? ${tap} על נוֹ.`,
+    'yesno.tf': `${G(g, 'קרא', 'קראי')} את המשפט. הוא מתאים לתמונה? ${tap} על Yes. לא מתאים? ${tap} על No.`,
+    'yesno.tf.sp': `${G(g, 'קרא', 'קראי')} את המשפט. הוא מתאים לתמונה? ${tap} על יֶס. לא מתאים? ${tap} על נוֹ.`,
+    'yesno.st': `${G(g, 'קרא', 'קראי')} את המשפט. לפי הסיפור, זה נכון? ${tap} על Yes. לא נכון? ${tap} על No.`,
+    'yesno.st.sp': `${G(g, 'קרא', 'קראי')} את המשפט. לפי הסיפור, זה נכון? ${tap} על יֶס. לא נכון? ${tap} על נוֹ.`,
     gap: `${G(g, 'קרא', 'קראי')} את המשפט ${G(g, 'ובחר', 'ובחרי')} את המילה שחסרה.`,
     chat: `רובי שואל שאלה. ${G(g, 'קרא', 'קראי')} ${G(g, 'ובחר', 'ובחרי')} את התשובה.`,
+    'chat.wh': `שואלים את רובי שאלה. ${G(g, 'קרא', 'קראי')} ${G(g, 'ובחר', 'ובחרי')} מה הוא עונה.`,
     story: `${G(g, 'קרא', 'קראי')} את הסיפור. ${tap} על משפט כדי לשמוע אותו, ובסוף על הכפתור הירוק.`,
     mexample: 'זאת דוגמה פתורה. קוראים איך פותרים, ואז לוחצים על הכפתור הירוק ומנסים לבד.',
     num: 'כותבים את התשובה במקשים, ובסוף תמיד לוחצים על הכפתור הירוק כדי לבדוק.',
@@ -920,7 +923,10 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
       // English level 3 (english-levels.js): a word missing from a sentence, Robi's question, a story; and the sentence lines of intro, listen,
       // read and yes/no (their own variants: a child who saw the word lines does not hear them, so the marks go first)
       await one('gap', () => __en([{ t:'gap', w:S3MAP.get('iam-2'), key:'s.iam-2' }]), C.gap, { shot:'gap' });
-      await one('chat', () => __en([{ t:'chat', w:S3MAP.get('wh-0'), key:'s.wh-0' }]), C.chat, { en:'What is your name?', shot:'chat' });
+      // Robi's question about a story; a question of the wh world is asked to Robi (its own line)
+      await one('chat', () => __en([{ t:'chat', w:{ en:"What is the cat's name?", a:'Pepper.' }, foils:['Maya.', 'Robi.'], ctx:0, key:'st.0.1' }]), C.chat, { en:"What is the cat's name?", shot:'chat-story' });
+      await p.evaluate(() => { delete S.tips['c.chat']; });
+      await one('chat', () => __en([{ t:'chat', w:S3MAP.get('wh-0'), key:'s.wh-0' }]), C['chat.wh'], { v:'wh', en:'What is your name?', shot:'chat' });
       await one('story', () => __en([{ t:'story', story:0, noStar:true }]), C.story, { en:"Maya's Cat", shot:'story' });
       await again('gap', () => __en([{ t:'gap', w:S3MAP.get('iam-3'), key:'s.iam-3' }]));
       await p.evaluate(() => { ['intro', 'listen', 'read', 'yesno'].forEach(k => delete S.tips['c.' + k]); });
@@ -928,6 +934,8 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
       await one('listen', () => __en([{ t:'listen', w:S3MAP.get('where-1'), opts:picOpts(S3MAP.get('where-1')) }]), C['listen.s'], { v:'s', en:'The ball is under the bed.' });
       await one('read', () => __en([{ t:'read', w:S3MAP.get('thereis-1'), opts:picOpts(S3MAP.get('thereis-1')) }]), C['read.s'], { v:'s' });
       await one('yesno', () => __en([{ t:'yesno', tf:1, w:S3MAP.get('ican-0') }]), C['yesno.tf'], { v:'tf', sp:C['yesno.tf.sp'] });
+      await p.evaluate(() => { delete S.tips['c.yesno']; });      // a story's true or false: right by the story, not by its picture
+      await one('yesno', () => __en([{ t:'yesno', tf:1, story:1, w:{ en:'The cat is big.' }, shown:{ e:'🐱' }, yes:false, ctx:0, key:'st.0.0' }]), C['yesno.st'], { v:'st', sp:C['yesno.st.sp'] });
       for(const a of Object.keys(ARENA)){
         await p.evaluate(a => { S.fav = a; delete S.tips['c.kick']; delete S.tips['c.mkick']; }, a);
         await one('kick', () => __en([{ t:'kick', w:__W[0], prefer:__W }]), C['kick.' + a], { en:w0, shot:a === 'ball' ? 'kick' : '' });

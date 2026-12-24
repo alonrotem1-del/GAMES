@@ -1837,7 +1837,7 @@ function hub(quiet){
   // the English door: the whole road's stages (english-levels.js), never a level number
   const enLvs = roadLevels(), enP = enLvs.flatMap(levelPath), enDone = enP.filter(n=>S.done[n.id]).length, mp = mathProgress(S.grade), nx = nextStep();
   if(quiet !== 'tour'){ S.visits = (S.visits||0) + 1; save(); }
-  const nextTalk = nx ? (nx.subj==='en' && nx.node.kind==='learn' ? (n => /\?$/.test(n) ? `נמשיך עם ${wq(n)}` : `נמשיך עם ${n}?`)(unitOf(nx.node).name) : 'נמשיך במסע?') : 'מה נשחק היום?';      // never "??" (level 3)
+  const nextTalk = nx ? (nx.subj==='en' && nx.node.kind==='learn' ? (n => /\?$/.test(n) ? `נמשיך עם ${wq(n)}` : `נמשיך עם ${wq(n)}?`)(unitOf(nx.node).name) : 'נמשיך במסע?') : 'מה נשחק היום?';      // never "??"; level 3's names in quotes
   const nm = esc(S.name), greet = S.visits===1 ? `נעים להכיר, ${nm}! אני רובי` : pick([`היי ${nm}! ${nextTalk}`, `${G('מוכן','מוכנה')} למסע, ${nm}?`, `איזה כיף שחזרת! ${nextTalk}`]);
   // the continue card: one picture; the big title is the stage's name (an English lesson's: its world), and the small line over it says
   // where, without repeating it (nextStep: name, where). A long title takes the picture's place, then a smaller size too (goFit)

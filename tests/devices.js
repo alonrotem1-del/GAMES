@@ -105,12 +105,14 @@ const L3_SCREENS = {
   'l3-gap-wh':     l3item({ t:'gap', w:'wh-6' }),
   'l3-chat':       l3item({ t:'chat', w:'wh-4' }),
   'l3-tf':         l3item({ t:'yesno', tf:1, w:'iam-3', yes:true }),
+  'l3-tf-long':    l3item({ t:'yesno', tf:1, w:'doing-3', yes:true }),      // a sentence in two lines
   'l3-order':      l3item({ t:'order', w:'past-1' }),
   'l3-27-story':   async p => { await p.evaluate(()=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); L=null; runEnglish(PATH3[6]); }); },
   'l3-27b-story-mail': async p => { await p.evaluate(()=>{ L.items=[{ t:'story', story:5, noStar:true }]; L.i=0; nextItem(); }); },
   'l3-27c-story-coach': async p => { await p.evaluate(()=>{ delete S.tips['c.story']; L.items=[{ t:'story', story:2, noStar:true }]; L.i=0; nextItem(); }); },
   'l3-story-q':    async p => { await p.evaluate(()=>{ S.tips['c.story'] = true; const qs = buildStory(PATH3.find(n=>n.kind==='story' && n.group===3)); L.items=[qs.find(it=>it.t==='read')]; L.i=0; nextItem(); }); },
   'l3-story-again': async p => { await p.click('#stage .ctxbtn'); },
+  'l3-story-tf':   async p => { await p.evaluate(()=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); const qs = buildStory(PATH3.find(n=>n.kind==='story' && n.group===4)); L.items=[qs.find(it=>it.t==='yesno')]; L.i=0; nextItem(); }); },
   'l3-story-cele': async p => { await p.evaluate(()=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); L=null; runEnglish(PATH3[6]); L.items=L.items.slice(0,1); englishFinish(L); }); },
   'l3-album':      async p => { await p.evaluate(()=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); L=null; album('stickers'); document.querySelector('.album .slot.got').scrollIntoView({ block:'center' }); }); },
 };
@@ -171,10 +173,19 @@ const lines = () => { const n = (el, from) => { const r = document.createRange()
       await page.waitForTimeout(600);
       (await page.evaluate(overflow)).forEach(b => issues.push(`${sz} ${name}: ${b}`));
       // a story: every line at least 16 px, its green button reachable (in view, or below in a panel that scrolls to it)
-      if(/story/.test(name) && !/cele|-q$/.test(name)){ const st = await page.evaluate(()=>{ const root = document.querySelector('.storyov') || document.getElementById('stage');
+      if(/story/.test(name) && !/cele|-q$|-tf$/.test(name)){ const st = await page.evaluate(()=>{ const root = document.querySelector('.storyov') || document.getElementById('stage');
           const ls = [...root.querySelectorAll('.story .sl .en')], go = root.querySelector('.btn-go'), sc = go && (go.closest('.storyov') || go.closest('#stage'));
           return { n: ls.length, small: ls.filter(x=>parseFloat(getComputedStyle(x).fontSize) < 16).length, go: !!go, reach: !!go && (go.getBoundingClientRect().bottom <= innerHeight + 1 || sc.scrollHeight > sc.clientHeight) }; });
         if(!st.n || st.small || !st.go || !st.reach) issues.push(`${sz} ${name}: the story ${JSON.stringify(st)}`); }
+      // the story's speaker is a round button, in the stage and in the 📜 overlay (which is not in the stage: its tall-screen sizes need their own --g)
+      if(/story$|story-again|story-mail|story-coach/.test(name)){ const sb = await page.evaluate(()=>{ const b = document.querySelector('.storyov .story .saybig') || document.querySelector('#stage .story .saybig'); if(!b) return null; const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+        if(!sb || sb[0] < 60 || Math.abs(sb[0] - sb[1]) > 2) issues.push(`${sz} ${name}: the story's speaker is ${JSON.stringify(sb)}`); }
+      // true or false: the Yes and No words in view with no scroll (a two-line sentence, a story's 📜 button)
+      if(/-tf/.test(name)){ const yn = await page.evaluate(()=>[...document.querySelectorAll('#stage .yn .en')].map(e=>Math.round(e.getBoundingClientRect().bottom)).concat(innerHeight));
+        if(yn.length !== 3 || yn.slice(0, 2).some(b => b > yn[2])) issues.push(`${sz} ${name}: Yes / No below the screen ${JSON.stringify(yn)}`); }
+      // the road: a level-3 world's name in two lines at most beside its pill
+      if(name === 'l3-map'){ const t = await page.evaluate(()=>[...document.querySelectorAll('#map section.world.w3 .whead h2')].map(h=>[h.textContent, Math.round(h.getBoundingClientRect().height / (parseFloat(getComputedStyle(h).fontSize) || 27))]).filter(x=>x[1] > 2));
+        if(t.length) issues.push(`${sz} ${name}: world names in more than two lines ${JSON.stringify(t)}`); }
       await page.screenshot({ path:`${OUT}/${sz}-${name}.png` });
     }
     await ctx.close();

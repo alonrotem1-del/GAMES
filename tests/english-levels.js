@@ -215,9 +215,18 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
         else if(s.cnt){ o.slice(1).forEach(x => { const n = +x.id.split('~')[1]; if(x.e !== CNT(s.cnt[0], n) || n === s.cnt[1] || n < 1 || n > 5) off.push(s.id + '~' + n); }); }
         else o.slice(1).forEach(x => { if(x.u !== s.u || lookalike(x.e, es.filter(e => e !== x.e))) off.push(s.id + ' with ' + x.id); }); });
       if(dup) bad(dup + ' picture sets that repeat a picture or lack the sentence\'s own');
+      // pictures that fit each other's sentence are never together (the smiling hug is happy and a friend; friends and a family); a thing on
+      // the bed is never offered "in" it (the mattress is low in the bed's picture: a book in the bed lies on it)
+      [['😀', '🤗'], ['👫', '🤗'], ['👫', '👨‍👩‍👧‍👦'], ['🤗', '👨‍👩‍👧‍👦'], ['⏰', '🛌']].forEach(([a, b]) => { if(!lookalike(a, [b]) || !lookalike(b, [a])) bad(`${a} and ${b} are not kept apart`); });
+      all.filter(s => s.sc && s.sc[1] === 'on' && s.sc[2] === '🛏️').forEach(s => { if(!s.alt || s.alt.includes('in')) bad(`${s.id}: "in the bed" offered for "on the bed"`); });
+      // the wh world's questions are asked to Robi (EX.chat): their Hebrew speaks to him, the same for a boy and a girl; no "לך" in a sentence's Hebrew
+      UNITS3.find(u => u.id === 'wh').words.forEach(s => { if(typeof s.he !== 'string') bad(`${s.id}: a question to Robi with a boy's and a girl's Hebrew`); });
+      all.forEach(s => { if([].concat(s.he).some(t => /(^|[^א-ת])ש?לך([^א-ת]|$)/.test(t))) bad(`${s.id}: "לך" in its Hebrew`); });
       if(off.length) bad('pictures that do not differ only in what the world teaches: ' + [...new Set(off)].slice(0, 6).join(', '));
-      // the stories: a title (English and Hebrew), lines, and three questions: true or false, three written answers, three pictures
+      // the stories: a title (English and Hebrew), lines, and three questions: true or false, three written answers, three pictures.
+      // At least two of the true-or-false sentences are false, so Yes alone never passes
       if(STORIES.length !== 7) bad(STORIES.length + ' stories');
+      const tfs = STORIES.flatMap(T => T.qs.filter(q => 'tf' in q)); if(tfs.filter(q => !q.yes).length < 2 || tfs.filter(q => q.yes).length < 2) bad('the stories\' true or false: ' + tfs.map(q => q.tf + ' ' + q.yes).join(' | '));
       STORIES.forEach((T, g) => { if(!T.title || !HE.test(T.he || '') || !T.icon || !Array.isArray(T.lines) || T.lines.length < 4) bad(`story ${g}: title, Hebrew, icon or lines`);
         T.lines.forEach(l => { if(!Array.isArray(l) || !/^[A-Z].*[.?!]$/.test(l[0]) || !HE.test(l[1] || '')) bad(`story ${g}: a line ${JSON.stringify(l)}`); });
         const kinds = T.qs.map(q => 'tf' in q ? 'tf' : q.q ? 'q' : q.pic ? 'pic' : '?').sort().join();
@@ -263,6 +272,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       STORIES.forEach((T, g) => { if(!has(T.title) || T.lines.some(l => !has(l[0])) || !has(T.lines.map(l => l[0]).join(' '))) bad(`the voice list lacks story ${g}`);
         T.qs.forEach(q => { ['tf', 'q', 'pic'].forEach(k => { if(q[k] && !has(q[k])) bad('the voice list lacks ' + q[k]); }); if(q.q && (!has(q.a) || !has('Try again! ' + q.q))) bad('the voice list lacks ' + q.a); }); });
       if(ll.some(t => typeof t !== 'string' || /undefined|<|[{}]/.test(t))) bad('the voice list has a line that is not a sentence');
+      tfs.forEach(q => { if(has('Yes! ' + q.tf) !== q.yes) bad(`the voice list ${q.yes ? 'lacks' : 'has'} "Yes! ${q.tf}"`); });      // a false one is never said with Yes
       return out; });
     r.forEach(m => fail('B3: ' + m));
   });
@@ -561,7 +571,8 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     want('gap', r.gap.ok === true && !r.gap.start.length && r.gap.blank === 1 && r.gap.empty === '' && r.gap.filled === 'next to' && r.gap.n === 3 && r.gap.opts.slice().sort().join() === 'in,next to,under' && has('gap', 'The dog is next to the door.') && r.gap.keys.join() === 's.where-3', 'the gap');
     want('gapMiss', r.gapMiss.ok === false && has('gapMiss', 'Try again!'), 'a miss');
     want('gapWh', r.gapWh.ok === true && r.gapWh.reply === '— I live in a small town.' && r.gapWh.opts.slice().sort().join() === 'What,Where,Who', 'a question with its answer');
-    want('chat', r.chat.ok === true && r.chat.start.join() === 'What is your name?' && r.chat.n === 3 && r.chat.opts.includes('My name is Robi.') && has('chat', 'My name is Robi.') && r.chat.readme === 'What is your name?', 'Robi asks');
+    want('chat', r.chat.ok === true && r.chat.start.join() === 'What is your name?' && r.chat.n === 3 && r.chat.opts.includes('My name is Robi.') && has('chat', 'My name is Robi.') && r.chat.readme === 'What is your name?'
+      && r.chat.bubble === 'שואלים את רובי באנגלית. מה הוא עונה?', 'Robi is asked, and answers');
     want('chatMiss', r.chatMiss.ok === false && has('chatMiss', 'Try again! What is your name?'), 'a miss');
     want('tfYes', r.tfYes.ok === true && r.tfYes.isYes === true && has('tfYes', 'Yes! I am happy.') && r.tfYes.readme === 'I am happy.' && /😀/.test(r.tfYes.pic) && r.tfYes.bubble.includes('קראי את המשפט'), 'true');
     want('tfNo', r.tfNo.ok === false && r.tfNo.isYes === false && /class="scn (in|under|next)"/.test(r.tfNo.pic) && has('tfNo', 'Try again!') && has('tfNo', 'No!'), 'false, a scene elsewhere');
@@ -569,7 +580,8 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     want('intro', r.intro.ok === true && r.intro.sent === 1 && r.intro.he1 === 'החתול על הקופסה.' && /^משפטים חדשים!/.test(r.intro.bubble) && /^עוד משפט!/.test(r.intro.b2) && r.intro.start.join() === 'The cat is on the box.', 'the sentence cards');
     want('story', r.story.ok === true && r.story.start.join() === "Maya's Cat" && r.story.lines === 6 && r.story.hes === 6 && r.story.tap.join() === 'She is ten.' && r.story.on === 1 && r.story.all.join() === r.story.want && r.story.title === "Maya's Cat", 'the story');
     want('stPic', r.stPic.ok === true && r.stPic.ctx && r.stPic.ov && r.stPic.ovLines === 6 && r.stPic.ovGone && r.stPic.start.join() === 'How many birds are there?' && r.stPic.ask.join() === 'How many birds are there?' && r.stPic.n === 3, "a story's picture question and the 📜 button");
-    want('stChat', r.stChat.ok === true && r.stChat.opts.slice().sort().join() === ['He is riding his bike.', 'He is sleeping.', 'He is eating.'].sort().join() && has('stChat', 'He is riding his bike.'), "a story's question");
+    want('stChat', r.stChat.ok === true && r.stChat.opts.slice().sort().join() === ['He is riding his bike.', 'He is sleeping.', 'He is eating.'].sort().join() && has('stChat', 'He is riding his bike.')
+      && r.stChat.bubble === 'רובי שואל באנגלית. מה התשובה הנכונה?', "a story's question");
     want('stTf', r.stTf.ok === false && r.stTf.bubble === 'לפי הסיפור: זה נכון?' && has('stTf', 'Try again!'), "a story's true or false");
     ['gapOnce', 'chatOnce'].forEach(n => want(n, r[n].ok === false && r[n].picked && !r[n].shown && !r[n].said.some(t => /Try again|Great|\./i.test(t)), 'one try'));
     const odd = r.fin.words.filter(k => /^(s|st)\./.test(k));
@@ -978,6 +990,11 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       o.greet = []; for(let k = 0; k < 30; k++){ hub(); const t = (document.querySelector('.scene .say') || {}).textContent || ''; if(/\?\?|\?"\?/.test(t)) o.greet.push(t); }
       // 2. a challenge next: its title; then a story next: its face on the map, its card, its celebration (sticker and title chip)
       PATH3.slice(0, 2).forEach(n => a.done[n.id] = true); save(); const cx = nextStep(); o.chal = [cx.node.id, cx.sub, cx.title];
+      // a world named by a time word ("אתמול", "היום שלי") is in quotes too: never "האתגר של אתמול" or "נמשיך עם אתמול?"
+      const d0 = JSON.stringify(a.done), upTo = id => { a.done = JSON.parse(d0); PATH3.slice(0, PATH3.findIndex(n => n.id === id)).forEach(n => a.done[n.id] = true); S = a; save(); };
+      upTo('past-x'); o.pastChal = nextStep().title;
+      upTo('myday-0'); o.dayTalk = []; a.visits = 5; for(let k = 0; k < 30; k++){ hub(); const t = (document.querySelector('.scene .say') || {}).textContent || ''; if(/נמשיך עם/.test(t)) o.dayTalk.push(t); }
+      a.done = JSON.parse(d0); S = a; save();
       PATH3.slice(0, 6).forEach(n => a.done[n.id] = true); save();
       o.c = look(); const sx = nextStep(); o.storyNext = [sx.node.id, sx.sub, sx.title, sx.chips.join('')];
       runEnglish(PATH3[6]); englishFinish(L); const c2 = document.querySelector('.celebrate');
@@ -992,6 +1009,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       album('stickers'); o.album = { slots: document.querySelectorAll('.album .slot').length, note: document.querySelector('#pn .note').textContent, got: [...document.querySelectorAll('.album .slot.got')].map(x => x.textContent) };
       const slots = [...document.querySelectorAll('.album .slot')]; slots[50 - 7 - 8 + 1].click(); await wait(20);      // level 3's second world ("איפה זה?"): its worlds, then the 7 stories, come last
       o.albumToast = [...document.querySelectorAll('.toast')].map(t => t.textContent).pop() || '';
+      slots[50 - 7 - 1].click(); await wait(20); o.albumToast3 = [...document.querySelectorAll('.toast')].map(t => t.textContent).pop() || '';      // its last world ("אתמול")
       slots[49].click(); await wait(20); o.albumToast2 = [...document.querySelectorAll('.toast')].map(t => t.textContent).pop() || '';
       o.albumText = document.getElementById('app').textContent;
       // 5. the parents' home activity: the level-3 world the child is on, its name in quotes, the level for the parents
@@ -1018,6 +1036,8 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     if(r.b.end !== 'עוד עולמות מחכים בהמשך המסע...') fail('K3: the map\'s last line on level 3: ' + r.b.end);
     // 2
     if(JSON.stringify(r.chal) !== JSON.stringify(['iam-x', 'אנגלית · מי אני?', 'האתגר "מי אני?"'])) fail('K3: the next step on a level-3 challenge: ' + JSON.stringify(r.chal));
+    if(r.pastChal !== 'האתגר "אתמול"') fail('K3: the next step on the challenge of "אתמול": ' + r.pastChal);
+    if(!r.dayTalk.length || r.dayTalk.some(t => !t.includes('נמשיך עם "היום שלי"?'))) fail('K3: the greeting on "היום שלי": ' + JSON.stringify(r.dayTalk.slice(0, 2)));
     if(r.c.m['story-0'] !== 'cur' || r.c.storyBg !== 'rgb(255, 233, 179)') fail('K3: the story stage on the map (current, its own colour): ' + JSON.stringify([r.c.m['story-0'], r.c.storyBg]));
     if(JSON.stringify(r.storyNext) !== JSON.stringify(['story-0', 'אנגלית · סיפור', 'החתול של מאיה', '🐱📜'])) fail('K3: the next step on a story: ' + JSON.stringify(r.storyNext));
     if(r.storyCel.sticker !== '🐱' || r.storyCel.small || !r.storyCel.got || JSON.stringify(r.storyCel.chips) !== JSON.stringify(["📜 Maya's Cat|Maya's Cat"])) fail("K3: the story's celebration: " + JSON.stringify(r.storyCel));
@@ -1028,6 +1048,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     if(r.album.slots !== 50 || !/מתוך 50 מדבקות/.test(r.album.note) || !r.album.got.some(t => /החתול של מאיה/.test(t))) fail('K3: the album: ' + JSON.stringify(r.album));
     if(r.albumToast !== '🏆 מנצחים באתגר "איפה זה?" ומקבלים את המדבקה') fail('K3: a missing level-3 sticker says ' + r.albumToast);
     if(r.albumToast2 !== 'קוראים את הסיפור ועונים על השאלות, ומקבלים את המדבקה') fail('K3: a missing story sticker says ' + r.albumToast2);
+    if(r.albumToast3 !== '🏆 מנצחים באתגר "אתמול" ומקבלים את המדבקה') fail('K3: the missing sticker of "אתמול" says ' + r.albumToast3);
     no(r.albumText, 'album');
     // 5
     if(r.home !== 'מה לתרגל יחד בבית: "מה אפשר לעשות?" באנגלית · רמה 3') fail("K3: the parents' home activity: " + r.home);

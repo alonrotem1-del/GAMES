@@ -262,12 +262,14 @@ function englishMap(){
     const learn = nodes.filter(x=>x.n.kind!=='abc' && x.n.kind!=='snd' && x.n.kind!=='story'), d = learn.filter(x=>S.done[x.n.id]).length, locked = nodes.every(x=>after(x) || !freeStage(x.n) && !S.done[x.n.id]),
       paid = locked && !nodes.some(x=>freeStage(x.n)),      // a world of the full game, in the free part (core.js)
       here = first && first!==road[0] && nodes.includes(first) && !nodes.some(x=>S.done[x.n.id]);      // never on the road's first world: there is nothing before it
-    map.appendChild(worldSection({ look: WORLD_LOOK[u.look||u.id], icon:u.icon, title:u.name, sub:`<span class="en">${u.en}</span>`, prog: paid ? '🔒 במשחק המלא' : locked ? 'נפתח בהמשך' : here ? 'מכאן ⬇️' : d+'/'+learn.length, locked,
+    const sec = worldSection({ look: WORLD_LOOK[u.look||u.id], icon:u.icon, title:u.name, sub:`<span class="en">${u.en}</span>`, prog: paid ? '🔒 במשחק המלא' : locked ? 'נפתח בהמשך' : here ? 'מכאן ⬇️' : d+'/'+learn.length, locked,
       nodes: nodes.map(x => { const n = x.n; return {
         face: n.kind==='learn' ? u.words[n.idx[0]].e : n.kind==='challenge' ? '🏆' : n.kind==='snd' ? `<span class="en">${SND[n.group].face}</span>` : n.kind==='story' ? '📜' : `<span class="en">${ABC_GROUPS[n.group].join('')}</span>`,
         cls: n.kind==='challenge' ? 'boss' : n.kind==='abc' ? 'abc' : n.kind==='snd' ? 'abc snd' : n.kind==='story' ? 'story' : '', done: !!S.done[n.id], cur: x.k===lv && x.i===cur && freeStage(n), lock: after(x) || !freeStage(n) && !S.done[n.id], paid: !freeStage(n) && !S.done[n.id], rate: (S.rate||{})[n.id], gold: gm[n.id],
         aria: n.kind==='abc' ? 'אותיות' : n.kind==='snd' ? 'צלילים' : n.kind==='story' ? 'סיפור' : n.kind==='challenge' ? 'אתגר '+u.name : 'שיעור '+u.name,
-        go: ()=>runEnglish(n), lockMsg: 'קודם מסיימים את השלב המסומן' }; }) }));
+        go: ()=>runEnglish(n), lockMsg: 'קודם מסיימים את השלב המסומן' }; }) });
+    if(k===3){ sec.classList.add('w3'); if(paid) sec.classList.add('wpaid'); }      // level 3's long names: on a narrow phone its pill gives them room (app.css)
+    map.appendChild(sec);
   }));
   // the whole journey is done when the child's level is, and every stage of the levels before it too (a parent may have chosen a higher level)
   const all = cur>=P.length && road.every(x=>x.k>=lv || S.done[x.n.id]);
