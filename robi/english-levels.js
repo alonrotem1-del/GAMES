@@ -1,8 +1,8 @@
 'use strict';
 /* =========================================================
    ROBI ENGLISH — levels (docs/english-levels-plan.md)
-   Level 1 stays in english.js, unchanged. This file loads right after english.js and registers level 2 on LEVELS
-   (level 3 comes later). A child with no S.eng is on level 1, exactly as before; enLvOf (core.js) gives a child's level.
+   Level 1 stays in english.js, unchanged. This file loads right after english.js and registers levels 2 and 3 on LEVELS.
+   A child with no S.eng is on level 1, exactly as before; enLvOf (core.js) gives a child's level.
    ========================================================= */
 const heOf = x => Array.isArray(x.he) ? G(x.he[0], x.he[1]) : x.he;      // [m,f] data is resolved when shown, never at load time
 const unitOf = x => x.u || UNITS[x.unit];                                // level-1 words and nodes have no .u; levels 2-3 carry their unit
@@ -115,7 +115,141 @@ const FOILS = {
   ship:['chip','sip'], shell:['sell','bell'], fish:['fist','dish'], sheep:['cheap','seep'], chips:['ships','sips'], cheese:['chess','choose'], bath:['bat','path'], teeth:['tea','teach'],
   cake:['cap','coke'], bike:['bit','bake'], five:['fin','fire'], nose:['nod','noise'], kite:['kit','cat'], bone:['bun','bin'], rose:['rod','rise'], plane:['plan','plant'],
   tree:['three','try'], green:['grin','grain'], moon:['man','mean'], boots:['boats','beets'], train:['tray','tree'], boat:['bat','beat'], coat:['cat','cot'], goat:['get','gate'] };
-const UNITS3 = [];      // level 3 comes later
+
+/* =========================================================
+   LEVEL 3 (grades 5-6): eight worlds of sentences (8 each, 64 in all). A sentence: S3(id, en, picture, he, gap, no, o). gap: the word the gap
+   exercise hides (in the sentence exactly once, as a whole word); no: two wrong words for it, each ungrammatical there or contradicted by the
+   picture; he: a string, or [m,f] (resolved by heOf when shown). The picture is an emoji (e), a scene (sc: [thing, on|in|under|next, place],
+   drawn by SC) or a count (cnt: [emoji, 1..5], drawn by CNT). alt: a scene's relations that may be offered as the wrong pictures (default:
+   every other one). a: a question's answer (the wh world). spell: words of the game (already recorded) spelt in the world's lessons.
+   Sentences are never in ALLWORDS or S.words: their results are keyed 's.<id>', a story's 'st.<g>.<i>'
+   ========================================================= */
+const SC  = (a, rel, b) => `<span class="scn ${rel}"><i class="a">${a}</i><i class="b">${b}</i></span>`;      // rel: on in under next
+const CNT = (x, n) => `<span class="scount n${n}">${`<i>${x}</i>`.repeat(n)}</span>`;
+const S3  = (id, en, e, he, gap, no, o) => Object.assign({ id, en, e, he, gap, no, kind:'s', lvl:3 }, o||{});
+const UNITS3 = [
+ { id:'iam', name:'מי אני?', en:'All about me', icon:'🙋', color:'#ffc93c', fly:'⭐', look:'hello', spell:['happy','pilot','singer','girl'],
+   home:'שחקו "מי אני?": אחד אומר <b>I am happy</b> או <b>I am tired</b> ומציג, והשני מנחש. אחר כך <b>She is...</b> על מישהו מהמשפחה.',
+   words:[ S3('iam-0','I am happy.','😀',['אני שמח.','אני שמחה.'],'am',['is','are']),
+     S3('iam-1','I am ten.','🔟',['אני בן עשר.','אני בת עשר.'],'am',['is','are']),
+     S3('iam-2','He is a pilot.','👨‍✈️','הוא טייס.','is',['am','are']),
+     S3('iam-3','She is a singer.','👩‍🎤','היא זמרת.','is',['am','are']),
+     S3('iam-4','It is a big dog.','🐕','זה כלב גדול.','is',['am','are']),
+     S3('iam-5','They are friends.','👫','הם חברים.','are',['is','am']),
+     S3('iam-6','We are a family.','👨‍👩‍👧‍👦','אנחנו משפחה.','are',['is','am']),
+     S3('iam-7','You are my friend.','🤗',['אתה החבר שלי.','את החברה שלי.'],'are',['is','am']) ] },
+ { id:'where', name:'איפה זה?', en:'In, on, under', icon:'📦', color:'#ff8fcf', fly:'⭐', look:'body', spell:['box','bed','door','duck'],
+   home:'מחביאים צעצוע ושואלים <b>Where is the ball?</b> והוא עונה: <b>It is under the bed.</b> אחר כך מתחלפים.',
+   words:[ S3('where-0','The cat is on the box.',null,'החתול על הקופסה.','on',['in','under'],{sc:['🐱','on','📦']}),
+     S3('where-1','The ball is under the bed.',null,'הכדור מתחת למיטה.','under',['on','in'],{sc:['⚽','under','🛏️']}),
+     S3('where-2','The duck is in the bath.',null,'הברווז באמבטיה.','in',['on','under'],{sc:['🦆','in','🛁']}),
+     S3('where-3','The dog is next to the door.',null,'הכלב ליד הדלת.','next to',['under','in'],{sc:['🐶','next','🚪']}),
+     // a bird is "in" a tree in English (on it in Hebrew): a bird drawn on the tree is never offered as a wrong picture
+     S3('where-4','The bird is in the tree.',null,'הציפור על העץ.','in',['under','next to'],{sc:['🐦','in','🌳'], alt:['under','next']}),
+     S3('where-5','The mouse is under the sofa.',null,'העכבר מתחת לספה.','under',['on','in'],{sc:['🐭','under','🛋️']}),
+     S3('where-6','The key is in the bag.',null,'המפתח בתיק.','in',['on','under'],{sc:['🔑','in','🎒']}),
+     S3('where-7','The book is on the bed.',null,'הספר על המיטה.','on',['in','under'],{sc:['📖','on','🛏️']}) ] },
+ { id:'ican', name:'מה אפשר לעשות?', en:'I can', icon:'🏊', color:'#53d3f5', fly:'⭐', look:'actions', spell:['swim','jump','bird','bike'],
+   home:'שחקו "מה אפשר לעשות?": אחד אומר <b>I can jump!</b> ומדגים, והשני עונה <b>I can jump too!</b>',
+   words:[ S3('ican-0','I can swim.','🏊',['אני יודע לשחות.','אני יודעת לשחות.'],'can',['is','are']),
+     S3('ican-1','I can ride a bike.','🚴',['אני יודע לרכוב על אופניים.','אני יודעת לרכוב על אופניים.'],'can',['am','is']),
+     S3('ican-2','A bird can fly.','🐦','ציפור יכולה לעוף.','can',['is','are']),
+     S3('ican-3','A frog can jump.','🐸','צפרדע יכולה לקפוץ.','can',['are','am']),
+     S3('ican-4','She can sing.','🎤','היא יודעת לשיר.','can',['is','are']),
+     S3('ican-5','He can cook.','🍳','הוא יודע לבשל.','can',['is','am']),
+     S3('ican-6','I can read.','📚',['אני יודע לקרוא.','אני יודעת לקרוא.'],'can',['am','is']),
+     S3('ican-7',"A penguin can't fly.",'🐧','פינגווין לא יכול לעוף.',"can't",['is','are']) ] },
+ { id:'thereis', name:'כמה יש?', en:'There is, there are', icon:'🍎', color:'#38d88f', fly:'🍎', look:'wild', spell:['apple','star','fish','dog'],
+   home:'בסופר או במטבח, ספרו יחד: <b>There are three apples.</b> <b>There is one banana.</b>',
+   words:[ S3('thereis-0','There is one apple.',null,'יש תפוח אחד.','is',['are','am'],{cnt:['🍎',1]}),
+     S3('thereis-1','There are three apples.',null,'יש שלושה תפוחים.','are',['is','am'],{cnt:['🍎',3]}),
+     S3('thereis-2','There is one dog.',null,'יש כלב אחד.','is',['are','am'],{cnt:['🐶',1]}),
+     S3('thereis-3','There are two dogs.',null,'יש שני כלבים.','are',['is','am'],{cnt:['🐶',2]}),
+     S3('thereis-4','There is one star.',null,'יש כוכב אחד.','is',['are','am'],{cnt:['⭐',1]}),
+     S3('thereis-5','There are five stars.',null,'יש חמישה כוכבים.','are',['is','am'],{cnt:['⭐',5]}),
+     S3('thereis-6','There is one fish.',null,'יש דג אחד.','is',['are','am'],{cnt:['🐟',1]}),
+     S3('thereis-7','There are four fish.',null,'יש ארבעה דגים.','are',['is','am'],{cnt:['🐟',4]}) ] },
+ { id:'doing', name:'מה קורה עכשיו?', en:'Right now', icon:'🏃', color:'#ff6f61', fly:'⭐', look:'football', spell:['milk','book','ball','cat'],
+   home:'פנטומימה: אחד מציג פעולה והשני מנחש באנגלית: <b>You are swimming!</b> <b>You are sleeping!</b>',
+   words:[ S3('doing-0','I am reading.','📖',['אני קורא.','אני קוראת.'],'reading',['read','reads']),
+     S3('doing-1','She is swimming.','🏊‍♀️','היא שוחה.','swimming',['swim','swims']),
+     S3('doing-2','He is sleeping.','😴','הוא ישן.','sleeping',['sleep','sleeps']),
+     S3('doing-3','They are playing football.','⚽','הם משחקים כדורגל.','playing',['play','plays']),
+     S3('doing-4','The dog is running.','🐕','הכלב רץ.','running',['run','runs']),
+     S3('doing-5','I am drinking milk.','🥛','אני שותה חלב.','drinking',['drink','drinks']),
+     S3('doing-6','We are singing.','🎶','אנחנו שרים.','singing',['sing','sings']),
+     S3('doing-7','She is painting.','🎨','היא מציירת.','painting',['paint','paints']) ] },
+ { id:'myday', name:'היום שלי', en:'My day', icon:'⏰', color:'#a99bff', fly:'⭐', look:'family', spell:['bus','teeth','bed','clock'],
+   home:'בבוקר, תארו יחד באנגלית מה עושים: <b>I wake up.</b> <b>I brush my teeth.</b> <b>I eat breakfast.</b>',
+   words:[ S3('myday-0','I wake up at seven.','⏰',['אני מתעורר בשבע.','אני מתעוררת בשבע.'],'wake',['wakes','waking']),
+     S3('myday-1','I brush my teeth.','🦷',['אני מצחצח שיניים.','אני מצחצחת שיניים.'],'brush',['brushes','brushing']),
+     S3('myday-2','I eat breakfast.','🥣',['אני אוכל ארוחת בוקר.','אני אוכלת ארוחת בוקר.'],'eat',['eats','eating']),
+     S3('myday-3','I go to school.','🏫',['אני הולך לבית הספר.','אני הולכת לבית הספר.'],'go',['goes','going']),
+     S3('myday-4','I do my homework.','📝',['אני מכין שיעורי בית.','אני מכינה שיעורי בית.'],'do',['does','doing']),
+     S3('myday-5','My dad drinks coffee.','☕','אבא שלי שותה קפה.','drinks',['drink','drinking']),
+     S3('myday-6','My cat sleeps a lot.','🐈','החתול שלי ישן הרבה.','sleeps',['sleep','sleeping']),
+     S3('myday-7','I go to bed at nine.','🛌',['אני הולך לישון בתשע.','אני הולכת לישון בתשע.'],'at',['in','on']) ] },
+ { id:'wh', name:'שאלות', en:'Questions', icon:'❓', color:'#7fd3ff', fly:'❓', look:'feelings', spell:['blue','pizza','robot','sun'],
+   home:'שחקו "ראיון": הוא שואל אתכם <b>What is your name?</b> <b>How old are you?</b> ואתם עונים, ואז מתחלפים.',
+   words:[ S3('wh-0','What is your name?','🏷️','מה השם שלך?','What',['Where','Who'],{a:'My name is Robi.'}),
+     S3('wh-1','How old are you?','🎂',['בן כמה אתה?','בת כמה את?'],'How',['What','Who'],{a:'I am ten.'}),
+     S3('wh-2','Where is the cat?','🐱','איפה החתול?','Where',['Who','What'],{a:'It is under the bed.'}),
+     S3('wh-3','Who is that?','👦','מי זה?','Who',['Where','How'],{a:'That is my brother.'}),
+     S3('wh-4','What color is the sky?','🌤️','באיזה צבע השמיים?','What',['Who','Where'],{a:'It is blue.'}),
+     S3('wh-5','How are you?','🙂','מה שלומך?','How',['Who','Where'],{a:'I am fine, thank you.'}),
+     S3('wh-6','Where do you live?','🏡',['איפה אתה גר?','איפה את גרה?'],'Where',['What','Who'],{a:'I live in a small town.'}),
+     S3('wh-7','What do you like?','🍕',['מה אתה אוהב?','מה את אוהבת?'],'What',['Where','How'],{a:'I like pizza.'}) ] },
+ { id:'past', name:'אתמול', en:'Yesterday', icon:'📸', color:'#ff8fcf', fly:'⭐', look:'space', spell:['lion','pizza','banana','frog'],
+   home:'בארוחת ערב, כל אחד מספר משפט אחד על אתמול: <b>Yesterday I played football.</b> <b>Yesterday I ate pizza.</b>',
+   words:[ S3('past-0','Yesterday I played football.','⚽','אתמול שיחקתי כדורגל.','played',['play','plays']),
+     S3('past-1','Yesterday I went to the beach.','🏖️','אתמול הלכתי לחוף הים.','went',['go','goes']),
+     S3('past-2','Yesterday I ate pizza.','🍕','אתמול אכלתי פיצה.','ate',['eat','eats']),
+     S3('past-3','Yesterday we saw a lion.','🦁','אתמול ראינו אריה.','saw',['see','sees']),
+     S3('past-4','Yesterday she was happy.','😊','אתמול היא הייתה שמחה.','was',['were','are']),
+     S3('past-5','Yesterday they were tired.','🥱','אתמול הם היו עייפים.','were',['was','is']),
+     S3('past-6','Yesterday I watched TV.','📺','אתמול צפיתי בטלוויזיה.','watched',['watch','watches']),
+     S3('past-7','Yesterday the frog jumped.','🐸','אתמול הצפרדע קפצה.','jumped',['jump','jumps']) ] } ];
+
+/* ---------- the stories strand of level 3: story-g sits after level-3 world g+1. lines: [English, Hebrew]; qs: three questions after the
+   story, a true-or-false sentence (tf, yes), a question with three written answers (q, a, no) or a question with three pictures (pic, a, no) ---------- */
+const STORIES = [
+ { title:"Maya's Cat", he:'החתול של מאיה', icon:'🐱',
+   lines:[['This is Maya.','זאת מאיה.'],['She is ten.','היא בת עשר.'],['Maya has a cat.','למאיה יש חתול.'],
+          ['The cat is small and orange.','החתול קטן וכתום.'],['Its name is Pepper.','קוראים לו פפר.'],['Pepper is on the bed.','פפר על המיטה.']],
+   qs:[ {tf:'Maya is ten.', yes:true}, {q:"What is the cat's name?", a:'Pepper.', no:['Maya.','Robi.']},
+        {pic:'Where is Pepper?', a:SC('🐱','on','🛏️'), no:[SC('🐱','under','🛏️'), SC('🐱','next','🛏️')]} ] },
+ { title:'Robi at the Beach', he:'רובי בחוף הים', icon:'🏖️',
+   lines:[['Robi is at the beach.','רובי בחוף הים.'],['The sun is hot.','השמש חמה.'],['Robi can swim.','רובי יודע לשחות.'],
+          ['The ball is on the sand.','הכדור על החול.'],['A crab is under the ball!','סרטן מתחת לכדור!']],
+   qs:[ {tf:'Robi can swim.', yes:true}, {q:'Where is Robi?', a:'At the beach.', no:['At school.','At home.']},
+        {pic:'Where is the crab?', a:SC('🦀','under','⚽'), no:[SC('🦀','on','⚽'), SC('🦀','next','⚽')]} ] },
+ { title:"Dan's Party", he:'המסיבה של דן', icon:'🎂',
+   lines:[["Today is Dan's party.",'היום המסיבה של דן.'],['Dan is nine.','דן בן תשע.'],['There are five friends at the party.','יש חמישה חברים במסיבה.'],
+          ['Tom can sing.','תום יודע לשיר.'],['Lily can dance.','לילי יודעת לרקוד.'],['There is a big cake!','יש עוגה גדולה!']],
+   qs:[ {tf:'Dan is ten.', yes:false}, {q:'Who can dance?', a:'Lily.', no:['Tom.','Dan.']},
+        {pic:'How many friends are there?', a:'5️⃣', no:['3️⃣','9️⃣']} ] },
+ { title:'In the Park', he:'בפארק', icon:'🌳',
+   lines:[['It is Saturday.','היום שבת.'],['Ben and his dad are in the park.','בן ואבא שלו בפארק.'],['Ben is riding his bike.','בן רוכב על האופניים שלו.'],
+          ['Dad is reading a book.','אבא קורא ספר.'],['There are three birds in a tree.','יש שלוש ציפורים על עץ.'],['The birds are singing.','הציפורים שרות.']],
+   qs:[ {tf:'Dad is reading a book.', yes:true}, {q:'What is Ben doing?', a:'He is riding his bike.', no:['He is sleeping.','He is eating.']},
+        {pic:'How many birds are there?', a:CNT('🐦',3), no:[CNT('🐦',1), CNT('🐦',2)]} ] },
+ { title:"Noa's Day", he:'היום של נועה', icon:'⏰',
+   lines:[['Noa wakes up at seven.','נועה מתעוררת בשבע.'],['She eats breakfast with her mom.','היא אוכלת ארוחת בוקר עם אמא שלה.'],
+          ['She goes to school by bus.','היא נוסעת לבית הספר באוטובוס.'],['After school, she plays with her dog.','אחרי בית הספר, היא משחקת עם הכלב שלה.'],
+          ['She goes to bed at nine.','היא הולכת לישון בתשע.']],
+   qs:[ {q:'How does Noa go to school?', a:'By bus.', no:['By car.','By bike.']}, {tf:'Noa goes to bed at nine.', yes:true},
+        {pic:'What does Noa play with?', a:'🐶', no:['🐱','🐰']} ] },
+ // a letter is signed "Love, Ben." (the plan's "Bye, Ben." says goodbye to Ben)
+ { title:'A Letter from Ben', he:'מכתב מבן', icon:'✉️', mail:1,
+   lines:[['Hi Robi!','היי רובי!'],['My name is Ben.','קוראים לי בן.'],['I am eleven.','אני בן אחת עשרה.'],['I live in a small town.','אני גר בעיר קטנה.'],
+          ['I like football and pizza.','אני אוהב כדורגל ופיצה.'],['What do you like?','מה אתה אוהב?'],['Love, Ben.','באהבה, בן.']],
+   qs:[ {q:'How old is Ben?', a:'He is eleven.', no:['He is nine.','He is ten.']}, {tf:'Ben likes football.', yes:true},
+        {pic:'What does Ben like to eat?', a:'🍕', no:['🥗','🍲']} ] },
+ { title:'Yesterday at the Zoo', he:'אתמול בגן החיות', icon:'🦁',
+   lines:[['Yesterday we went to the zoo.','אתמול הלכנו לגן החיות.'],['We saw a big lion.','ראינו אריה גדול.'],['The lion was sleeping.','האריה ישן.'],
+          ['A monkey ate a banana.','קוף אכל בננה.'],['We were very happy.','היינו מאוד שמחים.']],
+   qs:[ {tf:'The lion was sleeping.', yes:true}, {q:'Where did they go?', a:'To the zoo.', no:['To the beach.','To school.']},
+        {pic:'What did the monkey eat?', a:'🍌', no:['🍎','🥕']} ] } ];
 
 /* =========================================================
    REGISTRATION: level 2's words go after level 1's 104 (ALLWORDS[0..103] never move), with .u (their world) and no .unit,
@@ -134,9 +268,14 @@ function mkPath(units, strand, n, lvl){ const p=[];
     if(ui>=1 && ui-1<n) p.push({id:`${strand}-${ui-1}`, kind:strand, group:ui-1, unit:ui, lvl, u});
   }); return p; }
 const PATH2 = mkPath(UNITS2, 'snd', SND.length, 2);       // 31 stages; the free part is its first 11
+/* level 3's sentences: their world (.u, .ui) and their picture (a scene or a count drawn once). S3MAP: every sentence by its id */
+const S3MAP = new Map();
+UNITS3.forEach((u,ui)=>u.words.forEach(s=>{ s.u=u; s.ui=ui; if(s.sc) s.e=SC(...s.sc); if(s.cnt) s.e=CNT(...s.cnt); S3MAP.set(s.id, s); }));
+const PATH3 = mkPath(UNITS3, 'story', STORIES.length, 3); // 31 stages; the free part is its first 11
 /* the levels' worlds. A level is registered only once its worlds exist, so a saved level that this version does not have yet
    (a code from a newer version) plays as level 1, and is kept. build: the level's own lessons (english.js buildItems sends every node with .lvl>1 here) */
-const LEVELS = { 1:{ units:UNITS, path:PATH, grades:'א׳–ג׳' }, 2:{ units:UNITS2, path:PATH2, grades:'ד׳', build: n => buildItems2(n) } };
+const LEVELS = { 1:{ units:UNITS, path:PATH, grades:'א׳–ג׳' }, 2:{ units:UNITS2, path:PATH2, grades:'ד׳', build: n => buildItems2(n) },
+  3:{ units:UNITS3, path:PATH3, grades:'ה׳–ו׳', build: n => buildItems3(n) } };
 const levelPath = lv => (LEVELS[lv] || LEVELS[1]).path;
 const enLevels = () => Object.keys(LEVELS).map(Number).sort((a,b)=>a-b);      // the levels this version has
 Object.assign(CMD_HE,   { book:'פתח את הספר!', pencil:'הרם את העיפרון!', pen:'הראה לי עט!', bag:'פתח את התיק!', ruler:'הראה לי סרגל!', scissors:'עשה כאילו אתה גוזר!', notebook:'סגור את המחברת!', computer:'עשה כאילו אתה מקליד!' });
@@ -154,6 +293,23 @@ function frameOf(w){ if(w.fr) return w.fr; const u = unitOf(w); if(!u || !u.fr) 
 function frameHe(w){ const u = unitOf(w), t = w.frHe || (u && u.frHe); if(!t) return heOf(w);
   const fill = s => s.replace('{h}', w.he).replace('{ith}', w.ith||'').replace('{hm}', w.hm||'').replace('{hf}', w.hf||'');
   return Array.isArray(t) ? fill(G(t[0], t[1])) : fill(t); }
+/* a level-3 sentence's three pictures: its own, and two that differ only in what the world teaches (where: the same two things in another
+   place, never one of s.alt's; how many: the same thing, another count; else: two other sentences of its world, pictures not alike) */
+const RELS = ['on','in','under','next'];
+function picOpts(s){
+  if(s.sc){ const [a,r,b] = s.sc; return [s, ...shuffle((s.alt || RELS).filter(x=>x!==r)).slice(0,2).map(x=>({id:s.id+'~'+x, e:SC(a,x,b)}))]; }
+  if(s.cnt){ const [x,n] = s.cnt; return [s, ...shuffle([1,2,3,4,5].filter(k=>k!==n)).slice(0,2).map(k=>({id:s.id+'~'+k, e:CNT(x,k)}))]; }
+  return [s, ...noLook(shuffle(s.u.words.filter(o=>o!==s && o.e!==s.e && !lookalike(o.e, [s.e]))), 2)]; }
+/* every English line level 3 can say, for the voice list (tools/voice/phrases.js): [text, tag]. The wrong answers of gap and chat and the
+   other pictures are never said */
+function levelLines(){ const out = [], add = (t, tag) => out.push([t, tag]);
+  UNITS3.forEach(u=>u.words.forEach(s=>{ add(s.en, 'l3'); add('Try again! ' + s.en, 'try');
+    if(s.a) add(s.a, 'l3'); else { add('Yes! ' + s.en, 'q'); if(!s.sc && !s.cnt) add('No! ' + s.en, 'q'); } }));      // a question's answer; the others' true-or-false (a "no" picture of another sentence says it)
+  STORIES.forEach(t=>{ add(t.title, 'story'); t.lines.forEach(([en])=>add(en, 'story')); add(t.lines.map(l=>l[0]).join(' '), 'story');
+    t.qs.forEach(q=>{ if('tf' in q){ add(q.tf, 'story'); add('Yes! ' + q.tf, 'story'); }
+      if(q.q){ add(q.q, 'story'); add('Try again! ' + q.q, 'try'); add(q.a, 'story'); }
+      if(q.pic) add(q.pic, 'story'); }); });
+  return out; }
 /* a parent's choice or a finished level: the new level from its start. Progress on every level stays.
    pl: 0 = Robi's tower is waiting for the child, 1 = it is not (taken, or the level was chosen): a chosen level never brings the tower back */
 function setEnLevel(lv, by, P){ P = P||S;
@@ -236,6 +392,44 @@ function buildSnd(node){
 }
 
 /* =========================================================
+   LEVEL 3 LESSONS (plan section 7). A sentence's items are keyed 's.<id>' and a story's 'st.<g>.<i>': none goes into S.words (only the
+   words spelt and the review's words do). The wh world asks and answers (chat) where the others hear a sentence and pick its picture
+   ========================================================= */
+const orderable = s => s.en.split(/\s+/).length <= 7;      // a sentence to build from its words: at most 7 tiles
+function buildItems3(node){
+  if(node.kind==='story') return buildStory(node);
+  const u = node.u, wh = u.id==='wh', K = s => ({ w:s, key:'s.' + s.id });
+  const heard = s => wh ? Object.assign({t:'chat'}, K(s)) : Object.assign({t:'listen', opts:picOpts(s)}, K(s));
+  const spell = n => shuffle(u.spell.map(en=>WORDMAP.get(en)).filter(w=>w && spellable(w))).slice(0,n).map(w=>({t:'spell', w}));
+  const tf = s => Object.assign({t:'yesno', tf:1}, K(s)), gap = s => Object.assign({t:'gap'}, K(s)), order = s => Object.assign({t:'order'}, K(s));
+  if(node.kind==='learn'){
+    const W = node.idx.map(i=>u.words[i]), items = [{t:'intro', words:W, noStar:true}];
+    W.forEach(s=>items.push(heard(s)));
+    const mid = shuffle(W).slice(0,2).map(gap);
+    if(!wh){ shuffle(W).slice(0,3).forEach(s=>mid.push(Object.assign({t:'read', opts:picOpts(s)}, K(s)))); mid.push(tf(pick(W))); }
+    items.push(...shuffle(mid));
+    const o = shuffle(W.filter(orderable))[0]; if(o) items.push(order(o));
+    items.push(...spell(1), ...reviewItems(1, []));
+    return items;
+  }
+  // challenge: every sentence of the world heard (or asked), four gaps, two true-or-false, two built from words, two words spelt
+  const W = u.words, items = W.map(heard);
+  shuffle(W).slice(0,4).forEach(s=>items.push(gap(s)));
+  if(!wh) shuffle(W).slice(0,2).forEach(s=>items.push(tf(s)));
+  shuffle(W.filter(orderable)).slice(0,2).forEach(s=>items.push(order(s)));
+  return shuffle(items).concat(spell(2), reviewItems(2, []));
+}
+/* a story stage: the story, then its three questions (each with the 📜 button that opens the story again), then two review words */
+function buildStory(node){
+  const g = node.group, T = STORIES[g], items = [{t:'story', story:g, noStar:true}];
+  T.qs.forEach((q, i)=>{ const base = { ctx:g, key:`st.${g}.${i}` };
+    if('tf' in q) items.push(Object.assign({t:'yesno', tf:1, story:1, w:{en:q.tf}, shown:{e:T.icon}, yes:q.yes}, base));
+    else if(q.q) items.push(Object.assign({t:'chat', w:{en:q.q, a:q.a}, foils:q.no}, base));
+    else if(q.pic){ const right = {e:q.a}; items.push(Object.assign({t:'read', w:right, ask:q.pic, opts:[right, ...q.no.map(e=>({e}))], ans:right}, base)); } });
+  return items.concat(reviewItems(2, []));
+}
+
+/* =========================================================
    LEVEL 2 EXERCISES (plan section 6). Same audio rule as english.js: the target once as the exercise opens (none for reading),
    one short line for a right answer, "Try again! <target>" for a miss
    ========================================================= */
@@ -245,15 +439,18 @@ const hiHTML = (en, re) => esc(en).replace(new RegExp(re.source, 'g'), m=>`<span
    so the line is said, and keyed for its recording, as written */
 const ltrRuns = s => String(s).replace(/[A-Za-z]+/g, m=>'\u2066' + m + '\u2069');
 
-/* read: a word (or a sentence, it.text) to read, then its picture. Nothing is said before the answer */
+/* read: a word (or a sentence, it.text, or a level-3 sentence) to read, then its picture. Nothing is said before the answer.
+   it.ask: a story's question (level 3), said as it opens (a tap on it says it again), its answer a picture (it.ans); a right pick is praised */
 EX.read = (st, it, done) => {
-  const w = it.w, text = it.text || w.en, sent = !!it.text || w.kind==='s', right = it.ans || w;
+  const w = it.w, ask = it.ask || null, text = ask || it.text || w.en, sent = !!(ask || it.text) || w.kind==='s', right = it.ans || w;
   const opts = shuffle(it.opts ? it.opts.slice() : [w, ...distractors(w, (it.n||3)-1, it.prefer)]);
-  st.appendChild(prompt(sent ? G('קרא את המשפט ובחר את התמונה','קראי את המשפט ובחרי את התמונה') : G('קרא 👀 ובחר את התמונה הנכונה','קראי 👀 ובחרי את התמונה הנכונה'), '', coach('read')));
-  st.appendChild(h('div', 'readme en' + (sent ? ' sent' : ''), esc(text)));
+  st.appendChild(prompt(ask ? G('קרא את השאלה ובחר את התמונה הנכונה','קראי את השאלה ובחרי את התמונה הנכונה')
+    : sent ? G('קרא את המשפט ובחר את התמונה','קראי את המשפט ובחרי את התמונה') : G('קרא 👀 ובחר את התמונה הנכונה','קראי 👀 ובחרי את התמונה הנכונה'), '', coach('read', ask || w.kind==='s' ? 's' : '')));
+  const rm = h(ask ? 'button' : 'div', 'readme en' + (sent ? ' sent' : ''), esc(text)); st.appendChild(rm);
+  if(ask) rm.onclick = ()=>{ SFX.tap(); say(ask); };
   const grid = h('div','choices c'+opts.length); st.appendChild(grid);
-  choices(grid, opts, right, o=>o.e, null, b=>success(b, sent ? text : `${cap(w.en)}! Great job!`, {fly:flyE()}), ()=>tryAgain(), done);
-  cue(null);
+  choices(grid, opts, right, o=>o.e, null, b=>success(b, ask ? null : sent ? text : `${cap(w.en)}! Great job!`, {fly:flyE()}), ()=>tryAgain(), done);
+  cue(ask);
 };
 /* sound: hear a word, pick how it is written (its two foils are spellings that sound close, never said) */
 EX.sound = (st, it, done) => {
@@ -316,7 +513,7 @@ EX.spell = (st, it, done) => {
 /* order: hear a sentence (the word's frame), see its meaning in Hebrew, build it from its words. The tiles give nothing away: no full stop
    and no capital letter (but I, Robi and the days); the slots show the sentence as it is written, its capital and its full stop */
 const tileWord = (p, k, n) => { const t = k===n-1 ? p.replace(/[.?!]+$/, '') : p;
-  return k===0 && !/^(I|Robi|[A-Z][a-z]+day)$/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t; };
+  return k===0 && !/^(I|Robi|(Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day)$/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t; };      // (Today and Yesterday are not days)
 EX.order = (st, it, done) => {
   const w = it.w, line = it.text || w.en, parts = line.split(/\s+/), face = parts.map((p,k)=>tileWord(p, k, parts.length));
   st.appendChild(prompt('בונים את המשפט 🧩', '', coach('order')));      // the same for a boy and a girl: the voice's בנה and בני sounded alike
@@ -324,3 +521,91 @@ EX.order = (st, it, done) => {
   tileGame(st, it, done, parts, [], line, line, face);
   cue(line);
 };
+
+/* =========================================================
+   LEVEL 3 EXERCISES (plan section 6): gap, chat, story (and the story's 📜 button), true-or-false (EX.yesno with it.tf). Same audio rule:
+   a reading exercise says nothing as it opens, a right answer says the sentence (or the answer), a miss says "Try again!" (with the question
+   when it was heard). The right option of gap and chat is not it.w: it.ans holds it as the screen opens (the tests read it)
+   ========================================================= */
+const escRe = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/* a sentence around its gap: [before, after]. \b holds on both sides of "can't" and "next to" too */
+const gapSplit = s => { const m = new RegExp('\\b' + escRe(s.gap) + '\\b').exec(s.en); return m ? [s.en.slice(0, m.index), s.en.slice(m.index + s.gap.length)] : null; };
+/* gap: the picture and the sentence with a word missing (a question: with its answer under it, which only one question word fits) */
+EX.gap = (st, it, done) => {
+  const s = it.w, [pre, post] = gapSplit(s) || [s.en + ' ', ''], right = { en:s.gap }, opts = shuffle([right, ...s.no.map(en=>({en}))]);
+  it.ans = right;
+  st.appendChild(prompt('איזו מילה חסרה במשפט?', '', coach('gap')));
+  st.appendChild(h('div','gpic', s.e));
+  const line = h('div','readme en sent gapline', `${esc(pre)}<span class="blank"></span>${esc(post)}`); st.appendChild(line);
+  if(s.a) st.appendChild(h('div','reply en', '— ' + esc(s.a)));
+  const grid = h('div','choices c3 gapw'); st.appendChild(grid);
+  choices(grid, opts, right, o=>`<span class="en">${esc(o.en)}</span>`, null,
+    b=>{ const bl = line.querySelector('.blank'); bl.textContent = s.gap; bl.classList.add('on'); return success(b, s.en, {fly:flyE()}); }, ()=>tryAgain(), done);
+  grid.querySelectorAll('.choice').forEach(b=>b.classList.add('word'));
+  cue(null);
+};
+/* chat: Robi asks (said, and written), three written answers: it.foils (a story's), or the other answers of the question's world */
+EX.chat = (st, it, done) => {
+  const q = it.w, right = { en:q.a };
+  const foils = it.foils || shuffle([...new Set(unitOf(q).words.filter(o=>o!==q && o.a && o.a!==q.a).map(o=>o.a))]).slice(0,2);
+  const opts = shuffle([right, ...foils.map(en=>({en}))]); it.ans = right;
+  st.appendChild(prompt('רובי שואל באנגלית. מה התשובה הנכונה?', '', coach('chat')));
+  st.appendChild(sayButton(q.en));
+  st.appendChild(h('div','readme en sent', esc(q.en)));
+  const grid = h('div','choices words chat'); st.appendChild(grid);
+  choices(grid, opts, right, o=>`<span class="en">${esc(o.en)}</span>`, null, b=>success(b, q.a, {fly:flyE()}), ()=>tryAgain(q.en), done);
+  grid.querySelectorAll('.choice').forEach(b=>b.classList.add('word'));
+  cue(q.en);
+};
+/* a story's card: its picture and title (a tap says the title), its lines (a tap says the line; its Hebrew under it when the parents show the
+   Hebrew), and a speaker that reads the whole story */
+function storyCard(T){
+  const c = h('div', 'story' + (T.mail ? ' mail' : ''));
+  const hd = h('button', 'shead', `<span class="sicon">${T.icon}</span><span class="stitle en">${esc(T.title)}</span>`); hd.type = 'button';
+  hd.onclick = ()=>{ SFX.tap(); say(T.title); }; c.appendChild(hd);
+  T.lines.forEach(([en, he])=>{ const b = h('button', 'sl', `<span class="en">${esc(en)}</span>${S.settings.he ? `<span class="he">${esc(he)}</span>` : ''}`); b.type = 'button';
+    b.onclick = ()=>{ SFX.tap(); c.querySelectorAll('.sl.on').forEach(x=>x.classList.remove('on')); b.classList.add('on'); say(en); }; c.appendChild(b); });
+  const all = sayButton(T.lines.map(l=>l[0]).join(' ')); all.classList.add('mid'); c.appendChild(all);
+  return c;
+}
+/* story: read it (no star), then on to its questions */
+EX.story = (st, it, done) => {
+  const T = STORIES[it.story];
+  st.appendChild(prompt(G('קרא את הסיפור, ולחץ על משפט כדי לשמוע אותו','קראי את הסיפור, ולחצי על משפט כדי לשמוע אותו'), '', coach('story')));
+  st.appendChild(storyCard(T));
+  const go = h('button','btn btn-go btn-wide','קראתי! ⬅'); go.onclick = ()=>{ SFX.tap(); go.disabled = true; done(true); }; st.appendChild(go);
+  cue(T.title);
+};
+/* a story's question (core.js nextItem, it.ctx): a 📜 button under the instruction opens the story again, to read, and goes back to the question */
+function storyCtx(st, g){
+  const T = STORIES[g]; if(!T) return;
+  const b = h('button','ctxbtn','📜 <span>הסיפור</span>'); b.type = 'button'; b.setAttribute('aria-label','לקרוא שוב את הסיפור');
+  b.onclick = ()=>{ SFX.tap(); if(app.querySelector('.storyov')) return;
+    const o = h('div','overlay pad storyov'); o.appendChild(storyCard(T));
+    const x = h('button','btn btn-go btn-wide','חזרה לשאלה'); x.type = 'button'; x.onclick = ()=>{ SFX.tap(); o.remove(); }; o.appendChild(x);
+    app.appendChild(o); };
+  const p = st.querySelector('.prompt');
+  if(p && p.nextSibling) st.insertBefore(b, p.nextSibling); else st.appendChild(b);
+}
+/* true or false (EX.yesno with it.tf): a sentence to read under a picture (its own, or another), or a sentence about the story just read */
+function yesnoTF(st, it, done){
+  const w = it.w, isYes = 'yes' in it ? it.yes : Math.random()<0.5, shown = it.shown || (isYes ? w : picOpts(w)[1]);
+  it.isYes = isYes;      // the right answer, for the tests (the picture alone does not tell it: a scene's text is its two emoji)
+  st.appendChild(prompt(it.story ? 'לפי הסיפור: זה נכון?' : G('קרא את המשפט. הוא מתאים לתמונה?','קראי את המשפט. הוא מתאים לתמונה?'), '', coach('yesno', 'tf')));
+  st.appendChild(h('div', 'bigpic tfpic', shown.e));
+  st.appendChild(h('div', 'readme en sent', esc(w.en)));
+  const yn = h('div','yn');
+  yn.innerHTML = `<button class="btn yes"><span class="e">👍</span><span class="en">Yes</span></button><button class="btn no"><span class="e">👎</span><span class="en">No</span></button>`;
+  st.appendChild(yn);
+  let wrong = 0, locked = false;
+  const gloss = () => isYes ? [`Yes! ${w.en}`, 'כן! ' + (w.he ? heOf(w) : 'ככה כתוב בסיפור')]
+    : shown.en ? [`No! ${shown.en}`, 'לא! ' + heOf(shown)] : ['No!', it.story ? 'לא! בסיפור כתוב משהו אחר' : 'לא! בתמונה יש משהו אחר'];
+  const answer = async (saidYes, btn) => {
+    if(locked || btn.classList.contains('dim')) return;
+    if(saidYes===isYes){ locked = true; await success(btn, null, {gloss:gloss()}); done(wrong===0); }
+    else { wrong++; btn.classList.add('dim'); tryAgain(); }
+  };
+  yn.querySelector('.yes').onclick = e=>answer(true, e.currentTarget);
+  yn.querySelector('.no').onclick = e=>answer(false, e.currentTarget);
+  cue(null);
+}

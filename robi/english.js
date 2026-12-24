@@ -259,14 +259,14 @@ function englishMap(){
   const first = road.find(x=>x.k===lv && x.i===s);      // where the child's level starts: "מכאן ⬇️" while its world has nothing done (short: a longer pill wraps the title at 320px)
   roadLevels().forEach(k => LEVELS[k].units.forEach((u, ui) => {
     const nodes = road.filter(x=>x.k===k && x.n.unit===ui);
-    const learn = nodes.filter(x=>x.n.kind!=='abc' && x.n.kind!=='snd'), d = learn.filter(x=>S.done[x.n.id]).length, locked = nodes.every(x=>after(x) || !freeStage(x.n) && !S.done[x.n.id]),
+    const learn = nodes.filter(x=>x.n.kind!=='abc' && x.n.kind!=='snd' && x.n.kind!=='story'), d = learn.filter(x=>S.done[x.n.id]).length, locked = nodes.every(x=>after(x) || !freeStage(x.n) && !S.done[x.n.id]),
       paid = locked && !nodes.some(x=>freeStage(x.n)),      // a world of the full game, in the free part (core.js)
       here = first && first!==road[0] && nodes.includes(first) && !nodes.some(x=>S.done[x.n.id]);      // never on the road's first world: there is nothing before it
     map.appendChild(worldSection({ look: WORLD_LOOK[u.look||u.id], icon:u.icon, title:u.name, sub:`<span class="en">${u.en}</span>`, prog: paid ? '🔒 במשחק המלא' : locked ? 'נפתח בהמשך' : here ? 'מכאן ⬇️' : d+'/'+learn.length, locked,
       nodes: nodes.map(x => { const n = x.n; return {
-        face: n.kind==='learn' ? u.words[n.idx[0]].e : n.kind==='challenge' ? '🏆' : n.kind==='snd' ? `<span class="en">${SND[n.group].face}</span>` : `<span class="en">${ABC_GROUPS[n.group].join('')}</span>`,
-        cls: n.kind==='challenge' ? 'boss' : n.kind==='abc' ? 'abc' : n.kind==='snd' ? 'abc snd' : '', done: !!S.done[n.id], cur: x.k===lv && x.i===cur && freeStage(n), lock: after(x) || !freeStage(n) && !S.done[n.id], paid: !freeStage(n) && !S.done[n.id], rate: (S.rate||{})[n.id], gold: gm[n.id],
-        aria: n.kind==='abc' ? 'אותיות' : n.kind==='snd' ? 'צלילים' : n.kind==='challenge' ? 'אתגר '+u.name : 'שיעור '+u.name,
+        face: n.kind==='learn' ? u.words[n.idx[0]].e : n.kind==='challenge' ? '🏆' : n.kind==='snd' ? `<span class="en">${SND[n.group].face}</span>` : n.kind==='story' ? '📜' : `<span class="en">${ABC_GROUPS[n.group].join('')}</span>`,
+        cls: n.kind==='challenge' ? 'boss' : n.kind==='abc' ? 'abc' : n.kind==='snd' ? 'abc snd' : n.kind==='story' ? 'story' : '', done: !!S.done[n.id], cur: x.k===lv && x.i===cur && freeStage(n), lock: after(x) || !freeStage(n) && !S.done[n.id], paid: !freeStage(n) && !S.done[n.id], rate: (S.rate||{})[n.id], gold: gm[n.id],
+        aria: n.kind==='abc' ? 'אותיות' : n.kind==='snd' ? 'צלילים' : n.kind==='story' ? 'סיפור' : n.kind==='challenge' ? 'אתגר '+u.name : 'שיעור '+u.name,
         go: ()=>runEnglish(n), lockMsg: 'קודם מסיימים את השלב המסומן' }; }) }));
   }));
   // the whole journey is done when the child's level is, and every stage of the levels before it too (a parent may have chosen a higher level)
@@ -283,6 +283,7 @@ function englishFinish(L){
   if(n.kind==='challenge'){ bonus = 8; const u = unitOf(n); if(!S.stickers[u.id]){ S.stickers[u.id]=true; sticker = u.icon; pack = true; } }
   if(n.kind==='abc' && !S.stickers['abc-'+n.group]){ S.stickers['abc-'+n.group]=true; sticker = ABC_GROUPS[n.group].join(''); }
   if(n.kind==='snd' && !S.stickers['snd-'+n.group]){ S.stickers['snd-'+n.group]=true; sticker = SND[n.group].face; }
+  if(n.kind==='story' && !S.stickers['story-'+n.group]){ S.stickers['story-'+n.group]=true; sticker = STORIES[n.group].icon; }      // level 3's stories
   /* the child's level finished: the next level's worlds join the road, and the level is saved (by:'up'). Only ever up: done stays done,
      and a saved level this version does not have (a code from a newer version, played here as level 1) is kept as it is */
   const lvNow = roadLv(), opened = lvNow > lvWas, saved = isObj(S.eng) && typeof S.eng.lv==='number' ? S.eng.lv : 0;
@@ -291,9 +292,10 @@ function englishFinish(L){
   const words = n.kind==='learn' ? n.idx.map(i=>unitOf(n).words[i]) : n.kind==='snd' ? SND[n.group].words.map(en=>WORDMAP.get(en)) : [];
   const coplay = (n.kind==='challenge' || (n.kind==='learn' && firstTime && n.idx[0]===0)) ? unitOf(n).home : null;
   let chips = '';
-  if(words.length) chips = `<div class="chips">${words.map(w=>`<button class="chip" data-w="${w.en}">${w.e} <span class="en">${w.en}</span></button>`).join('')}</div>`;
+  if(words.length) chips = `<div class="chips">${words.map(w=>w.kind==='s' ? `<button class="chip s" data-w="${esc(w.en)}">${w.e} <span class="en">${esc(w.en)}</span></button>`      // a level-3 sentence
+    : `<button class="chip" data-w="${w.en}">${w.e} <span class="en">${w.en}</span></button>`).join('')}</div>`;
   if(n.kind==='abc') chips = `<div class="chips" dir="ltr">${ABC_GROUPS[n.group].map(Lt=>`<button class="chip" data-l="${Lt}"><span class="en">${Lt}${Lt.toLowerCase()}</span> ${LETTERS[Lt][1]}</button>`).join('')}</div>`;
-  const spoke = celebrate({ stars:got, title:'<span class="en">You did it!</span><br><span class="sub">הצלחת!</span>', sticker, stickerSmall: !!sticker && (sticker.length>2 || n.kind==='snd' && /[a-z]/.test(sticker)),
+  const spoke = celebrate({ stars:got, title:'<span class="en">You did it!</span><br><span class="sub">הצלחת!</span>', sticker, stickerSmall: !!sticker && n.kind!=='story' && (sticker.length>2 || n.kind==='snd' && /[a-z]/.test(sticker)),
     chips, coplay, pack, back: englishMap, news: opened ? '🎉 ' + LV_NEWS : '',      // right under the title, no level number
     onBind: o=>{
       o.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>say(b.dataset.w));
@@ -319,6 +321,9 @@ function album(tab){
        there or holds one of them */
     const two = LEVELS[2] && (roadLevels().includes(2) || UNITS2.some(u=>S.stickers[u.id]) || SND.some((_,i)=>S.stickers['snd-'+i]));
     const worlds = two ? UNITS.concat(UNITS2) : UNITS, snd = two ? SND : [];
+    // level 3's worlds and stories after them, the same way
+    const three = LEVELS[3] && (roadLevels().includes(3) || UNITS3.some(u=>S.stickers[u.id]) || STORIES.some((_,i)=>S.stickers['story-'+i]));
+    const worlds3 = three ? UNITS3 : [], stories = three ? STORIES : [];
     const g = h('div','album');
     UNITS.forEach(u=>{ const got=S.stickers[u.id]; const b=h('button','slot '+(got?'got':'miss'), `<span class="e">${u.icon}</span><span class="n">${got?u.name:'???'}</span>`);
       b.onclick=()=>{ if(got) say(u.en+'!'); else toastLite('🏆 מנצחים באתגר של '+u.name+' ומקבלים את המדבקה'); }; g.appendChild(b); });
@@ -328,8 +333,13 @@ function album(tab){
       b.onclick=()=>{ if(got) say(u.en+'!'); else toastLite('🏆 מנצחים באתגר של '+u.name+' ומקבלים את המדבקה'); }; g.appendChild(b); });
     snd.forEach((grp,i)=>{ const got=S.stickers['snd-'+i]; const b=h('button','slot '+(got?'got':'miss'), `<span class="e en" style="font-size:26px;font-weight:700;filter:none">${grp.face}</span><span class="n">${got?'צלילים':'???'}</span>`);
       b.onclick=()=>{ if(got) say(grp.words[0]); else toastLite('🔤 מסיימים את שלב הצלילים ומקבלים את המדבקה'); }; g.appendChild(b); });
-    const n = worlds.filter(u=>S.stickers[u.id]).length + ABC_GROUPS.filter((_,i)=>S.stickers['abc-'+i]).length + snd.filter((_,i)=>S.stickers['snd-'+i]).length;
-    pn.appendChild(h('p','note', `אספת ${n} מתוך ${worlds.length+ABC_GROUPS.length+snd.length} מדבקות. ${G('לחץ','לחצי')} על מדבקה כדי לשמוע אותה.`));
+    worlds3.forEach(u=>{ const got=S.stickers[u.id]; const b=h('button','slot '+(got?'got':'miss'), `<span class="e">${u.icon}</span><span class="n">${got?u.name:'???'}</span>`);
+      b.onclick=()=>{ if(got) say(u.en+'!'); else toastLite('🏆 מנצחים באתגר של '+u.name+' ומקבלים את המדבקה'); }; g.appendChild(b); });
+    stories.forEach((T,i)=>{ const got=S.stickers['story-'+i]; const b=h('button','slot '+(got?'got':'miss'), `<span class="e">${T.icon}</span><span class="n">${got?T.he:'???'}</span>`);
+      b.onclick=()=>{ if(got) say(T.title); else toastLite('קוראים את הסיפור ועונים על השאלות, ומקבלים את המדבקה'); }; g.appendChild(b); });
+    const n = worlds.filter(u=>S.stickers[u.id]).length + ABC_GROUPS.filter((_,i)=>S.stickers['abc-'+i]).length + snd.filter((_,i)=>S.stickers['snd-'+i]).length
+      + worlds3.filter(u=>S.stickers[u.id]).length + stories.filter((_,i)=>S.stickers['story-'+i]).length;
+    pn.appendChild(h('p','note', `אספת ${n} מתוך ${worlds.length+ABC_GROUPS.length+snd.length+worlds3.length+stories.length} מדבקות. ${G('לחץ','לחצי')} על מדבקה כדי לשמוע אותה.`));
     pn.appendChild(g);
   } else {
     const k = known();
@@ -350,7 +360,7 @@ function album(tab){
    Audio rule: the target is said once when the exercise opens;
    a right answer gets ONE short line; a miss gets "Try again! <target>".
    ========================================================= */
-const flyE = () => !L ? '⭐' : L.node.kind==='snd' ? SND_UNIT.fly : (L.node.kind==='learn'||L.node.kind==='challenge') ? unitOf(L.node).fly : '⭐';
+const flyE = () => !L ? '⭐' : L.node.kind==='snd' ? SND_UNIT.fly : (L.node.kind==='learn'||L.node.kind==='challenge'||L.node.kind==='story') ? unitOf(L.node).fly : '⭐';
 const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
 
 function introCards(st, it, done, list, render){
@@ -370,14 +380,17 @@ function introCards(st, it, done, list, render){
   show();
 }
 /* it.snd: a sounds stage's intro (english-levels.js): the group's letters light up in each word, and its first card says what the sound is */
+/* a level-3 sentence (w.kind 's'): its own lines, and a smaller font for the sentence */
 EX.intro = (st, it, done) => introCards(st, it, done, it.words, (w,k)=>{
-  const c = h('div','card'), snd = it.snd!=null ? SND[it.snd] : null;
+  const c = h('div','card'), snd = it.snd!=null ? SND[it.snd] : null, s = w.kind==='s';
   c.innerHTML = `<button class="pic" aria-label="שמע">${w.e}</button>
-    <div class="word en">${snd && snd.hi ? hiHTML(w.en, snd.hi) : w.en}</div>
+    <div class="word en${s ? ' sent' : ''}">${snd && snd.hi ? hiHTML(w.en, snd.hi) : s ? esc(w.en) : w.en}</div>
     ${S.settings.he ? `<div class="he">${heOf(w)}</div>` : ''}
     ${S.settings.tr && w.tr ? `<div class="tr">אומרים: ${w.tr}</div>` : ''}`;
   c.appendChild(sayButton(w.en));
   c.querySelector('.pic').onclick = ()=>{ SFX.tap(); say(w.en); };
+  if(s) return { card:c, speech:w.en, c: k===0 ? coach('intro', 's') : null,
+    bubble: k>0 ? G('עוד משפט! אמור אותו בקול','עוד משפט! אמרי אותו בקול') : G('משפטים חדשים! הקשב וחזור אחריי בקול רם','משפטים חדשים! הקשיבי וחזרי אחריי בקול רם') };
   return { card:c, speech:w.en, c: k===0 ? coach('intro') : null, bubble: k>0 ? G('עוד מילה! אמור אותה בקול','עוד מילה! אמרי אותה בקול') : snd ? ltrRuns(G(snd.tip[0], snd.tip[1])) : G('מילים חדשות! הקשב וחזור אחריי בקול רם 🗣️','מילים חדשות! הקשיבי וחזרי אחריי בקול רם 🗣️') };
 });
 EX.abcintro = (st, it, done) => introCards(st, it, done, it.letters, (Lt,k)=>{
@@ -398,7 +411,7 @@ EX.abcintro = (st, it, done) => introCards(st, it, done, it.letters, (Lt,k)=>{
 function listenGame(st, it, done, n){
   const w = it.w; const opts = shuffle(it.opts ? it.opts.slice() : [w, ...distractors(w, n-1, it.prefer)]);      // it.opts: a fixed set of options
   const line = it.say || w.en;      // it.say: a sentence with the word in it, said instead of the word
-  st.appendChild(prompt(it.pair ? G('הקשב טוב! המילים דומות 👂','הקשיבי טוב! המילים דומות 👂') : G('הקשב 👂 ובחר את התמונה הנכונה','הקשיבי 👂 ובחרי את התמונה הנכונה'), '', coach('listen')));      // it.pair: two words that sound almost the same
+  st.appendChild(prompt(it.pair ? G('הקשב טוב! המילים דומות 👂','הקשיבי טוב! המילים דומות 👂') : G('הקשב 👂 ובחר את התמונה הנכונה','הקשיבי 👂 ובחרי את התמונה הנכונה'), '', coach('listen', w.kind==='s' ? 's' : '')));      // it.pair: two words that sound almost the same; a level-3 sentence: its own first-time line
   st.appendChild(sayButton(line));
   const grid = h('div', 'choices c'+opts.length); st.appendChild(grid);
   choices(grid, opts, w, o=>o.e, null, b=>success(b, null, {fly:flyE()}), ()=>tryAgain(line), done);
@@ -456,6 +469,7 @@ EX.bubbles = (st, it, done) => {
 /* the big picture card: a day's picture is a Hebrew letter, drawn dark on the light card like a letter (an emoji card is unchanged) */
 const bigCls = w => w.day ? 'bigpic day' : 'bigpic';
 EX.yesno = (st, it, done) => {
+  if(it.tf) return yesnoTF(st, it, done);      // level 3 (english-levels.js): a sentence to read, true or false for the picture or the story
   const w = it.w; const isYes = 'yes' in it ? it.yes : Math.random()<0.5;      // it.yes / it.shown: a fixed question
   // "Is she a doctor?": a "no" picture of a person the question's he/she fits (a man under "Is she..." would answer itself)
   const u = unitOf(w), pool = u.q==='job' ? u.words.filter(x=>x.who===w.who) : u.words;

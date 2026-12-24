@@ -1086,6 +1086,7 @@ function nextItem(){
     L.lastOk = ok; L.i++; nextItem();
   };
   (EX[it.t] || EX.listen)(st, it, done);
+  if(it.ctx!=null && typeof storyCtx==='function') storyCtx(st, it.ctx);      // a story's question (english-levels.js): the 📜 button opens the story again
 }
 function confirmExit(){
   const o = h('div','overlay pad', `${robiSVG('')}<h2>לצאת מהשיעור?</h2><p>רובי יחכה לך במפה. אפשר להמשיך מתי שרוצים.</p>
@@ -1778,9 +1779,11 @@ function nextStep(){
     const u = unitOf(en), Pn = levelPath(en.lvl||1);
     if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', name:'מסע האותיות', where:'אנגלית · אותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
     if(en.kind==='snd'){ const g = SND[en.group]; return { subj:'en', node:en, sub:'אנגלית · צלילים', title:g.name, name:g.name, where:'אנגלית · צלילים', chips:g.words.slice(0,3).map(w=>WORDMAP.get(w).e) }; }
+    if(en.kind==='story'){ const t = STORIES[en.group]; return { subj:'en', node:en, sub:'אנגלית · סיפור', title:t.he, name:t.he, where:'אנגלית · סיפור', chips:[t.icon,'📜'] }; }      // level 3
     if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר של '+u.name, name:'האתגר של '+u.name, where:'אנגלית', chips:['🏆'] };
     const nth = Pn.filter(p=>p.unit===en.unit && p.kind==='learn').indexOf(en) + 1;
-    return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, name:u.name, where:`אנגלית · שיעור ${nth}`, chips:en.idx.slice(0,4).map(i=>u.words[i].e) };
+    return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, name:u.name, where:`אנגלית · שיעור ${nth}`,
+      chips: en.lvl===3 ? [u.icon,'💬'] : en.idx.slice(0,4).map(i=>u.words[i].e) };      // level 3's pictures are scenes and counts: the world's own icon
   }
   if(k==='ma'){
     const sub = 'חשבון · ' + (ma.track==='warm' ? 'חימום' : TRACKS[ma.track].kid);      // always the child's own grade: no grade in the line

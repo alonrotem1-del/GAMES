@@ -101,6 +101,14 @@ const COACH = g => { const lis = G(g, 'הקשב', 'הקשיבי'), tap = G(g, '�
     sound: `${lis} למילה, ואז ${tap} על המילה הכתובה שמתאימה לצליל.`,
     spell: `${lis} למילה, ואז ${tap} על האותיות לפי הסדר.`,
     order: `${tap} על המילים לפי הסדר כדי לבנות משפט.`,
+    'intro.s': `משפטים חדשים! ${lis} ו${G(g, 'חזור', 'חזרי')} אחריי בקול רם. אחר כך ${tap} על הכפתור הירוק.`,
+    'listen.s': `${lis} למשפט באנגלית, ו${tap} על התמונה הנכונה. ${tap} על הרמקול כדי לשמוע שוב.`,
+    'read.s': `${G(g, 'קרא', 'קראי')} את המשפט, ואז ${tap} על התמונה שמתאימה לו.`,
+    'yesno.tf': `${G(g, 'קרא', 'קראי')} את המשפט. הוא נכון? ${tap} על Yes. לא נכון? ${tap} על No.`,
+    'yesno.tf.sp': `${G(g, 'קרא', 'קראי')} את המשפט. הוא נכון? ${tap} על יֶס. לא נכון? ${tap} על נוֹ.`,
+    gap: `${G(g, 'קרא', 'קראי')} את המשפט ${G(g, 'ובחר', 'ובחרי')} את המילה שחסרה.`,
+    chat: `רובי שואל שאלה. ${G(g, 'קרא', 'קראי')} ${G(g, 'ובחר', 'ובחרי')} את התשובה.`,
+    story: `${G(g, 'קרא', 'קראי')} את הסיפור. ${tap} על משפט כדי לשמוע אותו, ובסוף על הכפתור הירוק.`,
     mexample: 'זאת דוגמה פתורה. קוראים איך פותרים, ואז לוחצים על הכפתור הירוק ומנסים לבד.',
     num: 'כותבים את התשובה במקשים, ובסוף תמיד לוחצים על הכפתור הירוק כדי לבדוק.',
     fields: 'יש פה כמה תיבות. לוחצים על תיבה וכותבים בה. בסוף לוחצים על הכפתור הירוק.',
@@ -122,7 +130,8 @@ const AT = { intro:['.btn-go', 'in'], abcintro:['.btn-go', 'in'], listen:['.sayb
   letterListen:[null, null, '.choices'], letterPic:['.bigpic.letter', 'side', '.choices'], mexample:['.btn-go', 'in'], num:['.btn.check', 'in', '.numpad'],
   fields:['.btn.check', 'in', '.mfields'], frac:['.btn.check', 'in', '.mfields'], col:[null, null, null], mc:[null, null, '.choices'], mkick:[null, null, '.pitch'],
   cmp:[null, null, '.choices'], yn:[null, null, '.choices'], nl:['.btn.check', 'in', '.nlwrap'], msol:['.sol-go', 'in'],
-  read:[null, null, '.choices'], sound:[null, null, '.choices'], spell:[null, null, '.tiles'], order:[null, null, '.tiles'] };
+  read:[null, null, '.choices'], sound:[null, null, '.choices'], spell:[null, null, '.tiles'], order:[null, null, '.tiles'],
+  gap:[null, null, '.choices'], chat:[null, null, '.choices'], story:['.btn-go', 'in'] };
 const BAD = [/₪/, /כסף/, /שקל/, /הורים/, /אמא/, /אבא/, /רק היום/, /(^|[^א-ת])מהר([^א-ת]|$)/, /(^|[^א-ת])(ש?לך)([^א-ת]|$)/, /דני|נועה/, /\p{Extended_Pictographic}/u, /\d/];
 const NAMED = (t, n) => n !== 'נסי' && new RegExp('(^|[^א-ת])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^א-ת]|$)').test(t);      // a name as a whole word, not inside one; the store name נסי is also "try" to a girl
 const BOYW = /(^|[\s,]ו?)(מוכן|בוא|משוך|לחץ|הקשב|אמור|הפוך|מצא|נסה|עשה|קרא|בחר|בנה)(?=[\s?!.,:]|$)/, GIRLW = /(^|[\s,]ו?)(מוכנה|בואי|משכי|לחצי|הקשיבי|אמרי|הפכי|מצאי|נסי|עשי|קראי|בחרי|בני)(?=[\s?!.,:]|$)/;
@@ -404,7 +413,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     if(await p.$('.tour') || !await p.$('.tour-offer')) fail('(e) a player with progress did not get the offer (and only the offer)');
     else if((await p.textContent('.tour-offer .tour-line')) !== OFFER) fail('(e) the offer line is wrong');
     if(!(await he(p)).includes(OFFER)) fail('(e) the offer was not read aloud');
-    const t = await p.evaluate(() => ({ tips:S.tips, keys:COACH_KEYS() })), L2 = ['c.read', 'c.sound', 'c.spell', 'c.order'];      // English level 2's kinds came later: still due
+    const t = await p.evaluate(() => ({ tips:S.tips, keys:COACH_KEYS() })), L2 = ['c.read', 'c.sound', 'c.spell', 'c.order', 'c.gap', 'c.chat', 'c.story'];      // English levels 2 and 3's kinds came later: still due
     if(!t.tips.tour || !t.tips.gift || !t.tips.v143 || t.keys.some(k => !!t.tips[k] !== !L2.includes(k)) || !t.tips.team || t.tips.slime) fail('(e) tourOld() marks: ' + JSON.stringify(t.tips));
     await p.click('.tour-no'); await p.waitForTimeout(200);
     await p.evaluate(() => hub()); await p.waitForTimeout(200);
@@ -908,6 +917,17 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
       await one('spell', () => __en([{ t:'spell', w:WORDMAP.get('pencil') }]), C.spell, { en:'pencil', shot:'spell' });
       await one('order', () => __en([{ t:'order', w:WORDMAP.get('pilot'), text:frameOf(WORDMAP.get('pilot')) }]), C.order, { en:'I want to be a pilot.', shot:'order' });
       await again('spell', () => __en([{ t:'spell', w:WORDMAP.get('ruler') }]));
+      // English level 3 (english-levels.js): a word missing from a sentence, Robi's question, a story; and the sentence lines of intro, listen,
+      // read and yes/no (their own variants: a child who saw the word lines does not hear them, so the marks go first)
+      await one('gap', () => __en([{ t:'gap', w:S3MAP.get('iam-2'), key:'s.iam-2' }]), C.gap, { shot:'gap' });
+      await one('chat', () => __en([{ t:'chat', w:S3MAP.get('wh-0'), key:'s.wh-0' }]), C.chat, { en:'What is your name?', shot:'chat' });
+      await one('story', () => __en([{ t:'story', story:0, noStar:true }]), C.story, { en:"Maya's Cat", shot:'story' });
+      await again('gap', () => __en([{ t:'gap', w:S3MAP.get('iam-3'), key:'s.iam-3' }]));
+      await p.evaluate(() => { ['intro', 'listen', 'read', 'yesno'].forEach(k => delete S.tips['c.' + k]); });
+      await one('intro', () => __en([{ t:'intro', words:UNITS3[1].words.slice(0, 2), noStar:true }]), C['intro.s'], { v:'s', en:'The cat is on the box.' });
+      await one('listen', () => __en([{ t:'listen', w:S3MAP.get('where-1'), opts:picOpts(S3MAP.get('where-1')) }]), C['listen.s'], { v:'s', en:'The ball is under the bed.' });
+      await one('read', () => __en([{ t:'read', w:S3MAP.get('thereis-1'), opts:picOpts(S3MAP.get('thereis-1')) }]), C['read.s'], { v:'s' });
+      await one('yesno', () => __en([{ t:'yesno', tf:1, w:S3MAP.get('ican-0') }]), C['yesno.tf'], { v:'tf', sp:C['yesno.tf.sp'] });
       for(const a of Object.keys(ARENA)){
         await p.evaluate(a => { S.fav = a; delete S.tips['c.kick']; delete S.tips['c.mkick']; }, a);
         await one('kick', () => __en([{ t:'kick', w:__W[0], prefer:__W }]), C['kick.' + a], { en:w0, shot:a === 'ball' ? 'kick' : '' });
@@ -959,7 +979,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
   await check('(t) migration', async () => {
     const p = await mk({ voice:false });
     await saved(p, { name:'x', grade:3, fav:'ball', total:30, tips:{ tour:true, gift:true } });
-    const known = "COACH_KEYS().every(k => ['c.read', 'c.sound', 'c.spell', 'c.order'].includes(k) ? !S.tips[k] : S.tips[k] === true)";
+    const known = "COACH_KEYS().every(k => ['c.read', 'c.sound', 'c.spell', 'c.order', 'c.gap', 'c.chat', 'c.story'].includes(k) ? !S.tips[k] : S.tips[k] === true)";
     const a = await p.evaluate(known => ({ v:S.tips.v143, all:eval(known) }), known);
     if(!a.v || !a.all) fail('(t) a 1.4.2 child who plays: ' + JSON.stringify(a));
     await saved(p, { name:'y', grade:3, fav:'ball', tips:{ tour:true, gift:true } });

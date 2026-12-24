@@ -37,6 +37,7 @@ function literals(){
       const f = frameOf(w); if(f){ add(f, 'frame'); add('Try again! ' + f, 'try'); }      // a level-2 word's sentence (english-levels.js: listen and order)
     });
     [...UNITS, ...UNITS2, ...UNITS3].forEach(u => add(u.en + '!', 'unit'));
+    if(typeof levelLines === 'function') levelLines().forEach(([t, tag]) => add(t, tag));      // level 3's sentences, questions and stories (english-levels.js)
     Object.entries(LETTERS).forEach(([L, [word, , , sn]]) => {
       add(sn, 'letter'); add(word, 'letterword'); add(`${sn}... ${word}!`, 'letter'); add('Try again! ' + sn, 'tryletter');
     });

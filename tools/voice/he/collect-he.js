@@ -117,13 +117,15 @@ async function walkStatic(page){
         for(const fav of Object.keys(ARENAS)){ S.fav = fav; window.__ex = 'kick.' + fav; st().innerHTML = ''; try{ EX.kick(st(), { t:'kick', w:W0 }, () => {}); }catch(e){ add('ERROR', 'kick', e.message); } }
         S.fav = 'ball';
         /* the other levels (english-levels.js): every stage's real lesson, one item of each kind of screen (a sounds stage's intro: each group's own
-           first card; listen: also with two look-alike words; read: a word or a sentence) */
+           first card; listen: also with two look-alike words; read: a word, a sentence or a story's question; intro: words or sentences; yes/no:
+           a question, or a sentence true or false for its picture or its story) */
         const done1 = new Set();
         for(const lv of Object.keys(typeof LEVELS === 'object' ? LEVELS : {}).filter(k => +k > 1))
           for(const n of LEVELS[lv].path){
             let items = []; try{ items = buildItems(n); }catch(e){ add('ERROR', 'build ' + n.id, e.message); }
             for(const it of items){
-              const sig = [it.t, it.snd, it.pair ? 1 : '', it.text || (it.w && it.w.kind === 's') ? 's' : '', it.ask ? 'a' : ''].join('|');
+              const sig = [it.t, it.snd, it.pair ? 1 : '', it.text || (it.w && it.w.kind === 's') || (it.words && it.words[0] && it.words[0].kind === 's') ? 's' : '',
+                it.ask ? 'a' : '', it.tf ? 'tf' : '', it.story != null && it.t !== 'story' ? 'st' : ''].join('|');      // level 3: a sentence's intro, true or false (a picture's, a story's)
               if(done1.has(sig) || !EX[it.t]) continue; done1.add(sig);
               window.__ex = `L${lv} ${n.id} ${sig}`; st().innerHTML = '';
               try{ EX[it.t](st(), it, () => {}); }catch(e){ add('ERROR', 'EX ' + sig, e.message); }

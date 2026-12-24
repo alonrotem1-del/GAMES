@@ -446,7 +446,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     if(r.odd.length) fail('H road: results stored for keys that are not words: ' + r.odd.join(', '));
     if(r.lv2.length) fail('H road: level-2 words never learnt: ' + r.lv2.join(', '));
     if(r.stickers.length) fail('H road: worlds with no sticker after their challenge: ' + r.stickers.join(', '));
-    if(r.eng !== '{"lv":2,"sk":0,"pl":1,"by":"test"}') fail('H road: the English level changed: ' + r.eng);
+    if(r.eng !== '{"lv":3,"sk":0,"pl":1,"by":"up"}') fail('H road: the English level did not go up to level 3 when level 2 was done: ' + r.eng);
     // the lines said: every English sentence is one tools/voice/phrases.js lists (the recordings' list), every Hebrew sentence one collect-he.js lists
     const enList = tool('tools/voice/phrases.js', '--list'), heList = heListAll();
     const enKeys = new Set(await q.evaluate(list => list.flatMap(t => voiceParts(t).map(v => v.k)), enList));
@@ -530,7 +530,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     if(rd.a.open !== 12 || rd.a.paid !== 56) fail(`J road: ${rd.a.open} stages open (level 1's 11 and level 2's first), ${rd.a.paid} of the full game (36 of level 1, 20 of level 2)`);
     if(rd.nx2 !== 'hello-0') fail('J road: with the free part of level 2 done, the next step is ' + rd.nx2);
     if(rd.nx3 || !rd.hfree) fail('J road: with all the free stages done, the next step is ' + JSON.stringify(rd.nx3) + (rd.hfree ? '' : ', and no "free part done" button'));
-    if(!/כל 21 העולמות באנגלית, בשתי רמות/.test(rd.unlock) || !/ברמה 1, ועוד שלושה עולמות ראשונים ברמה של הילד/.test(rd.unlock)) fail("J road: the parents' unlock text: " + rd.unlock.replace(/\s+/g, ' ').slice(0, 300));
+    if(!/כל 29 העולמות באנגלית, בשלוש רמות/.test(rd.unlock) || !/ברמה 1, ועוד שלושה עולמות ראשונים ברמה של הילד/.test(rd.unlock)) fail("J road: the parents' unlock text: " + rd.unlock.replace(/\s+/g, ' ').slice(0, 300));
   });
 
   /* ---------- I. the English level in the parents' zone ---------- */
@@ -570,19 +570,19 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       document.querySelector('#s-lv [data-v="1"]').click(); await wait(50); o.toast3 = toast(); o.seg3b = seg();
       // at 320 px the row fits
       return o; });
-    if(JSON.stringify(r.seg0) !== JSON.stringify(['רמה 1 · א׳–ג׳*', 'רמה 2 · ד׳'])) fail("I: the parents' level buttons: " + r.seg0);
+    if(JSON.stringify(r.seg0) !== JSON.stringify(['רמה 1 · א׳–ג׳*', 'רמה 2 · ד׳', 'רמה 3 · ה׳–ו׳'])) fail("I: the parents' level buttons: " + r.seg0);
     if(r.note0 !== 'עכשיו: רמה 1 · א׳–ג׳ (כמו עד היום)' || r.eng0) fail('I: a child with no level: ' + r.note0 + (r.eng0 ? ' (and an eng record)' : ''));
     if(r.tower) fail('I: the "tower again" button is there before the tower exists');
     if(r.wide > 0) fail("I: the parents' zone is wider than the screen by " + r.wide);
     if(r.eng1 !== JSON.stringify({ lv:2, sk:0, by:'parent', pl:1 }) || JSON.stringify(r.saved1) !== r.eng1) fail('I: level 2 chosen: ' + r.eng1 + ' saved ' + JSON.stringify(r.saved1));
     if(!r.set1 || !r.done1) fail('I: choosing a level changed the settings or the progress');
-    if(JSON.stringify(r.seg1) !== JSON.stringify(['רמה 1 · א׳–ג׳', 'רמה 2 · ד׳*']) || r.note1 !== 'עכשיו: רמה 2 · ד׳ (נבחרה כאן)' || !/הרמה עודכנה/.test(r.toast1)) fail('I: after choosing level 2: ' + JSON.stringify([r.seg1, r.note1, r.toast1]));
+    if(JSON.stringify(r.seg1) !== JSON.stringify(['רמה 1 · א׳–ג׳', 'רמה 2 · ד׳*', 'רמה 3 · ה׳–ו׳']) || r.note1 !== 'עכשיו: רמה 2 · ד׳ (נבחרה כאן)' || !/הרמה עודכנה/.test(r.toast1)) fail('I: after choosing level 2: ' + JSON.stringify([r.seg1, r.note1, r.toast1]));
     if(r.map1.worlds !== 21 || r.map1.cur !== 'שיעור בית הספר' || r.map1.l1lock) fail('I: the map after choosing level 2: ' + JSON.stringify(r.map1));
-    if(JSON.stringify(r.segB) !== JSON.stringify(['רמה 1 · א׳–ג׳*', 'רמה 2 · ד׳']) || r.engB !== JSON.stringify({ lv:2, sk:0, by:'parent', pl:1 }) || r.engA !== JSON.stringify({ lv:2, sk:0, by:'parent', pl:1 })) fail("I: the other child's level: " + JSON.stringify([r.segB, r.engB, r.engA]));
-    if(r.eng2 !== JSON.stringify({ lv:1, sk:0, by:'parent', pl:1 }) || !r.keptDone || JSON.stringify(r.seg2) !== JSON.stringify(['רמה 1 · א׳–ג׳*', 'רמה 2 · ד׳'])) fail('I: lowering to level 1: ' + JSON.stringify([r.eng2, r.keptDone, r.seg2]));
+    if(JSON.stringify(r.segB) !== JSON.stringify(['רמה 1 · א׳–ג׳*', 'רמה 2 · ד׳', 'רמה 3 · ה׳–ו׳']) || r.engB !== JSON.stringify({ lv:2, sk:0, by:'parent', pl:1 }) || r.engA !== JSON.stringify({ lv:2, sk:0, by:'parent', pl:1 })) fail("I: the other child's level: " + JSON.stringify([r.segB, r.engB, r.engA]));
+    if(r.eng2 !== JSON.stringify({ lv:1, sk:0, by:'parent', pl:1 }) || !r.keptDone || JSON.stringify(r.seg2) !== JSON.stringify(['רמה 1 · א׳–ג׳*', 'רמה 2 · ד׳', 'רמה 3 · ה׳–ו׳'])) fail('I: lowering to level 1: ' + JSON.stringify([r.eng2, r.keptDone, r.seg2]));
     if(r.map2.worlds !== 21 || r.map2.doneLocked || r.map2.l2.join() !== 'done,done,done' || r.map2.later.some(x => x !== 'lock') || r.map2.cur !== 'אותיות') fail('I: the map after lowering (level 2\'s stages done stay done and open, its others wait): ' + JSON.stringify(r.map2));
     if(!r.same || !/זו הרמה/.test(r.toastSame)) fail('I: the same level again changed something: ' + r.toastSame);
-    if(JSON.stringify(r.seg3) !== JSON.stringify(['רמה 1 · א׳–ג׳', 'רמה 2 · ד׳*']) || r.note3 !== 'עכשיו: רמה 2 · ד׳ (רמה 1 הושלמה)') fail('I: level 1 finished, level 1 chosen: ' + JSON.stringify([r.seg3, r.note3]));
+    if(JSON.stringify(r.seg3) !== JSON.stringify(['רמה 1 · א׳–ג׳', 'רמה 2 · ד׳*', 'רמה 3 · ה׳–ו׳']) || r.note3 !== 'עכשיו: רמה 2 · ד׳ (רמה 1 הושלמה)') fail('I: level 1 finished, level 1 chosen: ' + JSON.stringify([r.seg3, r.note3]));
     if(!/כבר הושלמה/.test(r.toast3) || JSON.stringify(r.seg3b) !== JSON.stringify(r.seg3)) fail('I: choosing a finished level: ' + JSON.stringify([r.toast3, r.seg3b]));
     // at 320 px, the settings with the level row: nothing wider than the screen
     await p.setViewportSize({ width:320, height:568 });
@@ -702,15 +702,17 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     if(!st.a.same || !/כבר הושלמה/.test(st.a.toast) || st.a.free !== 11 || st.a.nx !== 'clothes-0' || !st.a.lesson) fail('F1: store build, a finished level chosen by the parent: ' + JSON.stringify(st.a));
     if(st.b.free !== 11 || st.b.nx !== 'school-0' || st.b.eng || st.b.cur !== 'שיעור בית הספר' || st.b.paid || !st.b.lesson) fail('F1: store build, level 1 finished with no level saved: ' + JSON.stringify(st.b));
 
-    // 2. a saved level this version does not have (a code from a newer version) is kept, even when level 1 is finished and lessons go on
+    // 2. a saved level 3 (once a level this version did not have yet; level 3 is here now) plays as level 3 and is kept, even when level 1 is
+    //    finished and lessons of every level go on (fixProfile reads a level it does not know as level 1)
     const lv3 = await p.evaluate(() => { const k = newProfile({ name:'רון', gender:'m', grade:6, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
       PATH.forEach(n => k.done[n.id] = true); k.eng = { lv:3, sk:0, by:'test', pl:1, at:1765000000000 };
       const loaded = fixProfile(JSON.parse(JSON.stringify(k))); STORE.profiles = [loaded]; save(); enterProfile(loaded); const o = { road: roadLv() };
       runEnglish(PATH[0]); englishFinish(L); document.querySelectorAll('.overlay').forEach(x => x.remove());
-      runEnglish(PATH2[0]); englishFinish(L); document.querySelectorAll('.overlay').forEach(x => x.remove()); L = null;
+      runEnglish(PATH2[0]); englishFinish(L); document.querySelectorAll('.overlay').forEach(x => x.remove());
+      runEnglish(PATH3[0]); englishFinish(L); document.querySelectorAll('.overlay').forEach(x => x.remove()); L = null;
       o.eng = JSON.stringify(S.eng); o.saved = JSON.stringify(JSON.parse(localStorage.getItem('robi-app-v2')).profiles[0].eng); return o; });
     const want3 = JSON.stringify({ lv:3, sk:0, pl:1, by:'test', at:1765000000000 });
-    if(lv3.road !== 2 || lv3.eng !== want3 || lv3.saved !== want3) fail('F2: a saved level 3 was changed by a lesson: ' + JSON.stringify(lv3));
+    if(lv3.road !== 3 || lv3.eng !== want3 || lv3.saved !== want3) fail('F2: a saved level 3 was changed by a lesson: ' + JSON.stringify(lv3));
 
     // 3. the football drill and teaching a creature: a child on level 1 sees level 1's pictures only (as before level 2 existed),
     //    and no two look-alike pictures are ever options together
@@ -752,7 +754,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     // 5. the map's last line: the whole journey is done only when every stage on the road is (a stage of level 1 left: more to do)
     const end = await p.evaluate(() => { const o = {}, mk = () => { const k = newProfile({ name:'נועה', gender:'f', grade:4, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
         k.eng = { lv:2, sk:0, by:'parent', pl:1 }; STORE.profiles = [k]; save(); enterProfile(k); return k; };
-      const k = mk(); PATH.slice(0, 3).forEach(n => k.done[n.id] = true); PATH2.forEach(n => k.done[n.id] = true); save();
+      const k = mk(); PATH.slice(0, 3).forEach(n => k.done[n.id] = true); PATH2.concat(PATH3).forEach(n => k.done[n.id] = true); save();      // level 2 done: level 3 is on the road too
       englishMap(); o.some = document.querySelector('#map .mapend').textContent;
       PATH.forEach(n => k.done[n.id] = true); save(); englishMap(); o.all = document.querySelector('#map .mapend').textContent; return o; });
     if(/סיימת/.test(end.some) || !/סיימת את כל המסע/.test(end.all)) fail('F5: the map\'s last line: ' + JSON.stringify(end));
