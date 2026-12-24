@@ -4,8 +4,9 @@ Robi's Hebrew lines (the tour, tips, first-time explanations, instruction bubble
 the maths sentences with no numbers) are recorded in advance with a natural voice, so every computer and phone hears them, even one with
 no Hebrew voice of its own. A line plays from the recording only when every sentence of it is recorded; otherwise the whole line goes to
 the device's Hebrew voice, as before (never a mix inside one line). Lines with numbers in them (most maths questions, hints and answers)
-stay with the device voice for now. The game can already play them stitched from recorded parts once he.js has a `parts` table (number clips in the
-areas `d1` and `d2`, fragments in `m1`..`m6`) and a `join` table: see `hejoin.js` and docs/math-voice/plan.md §4.
+play stitched from recorded parts: he.js has a `parts` table (number clips in the areas `d1` and `d2`, fragments in `m1`..`m6`) and a
+`join` table, and the game joins them by the rule in `hejoin.js` (docs/math-voice/plan.md §4). A sentence that also has a whole take
+plays the whole take.
 
 Voice: **BlueV3** (BlueTTS, flow matching, ONNX), voice **maya**, read at **0.85** of its normal speed for young children (about 4.3
 syllables a second; 0.88 and 0.92 were tried and were faster than wanted), 8 flow steps, CFG 4. Each sentence: silence trimmed with 60 ms pads, -16 LUFS, peaks under -1 dBFS, then MP3
@@ -113,7 +114,7 @@ fragments, 600 lines checked) about 8 hours.
   the test that runs it) until they are packed.
 - **A sentence with digits** (a skill name such as "חיבור וחיסור עד 10", the gold sheet's "3 כתרים"): give its spoken form in
   `fixes-he.json`, numbers as words in the right gender: `"חיבור וחיסור עד 10": "חיבור וחיסור עד עשר"`. collect-he.js lists the ones
-  missing. Maths sentences with numbers are not recorded at all (they stay with the device voice).
+  missing. A maths sentence with numbers is not recorded whole: it is said from parts (`run-math-voice.sh`).
 - **English inside Hebrew:** a Latin word is read as English by itself (`Yes`); Hebrew letters standing for English get a tag:
   `"לחץ על יס.": "לחץ על <en>Yes</en>."`.
 - **A misread word** (check-he.py says DOUBTFUL, or you hear it): vowel marks do not help (the G2P drops them). If the word is misread
