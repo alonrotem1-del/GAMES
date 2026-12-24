@@ -89,6 +89,31 @@ const MATH_SCREENS = {
   'slime':    async p => { await p.evaluate(()=>{ shopHub(); slimeLab(); }); },
   'robi':     async p => { await p.evaluate(()=>shop('robi')); },
 };
+/* English level 3 (english-levels.js) at 320, 360 and 412 px (plan 16's 26-scenes and 27-story, numbered after level 2's shots): a girl of
+   grade 5 on level 3 with the Hebrew under the English shown (the longest case), its first two worlds done so a story is next. The road with
+   a story stage; a scene heard (where-0) and a count; a sentence read; the gap; Robi asks; true or false; a sentence built; a story, with and
+   without Robi's first-time line; a story's question with its 📜 button and the story opened again; the story's celebration; the album */
+const L3_SIZES = MATH_SIZES;
+const l3item = it => async p => { await p.evaluate(it=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); if(!L || L.node.lvl!==3) runEnglish(PATH3[7]);
+  const S3 = id => S3MAP.get(id), w = it.w && S3(it.w); L.items=[Object.assign({}, it, w ? { w, key:'s.'+w.id } : {}, it.pics ? { opts:picOpts(w) } : {})]; L.i=0; nextItem(); }, it); };
+const L3_SCREENS = {
+  'l3-map':        async p => { await p.evaluate(()=>{ L=null; englishMap(); const b = document.querySelector('#map .wnode.cur'); b.scrollIntoView({ block:'center' }); }); },
+  'l3-26-scenes':  l3item({ t:'listen', w:'where-0', pics:1 }),
+  'l3-26b-count':  l3item({ t:'listen', w:'thereis-5', pics:1 }),
+  'l3-read':       l3item({ t:'read', w:'where-4', pics:1 }),
+  'l3-gap':        l3item({ t:'gap', w:'where-3' }),
+  'l3-gap-wh':     l3item({ t:'gap', w:'wh-6' }),
+  'l3-chat':       l3item({ t:'chat', w:'wh-4' }),
+  'l3-tf':         l3item({ t:'yesno', tf:1, w:'iam-3', yes:true }),
+  'l3-order':      l3item({ t:'order', w:'past-1' }),
+  'l3-27-story':   async p => { await p.evaluate(()=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); L=null; runEnglish(PATH3[6]); }); },
+  'l3-27b-story-mail': async p => { await p.evaluate(()=>{ L.items=[{ t:'story', story:5, noStar:true }]; L.i=0; nextItem(); }); },
+  'l3-27c-story-coach': async p => { await p.evaluate(()=>{ delete S.tips['c.story']; L.items=[{ t:'story', story:2, noStar:true }]; L.i=0; nextItem(); }); },
+  'l3-story-q':    async p => { await p.evaluate(()=>{ S.tips['c.story'] = true; const qs = buildStory(PATH3.find(n=>n.kind==='story' && n.group===3)); L.items=[qs.find(it=>it.t==='read')]; L.i=0; nextItem(); }); },
+  'l3-story-again': async p => { await p.click('#stage .ctxbtn'); },
+  'l3-story-cele': async p => { await p.evaluate(()=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); L=null; runEnglish(PATH3[6]); L.items=L.items.slice(0,1); englishFinish(L); }); },
+  'l3-album':      async p => { await p.evaluate(()=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); L=null; album('stickers'); document.querySelector('.album .slot.got').scrollIntoView({ block:'center' }); }); },
+};
 /* sideways overflow and clipped text on the screen shown */
 const overflow = () => { const W = innerWidth, out = []; const hasScrollParent = el => { for(let p=el.parentElement;p;p=p.parentElement){ const o=getComputedStyle(p).overflowX; if(o==='auto'||o==='scroll') return true; } return false; };
   if(document.documentElement.scrollWidth > W + 1) out.push(`the page scrolls sideways by ${document.documentElement.scrollWidth - W}px`);
@@ -128,6 +153,29 @@ const lines = () => { const n = (el, from) => { const r = document.createRange()
       if(name==='slime' || name==='robi'){ const t = await page.evaluate(tabRow); if(!t || t.rows !== 1 || t.n !== 6 || t.on !== name || !t.seen) issues.push(`${sz} ${name}: the shop's tab row ${JSON.stringify(t)}`); }
       if(name==='hub' && (!ln.go || ln.go.text !== 'ממשיכים במסע · חשבון · צורות ומדידות' || ln.go.lines !== 1 || ln.go.cut)) issues.push(`${sz} hub: the continue line ${JSON.stringify(ln.go)}`);
       await page.screenshot({ path:`${OUT}/${sz}-math-${name}.png` });
+    }
+    await ctx.close();
+  }
+  for (const [sz, vp] of Object.entries(L3_SIZES)) {
+    const ctx = await browser.newContext({ viewport:vp, deviceScaleFactor:1, isMobile:true, hasTouch:true });
+    await ctx.addInitScript(() => { window.SpeechSynthesisUtterance = class { constructor(t){ this.text=t; } };
+      const ss = window.speechSynthesis; if(ss){ ss.getVoices=()=>[]; ss.speak=u=>setTimeout(()=>u.onend&&u.onend(),10); ss.cancel=()=>{}; } });
+    const page = await ctx.newPage(); page.on('pageerror', e=>issues.push(`${sz} l3: pageerror ${e.message}`));
+    await page.goto(GAME); await page.waitForTimeout(300);
+    await page.evaluate(tips=>{ localStorage.clear(); const q = newProfile({name:'נועה', gender:'f', grade:5, stars:40, fav:'ball', tips:Object.assign({}, tips, coachMarks())});
+      q.settings.he = true; q.eng = { lv:3, sk:0, pl:1, by:'test' }; PATH3.slice(0, 6).forEach(n=>q.done[n.id]=true); q.stickers.iam = true; q.stickers['story-0'] = true;
+      STORE={profiles:[q],cur:q.id}; save(); }, TIPS);
+    await page.reload(); await page.waitForTimeout(400); await page.click('.pbtn'); await page.waitForSelector('.hub');
+    for (const [name, go] of Object.entries(L3_SCREENS)) {
+      try { await go(page); } catch(e) { issues.push(`${sz} ${name}: ${e.message.split('\n')[0]}`); continue; }
+      await page.waitForTimeout(600);
+      (await page.evaluate(overflow)).forEach(b => issues.push(`${sz} ${name}: ${b}`));
+      // a story: every line at least 16 px, its green button reachable (in view, or below in a panel that scrolls to it)
+      if(/story/.test(name) && !/cele|-q$/.test(name)){ const st = await page.evaluate(()=>{ const root = document.querySelector('.storyov') || document.getElementById('stage');
+          const ls = [...root.querySelectorAll('.story .sl .en')], go = root.querySelector('.btn-go'), sc = go && (go.closest('.storyov') || go.closest('#stage'));
+          return { n: ls.length, small: ls.filter(x=>parseFloat(getComputedStyle(x).fontSize) < 16).length, go: !!go, reach: !!go && (go.getBoundingClientRect().bottom <= innerHeight + 1 || sc.scrollHeight > sc.clientHeight) }; });
+        if(!st.n || st.small || !st.go || !st.reach) issues.push(`${sz} ${name}: the story ${JSON.stringify(st)}`); }
+      await page.screenshot({ path:`${OUT}/${sz}-${name}.png` });
     }
     await ctx.close();
   }

@@ -295,6 +295,8 @@ function englishFinish(L){
   if(words.length) chips = `<div class="chips">${words.map(w=>w.kind==='s' ? `<button class="chip s" data-w="${esc(w.en)}">${w.e} <span class="en">${esc(w.en)}</span></button>`      // a level-3 sentence
     : `<button class="chip" data-w="${w.en}">${w.e} <span class="en">${w.en}</span></button>`).join('')}</div>`;
   if(n.kind==='abc') chips = `<div class="chips" dir="ltr">${ABC_GROUPS[n.group].map(Lt=>`<button class="chip" data-l="${Lt}"><span class="en">${Lt}${Lt.toLowerCase()}</span> ${LETTERS[Lt][1]}</button>`).join('')}</div>`;
+  if(n.kind==='story'){ const T = STORIES[n.group];      // the story read: its title, a tap says it
+    chips = `<div class="chips"><button class="chip s" data-w="${esc(T.title)}">📜 <span class="en">${esc(T.title)}</span></button></div>`; }
   const spoke = celebrate({ stars:got, title:'<span class="en">You did it!</span><br><span class="sub">הצלחת!</span>', sticker, stickerSmall: !!sticker && n.kind!=='story' && (sticker.length>2 || n.kind==='snd' && /[a-z]/.test(sticker)),
     chips, coplay, pack, back: englishMap, news: opened ? '🎉 ' + LV_NEWS : '',      // right under the title, no level number
     onBind: o=>{
@@ -334,7 +336,7 @@ function album(tab){
     snd.forEach((grp,i)=>{ const got=S.stickers['snd-'+i]; const b=h('button','slot '+(got?'got':'miss'), `<span class="e en" style="font-size:26px;font-weight:700;filter:none">${grp.face}</span><span class="n">${got?'צלילים':'???'}</span>`);
       b.onclick=()=>{ if(got) say(grp.words[0]); else toastLite('🔤 מסיימים את שלב הצלילים ומקבלים את המדבקה'); }; g.appendChild(b); });
     worlds3.forEach(u=>{ const got=S.stickers[u.id]; const b=h('button','slot '+(got?'got':'miss'), `<span class="e">${u.icon}</span><span class="n">${got?u.name:'???'}</span>`);
-      b.onclick=()=>{ if(got) say(u.en+'!'); else toastLite('🏆 מנצחים באתגר של '+u.name+' ומקבלים את המדבקה'); }; g.appendChild(b); });
+      b.onclick=()=>{ if(got) say(u.en+'!'); else toastLite('🏆 מנצחים באתגר '+wOf(u)+' ומקבלים את המדבקה'); }; g.appendChild(b); });
     stories.forEach((T,i)=>{ const got=S.stickers['story-'+i]; const b=h('button','slot '+(got?'got':'miss'), `<span class="e">${T.icon}</span><span class="n">${got?T.he:'???'}</span>`);
       b.onclick=()=>{ if(got) say(T.title); else toastLite('קוראים את הסיפור ועונים על השאלות, ומקבלים את המדבקה'); }; g.appendChild(b); });
     const n = worlds.filter(u=>S.stickers[u.id]).length + ABC_GROUPS.filter((_,i)=>S.stickers['abc-'+i]).length + snd.filter((_,i)=>S.stickers['snd-'+i]).length

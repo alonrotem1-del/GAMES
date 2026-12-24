@@ -332,6 +332,10 @@ const roadNodes = P => roadLevels(P).flatMap(k=>levelPath(k).map((n,i)=>({n, i, 
 /* the words of the levels on the road, in ALLWORDS's order: a child on level 1 gets level 1's 104 words, exactly the list from before level 2
    (the football drill and teaching a creature take their wrong pictures from it, rewards.js and creatures.js) */
 const roadWords = P => { const ks = roadLevels(P); return ALLWORDS.filter(w=>ks.includes(w.lvl||1)); };
+/* a world's name inside a line: level 3's names are questions ("מי אני?"), so in a line they go in quotes ("נמשיך עם "מי אני?"",
+   "האתגר "מי אני?"") and never end in "??"; level 1's and 2's as before ("האתגר של חיות") */
+const wq = n => /\?$/.test(n) ? `"${n}"` : n;
+const wOf = u => /\?$/.test(u.name) ? wq(u.name) : 'של ' + u.name;
 /* the parents' zone (core.js parents()): the level the child plays now, with its grades, and why */
 function lvNote(P){ const e = isObj(P.eng) ? P.eng : null, lv = enLvOf(P), r = roadLv(P);
   const why = r>lv ? `רמה ${lv} הושלמה` : !e ? 'כמו עד היום' : e.by==='parent' ? 'נבחרה כאן' : e.by==='up' ? 'נפתחה בסוף הרמה הקודמת'
@@ -550,8 +554,8 @@ EX.chat = (st, it, done) => {
   const foils = it.foils || shuffle([...new Set(unitOf(q).words.filter(o=>o!==q && o.a && o.a!==q.a).map(o=>o.a))]).slice(0,2);
   const opts = shuffle([right, ...foils.map(en=>({en}))]); it.ans = right;
   st.appendChild(prompt('רובי שואל באנגלית. מה התשובה הנכונה?', '', coach('chat')));
-  st.appendChild(sayButton(q.en));
-  st.appendChild(h('div','readme en sent', esc(q.en)));
+  const sb = sayButton(q.en); sb.classList.add('mid'); st.appendChild(sb);
+  st.appendChild(h('div','readme en sent ask', esc(q.en)));      // Robi's question: his own colour, never a fourth answer (a 320 px phone wraps it to the answers' width)
   const grid = h('div','choices words chat'); st.appendChild(grid);
   choices(grid, opts, right, o=>`<span class="en">${esc(o.en)}</span>`, null, b=>success(b, q.a, {fly:flyE()}), ()=>tryAgain(q.en), done);
   grid.querySelectorAll('.choice').forEach(b=>b.classList.add('word'));

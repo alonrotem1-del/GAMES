@@ -1780,7 +1780,7 @@ function nextStep(){
     if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', name:'מסע האותיות', where:'אנגלית · אותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
     if(en.kind==='snd'){ const g = SND[en.group]; return { subj:'en', node:en, sub:'אנגלית · צלילים', title:g.name, name:g.name, where:'אנגלית · צלילים', chips:g.words.slice(0,3).map(w=>WORDMAP.get(w).e) }; }
     if(en.kind==='story'){ const t = STORIES[en.group]; return { subj:'en', node:en, sub:'אנגלית · סיפור', title:t.he, name:t.he, where:'אנגלית · סיפור', chips:[t.icon,'📜'] }; }      // level 3
-    if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר של '+u.name, name:'האתגר של '+u.name, where:'אנגלית', chips:['🏆'] };
+    if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר '+wOf(u), name:'האתגר '+wOf(u), where:'אנגלית', chips:['🏆'] };      // (level 3's names are questions: wOf)
     const nth = Pn.filter(p=>p.unit===en.unit && p.kind==='learn').indexOf(en) + 1;
     return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, name:u.name, where:`אנגלית · שיעור ${nth}`,
       chips: en.lvl===3 ? [u.icon,'💬'] : en.idx.slice(0,4).map(i=>u.words[i].e) };      // level 3's pictures are scenes and counts: the world's own icon
@@ -1837,7 +1837,7 @@ function hub(quiet){
   // the English door: the whole road's stages (english-levels.js), never a level number
   const enLvs = roadLevels(), enP = enLvs.flatMap(levelPath), enDone = enP.filter(n=>S.done[n.id]).length, mp = mathProgress(S.grade), nx = nextStep();
   if(quiet !== 'tour'){ S.visits = (S.visits||0) + 1; save(); }
-  const nextTalk = nx ? (nx.subj==='en' && nx.node.kind==='learn' ? `נמשיך עם ${unitOf(nx.node).name}?` : 'נמשיך במסע?') : 'מה נשחק היום?';
+  const nextTalk = nx ? (nx.subj==='en' && nx.node.kind==='learn' ? (n => /\?$/.test(n) ? `נמשיך עם ${wq(n)}` : `נמשיך עם ${n}?`)(unitOf(nx.node).name) : 'נמשיך במסע?') : 'מה נשחק היום?';      // never "??" (level 3)
   const nm = esc(S.name), greet = S.visits===1 ? `נעים להכיר, ${nm}! אני רובי` : pick([`היי ${nm}! ${nextTalk}`, `${G('מוכן','מוכנה')} למסע, ${nm}?`, `איזה כיף שחזרת! ${nextTalk}`]);
   // the continue card: one picture; the big title is the stage's name (an English lesson's: its world), and the small line over it says
   // where, without repeating it (nextStep: name, where). A long title takes the picture's place, then a smaller size too (goFit)

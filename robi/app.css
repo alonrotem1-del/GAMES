@@ -243,12 +243,13 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .tabs{display:flex;gap:8px}
 .tabs button{flex:1;border:none;border-radius:var(--r-m);padding:10px;font-size:18px;background:var(--sky-lift);color:var(--fg-soft);font-family:var(--display);font-weight:600}
 .tabs button.on{background:var(--sun);color:var(--on-sun)}
-.album{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.album{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}      /* minmax: a long name (level 3's stories) never widens a column off the screen */
 .slot{border:none;border-radius:var(--r-m);background:var(--sky-lift);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;color:var(--fg)}
 .slot .e{font-size:46px}
 .slot .n{font-size:14px;line-height:1.2;text-align:center}
 .slot.got{background:radial-gradient(circle at 50% 40%,var(--paper) 50%,var(--sun) 51%);color:var(--ink)}
 .slot.miss .e{filter:brightness(0);opacity:.35}
+@media (max-width:360px){ .slot .e{font-size:38px;line-height:1} .slot .n{font-size:13px} }      /* a 320 px phone: a name in two lines still fits the square */
 .wlist{display:flex;flex-direction:column;gap:8px}
 .wgroup h3{font-family:var(--display);font-size:19px;margin-block:10px 6px;color:var(--fg-soft)}
 .wrow{display:flex;align-items:center;gap:12px;background:var(--paper);color:var(--ink);border:none;border-radius:var(--r-m);padding:8px 12px;width:100%;text-align:start}
@@ -339,6 +340,8 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .gapline .blank.on{min-width:0;height:auto;border-bottom-color:var(--mint);color:var(--mint-deep);animation:boing .4s ease}
 .reply{align-self:center;font-size:22px;line-height:1.35;color:var(--fg-soft);text-align:center}
 .choices.gapw .choice.word,.choices.chat .choice.word{font-size:26px;min-height:68px;padding:6px 12px;line-height:1.2}
+.readme.ask{background:var(--sky-lift);color:var(--fg);box-shadow:inset 0 0 0 3px var(--cyan);border-radius:var(--r-l) var(--r-l) var(--r-l) 6px}      /* Robi asks: a speech bubble, not a card to pick */
+@media (max-height:600px){ .readme.ask{font-size:24px;padding:8px 14px} .choices.chat .choice.word{min-height:56px;font-size:23px} }      /* a short phone: the three answers in view */
 button.readme{border:none;font-family:inherit}
 .bigpic.tfpic{width:auto;min-width:180px;height:180px;padding:0 12px;font-size:110px}
 .tilehead .tpic:has(.scn.next),.gpic:has(.scn.next){width:auto;min-width:108px;padding:0 8px}      /* a thing next to a place is wider than its box */
@@ -1218,10 +1221,15 @@ button.readme{border:none;font-family:inherit}
 .wnode.paid{opacity:.8}
 /* English levels (english-levels.js): a sounds stage on the map (lilac, the letters' cousin), the level-up line in the celebration,
    the parents' level control (its buttons under the text, apart from the row's own colour) */
-.wnode.snd:not(.lock){background:var(--lilac);color:var(--ink)}
+.wnode.snd:not(.lock):not(.gold){background:var(--lilac);color:var(--ink)}      /* a gold stage (done long ago) keeps its gold */
 .wnode.snd:not(.lock):not(.cur):not(.done){box-shadow:0 6px 0 var(--lilac-deep)}
 .wnode.snd{letter-spacing:0;white-space:nowrap;font-size:28px}
 .wnode.snd.cur{font-size:34px}
+/* a story stage (level 3): a scroll on parchment, its own colour on every world's field (a gold one keeps its gold) */
+.wnode.story:not(.lock):not(.gold){background:#ffe9b3;box-shadow:inset 0 0 0 3px #f0c66e,0 6px 0 #c9953e}
+.wnode.story.done:not(.lock):not(.gold){box-shadow:inset 0 0 0 3px #f0c66e,0 6px 0 var(--wd)}
+.wnode.story.cur{box-shadow:inset 0 0 0 3px #f0c66e,0 7px 0 var(--sun-deep),0 0 0 7px var(--sun),0 0 34px 10px rgba(255,201,60,.55)}
+.world.sunny .wnode.story.cur{box-shadow:inset 0 0 0 3px #f0c66e,0 7px 0 var(--sun-deep),0 0 0 7px #fff,0 0 30px 10px rgba(255,255,255,.6)}
 .lvup{font-family:var(--display);font-size:21px;font-weight:700;color:var(--on-mint);background:var(--mint);border-radius:99px;padding:5px 18px;margin:2px 0 8px;box-shadow:0 3px 0 var(--mint-deep);animation:nspop .5s cubic-bezier(.3,1.6,.5,1)}
 @media(prefers-reduced-motion:reduce){.lvup{animation:none}}
 .lv-row{flex-wrap:wrap}

@@ -1,9 +1,12 @@
-/* English levels (docs/english-levels-plan.md, section 16). Level 2 is in (its worlds, sounds and new kinds of exercise); a player with
-   no English level plays exactly as before:
+/* English levels (docs/english-levels-plan.md, section 16). Levels 2 and 3 are in (their worlds, the sounds and the stories, the new kinds
+   of exercise); a player with no English level plays exactly as before:
    A. level 1 is frozen: its worlds, path and words equal the snapshot taken before the work (english-l1.snapshot.json), level 2's 78
       words come after them, and every world lookup goes through unitOf
    B. level 2's data: words and pictures unique, the sounds groups and their foils, the road's 31 stages, the sentence frames (English and
       Hebrew, boy and girl), the new question forms, and level 1's questions unchanged; look-alike pictures never side by side
+   B3. level 3's data: 64 sentences (a gap once as a whole word, two other words, the Hebrew for a boy and a girl, a picture or a scene or
+      a count), their three pictures (never two alike, a scene's others the same two things elsewhere), the 7 stories and their questions,
+      the road's 31 stages (a story after worlds 2..8), every lesson built (keys s.<id> and st.<g>.<i>, never a word), the voice list
    C. saved players with no English level (grades 1-6) get none: same settings, next stage, "ממשיכים במסע", home door, parents' home
       activity; the parents' reset adds none (and keeps one that is there); the free part is still 11 of 47 stages
    D. a saved or pasted English level is checked: a bad record is cleaned or dropped, a good one is kept as it is, and no record
@@ -13,6 +16,10 @@
    H. level 2's exercises (read, sound, spell, order, a word's sentence in listen, two look-alike words): right, wrong then right, one try;
       then every level-2 stage played to its end through runEnglish (a fake clock), what it stores, and every line it says (English and
       Hebrew) is one the voice collectors list (tools/voice/phrases.js, tools/voice/he/collect-he.js), so the recordings can cover it
+   H3. level 3's exercises (a scene and a count heard, a sentence read, the gap, Robi asks, true or false, a sentence built, the sentence
+      cards, a story and its 📜 button, a story's questions): right, wrong then right, one try; a finished lesson stores only words
+   L. the spoken lines of levels 2 and 3: every level-3 stage played to its end (a girl, a fake clock); every line said is listed by the
+      voice collectors, level 2's are all recorded, level 3's not recorded yet are counted (a note), and one of them goes to the device voice
    J. the free part of the store build: 11 of level 2's 31 stages on the child's own level 2, none on another level; level 1's 11 for all;
       on the road, the next step goes through the free stages of both levels, and the free part ends when all are done
    I. the English level in the parents' zone: shown with its grades, raising it opens the new level from its start (level 1 stays open),
@@ -20,13 +27,18 @@
    K. the road (the owner's decisions): one map, level 1's worlds then level 2's once the child is there; finishing level 1 says "עולמות
       חדשים נפתחו!" and saves level 2 (it only opens more); the sounds stages on the map, the home screen, the celebration and the album;
       a child who finished level 1 before the levels; the child never sees a level's number
+   K3. level 3 on the road: level 2 finished says "עולמות חדשים נפתחו!" and saves level 3, its 8 worlds after level 2's (109 stages), the
+      story stages (📜, their own colour), the next step on a challenge and a story, a story's celebration (its sticker, its title to tap),
+      the album's 50 stickers, the parents' home activity (the world in quotes, the level), the journey's end; no "??", no level shown
+   J3. level 3's free part (11 of its 31 stages on the child's own level 3, none on another), the free road of a level-3 child, and the
+      parents choosing level 3 (and back to 2)
    F. the review of level 2, kept fixed: the store build's free part follows the level played now (a finished level chosen by a parent
       saves nothing); a saved level this version lacks is kept; the drill and the creature show the child's own levels' pictures, never
       two look-alikes; no look-alikes in memory, yes/no or options, and the jobs' he/she fits the picture; the map's last line; old
       players keep level 2's first-time lines; the album's stickers and the tiles' slots apart; the days' letters readable; the sounds
       tips in order (th, the silent e's example); the level-up said; no hand on the picture to spell, no toast over the tiles; order tiles
       give nothing away; the oo group, the scarf, the transliterations
-   Usage: node english-levels.js   ("english levels ok" at the end) */
+   Usage: node english-levels.js   ("english levels ok" at the end; ONLY=B3,H3 node english-levels.js runs just those parts) */
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 const ROBI = path.join(__dirname, '..', 'robi'), GAME = 'file://' + path.join(ROBI, 'index.html');
@@ -44,7 +56,10 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
   const p = await ctx.newPage();
   p.on('pageerror', e => fail('pageerror: ' + e.message));
   p.on('console', m => { if(m.type()==='error' && !/Fetch API cannot load file:.*\/voice\//.test(m.text()) && !/\/voice\/he\.js$/.test(m.location().url)) fail('console: ' + m.text()); });
-  const check = async (what, f) => { try{ await f(); }catch(e){ fail(`${what}: stopped: ${e.message.split('\n')[0]}`); } };
+  const only = (process.env.ONLY || '').split(',').filter(Boolean);      // ONLY=B3,H3 node english-levels.js: just those parts (while working on them)
+  const check = async (what, f) => { if(only.length && !only.some(k => what.startsWith(k + '.') || what.startsWith(k + ' '))) return;
+    try{ await f(); }catch(e){ fail(`${what}: stopped: ${e.message.split('\n')[0]}`); } };
+  let said2 = null;      // the lines the level-2 road said that are not recorded (H road), for the audit (L)
   const fresh = async () => { await p.goto(GAME); await p.evaluate(() => { localStorage.clear(); STORE = { profiles:[], cur:null }; save(); }); await p.reload(); await p.waitForTimeout(300); };
   await fresh();
 
@@ -164,6 +179,92 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       finally{ S = keepS; }
       return out; });
     r.forEach(m => fail('B: ' + m));
+  });
+
+  /* ---------- B3. level 3's data ---------- */
+  await check('B3. level 3 data', async () => {
+    const r = await p.evaluate(() => { const out = [], bad = m => out.push(m), keepS = S;
+      const all = UNITS3.flatMap(u => u.words), ids = all.map(s => s.id), HE = /[א-ת]/;
+      if(UNITS3.length !== 8 || UNITS3.some(u => u.words.length !== 8) || new Set(ids).size !== 64 || S3MAP.size !== 64) bad(`${UNITS3.length} worlds, ${all.length} sentences, ${new Set(ids).size} ids, ${S3MAP.size} in S3MAP`);
+      // worlds: what the map, the album and the parents need; sticker keys apart from every other level's and strand's
+      const wids = UNITS.concat(UNITS2, UNITS3).map(u => u.id);
+      if(new Set(wids).size !== wids.length || wids.some(id => /^(abc|snd|story)-/.test(id) || id === 'snd' || id === 'review')) bad('world ids (sticker keys) repeat: ' + wids.join());
+      UNITS3.forEach((u, ui) => { ['id', 'name', 'en', 'icon', 'fly', 'color', 'home'].forEach(k => { if(!u[k]) bad(`world ${u.id} has no ${k}`); });
+        if(!WORLD_LOOK[u.look]) bad(`world ${u.id} has no landscape (${u.look})`);
+        if(!Array.isArray(u.spell) || u.spell.length < 2 || u.spell.some(en => !WORDMAP.get(en) || !spellable(WORDMAP.get(en)))) bad(`world ${u.id}: words to spell the game cannot spell: ${u.spell}`);
+        u.words.forEach((s, k) => { if(s.id !== `${u.id}-${k}` || s.u !== u || s.ui !== ui || s.kind !== 's' || s.lvl !== 3 || S3MAP.get(s.id) !== s) bad('a sentence not registered with its world: ' + s.id); }); });
+      // sentences: a gap that is in the sentence exactly once as a whole word, two other words, the Hebrew for a boy and a girl, a picture
+      all.forEach(s => { const m = s.en.match(new RegExp('\\b' + escRe(s.gap) + '\\b', 'g'));
+        if(!/^[A-Z].*[.?!]$/.test(s.en) || /\s\s/.test(s.en)) bad('a sentence not written as one: ' + s.en);
+        if(!m || m.length !== 1 || !gapSplit(s)) bad(`the gap "${s.gap}" is not once in "${s.en}"`);
+        if(!Array.isArray(s.no) || s.no.length !== 2 || new Set(s.no).size !== 2 || s.no.includes(s.gap)) bad(`the wrong words of ${s.id}: ${s.no}`);
+        if(!orderable(s)) bad('a sentence too long to build from its words: ' + s.en);
+        const he = ['m', 'f'].map(g => { S = { gender:g, settings:{} }; try{ return heOf(s); } finally{ S = keepS; } });
+        if(!(typeof s.he === 'string' || Array.isArray(s.he) && s.he.length === 2) || he.some(t => typeof t !== 'string' || !HE.test(t) || /undefined|[{}]/.test(t))) bad(`the Hebrew of ${s.id}: ${JSON.stringify(he)}`);
+        if(s.sc){ if(s.sc.length !== 3 || !RELS.includes(s.sc[1]) || s.e !== SC(...s.sc)) bad('a scene not drawn: ' + s.id);
+          if(s.alt && (s.alt.length < 2 || s.alt.includes(s.sc[1]) || s.alt.some(x => !RELS.includes(x)))) bad('a scene\'s other places: ' + s.id); }
+        else if(s.cnt){ if(!(s.cnt[1] >= 1 && s.cnt[1] <= 5) || s.e !== CNT(...s.cnt)) bad('a count not drawn: ' + s.id); }
+        else if(!s.e || /</.test(s.e)) bad('a sentence without its picture: ' + s.id);
+        if(s.u.id === 'wh' ? !s.a || !/\?$/.test(s.en) : 'a' in s) bad(`${s.id}: a question without its answer, or an answer that is not a question's`); });
+      // its three pictures: its own first, never two alike; a scene's others are the same two things elsewhere (never a place of no alt),
+      // a count's the same thing another number of times, the others two sentences of its world with pictures not alike
+      let dup = 0, off = [];
+      for(let k = 0; k < 120; k++) all.forEach(s => { const o = picOpts(s), es = o.map(x => x.e);
+        if(o[0] !== s || o.length !== 3 || new Set(es).size !== 3) dup++;
+        if(s.sc){ const [a, rel, b] = s.sc; o.slice(1).forEach(x => { const r = x.id.split('~')[1]; if(x.e !== SC(a, r, b) || r === rel || s.alt && !s.alt.includes(r)) off.push(s.id + '~' + r); }); }
+        else if(s.cnt){ o.slice(1).forEach(x => { const n = +x.id.split('~')[1]; if(x.e !== CNT(s.cnt[0], n) || n === s.cnt[1] || n < 1 || n > 5) off.push(s.id + '~' + n); }); }
+        else o.slice(1).forEach(x => { if(x.u !== s.u || lookalike(x.e, es.filter(e => e !== x.e))) off.push(s.id + ' with ' + x.id); }); });
+      if(dup) bad(dup + ' picture sets that repeat a picture or lack the sentence\'s own');
+      if(off.length) bad('pictures that do not differ only in what the world teaches: ' + [...new Set(off)].slice(0, 6).join(', '));
+      // the stories: a title (English and Hebrew), lines, and three questions: true or false, three written answers, three pictures
+      if(STORIES.length !== 7) bad(STORIES.length + ' stories');
+      STORIES.forEach((T, g) => { if(!T.title || !HE.test(T.he || '') || !T.icon || !Array.isArray(T.lines) || T.lines.length < 4) bad(`story ${g}: title, Hebrew, icon or lines`);
+        T.lines.forEach(l => { if(!Array.isArray(l) || !/^[A-Z].*[.?!]$/.test(l[0]) || !HE.test(l[1] || '')) bad(`story ${g}: a line ${JSON.stringify(l)}`); });
+        const kinds = T.qs.map(q => 'tf' in q ? 'tf' : q.q ? 'q' : q.pic ? 'pic' : '?').sort().join();
+        if(kinds !== 'pic,q,tf') bad(`story ${g}: its questions are ${kinds}`);
+        T.qs.forEach(q => { if('tf' in q && (typeof q.yes !== 'boolean' || !/[.]$/.test(q.tf))) bad(`story ${g}: a true or false ${q.tf}`);
+          if(q.q && (!/\?$/.test(q.q) || !q.a || q.no.length !== 2 || q.no.includes(q.a) || new Set(q.no).size !== 2)) bad(`story ${g}: a question ${q.q}`);
+          if(q.pic && (!/\?$/.test(q.pic) || !q.a || q.no.length !== 2 || new Set([q.a, ...q.no]).size !== 3)) bad(`story ${g}: a picture question ${q.pic}`); }); });
+      // the road: 31 stages, a story after worlds 2..8 (after its world's challenge), every sentence taught once; ids that can be saved, apart from every other level's
+      const pids = PATH.concat(PATH2, PATH3).map(n => n.id);
+      if(new Set(pids).size !== pids.length || pids.some(id => !KEY_OK.test(id))) bad('stage ids repeat or cannot be saved');
+      if(PATH3.length !== 31) bad('level 3 has ' + PATH3.length + ' stages');
+      PATH3.forEach((n, i) => { if(n.lvl !== 3 || n.u !== UNITS3[n.unit] || unitOf(n) !== n.u) bad('a level-3 stage without its world: ' + n.id);
+        if(n.kind === 'story' && (n.unit !== n.group + 1 || PATH3[i - 1].id !== UNITS3[n.unit].id + '-x')) bad('a story stage out of place: ' + n.id); });
+      if(PATH3.filter(n => n.kind === 'story').map(n => n.group).join() !== '0,1,2,3,4,5,6') bad('the story stages: ' + PATH3.filter(n => n.kind === 'story').map(n => n.id));
+      UNITS3.forEach((u, ui) => { const idx = PATH3.filter(n => n.unit === ui && n.kind === 'learn').flatMap(n => n.idx).sort((a, b) => a - b);
+        if(idx.join() !== u.words.map((_, k) => k).join()) bad(`world ${u.id}: its lessons teach ${idx}`); });
+      const L3v = LEVELS[3];
+      if(!L3v || L3v.units !== UNITS3 || L3v.path !== PATH3 || L3v.grades !== 'ה׳–ו׳' || typeof L3v.build !== 'function' || levelPath(3) !== PATH3) bad('LEVELS[3] is not level 3');
+      if(ALLWORDS.length !== 182 || all.some(s => WORDMAP.has(s.en) || ALLWORDS.includes(s))) bad('a level-3 sentence is a word (ALLWORDS / WORDMAP)');
+      // every lesson of the road, built many times: exercises the game has, items keyed by their sentence ('s.<id>') or their story ('st.<g>.<i>'),
+      // the right option among the options, words to spell and sentences to build that fit, and the wh world asks and answers
+      S = newProfile({ name:'x', grade:5 }); S.settings.mic = false;
+      try{ for(let k = 0; k < 15; k++) PATH3.forEach(n => { const its = buildItems(n);
+        if(!its.length) bad('an empty lesson: ' + n.id);
+        if(n.kind === 'story' && (its[0].t !== 'story' || its[0].story !== n.group)) bad(`${n.id}: it does not start with its story`);
+        its.forEach((it, i) => { if(!EX[it.t]) bad(`${n.id}: no exercise ${it.t}`);
+          if(it.review){ if(!WORDMAP.has(it.w.en)) bad(`${n.id}: a review of ${it.w.en}`); return; }
+          if(it.t === 'spell'){ if(!spellable(it.w) || WORDMAP.get(it.w.en) !== it.w || !n.u.spell.includes(it.w.en)) bad(`${n.id}: spells ${it.w.en}`); return; }
+          if(it.t === 'intro'){ if(it.words.some(s => s.u !== n.u)) bad(`${n.id}: an intro of another world`); return; }
+          if(it.t === 'story') return;
+          if(n.kind === 'story'){ if(it.ctx !== n.group || !/^st\.\d\.\d$/.test(it.key)) bad(`${n.id}: a story question keyed ${it.key}, ctx ${it.ctx}`); }
+          else if(it.key !== 's.' + it.w.id || S3MAP.get(it.w.id) !== it.w) bad(`${n.id}: an item keyed ${it.key} for ${it.w && it.w.id}`);
+          if(it.opts && !it.opts.includes(it.ans || it.w)) bad(`${n.id}: options without the answer`);
+          if(it.t === 'order' && !orderable(it.w)) bad(`${n.id}: builds "${it.w.en}"`);
+          if(n.u.id === 'wh' && n.kind !== 'story' && ['listen', 'read', 'yesno'].includes(it.t)) bad(`${n.id}: a question heard as a picture (${it.t})`);
+          if(n.u.id !== 'wh' && it.t === 'chat' && n.kind !== 'story') bad(`${n.id}: a chat outside the wh world`); });
+        if(n.kind === 'challenge'){ const heard = new Set(its.filter(it => it.t === (n.u.id === 'wh' ? 'chat' : 'listen')).map(it => it.w.id));
+          if(heard.size !== 8) bad(`${n.id}: its challenge hears ${heard.size} of its 8 sentences`); } }); }
+      finally{ S = keepS; }
+      // the voice list: every sentence, the wh answers, the stories' titles, lines and questions (what the game says), nothing undefined
+      const ll = levelLines().map(x => x[0]), has = t => ll.includes(t);
+      all.forEach(s => { if(!has(s.en) || !has('Try again! ' + s.en) || s.a && !has(s.a)) bad('the voice list lacks ' + s.id); });
+      STORIES.forEach((T, g) => { if(!has(T.title) || T.lines.some(l => !has(l[0])) || !has(T.lines.map(l => l[0]).join(' '))) bad(`the voice list lacks story ${g}`);
+        T.qs.forEach(q => { ['tf', 'q', 'pic'].forEach(k => { if(q[k] && !has(q[k])) bad('the voice list lacks ' + q[k]); }); if(q.q && (!has(q.a) || !has('Try again! ' + q.q))) bad('the voice list lacks ' + q.a); }); });
+      if(ll.some(t => typeof t !== 'string' || /undefined|<|[{}]/.test(t))) bad('the voice list has a line that is not a sentence');
+      return out; });
+    r.forEach(m => fail('B3: ' + m));
   });
 
   /* ---------- C. saved players with no English level ---------- */
@@ -388,6 +489,93 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     if(JSON.stringify((r.four || []).sort()) !== JSON.stringify(['cheese', 'firefighter', 'pencil', 'ruler'])) fail('H: a lesson of the four stored ' + JSON.stringify(r.four));
   });
 
+  /* ---------- H3. level 3's exercises ---------- */
+  await check('H3. level 3 exercises', async () => {
+    await fresh();
+    await p.evaluate(() => { const q = newProfile({ name:'נועה', gender:'f', grade:5, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
+      q.eng = { lv:3, sk:0, pl:1, by:'test' }; q.settings.he = true; STORE.profiles.push(q); save(); enterProfile(q); });
+    await p.waitForSelector('.hub');
+    // each exercise alone in a lesson, as in H: what it says as it opens and shows, a right answer, or a miss and then the right answer
+    const r = await p.evaluate(async () => { const said = [], keep = speak, S3 = id => S3MAP.get(id), out = {};
+      speak = (t, lang) => { if(lang === 'en') said.push(t); return Promise.resolve(); };
+      const $$ = s => [...document.querySelectorAll('#stage ' + s)], txt = s => { const e = document.querySelector('#stage ' + s); return e ? e.textContent.trim() : null; };
+      const pickC = (o, right) => { const b = $$('.choice').find(x => right ? x._o === o : x._o !== o); b.click(); return b; };
+      const tiles = () => { for(let k = 0; k < $$('.tile[data-k]').length; k++) document.querySelector(`#stage .tile[data-k="${k}"]`).click(); };
+      const run = async (name, it, act, node) => { let ok = null, keys = null; said.length = 0;
+        runLesson(Object.assign({ id:'t3-' + name, kind:'test' }, node || {}), [it], { finish: L => { keys = Object.keys(L.res); }, back: () => {}, after: (x, k) => { ok = k; } });
+        await wait(800); const o = { start: said.slice(), readme: txt('.readme'), bubble: txt('.prompt .bubble'), he: txt('.tilehe'), pic: (document.querySelector('#stage .gpic, #stage .tfpic') || {}).innerHTML || '',
+          opts: $$('.choice').map(b => b.textContent.trim()), n: $$('.choice').length, tiles: $$('.tile').map(b => b.textContent), reply: txt('.reply'), ans: it.ans, isYes: it.isYes };
+        said.length = 0; const x = await act(o, it); await wait(1700); Object.assign(o, { ok, said: said.slice(), keys }, x || {}); out[name] = o; return o; };
+      const cat = S3('where-0'), dog = S3('where-3'), bird = S3('where-4'), stars = S3('thereis-5'), home = S3('wh-6'), name = S3('wh-0'), happy = S3('iam-0'), beach = S3('past-1');
+      // a scene heard, its three pictures (the same two things in three places), a miss
+      await run('listen', { t:'listen', w:cat, opts:picOpts(cat), key:'s.where-0' }, o => { o.scn = $$('.choice .scn').length; o.rels = $$('.choice .scn').map(x => x.classList[1]).sort().join(); pickC(cat, true); });
+      await run('listenMiss', { t:'listen', w:cat, opts:picOpts(cat), key:'s.where-0' }, async () => { pickC(cat, false); await wait(500); pickC(cat, true); });
+      await run('count', { t:'listen', w:stars, opts:picOpts(stars), key:'s.thereis-5' }, o => { o.counts = $$('.choice .scount').map(x => x.querySelectorAll('i').length); pickC(stars, true); });
+      // a sentence read (nothing said first), its picture; the bird is never drawn on the tree as a wrong picture
+      await run('read', { t:'read', w:bird, opts:picOpts(bird), key:'s.where-4' }, o => { o.rels = $$('.choice .scn').map(x => x.classList[1]).sort().join(); pickC(bird, true); });
+      await run('readMiss', { t:'read', w:bird, opts:picOpts(bird), key:'s.where-4' }, async () => { pickC(bird, false); await wait(500); pickC(bird, true); });
+      // the gap: a blank in the sentence, three words, the whole sentence said and the blank filled; a question's answer under it
+      await run('gap', { t:'gap', w:dog, key:'s.where-3' }, async (o, it) => { o.blank = $$('.gapline .blank').length; o.empty = txt('.gapline .blank'); pickC(it.ans, true); await wait(150); return { filled: txt('.gapline .blank') }; });
+      await run('gapMiss', { t:'gap', w:dog, key:'s.where-3' }, async (o, it) => { pickC(it.ans, false); await wait(500); pickC(it.ans, true); });
+      await run('gapWh', { t:'gap', w:home, key:'s.wh-6' }, (o, it) => { pickC(it.ans, true); });
+      // chat: Robi asks (said), three written answers; a story's question with its own two wrong answers
+      await run('chat', { t:'chat', w:name, key:'s.wh-0' }, (o, it) => { pickC(it.ans, true); });
+      await run('chatMiss', { t:'chat', w:name, key:'s.wh-0' }, async (o, it) => { pickC(it.ans, false); await wait(500); pickC(it.ans, true); });
+      // true or false under a picture: its own (yes) or a scene elsewhere (no); then a story's
+      await run('tfYes', { t:'yesno', tf:1, w:happy, yes:true, key:'s.iam-0' }, () => { document.querySelector('#stage .yn .yes').click(); });
+      await run('tfNo', { t:'yesno', tf:1, w:cat, yes:false, key:'s.where-0' }, async () => { document.querySelector('#stage .yn .yes').click(); await wait(500); document.querySelector('#stage .yn .no').click(); });
+      // a sentence built from its words: the first tile gives nothing away (no capital), the slots show it as written, its Hebrew under it
+      await run('order', { t:'order', w:beach, key:'s.past-1' }, () => { tiles(); return { built: $$('.tslot.on').map(x => x.textContent).join(' ') }; });
+      // the sentence intro cards: their own bubbles and font
+      await run('intro', { t:'intro', words:[cat, dog], noStar:true }, async o => { o.sent = $$('.card .word.en.sent').length; o.he1 = txt('.card .he'); document.querySelector('#stage .btn-go').click(); await wait(100);
+        o.b2 = txt('.prompt .bubble'); document.querySelector('#stage .btn-go').click(); });
+      // a story: its lines (each said when tapped, its Hebrew under it), the speaker reads it all, "קראתי!" goes on
+      await run('story', { t:'story', story:0, noStar:true }, async o => { const T = STORIES[0]; o.lines = $$('.story .sl').length; o.hes = $$('.story .sl .he').length; o.title = txt('.story .stitle');
+        said.length = 0; $$('.story .sl')[1].click(); await wait(50); o.tap = said.slice(); o.on = $$('.story .sl.on').length;
+        said.length = 0; document.querySelector('#stage .story .saybig').click(); await wait(50); o.all = said.slice(); o.want = T.lines.map(l => l[0]).join(' ');
+        said.length = 0; document.querySelector('#stage .btn-go').click(); });
+      // a story's questions: the 📜 button opens the story again, and goes back to the question
+      const qs = buildStory(PATH3.find(n => n.kind === 'story' && n.group === 3)), pic = qs.find(it => it.t === 'read'), ch = qs.find(it => it.t === 'chat'), tf = qs.find(it => it.t === 'yesno');
+      await run('stPic', pic, async (o, it) => { o.ctx = !!document.querySelector('#stage .ctxbtn'); document.querySelector('#stage .ctxbtn').click(); await wait(50);
+        o.ov = !!document.querySelector('.storyov .story'); o.ovLines = document.querySelectorAll('.storyov .sl').length;
+        [...document.querySelectorAll('.storyov .btn')].pop().click(); await wait(50); o.ovGone = !document.querySelector('.storyov');
+        said.length = 0; document.querySelector('#stage .readme').click(); await wait(50); o.ask = said.slice(); said.length = 0; pickC(it.ans, true); });
+      await run('stChat', ch, (o, it) => { o.foils = it.foils; pickC(it.ans, true); });
+      await run('stTf', tf, async (o, it) => { o.yes = it.isYes; document.querySelector('#stage .yn ' + (it.isYes ? '.no' : '.yes')).click(); await wait(500); document.querySelector('#stage .yn ' + (it.isYes ? '.yes' : '.no')).click(); });
+      // one try (the tower's seam): the pick is final and silent
+      for(const [nm, it] of [['gapOnce', { t:'gap', w:dog, key:'s.where-3', pl:1 }], ['chatOnce', { t:'chat', w:name, key:'s.wh-0', pl:1 }]])
+        await run(nm, it, async (o, it2) => { const b = pickC(it2.ans, false); const picked = b.classList.contains('picked'), shown = !!document.querySelector('#stage .choice.wrong, #stage .choice.right'); await wait(100); return { picked, shown }; }, { place:true, total:1 });
+      // a lesson of level-3 items, finished: S.words gets only the word spelt, never a sentence's or a story's key
+      const keep2 = JSON.stringify(S.words); let fin = null; said.length = 0;
+      runLesson(PATH3[0], [{ t:'gap', w:happy, key:'s.iam-0' }, Object.assign({}, ch), { t:'spell', w:WORDMAP.get('happy') }], { finish: L => { fin = Object.keys(L.res); englishFinish(L); }, back: () => {} });
+      for(let k = 0; k < 3; k++){ await wait(800); const it = L.items[L.i]; if(it.t === 'spell') tiles(); else pickC(it.ans, true); await wait(1700); }
+      out.fin = { res: fin, words: Object.keys(S.words), was: keep2 }; document.querySelectorAll('.overlay').forEach(o => o.remove()); L = null;
+      speak = keep; return out; });
+    const want = (name, cond, what) => { if(!cond) fail(`H3: ${name}: ${what}: ` + JSON.stringify(r[name])); };
+    const has = (name, line) => r[name].said.includes(line);
+    want('listen', r.listen.ok === true && r.listen.start.join() === 'The cat is on the box.' && r.listen.n === 3 && r.listen.scn === 3 && r.listen.rels.split(',').length === 3 && new Set(r.listen.rels.split(',')).size === 3 && r.listen.rels.includes('on'), 'a scene heard');
+    want('listenMiss', r.listenMiss.ok === false && has('listenMiss', 'Try again! The cat is on the box.'), 'a miss');
+    want('count', r.count.ok === true && r.count.counts.length === 3 && r.count.counts.includes(5) && new Set(r.count.counts).size === 3, 'a count heard');
+    want('read', r.read.ok === true && !r.read.start.length && r.read.readme === 'The bird is in the tree.' && has('read', 'The bird is in the tree.') && !r.read.rels.split(',').includes('on'), 'a sentence read');
+    want('readMiss', r.readMiss.ok === false && has('readMiss', 'Try again!'), 'a miss');
+    want('gap', r.gap.ok === true && !r.gap.start.length && r.gap.blank === 1 && r.gap.empty === '' && r.gap.filled === 'next to' && r.gap.n === 3 && r.gap.opts.slice().sort().join() === 'in,next to,under' && has('gap', 'The dog is next to the door.') && r.gap.keys.join() === 's.where-3', 'the gap');
+    want('gapMiss', r.gapMiss.ok === false && has('gapMiss', 'Try again!'), 'a miss');
+    want('gapWh', r.gapWh.ok === true && r.gapWh.reply === '— I live in a small town.' && r.gapWh.opts.slice().sort().join() === 'What,Where,Who', 'a question with its answer');
+    want('chat', r.chat.ok === true && r.chat.start.join() === 'What is your name?' && r.chat.n === 3 && r.chat.opts.includes('My name is Robi.') && has('chat', 'My name is Robi.') && r.chat.readme === 'What is your name?', 'Robi asks');
+    want('chatMiss', r.chatMiss.ok === false && has('chatMiss', 'Try again! What is your name?'), 'a miss');
+    want('tfYes', r.tfYes.ok === true && r.tfYes.isYes === true && has('tfYes', 'Yes! I am happy.') && r.tfYes.readme === 'I am happy.' && /😀/.test(r.tfYes.pic) && r.tfYes.bubble.includes('קראי את המשפט'), 'true');
+    want('tfNo', r.tfNo.ok === false && r.tfNo.isYes === false && /class="scn (in|under|next)"/.test(r.tfNo.pic) && has('tfNo', 'Try again!') && has('tfNo', 'No!'), 'false, a scene elsewhere');
+    want('order', r.order.ok === true && r.order.built === 'Yesterday I went to the beach.' && r.order.tiles.includes('yesterday') && !r.order.tiles.some(t => /[.?!]$/.test(t)) && r.order.he === 'אתמול הלכתי לחוף הים.' && has('order', 'Yesterday I went to the beach.'), 'a sentence built');
+    want('intro', r.intro.ok === true && r.intro.sent === 1 && r.intro.he1 === 'החתול על הקופסה.' && /^משפטים חדשים!/.test(r.intro.bubble) && /^עוד משפט!/.test(r.intro.b2) && r.intro.start.join() === 'The cat is on the box.', 'the sentence cards');
+    want('story', r.story.ok === true && r.story.start.join() === "Maya's Cat" && r.story.lines === 6 && r.story.hes === 6 && r.story.tap.join() === 'She is ten.' && r.story.on === 1 && r.story.all.join() === r.story.want && r.story.title === "Maya's Cat", 'the story');
+    want('stPic', r.stPic.ok === true && r.stPic.ctx && r.stPic.ov && r.stPic.ovLines === 6 && r.stPic.ovGone && r.stPic.start.join() === 'How many birds are there?' && r.stPic.ask.join() === 'How many birds are there?' && r.stPic.n === 3, "a story's picture question and the 📜 button");
+    want('stChat', r.stChat.ok === true && r.stChat.opts.slice().sort().join() === ['He is riding his bike.', 'He is sleeping.', 'He is eating.'].sort().join() && has('stChat', 'He is riding his bike.'), "a story's question");
+    want('stTf', r.stTf.ok === false && r.stTf.bubble === 'לפי הסיפור: זה נכון?' && has('stTf', 'Try again!'), "a story's true or false");
+    ['gapOnce', 'chatOnce'].forEach(n => want(n, r[n].ok === false && r[n].picked && !r[n].shown && !r[n].said.some(t => /Try again|Great|\./i.test(t)), 'one try'));
+    const odd = r.fin.words.filter(k => /^(s|st)\./.test(k));
+    if(!r.fin.res || r.fin.res.sort().join() !== 'happy,s.iam-0,st.3.1' || odd.length || r.fin.words.join() !== 'happy') fail('H3: a finished level-3 lesson stored ' + JSON.stringify(r.fin));
+  });
+
   /* every level-2 stage played to its end through runEnglish, with a fake clock (a child of grade 4, Hebrew instructions on, a Hebrew voice
      so every Hebrew line is said, the first-time lines of the new kinds still due). The first time each kind comes up it is answered
      wrong first. Every line said must be one the voice collectors list, so the recordings can cover it */
@@ -440,7 +628,10 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       stickers: UNITS2.filter(u => !S.stickers[u.id]).map(u => u.id), eng: JSON.stringify(S.eng),
       coach: ['read', 'sound', 'spell', 'order'].filter(k => { const C = coachLines(), l = typeof C[k] === 'string' ? { t:C[k] } : C[k], line = l && cleanHe(l.sp || l.t);
         return !__said.some(([g, t]) => g === 'he' && t === line); }),
-      heParts: __said.filter(x => x[0] === 'he').map(x => heParts(x[1])), enSplit: __said.filter(x => x[0] === 'en').map(x => voiceParts(x[1]).map(v => v.k)) }));
+      heParts: __said.filter(x => x[0] === 'he').map(x => heParts(x[1])), enSplit: __said.filter(x => x[0] === 'en').map(x => voiceParts(x[1]).map(v => v.k)),
+      unrec: { en: [...new Set(__said.filter(x => x[0] === 'en').flatMap(x => voiceParts(x[1]).map(v => v.k)).filter(k => !hasKey(VOICE_INDEX.lines, k)))],
+        he: [...new Set(__said.filter(x => x[0] === 'he' && !heParts(heWords(x[1])).every(k => hasKey(VOICE_HE.lines, k))).map(x => cleanHe(heWords(x[1]))))] } }));      // (heRec: false here once a file failed to load, file://)
+    said2 = r.unrec;      // for L: level 2's lines are all recorded
     if(r.notDone.length) fail('H road: stages not done: ' + r.notDone.join(', '));
     if(r.l1) fail('H road: level-1 stages were marked done');
     if(r.odd.length) fail('H road: results stored for keys that are not words: ' + r.odd.join(', '));
@@ -456,6 +647,93 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     if(r.coach.length) fail('H road: first-time lines not said: ' + r.coach.join(', '));
     if(r.enSplit.length < 500 || r.heParts.length < 50) fail(`H road: only ${r.enSplit.length} English and ${r.heParts.length} Hebrew lines said`);
     await c2.close();
+  });
+
+  /* ---------- L. the spoken lines of levels 2 and 3 ----------
+     every level-3 stage played to its end through runEnglish (a girl of grade 5, the Hebrew under the English, Hebrew instructions on, a
+     Hebrew voice, level 3's first-time lines still due), each kind answered wrong first the first time (a story's questions apart). Every line
+     said is one the voice collectors list; level 2's lines (the H road) are all recorded; level 3's that are not recorded yet are counted,
+     and one of them goes to the device's voice, whole */
+  await check('L. the level-3 road played, the lines said', async () => {
+    const c3 = await browser.newContext({ viewport:{ width:360, height:740 }, reducedMotion:'reduce' });
+    await c3.addInitScript(() => { window.SpeechSynthesisUtterance = class { constructor(t){ this.text = t; } };
+      const ss = window.speechSynthesis; if(ss){ ss.getVoices = () => [{ name:'FakeHebrew', lang:'he-IL' }, { name:'Samantha', lang:'en-US' }]; ss.speak = u => setTimeout(() => u.onend && u.onend(), 10); ss.cancel = () => {}; } });
+    const q = await c3.newPage();
+    q.on('pageerror', e => fail('L: pageerror: ' + e.message));
+    q.on('console', m => { if(m.type()==='error' && !/Fetch API cannot load file:.*\/voice\//.test(m.text()) && !/\/voice\/he\.js$/.test(m.location().url)) fail('L: console: ' + m.text()); });
+    await q.clock.install();
+    await q.goto(GAME); await q.evaluate(() => { localStorage.clear(); STORE = { profiles:[], cur:null }; save(); }); await q.reload(); await q.clock.runFor(500);
+    await q.evaluate(() => {
+      const tips = Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()); ['gap', 'chat', 'story', 'intro', 'listen', 'read', 'yesno'].forEach(k => delete tips['c.' + k]);
+      const k = newProfile({ name:'נועה', gender:'f', grade:5, fav:'ball', tips, settings:Object.assign(newProfile().settings, { heAudio:true, he:true }) });
+      k.eng = { lv:3, sk:0, pl:1, by:'test' }; STORE.profiles.push(k); save(); enterProfile(k);
+      window.__said = []; speak = (t, lang) => { __said.push([lang, t]); return Promise.resolve(lang === 'he' ? true : undefined); };
+      const wrongFirst = new Set(); window.__kinds = {}; window.__lvup = [];
+      window.__auto = () => {
+        if(document.querySelector('.celebrate')){ if(document.querySelector('.celebrate .lvup')) __lvup.push(L && L.node.id); return 'end'; }
+        const it = L && L.items[L.i]; if(!it) return 'wait';
+        const t = it.t, st = document.getElementById('stage'), one = s => st.querySelector(s), all = s => [...st.querySelectorAll(s)], target = it.ans || it.w;
+        const kind = t + (it.tf ? '.tf' : '') + (it.ctx != null ? '.story' : ''); __kinds[kind] = (__kinds[kind] || 0) + 1;
+        const miss = !wrongFirst.has(kind) && !['intro', 'story', 'memory', 'robot'].includes(t);
+        if(t === 'intro' || t === 'robot' || t === 'story'){ const b = one('.btn-go'); if(!b || b.disabled) return 'wait'; b.click(); return t; }
+        if(t === 'memory'){ const left = all('.mcard:not(.matched)'); if(!left.length || all('.mcard.open:not(.matched)').length) return 'wait';
+          left[0].click(); left.find(b => b !== left[0] && b.dataset.id === left[0].dataset.id).click(); return t; }
+        if(t === 'yesno'){ const y = one('.yn .yes'), n = one('.yn .no'); if(!y) return 'wait'; const yes = it.tf ? it.isYes : one('.bigpic').textContent === it.w.e;
+          if(miss){ wrongFirst.add(kind); (yes ? n : y).click(); } (yes ? y : n).click(); return t; }
+        if(t === 'spell' || t === 'order'){ const ts = all('.tile'); if(!ts.length || ts.some(b => b.disabled)) return 'wait';
+          if(miss){ wrongFirst.add(kind); const k0 = ts.find(b => b.dataset.k === '0'), w = ts.find(b => b.dataset.k == null) || ts.find(b => b.dataset.k != null && b.textContent !== k0.textContent); if(w) w.click(); }
+          for(let k = 0; k < ts.filter(b => b.dataset.k != null).length; k++) one(`.tile[data-k="${k}"]`).click(); return t; }
+        const cs = all('.choice'); if(!cs.length || cs.some(b => b.disabled || b.classList.contains('right'))) return 'wait';
+        const r = cs.find(b => b._o === target); if(!r) return 'stuck: ' + t;
+        if(miss){ wrongFirst.add(kind); cs.find(b => b._o !== target).click(); } r.click(); return t;
+      };
+    });
+    const ids = await q.evaluate(() => PATH3.map(n => n.id)), stuck = [];
+    for(let i = 0; i < ids.length; i++){
+      await q.evaluate(i => { document.querySelectorAll('.overlay').forEach(o => o.remove()); runEnglish(PATH3[i]); }, i);
+      let res = '';
+      for(let k = 0; k < 400 && res !== 'end' && !res.startsWith('stuck'); k++){ await q.clock.runFor(1200); res = await q.evaluate(() => __auto()); }
+      if(res !== 'end') stuck.push(`${ids[i]} (${res})`);
+    }
+    if(stuck.length) fail('L: stages that did not end: ' + stuck.join(', '));
+    const r = await q.evaluate(() => ({ notDone: PATH3.filter(n => !S.done[n.id]).map(n => n.id), other: PATH.concat(PATH2).filter(n => S.done[n.id]).length,
+      odd: Object.keys(S.words).filter(k => WORDMAP.get(k) === undefined),
+      stickers: UNITS3.map(u => u.id).concat(STORIES.map((_, g) => 'story-' + g)).filter(k => !S.stickers[k]), eng: JSON.stringify(S.eng), kinds: __kinds, lvup: __lvup,
+      coach: ['gap', 'chat', 'story', 'intro.s', 'listen.s', 'read.s', 'yesno.tf'].filter(k => { const C = coachLines(), l = typeof C[k] === 'string' ? { t:C[k] } : C[k], line = l && cleanHe(l.sp || l.t);
+        return !__said.some(([g, t]) => g === 'he' && t === line); }),
+      boyish: [...new Set(__said.filter(x => x[0] === 'he' && /(^|\s)ו?(קרא|בחר|הקשב|לחץ|אמור|חזור)(\s|[.,!?:]|$)/.test(cleanHe(x[1]))).map(x => cleanHe(x[1])))],
+      heParts: __said.filter(x => x[0] === 'he').map(x => heParts(x[1])), enSplit: __said.filter(x => x[0] === 'en').map(x => voiceParts(x[1]).map(v => v.k)),
+      unrec: { en: [...new Set(__said.filter(x => x[0] === 'en').flatMap(x => voiceParts(x[1]).map(v => v.k)).filter(k => !hasKey(VOICE_INDEX.lines, k)))],
+        he: [...new Set(__said.filter(x => x[0] === 'he' && !heParts(heWords(x[1])).every(k => hasKey(VOICE_HE.lines, k))).map(x => cleanHe(heWords(x[1]))))] } }));      // (heRec: false here once a file failed to load, file://)
+    if(r.notDone.length) fail('L: level-3 stages not done: ' + r.notDone.join(', '));
+    if(r.other) fail('L: stages of levels 1 and 2 were marked done');
+    if(r.odd.length) fail('L: results stored for keys that are not words: ' + r.odd.join(', '));
+    if(r.stickers.length) fail('L: stickers not given (a world\'s challenge, a story): ' + r.stickers.join(', '));
+    if(r.eng !== '{"lv":3,"sk":0,"pl":1,"by":"test"}' || r.lvup.length) fail('L: level 3 done changed the level, or said new worlds opened: ' + r.eng + ' ' + r.lvup);
+    const kinds = ['intro', 'listen', 'read', 'gap', 'yesno.tf', 'order', 'spell', 'chat', 'story', 'yesno.tf.story', 'chat.story', 'read.story'].filter(k => !r.kinds[k]);
+    if(kinds.length) fail('L: kinds of exercise the road never gave: ' + kinds.join(', ') + ' ' + JSON.stringify(r.kinds));
+    if(r.coach.length) fail('L: first-time lines not said: ' + r.coach.join(', '));
+    if(r.boyish.length) fail('L: a girl heard a boy\'s instruction: ' + r.boyish.join(' | '));
+    const enList = tool('tools/voice/phrases.js', '--list'), heList = heListAll();
+    const enKeys = new Set(await q.evaluate(list => list.flatMap(t => voiceParts(t).map(v => v.k)), enList));
+    const missEn = [...new Set(r.enSplit.flat().filter(k => !enKeys.has(k)))], missHe = [...new Set(r.heParts.flat().filter(k => !heList.has(k)))];
+    if(missEn.length) fail('L: English said that the voice list does not have: ' + missEn.join(' | '));
+    if(missHe.length) fail('L: Hebrew said that the Hebrew collector does not have: ' + missHe.join(' | '));
+    if(r.enSplit.length < 400 || r.heParts.length < 40) fail(`L: only ${r.enSplit.length} English and ${r.heParts.length} Hebrew lines said`);
+    // recorded: level 2's lines all; level 3's not yet (they play in the device's voice until they are)
+    if(said2 && (said2.en.length || said2.he.length)) fail('L: level-2 lines that are not recorded: ' + said2.en.concat(said2.he).slice(0, 8).join(' | '));
+    if(r.unrec.en.length || r.unrec.he.length) console.log(`note: level 3 said ${r.unrec.en.length} English sentences and ${r.unrec.he.length} Hebrew lines that are not recorded yet (the device's voice says them)`);
+    await c3.close();
+    // an unrecorded line goes to the device's voice, whole and once (the real speak, not the tests' stand-in)
+    const enPick = r.unrec.en.find(k => /^[A-Z]/.test(k)) || null, hePick = r.unrec.he[0] || null;
+    const dv = await p.evaluate(async ({ en, he }) => { const got = [], ss = speechSynthesis, keep = ss.speak; ss.speak = u => { got.push([u.lang, u.text]); keep(u); };
+      const out = {};
+      try{ if(en){ out.enPlayed = await playVoice(en, 0.8); got.length = 0; await speak(en, 'en'); out.en = got.slice(); }
+        if(he){ got.length = 0; out.heRet = await speak(he, 'he'); out.he = got.slice(); } }
+      finally{ ss.speak = keep; }
+      return out; }, { en: enPick, he: hePick });
+    if(enPick && (dv.enPlayed !== false || JSON.stringify(dv.en) !== JSON.stringify([['en-US', enPick]]))) fail('L: an unrecorded English line in the device voice: ' + JSON.stringify(dv));
+    if(hePick && (dv.heRet !== true || dv.he.length !== 1 || dv.he[0][0] !== 'he-IL')) fail('L: an unrecorded Hebrew line in the device voice: ' + JSON.stringify(dv));
   });
 
   /* ---------- M. the map with a start point ---------- */
@@ -675,6 +953,143 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     // 6, 7
     if(!r.home.includes(r.homeWant) || !/מזג אוויר/.test(r.homeWant)) fail("K: the parents' home activity is not the level-2 world the child is on: " + r.homeWant);
     if(r.lockToast !== 'קודם מסיימים את השלב המסומן') fail('K: a locked level-2 stage says ' + r.lockToast);
+  });
+
+  /* ---------- K3. level 3 on the road: level 2 finished, its worlds and stories, the home screen, the celebration, the album ---------- */
+  await check('K3. level 3 on the road', async () => {
+    await fresh();
+    const r = await p.evaluate(async () => { const tips = Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()), o = {};
+      const a = newProfile({ name:'נועה', gender:'f', grade:4, fav:'ball', tips }); a.eng = { lv:2, sk:0, pl:1, by:'test' };
+      PATH.forEach(n => a.done[n.id] = true); PATH2.slice(0, -1).forEach(n => a.done[n.id] = true); STORE.profiles = [a]; save(); enterProfile(a);
+      const order = () => roadLevels().flatMap(k => LEVELS[k].units.flatMap((u, ui) => levelPath(k).filter(n => n.unit === ui)));
+      const look = () => { englishMap(); const ws = [...document.querySelectorAll('#map section.world')], bs = [...document.querySelectorAll('#map .wnode')], ids = order().map(n => n.id), m = {};
+        bs.forEach((b, i) => { m[ids[i]] = b.classList.contains('cur') ? 'cur' : b.classList.contains('done') ? 'done' : b.classList.contains('lock') ? 'lock' : 'open'; });
+        return { worlds: ws.length, nodes: bs.length, ids: ids.length, m, prog: ws.map(w => w.querySelector('.wpr').textContent),
+          text: document.getElementById('app').textContent, end: document.querySelector('#map .mapend').textContent, extra: !!document.querySelector('.lvchips, .lvbadge, .placecard'),
+          story: bs.filter(b => b.classList.contains('story')).map(b => b.textContent + '|' + b.getAttribute('aria-label')),
+          storyBg: (() => { const b = bs.find(x => x.classList.contains('story') && !x.classList.contains('lock')); return b ? getComputedStyle(b).backgroundColor : null; })() }; };
+      const hubLook = () => { hub('tour'); const d = document.querySelector('#go-en'); return { door: d.getAttribute('aria-label'), text: document.querySelector('.hub').textContent, card: (document.getElementById('h-go') || {}).textContent || '' }; };
+      // 1. level 2's last stage: "new worlds", level 3 saved (by:'up'), its worlds on the road after level 2's, its first world open
+      const last = PATH2[PATH2.length - 1]; runEnglish(last); englishFinish(L);
+      const cel = document.querySelector('.celebrate'); o.cel = { lvup: (cel.querySelector('.lvup') || {}).textContent, text: cel.textContent };
+      o.eng = JSON.stringify(a.eng); document.querySelectorAll('.overlay').forEach(x => x.remove());
+      o.b = look(); o.bh = hubLook(); const nx = nextStep(); o.bnx = [nx.node.id, nx.sub, nx.title, nx.chips.join('')];
+      // the greetings never end in "??" (a level-3 world's name is a question)
+      o.greet = []; for(let k = 0; k < 30; k++){ hub(); const t = (document.querySelector('.scene .say') || {}).textContent || ''; if(/\?\?|\?"\?/.test(t)) o.greet.push(t); }
+      // 2. a challenge next: its title; then a story next: its face on the map, its card, its celebration (sticker and title chip)
+      PATH3.slice(0, 2).forEach(n => a.done[n.id] = true); save(); const cx = nextStep(); o.chal = [cx.node.id, cx.sub, cx.title];
+      PATH3.slice(0, 6).forEach(n => a.done[n.id] = true); save();
+      o.c = look(); const sx = nextStep(); o.storyNext = [sx.node.id, sx.sub, sx.title, sx.chips.join('')];
+      runEnglish(PATH3[6]); englishFinish(L); const c2 = document.querySelector('.celebrate');
+      o.storyCel = { sticker: (c2.querySelector('.sticker') || {}).textContent, small: !!c2.querySelector('.sticker.small, .sticker.sm'), chips: [...c2.querySelectorAll('.chip')].map(x => x.textContent.trim() + '|' + x.dataset.w), got: !!S.stickers['story-0'], text: c2.textContent };
+      const said = [], keep = speak; speak = (t, lang) => { said.push([lang, t]); return Promise.resolve(); };
+      c2.querySelector('.chip').click(); await wait(20); o.chipSaid = said.slice(); speak = keep;
+      document.querySelectorAll('.overlay').forEach(x => x.remove());
+      // 3. a level-3 world's lessons on the celebration: its sentences as chips
+      runEnglish(PATH3[7]); englishFinish(L); o.sentChips = [...document.querySelectorAll('.celebrate .chip.s')].map(x => x.dataset.w); document.querySelectorAll('.overlay').forEach(x => x.remove());
+      o.sentWant = PATH3[7].idx.map(i => PATH3[7].u.words[i].en);
+      // 4. the album: every level's stickers in the road's order, a missing level-3 sticker says how to get it
+      album('stickers'); o.album = { slots: document.querySelectorAll('.album .slot').length, note: document.querySelector('#pn .note').textContent, got: [...document.querySelectorAll('.album .slot.got')].map(x => x.textContent) };
+      const slots = [...document.querySelectorAll('.album .slot')]; slots[50 - 7 - 8 + 1].click(); await wait(20);      // level 3's second world ("איפה זה?"): its worlds, then the 7 stories, come last
+      o.albumToast = [...document.querySelectorAll('.toast')].map(t => t.textContent).pop() || '';
+      slots[49].click(); await wait(20); o.albumToast2 = [...document.querySelectorAll('.toast')].map(t => t.textContent).pop() || '';
+      o.albumText = document.getElementById('app').textContent;
+      // 5. the parents' home activity: the level-3 world the child is on, its name in quotes, the level for the parents
+      a.words.cat = { s:2, due:Date.now() + 864e5 }; save(); parents(a.id); o.home = ((document.getElementById('pdash') || {}).textContent || '').match(/מה לתרגל יחד בבית:[^.]*?באנגלית( · רמה \d)?/); o.home = o.home && o.home[0]; S = a;
+      // 6. all of level 3 done: the journey's end, and no level after it
+      PATH3.forEach(n => a.done[n.id] = true); save(); o.e = look(); o.eng2 = JSON.stringify(a.eng); o.enx = nextStep(); o.enx = o.enx && o.enx.subj;
+      o.eh = hubLook();
+      return o; });
+    const no = (t, where) => { if(/רמה|ה׳–ו׳|ד׳–|א׳–ג׳/.test(t)) fail(`K3: a level is named to the child (${where})`); };
+    // 1
+    if(r.cel.lvup !== '🎉 עולמות חדשים נפתחו!') fail('K3: the level-up line after level 2: ' + r.cel.lvup);
+    if(r.eng !== JSON.stringify({ lv:3, sk:0, pl:1, by:'up' })) fail('K3: the level saved after level 2: ' + r.eng);
+    no(r.cel.text, 'celebration'); no(r.b.text, 'map'); no(r.bh.text, 'home');
+    if(r.b.worlds !== 29 || r.b.nodes !== 109 || r.b.ids !== 109 || r.b.extra) fail(`K3: after level 2 the road has ${r.b.worlds} worlds, ${r.b.nodes} stages` + (r.b.extra ? ', and a level chip or badge' : ''));
+    const l3 = id => /^(iam|where|ican|thereis|doing|myday|wh|past|story)-/.test(id);
+    const notDone = Object.keys(r.b.m).filter(id => !l3(id) && r.b.m[id] !== 'done');
+    if(notDone.length) fail('K3: levels 1 and 2 are not all done and open: ' + notDone.map(id => id + ':' + r.b.m[id]).join(', '));
+    if(r.b.m['iam-0'] !== 'cur' || Object.keys(r.b.m).filter(id => l3(id) && id !== 'iam-0').some(id => r.b.m[id] !== 'lock')) fail('K3: level 3 after the level-up: ' + JSON.stringify(Object.entries(r.b.m).slice(78, 84)));
+    if(r.b.prog[21] !== 'מכאן ⬇️' || r.b.prog.slice(22).some(t => t !== 'נפתח בהמשך')) fail("K3: level 3's worlds say " + r.b.prog.slice(21).join(' | '));
+    if(r.b.story.length !== 7 || r.c.story[0] !== '📜|סיפור') fail('K3: the story stages on the map: ' + r.b.story.join(', ') + ' / ' + r.c.story[0]);
+    if(r.bh.door !== 'אנגלית: 78 מתוך 109 שלבים') fail('K3: the English door: ' + r.bh.door);
+    if(JSON.stringify(r.bnx) !== JSON.stringify(['iam-0', 'אנגלית · מי אני?', 'מי אני? · שיעור 1', '🙋💬'])) fail('K3: the next step after level 2: ' + JSON.stringify(r.bnx));
+    if(r.greet.length) fail('K3: a greeting with "??": ' + r.greet[0]);
+    if(r.b.end !== 'עוד עולמות מחכים בהמשך המסע...') fail('K3: the map\'s last line on level 3: ' + r.b.end);
+    // 2
+    if(JSON.stringify(r.chal) !== JSON.stringify(['iam-x', 'אנגלית · מי אני?', 'האתגר "מי אני?"'])) fail('K3: the next step on a level-3 challenge: ' + JSON.stringify(r.chal));
+    if(r.c.m['story-0'] !== 'cur' || r.c.storyBg !== 'rgb(255, 233, 179)') fail('K3: the story stage on the map (current, its own colour): ' + JSON.stringify([r.c.m['story-0'], r.c.storyBg]));
+    if(JSON.stringify(r.storyNext) !== JSON.stringify(['story-0', 'אנגלית · סיפור', 'החתול של מאיה', '🐱📜'])) fail('K3: the next step on a story: ' + JSON.stringify(r.storyNext));
+    if(r.storyCel.sticker !== '🐱' || r.storyCel.small || !r.storyCel.got || JSON.stringify(r.storyCel.chips) !== JSON.stringify(["📜 Maya's Cat|Maya's Cat"])) fail("K3: the story's celebration: " + JSON.stringify(r.storyCel));
+    if(JSON.stringify(r.chipSaid) !== JSON.stringify([['en', "Maya's Cat"]])) fail("K3: the story's chip says " + JSON.stringify(r.chipSaid));
+    no(r.storyCel.text, 'story celebration');
+    if(JSON.stringify(r.sentChips) !== JSON.stringify(r.sentWant) || r.sentWant.length !== 4) fail("K3: a level-3 lesson's chips: " + r.sentChips.join(' | '));
+    // 4
+    if(r.album.slots !== 50 || !/מתוך 50 מדבקות/.test(r.album.note) || !r.album.got.some(t => /החתול של מאיה/.test(t))) fail('K3: the album: ' + JSON.stringify(r.album));
+    if(r.albumToast !== '🏆 מנצחים באתגר "איפה זה?" ומקבלים את המדבקה') fail('K3: a missing level-3 sticker says ' + r.albumToast);
+    if(r.albumToast2 !== 'קוראים את הסיפור ועונים על השאלות, ומקבלים את המדבקה') fail('K3: a missing story sticker says ' + r.albumToast2);
+    no(r.albumText, 'album');
+    // 5
+    if(r.home !== 'מה לתרגל יחד בבית: "מה אפשר לעשות?" באנגלית · רמה 3') fail("K3: the parents' home activity: " + r.home);
+    // 6
+    if(r.e.end !== 'סיימת את כל המסע! אפשר לחזור לכל שלב ולשחק שוב.' || r.e.worlds !== 29 || r.eng2 !== JSON.stringify({ lv:3, sk:0, pl:1, by:'up' }) || r.enx === 'en') fail('K3: level 3 finished: ' + JSON.stringify([r.e.end, r.e.worlds, r.eng2, r.enx]));
+    if(r.eh.door !== 'אנגלית: 109 מתוך 109 שלבים') fail('K3: the English door at the end: ' + r.eh.door);
+  });
+
+  /* ---------- J3 and I3. level 3: the free part of the store build, and the parents' level control ---------- */
+  await check('J3. level 3 free part and parents', async () => {
+    await fresh();
+    const r = await p.evaluate(async () => { const keep = [window.ROBI_STORE, ENT]; window.ROBI_STORE = true; ENT = ''; const o = {};
+      try{ const mk = eng => Object.assign(newProfile({ name:'x', grade:5 }), eng ? { eng } : {});
+        const kids = { lv3: mk({ lv:3, sk:0, pl:1, by:'test' }), lv2: mk({ lv:2, sk:0, pl:1, by:'test' }), lv1: mk({ lv:1, sk:0, by:'new' }), far: mk({ lv:3, sk:5, pl:1, by:'parent' }) };
+        for(const k in kids) o[k] = { l1: PATH.filter(n => freeStage(n, kids[k])).length, l2: PATH2.filter(n => freeStage(n, kids[k])).length, l3: PATH3.filter(n => freeStage(n, kids[k])).map(n => n.id).join() };
+        o.start = PATH3[startIdx(3, kids.far)].id;
+        // the road of a level-3 child in the store build
+        const tips = Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks());
+        const k = newProfile({ name:'רון', gender:'m', grade:5, fav:'ball', tips }); k.eng = { lv:3, sk:0, pl:1, by:'test' }; STORE.profiles = [k]; save(); enterProfile(k);
+        const look = () => { englishMap(); const ws = [...document.querySelectorAll('#map section.world')];
+          return { n: ws.length, prog: ws.map(w => w.querySelector('.wpr').textContent), cur: (document.querySelector('#map .wnode.cur') || { getAttribute:() => null }).getAttribute('aria-label'),
+            open: document.querySelectorAll('#map .wnode:not(.lock):not(.paid)').length, paid: document.querySelectorAll('#map .wnode.paid').length }; };
+        o.a = look(); o.nx = nextStep().node.id;
+        runEnglish(PATH3[11]); o.paidSheet = !!document.querySelector('.paidsheet') && !L; document.querySelectorAll('.overlay').forEach(x => x.remove());
+        runEnglish(PATH3[10]); o.freeOpen = !!L && L.node === PATH3[10]; L = null; document.querySelectorAll('.overlay').forEach(x => x.remove());
+        PATH3.filter(n => freeStage(n)).forEach(n => S.done[n.id] = true); o.nx2 = nextStep(); o.nx2 = o.nx2 && o.nx2.node.id;
+        PATH.filter(n => freeStage(n)).forEach(n => S.done[n.id] = true); S.lastSubj = 'en';
+        const mn = mathNext; mathNext = () => null; o.nx3 = nextStep(); hub('tour'); o.hfree = !!document.getElementById('h-free'); mathNext = mn;
+      } finally{ [window.ROBI_STORE, ENT] = keep; }
+      // the parents choose level 3 for a grade-4 child: saved, the map opens at level 3's start with levels 1 and 2 open, settings untouched
+      const tips = Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks());
+      const a = newProfile({ name:'מיה', gender:'f', grade:4, fav:'ball', tips }); a.settings = Object.assign(a.settings, { he:false, heAudio:true, rate:0.65 });
+      STORE.profiles = [a]; STORE.cur = a.id; save(); enterProfile(a); const set0 = JSON.stringify(a.settings);
+      const seg = () => [...document.querySelectorAll('#s-lv button')].map(x => x.textContent + (x.classList.contains('on') ? '*' : ''));
+      PSEC = 'set'; parents(a.id); document.querySelector('#s-lv [data-v="3"]').click(); await wait(50);
+      o.eng = JSON.stringify(a.eng); o.seg = seg(); o.note = document.getElementById('lv-note').textContent; o.set = JSON.stringify(a.settings) === set0; o.tower = !!document.getElementById('tower-again');
+      S = a; englishMap(); const ws = [...document.querySelectorAll('#map section.world')];
+      o.map = { worlds: ws.length, cur: document.querySelector('#map .wnode.cur').getAttribute('aria-label'), lower: ws.slice(0, 21).some(w => w.querySelector('.wnode.lock')),
+        later: ws.slice(21).flatMap(w => [...w.querySelectorAll('.wnode')]).filter(x => !x.classList.contains('cur') && !x.classList.contains('lock')).length };
+      hub('tour'); o.door = document.querySelector('#go-en').getAttribute('aria-label');
+      // lowering to 2 keeps level 3's stages done, open and done
+      PATH3.slice(0, 3).forEach(n => a.done[n.id] = true); save(); PSEC = 'set'; parents(a.id); document.querySelector('#s-lv [data-v="2"]').click(); await wait(50);
+      o.eng2 = JSON.stringify(a.eng); S = a; englishMap(); const bs = [...document.querySelectorAll('#map .wnode')];
+      o.map2 = { worlds: document.querySelectorAll('#map section.world').length, doneLocked: bs.filter(x => x.classList.contains('done') && x.classList.contains('lock')).length };
+      return o; });
+    const own = 'iam-0,iam-1,iam-x,where-0,where-1,where-x,story-0,ican-0,ican-1,ican-x,story-1';
+    if(r.lv3.l3 !== own || r.lv3.l2 || r.lv3.l1 !== 11) fail('J3: the free part of a level-3 child: ' + JSON.stringify(r.lv3));
+    if(r.lv2.l3 || r.lv1.l3 || r.lv2.l2 !== 11 || r.lv1.l1 !== 11) fail('J3: level-3 stages free for a child not on level 3: ' + JSON.stringify([r.lv2, r.lv1]));
+    if(r.start !== 'ican-0') fail('J3: the free build starts a far level-3 start at ' + r.start);
+    const free = r.a.prog.slice(0, 3).concat(r.a.prog.slice(21, 24)), paid = r.a.prog.slice(3, 21).concat(r.a.prog.slice(24));
+    if(r.a.n !== 29 || free.some(t => /🔒/.test(t)) || paid.some(t => t !== '🔒 במשחק המלא')) fail('J3 road: the worlds of the free road: ' + r.a.prog.join(' | '));
+    if(r.a.cur !== 'שיעור מי אני?' || r.nx !== 'iam-0') fail(`J3 road: the start is ${r.a.cur} (next step ${r.nx})`);
+    if(r.a.open !== 12 || r.a.paid !== 36 + 31 + 20) fail(`J3 road: ${r.a.open} stages open (level 1's 11 and level 3's first), ${r.a.paid} of the full game (36 of level 1, 31 of level 2, 20 of level 3)`);
+    if(!r.paidSheet || !r.freeOpen) fail('J3 road: the 12th stage of level 3 opened a lesson, or the 11th (the second story) did not: ' + JSON.stringify([r.paidSheet, r.freeOpen]));
+    if(r.nx2 !== 'hello-0') fail('J3 road: with the free part of level 3 done, the next step is ' + r.nx2);
+    if(r.nx3 || !r.hfree) fail('J3 road: with all the free stages done, the next step is ' + JSON.stringify(r.nx3) + (r.hfree ? '' : ', and no "free part done" button'));
+    // I3
+    if(r.eng !== JSON.stringify({ lv:3, sk:0, by:'parent', pl:1 }) || !r.set || r.tower) fail('I3: level 3 chosen: ' + r.eng + (r.set ? '' : ', the settings changed') + (r.tower ? ', a "tower again" button' : ''));
+    if(JSON.stringify(r.seg) !== JSON.stringify(['רמה 1 · א׳–ג׳', 'רמה 2 · ד׳', 'רמה 3 · ה׳–ו׳*']) || r.note !== 'עכשיו: רמה 3 · ה׳–ו׳ (נבחרה כאן)') fail('I3: after choosing level 3: ' + JSON.stringify([r.seg, r.note]));
+    if(r.map.worlds !== 29 || r.map.cur !== 'שיעור מי אני?' || r.map.lower || r.map.later) fail('I3: the map after choosing level 3 (levels 1 and 2 open, level 3 from its start): ' + JSON.stringify(r.map));
+    if(r.door !== 'אנגלית: 0 מתוך 109 שלבים') fail('I3: the English door: ' + r.door);
+    if(r.eng2 !== JSON.stringify({ lv:2, sk:0, by:'parent', pl:1 }) || r.map2.worlds !== 29 || r.map2.doneLocked) fail('I3: lowering to level 2 after level-3 stages: ' + JSON.stringify([r.eng2, r.map2]));
   });
 
   /* ---------- F. the review of level 2: what it found, fixed and kept fixed ---------- */

@@ -214,7 +214,8 @@ function parentsDash(el, P){
   } else if(anyEn){
     // the level the child plays now on the road (english-levels.js); with every stage done, the level's first world (as before levels)
     const lv = roadLv(P), path = levelPath(lv), ci = currentIndex(lv, P), u = unitOf(path[ci < path.length ? ci : 0]);
-    homeTitle = `מה לתרגל יחד בבית: ${u.name} באנגלית`;
+    // (a level-3 name is a question: in quotes). The parents see the level (never the child): with a level saved, or past level 1
+    homeTitle = `מה לתרגל יחד בבית: ${wq(u.name)} באנגלית${isObj(P.eng) || lv > 1 ? ` · רמה ${lv}` : ''}`;
     homeSub = due ? `${due} מילים מחכות לחזרה. חזרה קצרה ושמחה בבית עוזרת למילים להישאר.` : 'חזרה קצרה ושמחה בבית עוזרת למילים להישאר.';
     acts = [[`${u.name} (${u.en})`, u.home, '5 דקות, בבית', true], ...PD_ACTS.en];
   }
