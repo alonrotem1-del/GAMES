@@ -93,8 +93,10 @@ fragments, 600 lines checked) about 8 hours.
 
 - A number unit (`n|<id>|M` inside a sentence, `F` at a statement's end, `Q` at a question's end) is read inside a carrier and cut out:
   M "כפול X כפול." (or "כפול X אחת." when X ends in a vowel), then "X כפול.", then "X,"; F "כפול, X." / "כפול X." / "X." (Q the same with
-  "?"). The unit's words are read with the IPA of numbers-he.json. A fragment (`x|<words>`) is cut out of its template, the shortest real
-  sentence it was met in with each number said as a carrier word (תשע / תשעה, with its prefix letter), else read alone.
+  "?"; around the unit כפול itself the carrier word is תשע, "תשע כפול תשע.", as a times table says it: in "כפול כפול כפול." the
+  cut would be the take's last word, said with a statement's end). The unit's words are read with the IPA of numbers-he.json. A fragment
+  (`x|<words>`) is cut out of its template, the shortest real sentence it was met in with each number said as a carrier word (תשע /
+  תשעה, with its prefix letter), else read alone.
 - The cut: DTW of a take of the unit alone inside the carrier take, then partcut.cut3 (voicing offset, stop closure or quietest point),
   5 ms fades, 20 ms of silence at each edge. Loudness: voiced RMS to the median of the sentences. Time compression: ffmpeg atempo 1.15 for a
   number, 1.08 for a fragment (the voice stays at 0.85). Then its own 32 kb/s MP3.

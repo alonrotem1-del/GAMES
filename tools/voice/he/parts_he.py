@@ -7,6 +7,8 @@ recogniser). The rules are the ones the listening prototype and the seam tuning 
   F (ends a statement) "כפול, X." (T3cF), "כפול X." (T3F), "X." (T1F); Q (ends a question) the same with "?". The unit's words get the
   IPA of numbers-he.json in the carrier (synth-he.py set_words). A fragment is cut out of its template sentence (phrases-he.json tpl:
   its real sentence with each number said as a carrier word, תשע / תשעה with the number's prefix letter), else read alone.
+  Around the unit כפול itself the carrier word is תשע ("תשע כפול תשע.", as a times table says it): in "כפול כפול כפול." DTW
+  finds the unit at the take's last word, said with a statement's end.
 - Where: MFCC subsequence DTW of a take of the unit alone (take 0) inside the carrier take (for a fragment, within its words' share of
   the take by letters, so a word said twice is not taken for the other one); the cut rules of partcut.cut3 (a voicing offset, a stop
   closure or the quietest point), 5 ms fades, PART_PAD of silence at a cut edge (and at an uncut edge the take's own 60 ms are cut to it).
@@ -100,11 +102,14 @@ def part_spec(key, row, fixes, words, v):
             return {'key': key, 'error': f'{len(tw)} words but {len(iw)} in its IPA'}
         tab = {**words, **CARRIERS, **dict(zip(tw, iw)), **fx.get('words', {})}
         end = {'M': ',', 'F': '.', 'Q': '?'}[tk]
+        # the carrier word: כפול, but תשע around the unit כפול itself (in «כפול כפול כפול.» DTW finds the unit at the take's last word,
+        # said with a statement's end)
+        K = 'תשע' if 'כפול' in tw else 'כפול'
         if tk == 'M':
-            chain = [('T3', f'כפול {text} כפול.', True, True)] + ([('T3a', f'כפול {text} אחת.', True, True)] if PC.last_sound(uipa) in PC.VOWELS_IPA else []) \
-                + [('T2', f'{text} כפול.', False, True), ('T1', f'{text},', False, False)]
+            chain = [('T3', f'{K} {text} {K}.', True, True)] + ([('T3a', f'{K} {text} אחת.', True, True)] if PC.last_sound(uipa) in PC.VOWELS_IPA else []) \
+                + [('T2', f'{text} {K}.', False, True), ('T1', f'{text},', False, False)]
         else:
-            chain = [(f'T3c{tk}', f'כפול, {text}{end}', True, False), (f'T3{tk}', f'כפול {text}{end}', True, False), (f'T1{tk}', f'{text}{end}', False, False)]
+            chain = [(f'T3c{tk}', f'{K}, {text}{end}', True, False), (f'T3{tk}', f'{K} {text}{end}', True, False), (f'T1{tk}', f'{text}{end}', False, False)]
         chain = [dict(name=n, car=c, L=L, R=R, reg=None) for n, c, L, R in chain]
         ref, final, tempo = text + end, tk == 'F', TEMPO['num']
     else:

@@ -4,6 +4,10 @@ The full run (`tools/voice/he/run-math-voice.sh`, started 2026-12-23 22:04 UTC, 
 pipeline review. The review found two kinds of parts that the run makes wrong. The run was not stopped. These parts are made again
 after it ends. Nothing here changes a sentence take, and nothing here needs a new run of the sentences.
 
+**Update 2026-12-24 02:50 UTC:** the container was restarted at about 23:50 UTC while the run was in step 3 (91 of 1786 parts heard).
+The work folder survived. The patch below was applied before the run was started again, so the resumed run makes `n|w:כפול` right,
+and it reads the three fragments with their fixed IPA. Skip steps 1 and 2 below; start at step 3 only if the run's own step 4 did not run.
+
 ## What the run makes wrong
 
 | part | why | fix |
