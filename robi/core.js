@@ -1092,7 +1092,8 @@ function nextItem(){
   if(it.ctx!=null && typeof storyCtx==='function') storyCtx(st, it.ctx);      // a story's question (english-levels.js): the 📜 button opens the story again
 }
 function confirmExit(){
-  const o = h('div','overlay pad', `${robiSVG('')}<h2>לצאת מהשיעור?</h2><p>רובי יחכה לך במפה. אפשר להמשיך מתי שרוצים.</p>
+  const tower = L && L.node.place;      // Robi's tower: leaving it goes home, and it starts again on the next visit to English
+  const o = h('div','overlay pad', `${robiSVG('')}<h2>${tower ? 'לצאת מהמגדל?' : 'לצאת מהשיעור?'}</h2><p>${tower ? 'אפשר לחזור ולטפס מההתחלה מתי שרוצים.' : 'רובי יחכה לך במפה. אפשר להמשיך מתי שרוצים.'}</p>
     <div class="row"><button class="btn btn-go" id="stay">להמשיך לשחק</button><button class="btn btn-ghost" id="leave">לצאת</button></div>`);
   app.appendChild(o);
   o.querySelector('#stay').onclick = ()=>o.remove();
@@ -1749,12 +1750,17 @@ function profileForm(edit){
   o.querySelector('#pf').onsubmit = e=>{
     e.preventDefault();
     const name = cleanText(o.querySelector('#pname').value, NAME_MAX) || (gender==='f'?'שחקנית':'שחקן');   // same rule as a loaded name (typing stops at 16)
-    if(p){ p.name=name; p.gender=gender; p.grade=grade; p.fav=fav; save(); o.remove(); if(typeof parents==='function' && document.querySelector('.parents')) parents(p.id); return; }
+    if(p){ p.name=name; p.gender=gender; p.grade=grade; p.fav=fav;
+      // a grade corrected before any English was played: the level the form gave follows it (none below grade 3). Anything else stays as it is
+      const e = isObj(p.eng) ? p.eng : null;
+      if(e && e.by==='new' && e.pl===0 && !enLevels().some(k=>levelPath(k).some(n=>p.done[n.id]))){ if(grade<3) delete p.eng; else e.lv = gradeLevel(grade); }
+      save(); o.remove(); if(typeof parents==='function' && document.querySelector('.parents')) parents(p.id); return; }
     const used = STORE.profiles.map(x=>x.color);
     const color = ['blue','green','pink','purple','yellow','red'].find(c=>!used.includes(c)) || 'blue';
     // a new child gets Robi's tour and first-time explanations (tips, tour.js), and hears the Hebrew instructions (a parent can turn it off)
+    // in grade 3 and up, Robi's tower waits for the first visit to English (english-levels.js placeDue); below it, no level at all (no key)
     const np = newProfile({ name, gender, grade, color, fav, tips:{v143:true}, settings:Object.assign(newProfile().settings, { heAudio: true }),
-      owned:{ color:[color,'blue'], hat:['none'], face:['none'], ship:[], view:['earth'] } });
+      owned:{ color:[color,'blue'], hat:['none'], face:['none'], ship:[], view:['earth'] }, ...(grade>=3 ? { eng:{ lv:gradeLevel(grade), sk:0, pl:0, by:'new' } } : {}) });
     STORE.profiles.push(np); save(); o.remove(); enterProfile(np);
   };
 }
@@ -1776,11 +1782,13 @@ function nextStep(){
      done on a level before it, so the free part ends only when all of it is done. No level number is shown */
   const lv = roadLv(), P = levelPath(lv), ci = currentIndex(lv);
   const back = () => (roadNodes().find(x=>x.k<lv && !S.done[x.n.id] && freeStage(x.n)) || {}).n || null;
-  const en = (ci < P.length && freeStage(P[ci]) ? P[ci] : null) || back();
+  // Robi's tower first, while it is due (english-levels.js placeDue: grade 3 and up, by itself): always free, even with the free part done
+  const en = placeDue() ? PLACE_NODE : (ci < P.length && freeStage(P[ci]) ? P[ci] : null) || back();
   const ma = mathNext(S.grade);
   const first = S.lastSubj==='ma' ? [ma && 'ma', en && 'en'] : [en && 'en', ma && 'ma'];
   const k = first.find(Boolean);
   if(k==='en'){
+    if(en.kind==='place') return { subj:'en', node:en, sub:'אנגלית · המגדל של רובי', title:'המגדל של רובי', name:'המגדל של רובי', where:'אנגלית', chips:['🏢'] };      // no level, no test: a climb
     const u = unitOf(en), Pn = levelPath(en.lvl||1);
     if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', name:'מסע האותיות', where:'אנגלית · אותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
     if(en.kind==='snd'){ const g = SND[en.group]; return { subj:'en', node:en, sub:'אנגלית · צלילים', title:g.name, name:g.name, where:'אנגלית · צלילים', chips:g.words.slice(0,3).map(w=>WORDMAP.get(w).e) }; }
@@ -1842,7 +1850,7 @@ function hub(quiet){
   // the English door: the whole road's stages (english-levels.js), never a level number
   const enLvs = roadLevels(), enP = enLvs.flatMap(levelPath), enDone = enP.filter(n=>S.done[n.id]).length, mp = mathProgress(S.grade), nx = nextStep();
   if(quiet !== 'tour'){ S.visits = (S.visits||0) + 1; save(); }
-  const nextTalk = nx ? (nx.subj==='en' && nx.node.kind==='learn' ? (n => /\?$/.test(n) ? `נמשיך עם ${wq(n)}` : `נמשיך עם ${wq(n)}?`)(unitOf(nx.node).name) : 'נמשיך במסע?') : 'מה נשחק היום?';      // never "??"; level 3's names in quotes
+  const nextTalk = nx ? nx.node.kind==='place' ? 'נטפס על המגדל של רובי?' : (nx.subj==='en' && nx.node.kind==='learn' ? (n => /\?$/.test(n) ? `נמשיך עם ${wq(n)}` : `נמשיך עם ${wq(n)}?`)(unitOf(nx.node).name) : 'נמשיך במסע?') : 'מה נשחק היום?';      // never "??"; level 3's names in quotes
   const nm = esc(S.name), greet = S.visits===1 ? `נעים להכיר, ${nm}! אני רובי` : pick([`היי ${nm}! ${nextTalk}`, `${G('מוכן','מוכנה')} למסע, ${nm}?`, `איזה כיף שחזרת! ${nextTalk}`]);
   // the continue card: one picture; the big title is the stage's name (an English lesson's: its world), and the small line over it says
   // where, without repeating it (nextStep: name, where). A long title takes the picture's place, then a smaller size too (goFit)
@@ -1997,6 +2005,7 @@ function parents(pid){
     <div class="row"><button class="btn btn-ghost" id="edit">✏️ שם, כיתה ומין</button><button class="btn btn-ghost" id="addp">➕ ילד/ה נוסף/ת</button></div>
     <div class="setrow lv-row"><label>🔤 רמת האנגלית<small>הילדים לא רואים מספרי רמות. במפה יש דרך אחת: העולמות של כל רמה באים אחרי העולמות של הרמות שלפניה, שנשארים פתוחים. מה שכבר נעשה נשמר, ובסוף רמה נפתחת הבאה.</small><small class="lv-now" id="lv-note"></small></label>
       <div class="seg" id="s-lv">${enLevels().map(k=>`<button type="button" data-v="${k}">רמה ${k} · ${LEVELS[k].grades}</button>`).join('')}</div></div>
+    ${P.grade>=3 ? `<div class="setrow tower-row"><label for="tower-again">🏢 המגדל של רובי<small>משחק טיפוס קצר באנגלית, שמתחיל מעצמו בכיתה ג׳ ומעלה. לפי התשובות רובי יודע מאיזה עולם להתחיל. הוא רק פותח עוד עולמות: מה שכבר נעשה נשמר, והמסע לא חוזר אחורה.</small></label><button class="btn btn-ghost" type="button" id="tower-again">להפעיל שוב ל${PN}</button></div>` : ''}
     <form class="form" id="sf">
       <div class="setrow"><label for="s-he">המילה בעברית, בכרטיס של מילה חדשה<small>כשמופיעה מילה חדשה, למשל dog עם תמונה של כלב, כתוב מתחתיה גם "כלב". עוזר בהתחלה. כשהמילים כבר מוכרות, אפשר לכבות ולהשאיר רק תמונה ומילה באנגלית.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
       <div class="setrow"><label for="s-tr">איך אומרים, באותיות עבריות<small>בכרטיס של מילה חדשה כתוב "אומרים: דוֹג", לילדים שעוד לא קוראים אנגלית.</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
@@ -2073,6 +2082,11 @@ function parents(pid){
      (the levels before it stay open); lowering it never takes away what was done; a level already finished goes on to the next */
   const lvPaint = () => { const r = roadLv(P); app.querySelectorAll('#s-lv [data-v]').forEach(b=>b.classList.toggle('on', +b.dataset.v===r));
     document.getElementById('lv-note').textContent = lvNote(P); };
+  /* Robi's tower again (grade 3 and up): it starts by itself on the next visit to English (placeDue: pl 0); the level, its start and the
+     progress stay until then, and the climb only ever opens more (placeKeep) */
+  const tw = document.getElementById('tower-again');
+  if(tw) tw.onclick = ()=>{ SFX.tap(); P.eng = Object.assign({ lv:enLvOf(P), sk:0, by:'new' }, P.eng, { pl:0 }); save();
+    toastLite('המגדל של רובי יתחיל בכניסה הבאה לאנגלית. מה שכבר נעשה נשמר.'); lvPaint(); };
   app.querySelectorAll('#s-lv [data-v]').forEach(b=>b.onclick=()=>{ const v = +b.dataset.v, r = roadLv(P); SFX.tap();
     if(v===r){ toastLite('זו הרמה שבה משחקים עכשיו.'); return; }
     // a level below the one played now that is already finished: nothing is saved (the child would play on in the same level anyway)

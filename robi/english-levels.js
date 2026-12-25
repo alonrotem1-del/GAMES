@@ -342,11 +342,13 @@ const roadWords = P => { const ks = roadLevels(P); return ALLWORDS.filter(w=>ks.
    quotes ("נמשיך עם "מי אני?"", "האתגר "אתמול"") and never end in "??"; level 1's and 2's as before ("האתגר של חיות") */
 const wq = n => UNITS3.some(u=>u.name===n) ? `"${n}"` : n;
 const wOf = u => UNITS3.includes(u) ? wq(u.name) : 'של ' + u.name;
-/* the parents' zone (core.js parents()): the level the child plays now, with its grades, and why */
+/* the parents' zone (core.js parents()): the level the child plays now, with its grades, and why; set in the tower, its date and the world
+   it opened at (the free build's start, as the map shows it: startIdx); and the tower waiting for the next visit to English */
 function lvNote(P){ const e = isObj(P.eng) ? P.eng : null, lv = enLvOf(P), r = roadLv(P);
+  const start = () => { const u = e.lv===lv && LEVELS[lv].units[isFull() ? +e.sk||0 : Math.min(+e.sk||0, FREE_EN_WORLDS-1)]; return u ? ` · מתחילים בעולם ${wq(u.name)}` : ''; };
   const why = r>lv ? `רמה ${lv} הושלמה` : !e ? 'כמו עד היום' : e.by==='parent' ? 'נבחרה כאן' : e.by==='up' ? 'נפתחה בסוף הרמה הקודמת'
-    : e.by==='test' ? 'נקבעה במגדל של רובי' + (e.at ? ' ב-' + new Date(e.at).toLocaleDateString('he-IL') : '') : 'לפי הכיתה';
-  return `עכשיו: רמה ${r} · ${LEVELS[r].grades} (${why})`; }
+    : e.by==='test' ? 'נקבעה במגדל של רובי' + (e.at ? ' ב-' + new Date(e.at).toLocaleDateString('he-IL') : '') + start() : 'לפי הכיתה';
+  return `עכשיו: רמה ${r} · ${LEVELS[r].grades} (${why})` + (placeDue(P) ? '. המגדל של רובי יתחיל בכניסה הבאה לאנגלית.' : ''); }
 
 /* =========================================================
    LEVEL 2 LESSONS (plan section 7). Every item is keyed by its word (it.w.en), so it feeds S.words
@@ -680,7 +682,13 @@ function placeKeep(r, P){ P = P||S;
   if(!plays) return r;
   const lv = roadLv(P), sk = e && e.lv===lv ? +e.sk||0 : 0;
   return r.lv > lv ? r : r.lv < lv ? { lv, sk } : { lv, sk:Math.max(r.sk, sk) }; }
-/* the tower's door (when it runs is decided by its callers). back: where leaving it midway goes (home by default: it stays waiting, pl 0) */
+/* when the tower runs (the owner's decisions): by itself, never offered, for a child of grade 3 and up. It is due for a child from before the
+   tower (no level saved: once, then the climb saves pl 1), a new child (the form saves pl 0), a climb left midway (pl stays 0) and a parent's
+   "tower again" (pl 0). Never for grades 1-2, nor once a level was chosen by a parent or opened at the end of the last one (setEnLevel: pl 1).
+   Its doors: the next step (core.js nextStep, the home screen's card and the first tour's last step) and the English map (englishMap) */
+function placeDue(P){ P = P||S; if(!P || !(+P.grade >= 3)) return false;
+  const e = isObj(P.eng) ? P.eng : null; return e ? e.pl===0 : true; }
+/* the tower's door. back: where leaving it midway goes (home by default: it stays waiting, pl 0) */
 function runPlace(back){ S.lastSubj = 'en'; const out = typeof back==='function' ? back : hub;
   runLesson(PLACE_NODE, [{ t:'placeintro', noStar:true }, PLACE.warm(), ...placeFloor(S.grade>=5 ? 2 : 1)],
     { finish:placeFinish, back:out, restart:()=>runPlace(back), after:placeStep }); }

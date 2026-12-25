@@ -190,18 +190,21 @@ const sideways = () => { const W = innerWidth, out = [], de = document.documentE
     }
 
     // (i) the continue card for every stage: the real nextStep, steered to each stage in turn (English: the road's level and index; maths:
-    // mathNext), drawn by the real home screen
+    // mathNext; Robi's tower, due for this girl of grade 3 with no English level yet: placeDue, held off for every other card), drawn by the
+    // real home screen
     const CARDS = () => {
-      const R = { roadLv, currentIndex, freeStage, mathNext }, last = S.lastSubj, nodes = [], bad = [], seen = new Set();
+      const R = { roadLv, currentIndex, freeStage, mathNext, placeDue }, last = S.lastSubj, nodes = [['place', PLACE_NODE]], bad = [], seen = new Set();
       for(const lv of [1, 2, 3]) levelPath(lv).forEach((n, i) => nodes.push(['en', n, lv, i]));
       for(let g = 1; g <= 6; g++) mathPath(g).filter(n => n.kind==='mlearn' || n.kind==='mchal').forEach(n => nodes.push(['ma', n]));
       // the lines a text takes: its boxes' tops, a line apart (Latin and Hebrew letters on one line may sit a pixel or two apart)
       const lines = el => { const r = new Range(); r.selectNodeContents(el); const half = parseFloat(getComputedStyle(el).fontSize) / 2;
         return [...r.getClientRects()].filter(x => x.width).map(x => x.top).sort((a, b) => a - b).reduce((n, t, i, a) => n + (i === 0 || t - a[i - 1] > half ? 1 : 0), 0); };
-      const out = { sh:null, learn:null };
+      const out = { sh:null, learn:null, tower:null };
       try {
         for(const [subj, n, lv, i] of nodes){
-          if(subj === 'en'){ roadLv = () => lv; currentIndex = () => i; freeStage = () => true; mathNext = () => null; S.lastSubj = 'en'; }
+          placeDue = subj === 'place' ? R.placeDue : () => false;
+          if(subj === 'place'){ mathNext = () => null; S.lastSubj = 'en'; }
+          else if(subj === 'en'){ roadLv = () => lv; currentIndex = () => i; freeStage = () => true; mathNext = () => null; S.lastSubj = 'en'; }
           else { roadLv = R.roadLv; currentIndex = R.currentIndex; freeStage = R.freeStage; mathNext = () => n; S.lastSubj = 'ma'; }
           const nx = nextStep(); if(!nx || nx.node !== n){ bad.push(`no card for ${n.id}`); continue; }
           if(seen.has(nx.title + '|' + nx.sub)) continue; seen.add(nx.title + '|' + nx.sub);
@@ -212,6 +215,7 @@ const sideways = () => { const W = innerWidth, out = [], de = document.documentE
             scroll:hb.scrollHeight - hb.clientHeight };
           if(o.lines > 2 || o.smallLines > 1 || o.out > 0 || o.scroll > 1) bad.push(JSON.stringify(o));
           if(n.kind === 'snd' && SND[n.group].name === 'sh · ch · th') out.sh = o;
+          if(subj === 'place') out.tower = o;
           if(subj === 'en' && lv === 1 && n.kind === 'learn' && !out.learn) out.learn = { ...o, world:unitOf(n).name, nth:levelPath(1).filter(p => p.unit === n.unit && p.kind === 'learn').indexOf(n) + 1 };
         }
       } finally { Object.assign(window, R); S.lastSubj = last; }
@@ -224,6 +228,7 @@ const sideways = () => { const W = innerWidth, out = [], de = document.documentE
       if(c.n < 150) fail(`(i) ${sz}: only ${c.n} continue cards drawn`);
       c.bad.slice(0, 5).forEach(x => fail(`(i) ${sz}: the continue card ${x}`)); if(c.bad.length > 5) fail(`(i) ${sz}: ${c.bad.length - 5} more continue cards`);
       if(!c.sh || c.sh.title !== 'sh · ch · th' || c.sh.small !== 'ממשיכים במסע · אנגלית · צלילים') fail(`(i) ${sz}: the sh · ch · th card ` + JSON.stringify(c.sh));
+      if(!c.tower || c.tower.title !== 'המגדל של רובי' || c.tower.small !== 'ממשיכים במסע · אנגלית') fail(`(i) ${sz}: Robi's tower's card ` + JSON.stringify(c.tower));
       if(!c.learn || c.learn.title !== c.learn.world || c.learn.small !== `ממשיכים במסע · אנגלית · שיעור ${c.learn.nth}`) fail(`(i) ${sz}: an English lesson's card ` + JSON.stringify(c.learn));
       if(vp.width === 360){ // the long maths challenge of the review: two lines, inside the card
         await p.evaluate(() => { const n = mathPath(2).find(x => x.kind === 'mchal' && /עשרות, אחדות/.test(x.unit.name)); const m = mathNext; mathNext = () => n; S.lastSubj = 'ma'; hub('tour'); mathNext = m; });

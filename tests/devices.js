@@ -6,7 +6,8 @@ const SIZES = { small:{width:360,height:640}, phone:{width:405,height:760}, big:
 const SCREENS = {
   '01-profiles': async p => { await p.evaluate(()=>splash()); },
   '02-hub':      async p => { await p.click('.pbtn'); await p.waitForSelector('.hub'); },
-  '03-en-map':   async p => { await p.evaluate(()=>englishMap()); },
+  // (a child of grade 3 from before the tower: the home screen's card is Robi's tower, 02-hub; here it is climbed, so the English door opens the map)
+  '03-en-map':   async p => { await p.evaluate(()=>{ S.eng = { lv:1, sk:0, pl:1, by:'test', at:Date.now(), f:[1,-1,-1] }; englishMap(); }); },
   '04-math-map': async p => { await p.evaluate(()=>mathMap()); },
   '05-en-card':  async p => { await p.evaluate(()=>runEnglish(PATH.find(n=>n.id==='animals-0'))); },
   '06-kick':     async p => { await p.evaluate(()=>{ L.items=[{t:'kick', w:UNITS[2].words[0], prefer:UNITS[2].words.slice(0,4)}]; L.i=0; nextItem(); }); },
@@ -116,6 +117,22 @@ const L3_SCREENS = {
   'l3-story-cele': async p => { await p.evaluate(()=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); L=null; runEnglish(PATH3[6]); L.items=L.items.slice(0,1); englishFinish(L); }); },
   'l3-album':      async p => { await p.evaluate(()=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); L=null; album('stickers'); document.querySelector('.album .slot.got').scrollIntoView({ block:'center' }); }); },
 };
+/* Robi's tower (english-levels.js) at 320x568 and 393x851: a new girl of grade 5 (the longest lines: "לא יודעת", "מוכנה"), as the climb shows
+   it: the home screen's card, the first card, the warm-up, floor 2's three questions with "don't know", the card between floors, floor 3's
+   three (a missing word, a scene read, Robi asks), and the top. Its buttons are tapped as elements (a page click scrolls the stage first).
+   Then the parents' settings with the "tower again" row (29-parents-level, above, shows the level note) */
+const TOWER_SIZES = { w320:{width:320,height:568}, w393:{width:393,height:851} };
+/* what a tower screen must show without scrolling: the card's button (the first card, between floors), "don't know" (a question), the
+   continue button (the top); and every answer reachable */
+const towerView = () => { const H = innerHeight, W = innerWidth, it = L && L.items[L.i], cel = document.querySelector('.celebrate'), out = [];
+  const inView = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.top >= -1 && r.bottom <= H + 1 && r.left >= -1 && r.right <= W + 1; };
+  if(cel){ const c = cel.querySelector('#cont'); if(!c || !inView(c)) out.push('the continue button is not in view'); return out; }
+  if(!it) return ['no tower item'];
+  if(it.t === 'placeintro' || it.t === 'floor'){ const b = document.querySelector('#stage .btn-go'); if(!b || !inView(b)) out.push('the card\'s button is not in view'); }
+  else if(it.pl){ const b = document.querySelector('#pwbar .idk'); if(!b || !inView(b)) out.push('"don\'t know" is not in view');
+    const st = document.getElementById('stage'), cs = [...st.querySelectorAll('.choice, .yn .btn')];
+    if(!cs.length) out.push('no answers'); else if(cs.some(c => !inView(c)) && st.scrollHeight <= st.clientHeight + 1) out.push('an answer is out of reach'); }
+  return out; };
 /* sideways overflow and clipped text on the screen shown */
 const overflow = () => { const W = innerWidth, out = []; const hasScrollParent = el => { for(let p=el.parentElement;p;p=p.parentElement){ const o=getComputedStyle(p).overflowX; if(o==='auto'||o==='scroll') return true; } return false; };
   if(document.documentElement.scrollWidth > W + 1) out.push(`the page scrolls sideways by ${document.documentElement.scrollWidth - W}px`);
@@ -188,6 +205,47 @@ const lines = () => { const n = (el, from) => { const r = document.createRange()
         if(t.length) issues.push(`${sz} ${name}: world names in more than two lines ${JSON.stringify(t)}`); }
       await page.screenshot({ path:`${OUT}/${sz}-${name}.png` });
     }
+    await ctx.close();
+  }
+  for (const [sz, vp] of Object.entries(TOWER_SIZES)) {
+    const ctx = await browser.newContext({ viewport:vp, deviceScaleFactor:1, isMobile:true, hasTouch:true });
+    await ctx.addInitScript(() => { window.SpeechSynthesisUtterance = class { constructor(t){ this.text=t; } };
+      const ss = window.speechSynthesis; if(ss){ ss.getVoices=()=>[]; ss.speak=u=>setTimeout(()=>u.onend&&u.onend(),10); ss.cancel=()=>{}; } });
+    const page = await ctx.newPage(); page.on('pageerror', e=>issues.push(`${sz} tower: pageerror ${e.message}`));
+    await page.goto(GAME); await page.waitForTimeout(300);
+    await page.evaluate(tips=>{ localStorage.clear(); const q = newProfile({name:'נועה', gender:'f', grade:5, stars:40, fav:'ball', tips:Object.assign({}, tips, coachMarks())});
+      q.eng = { lv:3, sk:0, pl:0, by:'new' }; q.lastSubj = 'en'; q.visits = 3; STORE={profiles:[q],cur:q.id}; save(); }, TIPS);
+    await page.reload(); await page.waitForTimeout(400); await page.click('.pbtn'); await page.waitForSelector('.hub');
+    const seen = new Set(), shotT = async name => { await page.waitForTimeout(600);
+      (await page.evaluate(overflow)).concat(name === 'tower-hub' ? [] : await page.evaluate(towerView)).forEach(b => issues.push(`${sz} ${name}: ${b}`));
+      await page.screenshot({ path:`${OUT}/${sz}-${name}.png` }); };
+    await page.evaluate(()=>typeof tipClose==='function' && tipClose()); await shotT('tower-hub');
+    const card = await page.evaluate(()=>{ const g = document.getElementById('h-go'), b = g.querySelector('b'), r = g.getBoundingClientRect(), t = b.getBoundingClientRect();
+      return { title:b.textContent, inside:t.left >= r.left - 1 && t.right <= r.right + 1 }; });
+    if(card.title !== 'המגדל של רובי' || !card.inside) issues.push(`${sz} tower-hub: the continue card ${JSON.stringify(card)}`);
+    await page.evaluate(()=>document.getElementById('h-go').click());
+    for(let k = 0, f3 = 0; k < 80; k++){
+      const at = await page.evaluate(()=>{ if(document.querySelector('.celebrate')) return 'top'; const it = L && L.node.place && L.items[L.i];
+        if(!it || it === window.__tw) return 'wait'; return it.t === 'placeintro' ? 'intro' : it.t === 'floor' ? 'floor' : !it.fl ? 'warm' : `f${it.fl}-${it.t}`; });
+      if(at === 'wait'){ await page.waitForTimeout(150); continue; }
+      if(!seen.has(at)){ seen.add(at); await shotT('tower-' + at); }
+      if(at === 'top') break;
+      if(/^f3-/.test(at)) f3++;
+      const r = await page.evaluate(idk=>{ const it = L.items[L.i], st = document.getElementById('stage'), go = b => { if(!b || b.disabled) return 'wait'; window.__tw = it; b.click(); return 'ok'; };
+        if(it.t === 'placeintro' || it.t === 'floor') return go(st.querySelector('.btn-go'));
+        if(it.t === 'yesno') return go(st.querySelector('.yn .no'));
+        if(idk) return go(document.querySelector('#pwbar .idk'));
+        const cs = [...st.querySelectorAll('.choice')]; if(!cs.length || cs.some(b => b.disabled)) return 'wait'; return go(cs.find(b => b._o === (it.ans || it.w))); }, f3 === 3);
+      if(r === 'wait'){ if(/^f3-/.test(at)) f3--; await page.waitForTimeout(150); continue; }
+      await page.waitForTimeout(at === 'warm' ? 1800 : 600);
+    }
+    const want = ['intro', 'warm', 'f2-read', 'f2-sound', 'f2-listen4', 'floor', 'f3-gap', 'f3-read', 'f3-chat', 'top'].filter(x => !seen.has(x));
+    if(want.length) issues.push(`${sz} tower: screens not reached ${want.join(', ')}`);
+    await page.evaluate(()=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); fx.innerHTML = ''; L=null; PSEC='set'; parents(); document.querySelector('.tower-row').scrollIntoView({ block:'center' }); });
+    await page.waitForTimeout(400); (await page.evaluate(overflow)).forEach(b => issues.push(`${sz} tower-parents: ${b}`));
+    const row = await page.evaluate(()=>{ const b = document.getElementById('tower-again'), r = b && b.getBoundingClientRect(); return b && { text:b.textContent, fits:r.left >= -1 && r.right <= innerWidth + 1 }; });
+    if(!row || row.text !== 'להפעיל שוב לנועה' || !row.fits) issues.push(`${sz} tower-parents: the button ${JSON.stringify(row)}`);
+    await page.screenshot({ path:`${OUT}/${sz}-tower-parents.png` });
     await ctx.close();
   }
   for (const [sz, vp] of Object.entries(SIZES)) {

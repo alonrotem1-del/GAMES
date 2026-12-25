@@ -25,12 +25,39 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
   await page.fill('#pname', 'נועה'); await page.click('#pg [data-v="f"]'); await page.click('#pgr [data-v="5"]');
   await shot('02-form');
   await page.click('#pf button[type=submit]'); await page.waitForSelector('.hub'); await shot('03-hub');
-  // ---------- Robi's first tour (a new child): the stars, then "מתחילים" starts the first lesson; this flow leaves it and plays on ----------
+  // ---------- Robi's first tour (a new child): the stars, then "מתחילים" starts the first lesson (grade 5: Robi's tower, by itself) ----------
   const steps = await page.evaluate(()=>TOUR.list.length);
   for(let k=1; k<=steps; k++){ await page.waitForTimeout(120); if(k===1||k===3||k===steps) await shot('04-tour'+k); if(k<steps){ await page.click('.tour-next'); await page.waitForTimeout(80); } }
   await page.click('.tour-next'); await page.waitForTimeout(400);
   if(!await page.evaluate(()=>!!L && !document.querySelector('.tour'))) errors.push('the tour did not start the first lesson');
-  await page.click('#x'); await page.click('#leave'); await page.waitForSelector('#map'); await page.click('#back'); await page.waitForSelector('.hub');
+  // ---------- Robi's tower: a girl of grade 5 starts on floor 2 (all right), then floor 3 (two right and "don't know"): level 3 from its start.
+  // Its buttons are tapped as elements (a page click scrolls the stage first); one try a question, so each is answered once ----------
+  if(await page.evaluate(()=>!L || L.node.id!=='place')) errors.push('the first tour of a grade-5 child did not open Robi\'s tower');
+  await shot('05-tower-intro');
+  const towerStep = () => page.evaluate(() => { const it = L && L.node.place && L.items[L.i], st = document.getElementById('stage');
+    if(!it || it === window.__tw || st.querySelector('.picked')) return 'wait';
+    const go = b => { if(!b || b.disabled) return 'wait'; window.__tw = it; b.click(); return it.t + (it.fl ? '.' + it.fl : ''); };
+    if(it.t==='placeintro' || it.t==='floor') return go(st.querySelector('.towercard') && st.querySelector('.btn-go'));
+    if(it.t==='yesno') return go(st.querySelector('.yn .no'));      // the warm-up: "Is it a horse?" under the cow
+    window.__f3 = (window.__f3 || 0) + (it.fl===3 ? 1 : 0);
+    if(it.fl===3 && window.__f3===3) return go(document.querySelector('#pwbar .idk'));
+    const cs = [...st.querySelectorAll('.choice')]; if(!cs.length || cs.some(b => b.disabled)) return 'wait';
+    return go(cs.find(b => b._o === (it.ans || it.w))); });
+  const towerDone = [];
+  for(let k=0; k<120 && !await page.$('.celebrate'); k++){
+    const t = await page.evaluate(() => L && L.items[L.i] && L.items[L.i].t + (L.items[L.i].fl ? '.' + L.items[L.i].fl : ''));
+    if(t==='listen4.2' && !towerDone.includes('q')){ towerDone.push('q'); await shot('06-tower-question'); }
+    if(t==='floor' && !towerDone.includes('f')){ towerDone.push('f'); await shot('07-tower-floor'); }
+    const r = await towerStep(); if(r==='wait'){ await page.waitForTimeout(150); continue; }
+    towerDone.push(r); await page.waitForTimeout(r==='yesno' ? 1800 : 600);
+  }
+  await page.waitForSelector('.celebrate'); await shot('08-tower-top');
+  const top = await page.evaluate(() => ({ eng:S.eng && [S.eng.lv, S.eng.sk, S.eng.pl, S.eng.by, (S.eng.f||[]).join()].join('|'), text:document.querySelector('.celebrate').textContent, badge:!!document.querySelector('.celebrate .lvbadge') }));
+  if(top.eng !== '3|0|1|test|-1,3,2' || top.badge || /רמה/.test(top.text) || !/טיפסת על המגדל!/.test(top.text)) errors.push('Robi\'s tower: ' + JSON.stringify(top) + ' after ' + towerDone.join());
+  await page.evaluate(() => document.getElementById('cont').click()); await page.waitForSelector('#map'); await shot('09-tower-map');
+  const startCur = await page.evaluate(() => { const c = document.querySelector('#map .wnode.cur'); return c && c.getAttribute('aria-label'); });
+  if(startCur !== 'שיעור מי אני?') errors.push('after the tower the map starts at ' + startCur);
+  await page.click('#back'); await page.waitForSelector('.hub');
 
   // ---------- math lesson, grade 5 ----------
   async function answerMath(wrongFirst){
@@ -172,14 +199,16 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
   await page.click('#back'); await page.waitForSelector('.shophub'); await page.click('#back'); await page.waitForSelector('.hub'); await shot('25-hub-after');
 
   // ---------- English ----------
+  // (the tower placed this girl on level 3: the stage glowing on the map is its first, iam-0, and the loop below plays a level-3 lesson)
   await page.click('#go-en'); await page.waitForSelector('#map'); await shot('30-enmap');
   await page.evaluate(()=>{ window.__spoken.length=0; });
+  if(await page.evaluate(()=>{ const c=document.querySelector('#map .wnode.cur'); return !c || c.getAttribute('aria-label')!=='שיעור מי אני?'; })) errors.push('the English map does not glow on level 3\'s first stage');
   await page.click('.wnode.cur');
   for(let step=0; step<60; step++){
     await page.waitForTimeout(250);
     if(await page.$('.celebrate')) break;
     const t = await page.evaluate(() => L && L.items[L.i] && L.items[L.i].t);
-    if(t==='intro'||t==='abcintro'||t==='robot'){ await page.click('.stage .btn-go'); await page.waitForTimeout(t==='robot'?800:120); continue; }
+    if(t==='intro'||t==='abcintro'||t==='robot'||t==='story'||t==='placeintro'||t==='floor'){ await page.click('.stage .btn-go'); await page.waitForTimeout(t==='robot'?800:120); continue; }
     if(t==='memory'){ const ids = await page.$$eval('.mcard', bs => bs.map(b => b.dataset.id)); const seen={}; ids.forEach((id,i)=>(seen[id]=seen[id]||[]).push(i));
       for(const k in seen){ await page.locator('.mcard').nth(seen[k][0]).click(); await page.locator('.mcard').nth(seen[k][1]).click(); await page.waitForTimeout(600); } await page.waitForTimeout(1400); continue; }
     if(t==='bubbles'){ await page.evaluate(()=>{ const w=L.items[L.i].w; [...document.querySelectorAll('.bub')].find(b=>b._o===w).click(); }); await page.waitForTimeout(1400); continue; }

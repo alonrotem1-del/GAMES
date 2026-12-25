@@ -236,8 +236,11 @@ const WORLD_LOOK = {   // field colour, darker landscape colour, text colour, la
   actions:['#3fd0c0','#22ada0','#04312c','bounce'], wild:['#f2b94b','#d99a2b','#3b2400','savanna'],   feelings:['#c9a7ff','#a988f0','#2d1660','clouds'],
   go:['#5cc98b','#3fae6f','#06301a','road']
 };
-/* the map is one road (english-levels.js): level 1's worlds, then each level the child has reached. No level number is shown */
+/* the map is one road (english-levels.js): level 1's worlds, then each level the child has reached. No level number is shown.
+   While Robi's tower is due (placeDue: grade 3 and up), the way into English is the tower itself, never offered: it opens instead of the map
+   (leaving it goes home, so this never loops), and its top opens the map at the start world */
 function englishMap(){
+  if(placeDue()){ runPlace(); return; }
   clearFx(); L=null;
   const lv = roadLv(), P = levelPath(lv), cur = currentIndex(lv), due = dueWords(), road = roadNodes();
   /* on the child's level: with a start point (S.eng.sk) the stages before it stay open, done stages stay done, and only stages after the next

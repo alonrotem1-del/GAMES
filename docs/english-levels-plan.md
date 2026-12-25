@@ -204,6 +204,8 @@ This was verified against the current code:
 - Every group word exists, and the pictures inside each group are distinct.
 - 'sun/son' is deliberately not a pair, because the two sound the same.
 
+As built: the `ee` group has `boots` (a new sounds word, 👢, foils `boats` / `beets`) in place of `book`, because "book" has the short oo of "look", not the long oo of "moon".
+
 ### 3.4 Level 3: eight worlds (64 sentences), grades 5-6
 
 Each sentence carries `gap` (the missing word, which appears exactly once as a whole word), `no` (two wrong words, each ungrammatical or contradicted by the picture), `he` (string, or `[m,f]`), and a picture `e`, or a scene `sc` / count `cnt`. Sentences are never in `ALLWORDS` or `S.words`.
@@ -297,6 +299,11 @@ Notes on the L3 data:
 - Every past sentence starts with "Yesterday", so the present-tense foils are wrong.
 - The `spell` lists hold existing recorded words, so spelling inside L3 needs no new audio.
 
+As built, the level-3 data differs from the block above in these places (robi/english-levels.js is the source):
+- `wh-0` is Hebrew 'מה שמך?'.
+- The questions world is framed as someone asking Robi (EX.chat: "שואלים את רובי באנגלית. מה הוא עונה?"), so its "you" is Robi, a boy, in both genders of the child: `wh-1` 'בן כמה אתה?', `wh-6` 'איפה אתה גר?', `wh-7` 'מה אתה אוהב?' (strings, not `[m,f]`).
+- `where-4` and `where-7` carry `alt:['under','next']`: their wrong pictures are fixed, because a bird "on" the tree and a book "in" the bed would be drawn the same as the right one.
+
 ### 3.5 Stories (strand of level 3; story-g after world g+1)
 
 ```js
@@ -340,6 +347,10 @@ const STORIES = [
 ```
 
 The story names (Maya, Noa, Dan, Ben, Tom, Lily, Pepper) are on neither list in android-app/scripts/store-names.mjs.
+
+As built, the stories differ from the block above in these places:
+- Story 0's true-or-false is `{tf:'The cat is big.', yes:false}` (the story says it is small), and story 6's is `{tf:'The lion was eating.', yes:false}` (it was sleeping): three of the seven true-or-false sentences are false, so answering Yes alone never passes.
+- Story 5, the letter, ends 'Love, Ben.' / 'באהבה, בן.' ("Bye, Ben." reads as goodbye to Ben).
 
 ### 3.6 Registration, paths, LEVELS
 
@@ -690,6 +701,31 @@ No `rewardLesson` and no `applyLessonResults`, so no `S.done`, rate, gold, day s
 - `nextStep()` returns the tower when `placeDue()`, i.e. a new child in grade 3-6, so the first-run tour's "מתחילים!" opens it.
 - The English map shows `.placecard` (never `.tour-tip`) when `placeDue()`, or when the child has no `S.eng` and is in grade 3 or up (children who already play). "לא עכשיו" sets `S.eng={lv:enLevel(), sk:0, pl:2, by:'no'}`.
 - From the parents' zone, "tower again" sets `pl:0` (grade 3 and up only).
+
+### As built (phase 4)
+
+The owner's decisions (top of this file) replace the offer: there is no `.placecard`, no "לא עכשיו", no `pl:2` and no `by:'no'`. What was built differs from the plan above in these places:
+
+**The climb (part 1)**
+- `PLACE_NODE.total` is 13, not 12: the first card, the warm-up, three floors of three and the two cards between floors.
+- Floor 3's question to Robi is `wh-1` ("How old are you?", Robi answers "I am ten."), with the foils 'My name is Robi.' and 'It is blue.' (other answers of the questions world). `where-1`'s wrong pictures are fixed (the ball on the bed and next to it).
+- The first card's bubble is "המגדל של רובי! עונים ומטפסים למעלה. לא יודע/ת את התשובה? לוחצים על **לא יודע/ת** וממשיכים לטפס." (owner's decision 4: no "נבדוק", no "מבחן", no emoji); its note "בכל קומה שלוש שאלות"; its button G('בוא נטפס! ⬆️','בואי נטפס! ⬆️').
+- The card between floors draws Robi on the floor he climbed to (counted as climbed, whatever the questions' level), titled "הקומה השנייה!" / "הקומה השלישית!", with the bubble "יופי! רובי עלה עוד קומה. מוכן/מוכנה לקומה הבאה?" and the button "ממשיכים לטפס ⬆️".
+- 🤷 is a pill in `#pwbar` (renderPowers), G('🤷 לא יודע','🤷 לא יודעת').
+- The top: no `.lvbadge` and no level number (owner's decision 2); the effort line is "עכשיו יוצאים למסע באנגלית!", a small lit tower is drawn, and then `englishMap()` (one road, no `ENV` and no `englishMap(lv)`), which opens at the start stage. 10 stars, no double stars, no learning minutes.
+- No gift at the tower (`celebrate` `noGift`): the new-child gift comes with the first real lesson.
+- No first-time coach lines for `placeintro` and `floor`.
+- `placeKeep` (owner's decision 5): for a child who already plays, a lower result keeps the level and start world played now, the same level keeps the later start world, a higher level is the tower's. A new child's level from the grade (`by:'new'`, nothing done) is the tower's to change.
+
+**When it runs (part 2)**
+- `placeDue(P)`: grade 3 and up, and either no `eng` (a child from before the tower) or `eng.pl===0` (a new child, a climb left midway, a parent's "tower again"). Never for grades 1-2, and never once a level was set by a parent or by finishing a level (`setEnLevel` writes `pl:1`). An `eng` without `pl` is not due. A child of grade 3 and up with no `eng` is due even if level 1 is finished (the tower only opens more).
+- Its doors: `nextStep()` returns it first (the home screen's card is "המגדל של רובי" with 🏢, its small line "ממשיכים במסע · אנגלית", and the first tour's "מתחילים!" opens it), and `englishMap()` runs it while it is due. Leaving midway goes home (`runPlace(back)`, `back` defaults to `hub`), not to the map, so the English door does not loop; `pl` stays 0 and the next visit starts from the first card. The leave dialog says "לצאת מהמגדל?" / "אפשר לחזור ולטפס מההתחלה מתי שרוצים." (shown, not spoken).
+- Robi's greeting on the home screen while it is due: "נטפס על המגדל של רובי?" (shown, not spoken).
+- Profile form (section 9): a new child of grade 3 and up gets `eng:{lv:gradeLevel(grade), sk:0, pl:0, by:'new'}`; grades 1-2 get none (as before). Editing a child whose `eng` is still that untouched record (`by:'new'`, `pl:0`, no English stage done) follows the new grade: below grade 3 the record is removed, otherwise its level follows the grade. Any other record is kept as it is. `S.settings` is never written.
+- Parents' zone (section 12): the level note adds, after a climb, the date and the start world ("נקבעה במגדל של רובי ב-<date> · מתחילים בעולם "<world>"", the world clamped into the free part in the store build), and while the tower is due ". המגדל של רובי יתחיל בכניסה הבאה לאנגלית.". From grade 3 a row "🏢 המגדל של רובי" with a button "להפעיל שוב ל<name>" (not "להציע שוב": it is never offered) sets `pl:0` and keeps everything else (`{lv, sk, by, at, f}` and every done stage). The parents' reset keeps `eng` as it is.
+- Free part (section 10): the tower is free (`freeStage(PLACE_NODE)`, and `nextStep` returns it before the free part's end), and the start world is clamped into the free part at read time; the stored `sk` is kept.
+- No new spoken line in part 2. The tower's Hebrew lines from part 1 (the first card and the card between floors, boy and girl) are listed by collect-he.js and are not recorded yet; its English lines ("Is it a horse?", the floors' words and sentences, "You did it!") are all recorded.
+- Tests: `tests/english-levels.js` parts E (the rule, against a table written apart from the game), T (the tower played; T, not F, which is taken) and G (a start world on level 1); C, I, I3, K and F1 adapted (their test children of grade 3 with no level are now due for the tower, so K and F1(b) use grade 2). `tests/full-flow.js` takes a girl of grade 5 through the tower into level 3, `tests/tour.js` (c), (d), (i), (u) and (w) cover it with the tours, `tests/devices.js` has its screens at 320x568 and 393x851, and `tests/shop-hub.js` (i) checks its home card.
 
 ## 9. Profile, save, migration
 

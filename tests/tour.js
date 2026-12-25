@@ -369,6 +369,9 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     await form(p, { grade:3 });
     await p.click('.tour-skip'); await p.waitForTimeout(150);
     if(await p.evaluate(() => !!document.querySelector('.tour') || !!L || !document.querySelector('.hub'))) fail('(c) ✕ on the first tour did not just close it');
+    // grade 3 from the form: Robi's tower waits, by itself (the owner's decisions): the home screen's card is the climb, and so is the English door
+    const tw = await p.evaluate(() => ({ eng:JSON.stringify(S.eng), go:document.querySelector('#h-go b').textContent }));
+    if(tw.eng !== '{"lv":1,"sk":0,"pl":0,"by":"new"}' || tw.go !== 'המגדל של רובי') fail('(c) a new child of grade 3: ' + JSON.stringify(tw));
     await p.click('#h-tour'); await p.waitForSelector('.tour');
     const to4 = async () => { for(let k = 1; k < 4; k++) await next(p); if(await p.evaluate(() => tourScr()) !== 'cards') fail('(c) step 4 is not on the cards tab'); };
     const home = async what => { await p.waitForTimeout(150);
@@ -390,6 +393,9 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     if(await p.evaluate(() => !!L || !!document.querySelector('.tour') || !document.querySelector('.hub'))) fail('(c) "הבנתי" in the replay did more than close');
     const t = await p.evaluate(() => { delete S.tips.team; teamScreen(); const shown = !!document.querySelector('.tour-tip'); return { shown, closed:tourClose(), left:!!document.querySelector('.tour-tip, .tour-glow') }; });
     if(!t.shown || !t.closed || t.left) fail('(c) tourClose() did not close a tip: ' + JSON.stringify(t));
+    await p.evaluate(() => hub()); await p.click('#go-en'); await p.waitForTimeout(200);
+    const en = await p.evaluate(() => ({ tower:!!L && L.node.id === 'place' && !!document.querySelector('.towercard'), map:!!document.getElementById('map'), card:!!document.querySelector('.placecard'), tip:!!document.querySelector('.tour-tip, .tour') }));
+    if(!en.tower || en.map || en.card || en.tip) fail('(c) the English door of a new child of grade 3: ' + JSON.stringify(en));
     await p.context().close();
   });
 
@@ -398,12 +404,18 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     let p = await mk();
     await form(p, { grade:5 }); await p.waitForTimeout(300);
     if(JSON.stringify(await he(p)) !== JSON.stringify(STEPS('m').slice(0, 1))) fail('(d) grade 5 did not hear the first line by itself: ' + (await he(p)).join(' | '));
+    // its last step, "מתחילים!", leads into Robi's tower (grade 3 and up: by itself, never offered), whose first card Robi says
+    await next(p); if((await p.textContent('.tour-next')).trim() !== 'מתחילים! ▶') fail('(d) the first tour\'s last button: ' + await p.textContent('.tour-next'));
+    await next(p); await p.waitForTimeout(400);
+    const d5 = await p.evaluate(() => ({ L:L && L.node.id, t:L && L.items[L.i].t, eng:JSON.stringify(S.eng), tour:!!document.querySelector('.tour') }));
+    if(d5.L !== 'place' || d5.t !== 'placeintro' || d5.eng !== '{"lv":3,"sk":0,"pl":0,"by":"new"}' || d5.tour) fail('(d) grade 5: "מתחילים!" did not open the tower: ' + JSON.stringify(d5));
+    if(!(await he(p)).includes('המגדל של רובי! עונים ומטפסים למעלה. לא יודע את התשובה? לוחצים על לא יודע וממשיכים לטפס.')) fail('(d) the tower\'s first card was not said: ' + (await he(p)).join(' | '));
     await p.context().close();
     p = await mk({ voice:false });
     await form(p, { grade:1 });
     if(await p.isVisible('.tour-spk')) fail('(d) 🔊 shows with no Hebrew voice');
     for(let k = 1; k <= 2; k++) await next(p);
-    if(!await p.evaluate(() => !!L)) fail('(d) with no voice, the tour did not reach the first lesson');
+    if(await p.evaluate(() => !L || L.node.id !== PATH[0].id)) fail('(d) with no voice, the tour did not reach the first lesson');
     await p.context().close();
   });
 
@@ -620,8 +632,16 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     const hubTip = await p.evaluate(() => ({ line:(document.querySelector('.tour-tip .tour-line') || {}).textContent, lit:!!document.querySelector('#h-shop.tour-glow'), m5:S.tips.match5 }));
     if(hubTip.line !== MATCH5HUB || !hubTip.lit || !hubTip.m5) fail('(i) the home screen\'s "ready" tip: ' + JSON.stringify(hubTip));
     await p.screenshot({ path:path.join(OUT, 'ready-tip-home.png') });
-    await p.click('#go-en'); await p.waitForSelector('#map');
+    // a player of grade 3 from before the tower (no level saved): the English door opens Robi's tower by itself, with no card that offers it
+    // and no tip in it; leaving it goes home
+    await p.click('#go-en'); await p.waitForSelector('.towercard');
     if(await p.$('.tour-tip')) fail('(i) a tap elsewhere did not close the tip');
+    if(await p.$('.placecard, #map') || await p.evaluate(() => !L || L.node.id !== 'place')) fail('(i) an old player of grade 3: the English door did not open the tower');
+    await p.evaluate(() => { delete S.tips.slime; tourAt('slime'); });
+    if(await p.$('.tour-tip')) fail('(i) a tip in the tower');
+    await p.click('#x'); await p.click('#leave'); await p.waitForSelector('.hub');
+    if(await p.evaluate(() => 'eng' in S || !placeDue())) fail('(i) leaving the tower saved a level, or it is not due any more');
+    if(await p.evaluate(() => !!S.tips.slime)) fail('(i) the slime tip was marked as seen in the tower');
     const inTip = await p.evaluate(() => { delete S.tips.match5; shopHub(); const a = { tip:!!document.querySelector('.tour-tip'), m5:!!S.tips.match5 }; S.tips.match5 = true; return a; });
     if(inTip.tip || inTip.m5) fail('(i) a "ready" tip on "חנות ואוספים": ' + JSON.stringify(inTip));
     await p.evaluate(() => slimeLab(hub));
@@ -1007,9 +1027,16 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
       await form(p, { grade:gr, name:'גל' }); await p.evaluate(() => tourClose());
       const on = await p.evaluate(() => S.settings.heAudio);
       if(on !== true) fail(`(u) grade ${gr}: heAudio ${on}`);      // every new child hears the Hebrew instructions
+      // grade 3 and up: the grade's level, with Robi's tower waiting for the first visit to English; below it no level at all (no key)
+      const eng = await p.evaluate(() => 'eng' in S ? JSON.stringify(S.eng) : 'none');
+      const want = gr < 3 ? 'none' : JSON.stringify({ lv:gr >= 5 ? 3 : gr === 4 ? 2 : 1, sk:0, pl:0, by:'new' });
+      if(eng !== want) fail(`(u) grade ${gr}: the English level ${eng}, not ${want}`);
     }
-    const ed = await p.evaluate(() => { const was = S.settings.heAudio; profileForm(S); document.querySelector('#pgr [data-v="1"]').click(); document.querySelector('#pf button[type=submit]').click(); return { was, now:S.settings.heAudio, grade:S.grade }; });
-    if(ed.grade !== 1 || ed.now !== ed.was) fail('(u) editing the grade changed heAudio: ' + JSON.stringify(ed));
+    // the grade corrected right after the form (grade 6 to 1, nothing played): no level below grade 3, the settings as they were
+    const ed = await p.evaluate(() => { const was = S.settings.heAudio, set = JSON.stringify(S.settings); profileForm(S); document.querySelector('#pgr [data-v="1"]').click(); document.querySelector('#pf button[type=submit]').click();
+      return { was, now:S.settings.heAudio, grade:S.grade, eng:'eng' in S, set:JSON.stringify(S.settings) === set, due:placeDue() }; });
+    if(ed.grade !== 1 || ed.now !== ed.was || !ed.set) fail('(u) editing the grade changed heAudio: ' + JSON.stringify(ed));
+    if(ed.eng || ed.due) fail('(u) grade 6 corrected to 1 kept an English level, or the tower: ' + JSON.stringify(ed));
     if(await p.evaluate(() => newProfile({ name:'o' }).settings.heAudio) !== false) fail('(u) an old profile does not load with heAudio off');
     for(const [skill, on, want] of [['g1.word', true, 3], ['g1.add10', true, 1], ['g1.add10', false, 0]]){
       await p.evaluate(([skill, on]) => { S.settings.heAudio = on; Object.assign(S.tips, coachMarks()); window.__spoken.length = 0;
@@ -1173,6 +1200,8 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     const b2 = await p.evaluate(() => ({ tour:!!document.querySelector('.tour'), hub:!!document.querySelector('.hub'), T:!!TOUR, pad:[...document.querySelectorAll('.panel')].some(e => e.style.paddingTop || e.style.paddingBottom) }));
     if(b2.tour || !b2.hub || b2.T || b2.pad || await left()) fail('(w) an error while placing a step: ' + JSON.stringify(Object.assign(b2, { listeners:await left() })));
     // an error in tour.js never takes the celebration away: tourLines, tourGift or celeTalk throwing still gives the celebration and a working "ממשיכים"
+    // (this child of grade 3 has climbed Robi's tower: else the way back to the map is the tower)
+    await p.evaluate(() => { S.eng.pl = 1; save(); });
     for(const fn of ['tourLines', 'tourGift', 'celeTalk']){
       const c = await p.evaluate(fn => { delete S.tips.gift; const keep = window[fn]; window[fn] = () => { throw new Error('test ' + fn); };
         try{ runEnglish(PATH[0]); L.hooks.finish(L); } finally { window[fn] = keep; }

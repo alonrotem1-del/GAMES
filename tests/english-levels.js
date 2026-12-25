@@ -1,5 +1,6 @@
 /* English levels (docs/english-levels-plan.md, section 16). Levels 2 and 3 are in (their worlds, the sounds and the stories, the new kinds
-   of exercise); a player with no English level plays exactly as before:
+   of exercise) and Robi's tower (section 8); a player with no English level plays exactly as before, except that a child of grade 3 and
+   up gets the tower once (the owner's decisions):
    A. level 1 is frozen: its worlds, path and words equal the snapshot taken before the work (english-l1.snapshot.json), level 2's 78
       words come after them, and every world lookup goes through unitOf
    B. level 2's data: words and pictures unique, the sounds groups and their foils, the road's 31 stages, the sentence frames (English and
@@ -7,11 +8,22 @@
    B3. level 3's data: 64 sentences (a gap once as a whole word, two other words, the Hebrew for a boy and a girl, a picture or a scene or
       a count), their three pictures (never two alike, a scene's others the same two things elsewhere), the 7 stories and their questions,
       the road's 31 stages (a story after worlds 2..8), every lesson built (keys s.<id> and st.<g>.<i>, never a word), the voice list
-   C. saved players with no English level (grades 1-6) get none: same settings, next stage, "ממשיכים במסע", home door, parents' home
-      activity; the parents' reset adds none (and keeps one that is there); the free part is still 11 of 47 stages
+   C. saved players with no English level (grades 1-6) get none: same settings, "ממשיכים במסע", home door, parents' home activity, the
+      same next stage in grades 1 and 2 (in grades 3 to 6 it is Robi's tower: the English door opens it, and leaving it goes home with no
+      level saved); the parents' reset adds none (and keeps one that is there); the free part is still 11 of 47 stages
    D. a saved or pasted English level is checked: a bad record is cleaned or dropped, a good one is kept as it is, and no record
       can make the check throw (that would drop every player on the device)
    M. the map with a start point: a letter stage that comes back never locks a stage that was open, and done stages stay open
+   E. Robi's tower, its rule: every climb of grades 3 to 6 (a table written apart from the game, both ways: the next floor and the start
+      it gives), at most ten questions, the floors' order, the warm-up, and keeping what is there (it only opens more)
+   T. Robi's tower, played: a new girl of grade 4 from the profile form to the top (her level saved before the climb as due, the home
+      card, the first card's words, the warm-up, "don't know", the card between floors, one try, no marks, no level shown, the stars, the
+      map at the start world, nothing else saved); once only; who it is due for (by grade and record), new and edited children; leaving
+      midway (home, nothing saved, due again, from the start) and an old player of grade 3 climbing; the parents' zone (the note with the
+      date and the start world, "tower again" from grade 3, the store build's note); the store build (always free, the start world
+      clamped into the free part)
+   G. a start world on level 1 (the tower can start a child there): the road from it, the letters stages back on the way, no locks before
+      it, and the free build's clamp
    R. the lesson runner's new seams (one-try questions, the after hook, a fixed progress length) work, and change nothing without them
    H. level 2's exercises (read, sound, spell, order, a word's sentence in listen, two look-alike words): right, wrong then right, one try;
       then every level-2 stage played to its end through runEnglish (a fake clock), what it stores, and every line it says (English and
@@ -19,7 +31,8 @@
    H3. level 3's exercises (a scene and a count heard, a sentence read, the gap, Robi asks, true or false, a sentence built, the sentence
       cards, a story and its 📜 button, a story's questions): right, wrong then right, one try; a finished lesson stores only words
    L. the spoken lines of levels 2 and 3: every level-3 stage played to its end (a girl, a fake clock); every line said is listed by the
-      voice collectors, level 2's are all recorded, level 3's not recorded yet are counted (a note), and one of them goes to the device voice
+      voice collectors, level 2's are all recorded, level 3's not recorded yet are counted (a note), and one of them goes to the device voice;
+      Robi's tower climbed by a boy of grade 3 (no test words, the boy's forms, every line listed, the unrecorded ones counted)
    J. the free part of the store build: 11 of level 2's 31 stages on the child's own level 2, none on another level; level 1's 11 for all;
       on the road, the next step goes through the free stages of both levels, and the free part ends when all are done
    I. the English level in the parents' zone: shown with its grades, raising it opens the new level from its start (level 1 stays open),
@@ -295,9 +308,13 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
         parents(S.id); const pd = (document.getElementById('pdash') || {}).textContent || '';
         const ui = Math.max(0, PATH.findIndex(n => !S.done[n.id])), home = `מה לתרגל יחד בבית: ${UNITS[PATH[ui].unit].name} באנגלית`;
         const r = { eng:'eng' in S, saved: /"eng"/.test(localStorage.getItem('robi-app-v2')), settings:JSON.stringify(S.settings), ci:currentIndex(), want: i<0 ? PATH.length : i,
-          next: nx && nx.node.id, wantNext: PATH[i].id, title: nx && nx.title, door: door && door.getAttribute('aria-label'), shown: door && door.textContent, bar: door && door.querySelector('.bar i').style.width,
+          next: nx && nx.node.id, wantNext: S.grade >= 3 ? 'place' : PATH[i].id, title: nx && nx.title, door: door && door.getAttribute('aria-label'), shown: door && door.textContent, bar: door && door.querySelector('.bar i').style.width,
           doneN: PATH.filter(n => S.done[n.id]).length, home: pd.includes(home), lvl: enLevel(), extra: !!document.querySelector('.lvchips, .placecard, .lvbadge') };
-        englishMap(); r.mapExtra = !!document.querySelector('.lvchips, .placecard, .lvbadge'); hub();
+        // the way into English: grades 1-2 the map as before; grade 3 and up Robi's tower, by itself (never a card that offers it), and leaving it saves nothing
+        hub(); document.getElementById('go-en').click(); r.mapExtra = !!document.querySelector('.lvchips, .placecard, .lvbadge');
+        r.map = !!document.getElementById('map'); r.tower = !!L && L.node.id === 'place' && !!document.querySelector('.towercard');
+        if(r.tower){ document.getElementById('x').click(); document.getElementById('leave').click(); r.outHome = !!document.querySelector('.hub'); }
+        r.engAfter = 'eng' in S || /"eng"/.test(localStorage.getItem('robi-app-v2')); hub();
         return r; }, b.id);
       const g = 'C grade ' + b.grade + ': ';
       if(r.eng || r.saved) fail(g + 'an English level appeared');
@@ -311,6 +328,8 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       if(r.lvl !== 1) fail(g + 'level ' + r.lvl);
       if(!r.home) fail(g + "the parents' home activity is not the first world not finished");
       if(r.extra || r.mapExtra) fail(g + 'a level chip, card or badge is shown');
+      if(b.grade >= 3 ? !r.tower || r.map || !r.outHome : r.tower || !r.map) fail(g + `the way into English opened ${r.tower ? "Robi's tower" : r.map ? 'the map' : 'nothing'}` + (r.tower && !r.outHome ? ', and leaving it did not go home' : ''));
+      if(r.engAfter) fail(g + 'leaving the tower saved an English level');
     }
     // "ממשיכים במסע" names the world as before
     const talk = await p.evaluate(() => { S = STORE.profiles[0]; S.done = { 'hello-0':true }; const nx = nextStep(); return nx.title; });
@@ -687,8 +706,8 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
         const it = L && L.items[L.i]; if(!it) return 'wait';
         const t = it.t, st = document.getElementById('stage'), one = s => st.querySelector(s), all = s => [...st.querySelectorAll(s)], target = it.ans || it.w;
         const kind = t + (it.tf ? '.tf' : '') + (it.ctx != null ? '.story' : ''); __kinds[kind] = (__kinds[kind] || 0) + 1;
-        const miss = !wrongFirst.has(kind) && !['intro', 'story', 'memory', 'robot'].includes(t);
-        if(t === 'intro' || t === 'robot' || t === 'story'){ const b = one('.btn-go'); if(!b || b.disabled) return 'wait'; b.click(); return t; }
+        const miss = !wrongFirst.has(kind) && !['intro', 'story', 'memory', 'robot'].includes(t) && !it.pl;      // (Robi's tower: one try, each right)
+        if(t === 'intro' || t === 'robot' || t === 'story' || t === 'placeintro' || t === 'floor'){ const b = one('.btn-go'); if(!b || b.disabled) return 'wait'; b.click(); return t; }
         if(t === 'memory'){ const left = all('.mcard:not(.matched)'); if(!left.length || all('.mcard.open:not(.matched)').length) return 'wait';
           left[0].click(); left.find(b => b !== left[0] && b.dataset.id === left[0].dataset.id).click(); return t; }
         if(t === 'yesno'){ const y = one('.yn .yes'), n = one('.yn .no'); if(!y) return 'wait'; const yes = it.tf ? it.isYes : one('.bigpic').textContent === it.w.e;
@@ -733,6 +752,25 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     if(missEn.length) fail('L: English said that the voice list does not have: ' + missEn.join(' | '));
     if(missHe.length) fail('L: Hebrew said that the Hebrew collector does not have: ' + missHe.join(' | '));
     if(r.enSplit.length < 400 || r.heParts.length < 40) fail(`L: only ${r.enSplit.length} English and ${r.heParts.length} Hebrew lines said`);
+    // Robi's tower, played by the same girl as a child of grade 3 (so every floor is climbed: each question right, the warm-up as the road's
+    // yes/no): every line it says is one the voice collectors list too; its lines that are not recorded yet are counted
+    await q.evaluate(() => { document.querySelectorAll('.overlay').forEach(o => o.remove()); window.__t0 = __said.length; window.__g = S.grade; S.grade = 3; runPlace(); });
+    let tres = ''; for(let k = 0; k < 200 && tres !== 'end' && !tres.startsWith('stuck'); k++){ await q.clock.runFor(1200); tres = await q.evaluate(() => __auto()); }
+    const tw = await q.evaluate(() => { S.grade = __g; const s = __said.slice(__t0);
+      return { floors: L && L.node.place && L.pf ? Object.keys(L.pf).join() : '', he: s.filter(x => x[0] === 'he').map(x => cleanHe(x[1])), en: s.filter(x => x[0] === 'en').map(x => x[1]),
+        heParts: s.filter(x => x[0] === 'he').map(x => heParts(x[1])), enSplit: s.filter(x => x[0] === 'en').map(x => voiceParts(x[1]).map(v => v.k)),
+        boyish: [...new Set(s.filter(x => x[0] === 'he' && /(^|\s)ו?(קרא|בחר|הקשב|לחץ|אמור|חזור|מוכן|יודע)(\s|[.,!?:]|$)/.test(cleanHe(x[1]))).map(x => cleanHe(x[1])))],
+        unrec: { en: [...new Set(s.filter(x => x[0] === 'en').flatMap(x => voiceParts(x[1]).map(v => v.k)).filter(k => !hasKey(VOICE_INDEX.lines, k)))],
+          he: [...new Set(s.filter(x => x[0] === 'he' && !heParts(heWords(x[1])).every(k => hasKey(VOICE_HE.lines, k))).map(x => cleanHe(heWords(x[1]))))] } }; });
+    if(tres !== 'end') fail('L: Robi\'s tower did not end: ' + tres);
+    if(tw.floors !== '1,2,3') fail('L: the tower\'s floors climbed: ' + tw.floors);
+    if(!tw.en.includes('You did it!') || !tw.he.some(t => /^המגדל של רובי! עונים ומטפסים למעלה\./.test(t)) || !tw.he.some(t => /^יופי! רובי עלה עוד קומה\./.test(t))) fail('L: the tower\'s lines said: ' + JSON.stringify([tw.en.slice(-3), tw.he]));
+    if(tw.he.some(t => /מבחן|נבדוק|בודק/.test(t))) fail('L: the tower says it is a test: ' + tw.he.join(' | '));
+    if(tw.boyish.length) fail('L: a girl heard a boy\'s line in the tower: ' + tw.boyish.join(' | '));
+    const twEn = [...new Set(tw.enSplit.flat().filter(k => !enKeys.has(k)))], twHe = [...new Set(tw.heParts.flat().filter(k => !heList.has(k)))];
+    if(twEn.length) fail('L: English the tower said that the voice list does not have: ' + twEn.join(' | '));
+    if(twHe.length) fail('L: Hebrew the tower said that the Hebrew collector does not have: ' + twHe.join(' | '));
+    if(tw.unrec.en.length || tw.unrec.he.length) console.log(`note: Robi's tower said ${tw.unrec.en.length} English sentences and ${tw.unrec.he.length} Hebrew lines that are not recorded yet: ` + tw.unrec.en.concat(tw.unrec.he).join(' | '));
     // recorded: level 2's lines all; level 3's not yet (they play in the device's voice until they are)
     if(said2 && (said2.en.length || said2.he.length)) fail('L: level-2 lines that are not recorded: ' + said2.en.concat(said2.he).slice(0, 8).join(' | '));
     if(r.unrec.en.length || r.unrec.he.length) console.log(`note: level 3 said ${r.unrec.en.length} English sentences and ${r.unrec.he.length} Hebrew lines that are not recorded yet (the device's voice says them)`);
@@ -774,6 +812,271 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     if(before.length) fail('M: stages before the start are locked: ' + before.join(', '));
     if(r.a.worlds.slice(0, 4).some(Boolean) || r.b.worlds.slice(0, 4).some(Boolean)) fail('M: a world up to the start world is shown locked');
     if(!r.a.o['football-0'].cur || r.a.o['football-1'].lock !== true) fail('M: on the first visit the start stage is not current, or the next one is not locked');
+  });
+
+  /* ---------- E. the tower's rule (plan section 8's table) ---------- */
+  await check('E. the tower rule', async () => {
+    await fresh();
+    // the table, written out apart from the game's code: [grade, the floors climbed in order with their scores] -> [level, start world]
+    const TABLE = [];
+    for(const g of [3, 4]){
+      for(const a of [0, 1]) TABLE.push([g, [[1, a]], [1, 0]]);
+      for(const a of [2, 3]){
+        if(g === 3 && a === 2){ TABLE.push([g, [[1, 2]], [1, 1]]); continue; }      // grade 3: floor 2 opens level 2, above the grade: 3 of 3 to pass
+        for(const b of [0, 1, 2]) TABLE.push([g, [[1, a], [2, b]], g === 3 ? [1, 3] : [2, 0]]);
+        for(const c of [0, 1, 2]) TABLE.push([g, [[1, a], [2, 3], [3, c]], [2, 3]]);
+        TABLE.push([g, [[1, a], [2, 3], [3, 3]], [3, 1]]);
+      }
+    }
+    for(const g of [5, 6]){
+      for(const b of [0, 1]){ for(const a of [0, 1]) TABLE.push([g, [[2, b], [1, a]], [1, 0]]); for(const a of [2, 3]) TABLE.push([g, [[2, b], [1, a]], [2, 0]]); }
+      for(const b of [2, 3]){ for(const c of [0, 1]) TABLE.push([g, [[2, b], [3, c]], [2, 3]]); TABLE.push([g, [[2, b], [3, 2]], [3, 0]]); TABLE.push([g, [[2, b], [3, 3]], [3, 1]]); }
+    }
+    // every climb the game can make: placeNext from nothing, each floor scored 0..3, until it says the climb is over
+    const got = await p.evaluate(() => { const out = [];
+      const walk = (g, f, seq) => { const nx = placeNext(f, g);
+        if(nx === null){ const r = placeDecide(f, g); out.push([g, seq, [r.lv, r.sk], f.slice()]); return; }
+        if(seq.some(([k]) => k === nx)) { out.push([g, seq.concat([[nx, 'again']]), null, f.slice()]); return; }
+        for(let s = 0; s <= 3; s++){ const f2 = f.slice(); f2[nx - 1] = s; walk(g, f2, seq.concat([[nx, s]])); } };
+      for(const g of [3, 4, 5, 6]) walk(g, [-1, -1, -1], []);
+      // the floors' questions: the warm-up and three a floor, one right answer each
+      const q = { warm: PLACE.warm(), n: [1, 2, 3].map(k => PLACE[k]().length), total: PLACE_NODE.total };
+      return { out, q: { warmYes: q.warm.yes, warm: q.warm.w.en + '/' + q.warm.shown.en, n: q.n, total: q.total } }; });
+    const key = (g, seq) => g + ':' + seq.map(([k, s]) => k + '=' + s).join(',');
+    const want = new Map(TABLE.map(([g, seq, r]) => [key(g, seq), r]));
+    const seen = new Set();
+    for(const [g, seq, r] of got.out){
+      const k = key(g, seq); seen.add(k);
+      if(!r) { fail('E: a floor comes twice: ' + k); continue; }
+      if(!want.has(k)) { fail('E: a climb the table does not have: ' + k + ' -> ' + r); continue; }
+      if(want.get(k).join() !== r.join()) fail(`E: ${k} gives level ${r[0]} from world ${r[1]}, not ${want.get(k).join(' from ')}`);
+      if(1 + 3 * seq.length > 10) fail('E: more than 10 questions: ' + k);
+      const order = seq.map(([f]) => f).join('');
+      if(g >= 5 ? !['2', '23', '21'].includes(order) : !['1', '12', '123'].includes(order)) fail(`E: grade ${g} climbs the floors in the order ${order}`);
+    }
+    TABLE.forEach(([g, seq]) => { if(!seen.has(key(g, seq))) fail('E: a row of the table that no climb reaches: ' + key(g, seq)); });
+    if(got.q.warm !== 'horse/cow' || got.q.warmYes !== false || got.q.n.join() !== '3,3,3' || got.q.total !== 13) fail('E: the questions: ' + JSON.stringify(got.q));
+    // "it only ever opens more": a child who plays (a level not from the grade alone, or a stage done) never starts earlier than now
+    const keep = await p.evaluate(() => { const mk = (eng, done) => { const q = newProfile({ name:'x', grade:4 }); if(eng) q.eng = eng; (done || []).forEach(id => q.done[id] = true); return q; };
+      const K = (r, q) => JSON.stringify(placeKeep(r, q));
+      return {
+        newKid: K({ lv:1, sk:0 }, mk({ lv:2, sk:0, pl:0, by:'new' })),                                   // a new child: the tower's
+        newUp: K({ lv:3, sk:1 }, mk({ lv:2, sk:0, pl:0, by:'new' })),
+        lower: K({ lv:1, sk:0 }, mk({ lv:2, sk:3, pl:0, by:'test' })),                                   // a lower level: the level played now, its start
+        same: K({ lv:2, sk:0 }, mk({ lv:2, sk:3, pl:0, by:'parent' })),                                  // the same level: the later start
+        sameUp: K({ lv:2, sk:3 }, mk({ lv:2, sk:1, pl:0, by:'test' })),
+        higher: K({ lv:3, sk:0 }, mk({ lv:2, sk:3, pl:0, by:'test' })),                                  // a higher level: the tower's
+        noLevel: K({ lv:1, sk:1 }, mk(null, PATH.slice(0, 20).map(n => n.id))),                          // no level saved, level 1 played: level 1, the later start
+        noLevelUp: K({ lv:2, sk:0 }, mk(null, PATH.slice(0, 20).map(n => n.id))),
+        finished: K({ lv:1, sk:3 }, mk(null, PATH.map(n => n.id))) };                                    // level 1 finished before the levels: level 2 (the road's)
+    });
+    const KW = { newKid:{ lv:1, sk:0 }, newUp:{ lv:3, sk:1 }, lower:{ lv:2, sk:3 }, same:{ lv:2, sk:3 }, sameUp:{ lv:2, sk:3 }, higher:{ lv:3, sk:0 }, noLevel:{ lv:1, sk:1 }, noLevelUp:{ lv:2, sk:0 }, finished:{ lv:2, sk:0 } };
+    for(const k in KW) if(keep[k] !== JSON.stringify(KW[k])) fail(`E: it only opens more (${k}): ${keep[k]}, not ${JSON.stringify(KW[k])}`);
+  });
+
+  /* ---------- T. Robi's tower played: when it runs, the climb, the silent end ---------- */
+  await check('T. the tower', async () => {
+    await fresh();
+    // the page's helpers: one tower step answered right, wrong or "don't know"; the right and wrong marks on a floor's question, and what was said
+    const helpers = () => p.evaluate(() => {
+      window.__marks = []; window.__said = [];
+      const keep = speak; speak = (t, lang) => { const it = L && L.items[L.i]; __said.push([lang, t, !!(it && it.fl)]); return keep(t, lang); };
+      new MutationObserver(ms => { const it = L && L.items[L.i]; if(!it || !it.fl) return;
+        ms.forEach(m => [m.target, ...m.addedNodes].forEach(t => { if(t.classList && (t.classList.contains('wrong') || t.classList.contains('right') || t.classList.contains('hint'))) __marks.push(it.t + ':' + t.className); })); })
+        .observe(document.body, { subtree:true, childList:true, attributes:true, attributeFilter:['class'] });
+      window.__tw = how => { const it = L && L.node.place && L.items[L.i], st = document.getElementById('stage'); if(!it || !st || it === window.__lastIt) return 'wait';
+        const act = b => { window.__lastIt = it; b.click(); };
+        if(it.t === 'placeintro' || it.t === 'floor'){ const b = st.querySelector('.towercard') && st.querySelector('.btn-go'); if(!b || b.disabled) return 'wait'; act(b); return it.t; }
+        if(st.querySelector('.picked')) return 'wait';
+        if(how === 'idk'){ const b = document.querySelector('#pwbar .idk'); if(!b) return 'wait'; act(b); return 'idk'; }
+        if(it.t === 'yesno'){ const y = st.querySelector('.yn .yes'), n = st.querySelector('.yn .no'); if(!y) return 'wait'; act((how === 'right') === (it.yes === false) ? n : y); return 'yesno'; }
+        const cs = [...st.querySelectorAll('.choice')], target = it.ans || it.w; if(!cs.length || cs.some(b => b.disabled)) return 'wait';
+        const b = how === 'right' ? cs.find(x => x._o === target) : cs.find(x => x._o !== target); if(!b) return 'stuck ' + it.t; act(b); return it.t; }; });
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const step = async how => { for(let k = 0; k < 60; k++){ const r = await p.evaluate(h => window.__tw(h), how); if(r !== 'wait'){ await wait(300); return r; } await wait(100); } return 'stuck'; };
+    // the item on the screen now, once the one just answered has gone
+    const now = async () => { for(let k = 0; k < 50; k++){ const r = await p.evaluate(() => { const it = L && L.items[L.i]; if(it && it === window.__lastIt) return 'wait';
+      return it ? { t:it.t, fl:it.fl || 0, i:L.i, n:L.items.length } : null; }); if(r !== 'wait') return r; await wait(100); } return null; };
+    // what the tower must never touch: everything but the English level, the stars, the app minutes and the last subject
+    const SNAP = () => { const days = Object.fromEntries(Object.entries(S.days).map(([k, d]) => [k, Object.fromEntries(Object.entries(d).filter(([x]) => x !== 'app'))])
+        .filter(([, d]) => Object.keys(d).some(x => !(x === 'lessons' || x === 'ms') || d[x])));
+      return JSON.stringify({ done:S.done, words:S.words, rate:S.rate || {}, gold:S.gold || null, settings:S.settings, days, math:S.math, stickers:S.stickers, power:S.power, cards:S.cards, gift:!!S.tips.gift }); };
+
+    // 1. a new girl of grade 4 through the form: the level from the grade, the tower waiting, and on the home screen a climb (no level, no test)
+    await p.click('.splash .btn'); await p.waitForSelector('#pf'); await p.fill('#pname', 'מיה'); await p.click('#pg [data-v="f"]'); await p.click('#pgr [data-v="4"]');
+    await p.click('#pf button[type=submit]'); await p.waitForSelector('.hub');
+    const h0 = await p.evaluate(() => { if(typeof tourClose === 'function') tourClose(); S.lastSubj = 'en'; hub('tour');
+      const go = document.getElementById('h-go'), d = document.getElementById('go-en');
+      return { eng:JSON.stringify(S.eng), due:placeDue(), title:go.querySelector('b').textContent, small:go.querySelector('small').textContent, pic:go.querySelector('.gw').textContent,
+        text:document.querySelector('.hub').textContent, door:d.getAttribute('aria-label'), nx:nextStep().node.id }; });
+    if(h0.eng !== JSON.stringify({ lv:2, sk:0, pl:0, by:'new' }) || !h0.due) fail('T: a new grade-4 child: ' + h0.eng + (h0.due ? '' : ', the tower not due'));
+    if(h0.title !== 'המגדל של רובי' || h0.small !== 'ממשיכים במסע · אנגלית' || h0.pic !== '🏢' || h0.nx !== 'place') fail('T: the home screen\'s card: ' + JSON.stringify(h0));
+    if(/רמה|מבחן|בדיקה|א׳–ג׳|ה׳–ו׳/.test(h0.text) || /\d/.test(h0.title + h0.small)) fail('T: the home screen names a level or a test: ' + h0.text);
+    await p.evaluate(() => { S.stars = 7; S.total = 7; save(); });      // a few stars already (from maths): the tower adds its own
+    await helpers();
+    const before = await p.evaluate(SNAP);
+    // 2. the continue card opens the tower: its first card (a climbing game; never "test" or "we will check"), the warm-up answered "No"
+    await p.click('#h-go'); await wait(300);
+    const intro = await p.evaluate(() => { const st = document.getElementById('stage'), b = st.querySelector('.bubble, .prompt') || st;
+      return { t:L && L.items[L.i].t, node:L && L.node.id, bubble:(st.querySelector('.he') || st.querySelector('.prompt') || st).textContent, card:st.querySelector('.towercard') && st.querySelector('.towercard').textContent,
+        go:(st.querySelector('.btn-go') || {}).textContent, pw:document.getElementById('pwbar').textContent.trim(), bar:document.getElementById('fill').style.width }; });
+    if(intro.node !== 'place' || intro.t !== 'placeintro') fail('T: the continue card opened ' + JSON.stringify(intro));
+    if(!/המגדל של רובי! עונים ומטפסים למעלה/.test(intro.bubble) || /מבחן|נבדוק|בודק|\d/.test(intro.bubble + intro.card)) fail('T: the tower\'s first card: ' + JSON.stringify(intro));
+    if(intro.go !== 'בואי נטפס! ⬆️' || intro.pw) fail('T: the first card\'s button or the powers\' row: ' + JSON.stringify([intro.go, intro.pw]));
+    const seq = [];
+    seq.push(await step('right'));                                       // the first card
+    const warm = await now(); seq.push(await step('right'));             // "Is it a horse?" under the cow: No
+    if(!warm || warm.t !== 'yesno' || warm.fl) fail('T: the warm-up: ' + JSON.stringify(warm));
+    // 3. floor 1: three right; the card between floors; floor 2: two right and "don't know"
+    const f1 = []; for(let k = 0; k < 3; k++){ const n = await now(); f1.push(n && n.fl); seq.push(await step('right')); }
+    await now(); const card = await p.evaluate(() => { const st = document.getElementById('stage'), it = L && L.items[L.i];
+      return it && { t:it.t, n:it.n, text:st.textContent, lit:st.querySelectorAll('.tower .lit').length, robi:!!st.querySelector('.tower .tat .trobi'), go:(st.querySelector('.btn-go') || {}).textContent }; });
+    if(!card || card.t !== 'floor' || card.n !== 2 || !/יופי! רובי עלה עוד קומה\. מוכנה לקומה הבאה\?/.test(card.text) || !card.robi || card.go !== 'ממשיכים לטפס ⬆️') fail('T: the card between floors: ' + JSON.stringify(card));
+    seq.push(await step('right'));
+    const f2 = []; for(const how of ['right', 'right', 'idk']){ const n = await now(); f2.push(n && n.fl); seq.push(await step(how)); }
+    if(f1.join() !== '1,1,1' || f2.join() !== '2,2,2') fail('T: the floors played: ' + JSON.stringify([f1, f2, seq]));
+    await p.waitForSelector('.celebrate', { timeout:5000 }).catch(() => {});
+    // 4. the top: the level saved (pl 1: the tower waits no more), silent: no level, no grade, no badge; the stars; no first-lesson gift
+    const end = await p.evaluate(() => { const c = document.querySelector('.celebrate');
+      return { cel:!!c, text:c && c.textContent, title:c && c.querySelector('h2').textContent, badge:!!document.querySelector('.lvbadge, .lvup, .rating, .gift-tip'), eng:S.eng, due:placeDue(),
+        stars:S.stars, total:S.total, last:S.lastSubj, said:__said.filter(x => x[0] === 'en').map(x => x[1]), floorSaid:__said.filter(x => x[2]).map(x => x[1]), marks:__marks.slice(),
+        saved:JSON.parse(localStorage.getItem('robi-app-v2')).profiles.find(q => q.id === S.id).eng }; });
+    const after = await p.evaluate(SNAP);
+    if(!end.cel) fail('T: no celebration at the top: ' + JSON.stringify(seq));
+    else {
+      const e = end.eng || {};
+      if(JSON.stringify({ lv:e.lv, sk:e.sk, pl:e.pl, by:e.by, f:e.f }) !== JSON.stringify({ lv:2, sk:0, pl:1, by:'test', f:[3,2,-1] }) || !(e.at > Date.now() - 600000) || end.due) fail('T: the level the tower saved: ' + JSON.stringify(e) + (end.due ? ' (still due)' : ''));
+      if(JSON.stringify(end.saved) !== JSON.stringify(e)) fail('T: the level was not saved: ' + JSON.stringify(end.saved));
+      if(!/You did it!/.test(end.title) || !/טיפסת על המגדל!/.test(end.title)) fail('T: the celebration\'s title: ' + end.title);
+      if(end.badge || /רמה|מבחן|א׳–ג׳|ד׳|ה׳–ו׳/.test(end.text) || (end.text.match(/\d+/g) || []).join() !== '10') fail('T: the celebration names a level, a grade or a number other than the stars: ' + end.text);
+      if(end.stars !== 17 || end.total !== 17) fail(`T: the stars after the tower: ${end.stars} (total ${end.total}), not 7 + 10`);
+      if(end.last !== 'en') fail('T: the last subject is ' + end.last);
+      if(after !== before) fail('T: the tower changed what it must never touch: ' + before + ' -> ' + after);
+      if(end.marks.length) fail('T: a floor\'s question showed right or wrong: ' + end.marks.join(', '));
+      if(end.floorSaid.some(t => /Try again|Great|Super|Well done|got it/i.test(t))) fail('T: a floor\'s question said ' + JSON.stringify(end.floorSaid));
+      if(!end.said.includes('You did it!')) fail('T: "You did it!" was not said');
+    }
+    // 5. the map opens at the start world (school), "מכאן ⬇️" on it; no level shown
+    await p.evaluate(() => { const pk = document.querySelector('.celebrate #pk'); if(pk) pk.remove(); document.getElementById('cont').click(); }); await wait(300);
+    const map = await p.evaluate(() => { const m = document.getElementById('map'), cur = m && m.querySelector('.wnode.cur'), w = cur && cur.closest('section.world');
+      return { map:!!m, cur:cur && cur.getAttribute('aria-label'), prog:w && w.querySelector('.wpr').textContent, text:m && document.getElementById('app').textContent, L:!!L }; });
+    if(!map.map || map.cur !== 'שיעור בית הספר' || map.prog !== 'מכאן ⬇️' || map.L) fail('T: after the tower, the map: ' + JSON.stringify({ ...map, text:undefined }));
+    if(map.text && /רמה|א׳–ג׳|ה׳–ו׳/.test(map.text)) fail('T: the map names a level');
+    // 6. once: the next visit opens the map, the home screen's card a lesson
+    const again = await p.evaluate(() => { hub('tour'); document.getElementById('go-en').click(); const m = !!document.getElementById('map'); hub('tour'); return { map:m, nx:nextStep().node.id }; });
+    if(!again.map || again.nx !== 'school-0') fail('T: after the climb, English opens ' + JSON.stringify(again));
+
+    // 7. who it runs for (the owner's decisions): by itself in grade 3 and up, never below, never once a level was chosen or finished
+    const rule = await p.evaluate(() => { const mk = (grade, eng) => { const q = newProfile({ name:'x', grade }); if(eng !== undefined) q.eng = eng; return q; };
+      return [[1], [2], [2, { lv:2, sk:0, pl:0, by:'new' }], [3], [4], [5], [6], [3, { lv:1, sk:0, pl:0, by:'new' }], [6, { lv:3, sk:0, pl:0, by:'new' }],
+        [5, { lv:3, sk:0, pl:0, by:'test', at:1, f:[-1,3,1] }], [5, { lv:3, sk:0, pl:1, by:'test' }], [5, { lv:2, sk:0, pl:1, by:'parent' }], [4, { lv:2, sk:0, pl:1, by:'up' }],
+        [4, { lv:1, sk:0, by:'new' }]].map(([g, e]) => (placeDue(mk(g, e)) ? 1 : 0)).join(''); });
+    if(rule !== '00011111110000') fail('T: when the tower is due (grades 1, 2, 2 with a level, 3-6 with none, 3 and 6 new, tower again, climbed, a parent\'s, finished, no pl): ' + rule);
+    // the form: grades 1-2 get no level key at all, grades 3-6 the grade's level with the tower waiting
+    const forms = [];
+    for(const g of [1, 2, 3, 5, 6]){
+      await p.evaluate(() => { document.querySelectorAll('.overlay, .tour').forEach(x => x.remove()); profileForm(); });
+      await p.fill('#pname', 'ילד' + g); await p.click(`#pgr [data-v="${g}"]`); await p.click('#pf button[type=submit]'); await p.waitForSelector('.hub');
+      forms.push(await p.evaluate(() => { if(typeof tourClose === 'function') tourClose(); const q = S; S.lastSubj = 'en';
+        const o = { g:q.grade, has:'eng' in q, eng:q.eng ? JSON.stringify(q.eng) : null, nx:nextStep().node.id }; hub('tour'); document.getElementById('go-en').click();
+        o.open = L && L.node.id === 'place' ? 'tower' : document.getElementById('map') ? 'map' : '?'; L = null; hub('tour'); return o; }));
+    }
+    const FW = { 1:[false, null, 'hello-0', 'map'], 2:[false, null, 'hello-0', 'map'], 3:[true, '{"lv":1,"sk":0,"pl":0,"by":"new"}', 'place', 'tower'],
+      5:[true, '{"lv":3,"sk":0,"pl":0,"by":"new"}', 'place', 'tower'], 6:[true, '{"lv":3,"sk":0,"pl":0,"by":"new"}', 'place', 'tower'] };
+    forms.forEach(o => { const w = FW[o.g]; if(JSON.stringify([o.has, o.eng, o.nx, o.open]) !== JSON.stringify(w)) fail(`T: a new child of grade ${o.g}: ` + JSON.stringify(o)); });
+
+    // 8. left midway: home, nothing saved, still due; the next visit starts it again from its first card. An old player of grade 3 (no level)
+    const mid = await p.evaluate(async () => { const q = newProfile({ name:'דן', gender:'m', grade:3, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
+      PATH.slice(0, 20).forEach(n => q.done[n.id] = true); q.stars = 30; q.total = 30; q.lastSubj = 'en'; q.visits = 4; STORE.profiles.push(q); save(); enterProfile(q);
+      const o = { ci0:currentIndex(), nx0:nextStep().node.id }; document.getElementById('go-en').click(); o.L = L && L.node.id; return o; });
+    if(mid.L !== 'place' || mid.nx0 !== 'place') fail('T: an old player of grade 3 with no level: ' + JSON.stringify(mid));
+    await helpers();
+    await step('right'); await step('right'); await step('right');      // the first card, the warm-up, one question of floor 1
+    await now();      // (its pick moves on after 450 ms: a child never leaves faster than that)
+    const left = await p.evaluate(() => { const o = { i:L && L.i }; document.getElementById('x').click(); o.ask = (document.querySelector('.overlay h2') || {}).textContent;
+      document.getElementById('leave').click(); o.home = !!document.querySelector('.hub'); o.eng = 'eng' in S || 'eng' in JSON.parse(localStorage.getItem('robi-app-v2')).profiles.find(q => q.id === S.id); o.due = placeDue();
+      o.stars = S.stars; o.nx = nextStep().node.id; document.getElementById('go-en').click(); o.again = L && L.node.id === 'place' && L.i === 0 && L.items[0].t === 'placeintro'; return o; });
+    if(left.ask !== 'לצאת מהמגדל?' || !left.home || left.eng || !left.due || left.stars !== 30 || left.nx !== 'place' || !left.again) fail('T: leaving the tower midway: ' + JSON.stringify(left));
+    // played to its top from here: floor 1 two right, so level 1 from colors; it only opens more: the child goes on where they were (20 stages done)
+    await p.evaluate(() => { const o = document.querySelector('.overlay'); if(o) o.remove(); });
+    const seq8 = [await step('right'), await step('right')];
+    for(const how of ['right', 'right', 'wrong']) seq8.push(await step(how));
+    await p.waitForSelector('.celebrate', { timeout:5000 }).catch(() => {});
+    const old = await p.evaluate(() => ({ eng:S.eng && { lv:S.eng.lv, sk:S.eng.sk, pl:S.eng.pl, by:S.eng.by, f:S.eng.f }, ci:currentIndex(), done:Object.keys(S.done).length, stars:S.stars }));
+    if(JSON.stringify(old.eng) !== JSON.stringify({ lv:1, sk:1, pl:1, by:'test', f:[2,-1,-1] }) || old.ci !== mid.ci0 || old.done !== 20 || old.stars !== 40) fail('T: an old player\'s climb: ' + JSON.stringify(old) + ' (was at ' + mid.ci0 + ') ' + seq8.join());
+
+    // 9. the parents' zone: "tower again" (grade 3 and up), the date and the start world; the climb again only opens more
+    const par = await p.evaluate(async () => { const tips = Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks());
+      const a = newProfile({ name:'נועה', gender:'f', grade:4, fav:'ball', tips:Object.assign({}, tips) }), b = newProfile({ name:'גל', gender:'m', grade:2, fav:'ball', tips:Object.assign({}, tips) });
+      a.eng = { lv:2, sk:3, pl:1, by:'test', at:1700000000000, f:[3,3,1] }; PATH2.slice(0, 2).forEach(n => a.done[n.id] = true); STORE.profiles = [a, b]; save(); enterProfile(a);
+      const set0 = JSON.stringify(a.settings), done0 = JSON.stringify(a.done), toast = () => { const t = [...document.querySelectorAll('.toast')].pop(); return t ? t.textContent : ''; };
+      PSEC = 'set'; parents(a.id); const o = { note0:document.getElementById('lv-note').textContent, btn:(document.getElementById('tower-again') || {}).textContent,
+        date:new Date(1700000000000).toLocaleDateString('he-IL'), world:UNITS2[3].name };
+      document.getElementById('tower-again').click(); await wait(50);
+      o.eng = JSON.stringify(a.eng); o.saved = JSON.stringify(JSON.parse(localStorage.getItem('robi-app-v2')).profiles.find(q => q.id === a.id).eng); o.toast = toast();
+      o.note1 = document.getElementById('lv-note').textContent; o.set = JSON.stringify(a.settings) === set0 && JSON.stringify(a.done) === done0;
+      S = a; o.nx = nextStep().node.id;
+      parents(b.id); o.btnB = !!document.getElementById('tower-again');
+      // the store build: the start world as the map shows it (inside the free part); the stored world is kept
+      const keep = [window.ROBI_STORE, ENT]; window.ROBI_STORE = true; ENT = ''; try{ o.freeNote = lvNote(Object.assign({}, a, { eng:Object.assign({}, a.eng, { pl:1 }) })); o.freeTower = freeStage(PLACE_NODE); } finally{ [window.ROBI_STORE, ENT] = keep; }
+      return o; });
+    if(par.note0 !== `עכשיו: רמה 2 · ד׳ (נקבעה במגדל של רובי ב-${par.date} · מתחילים בעולם ${par.world})`) fail("T: the parents' note for a level set in the tower: " + par.note0);
+    if(par.btn !== 'להפעיל שוב לנועה' || par.btnB) fail(`T: the "tower again" button: "${par.btn}", for grade 2: ${par.btnB}`);
+    if(par.eng !== JSON.stringify({ lv:2, sk:3, by:'test', pl:0, at:1700000000000, f:[3,3,1] }) || par.saved !== par.eng) fail('T: "tower again" saved ' + par.eng + ' / ' + par.saved);
+    if(!/המגדל של רובי יתחיל בכניסה הבאה לאנגלית/.test(par.toast) || !/המגדל של רובי יתחיל בכניסה הבאה לאנגלית/.test(par.note1) || !par.set || par.nx !== 'place') fail('T: after "tower again": ' + JSON.stringify(par));
+    if(!par.freeNote.includes('מתחילים בעולם מזג אוויר') || par.freeNote.includes(par.world) || !par.freeTower) fail('T: the store build: the note names ' + par.freeNote + (par.freeTower ? '' : ', the tower is not free'));
+    // the climb again, every answer "don't know": it never starts earlier (level 2, days), and done stays done
+    await p.evaluate(() => { S = STORE.profiles[0]; STORE.cur = S.id; save(); hub('tour'); document.getElementById('go-en').click(); }); await helpers();
+    await step('right'); await step('right'); for(let k = 0; k < 3; k++) await step('idk');
+    await p.waitForSelector('.celebrate', { timeout:5000 }).catch(() => {});
+    const re = await p.evaluate(() => ({ eng:S.eng && { lv:S.eng.lv, sk:S.eng.sk, pl:S.eng.pl, by:S.eng.by, f:S.eng.f }, done:PATH2.slice(0, 2).every(n => S.done[n.id]), cel:!!document.querySelector('.celebrate') }));
+    if(!re.cel || JSON.stringify(re.eng) !== JSON.stringify({ lv:2, sk:3, pl:1, by:'test', f:[0,-1,-1] }) || !re.done) fail('T: the tower again, nothing known: ' + JSON.stringify(re));
+
+    // 10. the edit form: a grade corrected right after the form follows the level (none below grade 3); played or set by the tower, nothing changes
+    const ed = await p.evaluate(async () => { const o = {};
+      const form = (q, grade) => { profileForm(q); document.querySelector(`#pgr [data-v="${grade}"]`).click(); document.querySelector('#pf button[type=submit]').click(); };
+      const a = newProfile({ name:'א', grade:5, eng:{ lv:3, sk:0, pl:0, by:'new' } }), b = newProfile({ name:'ב', grade:3, eng:{ lv:1, sk:0, pl:0, by:'new' } }),
+        c = newProfile({ name:'ג', grade:5, eng:{ lv:3, sk:0, pl:0, by:'new' } }), d = newProfile({ name:'ד', grade:4, eng:{ lv:2, sk:3, pl:1, by:'test', at:5, f:[3,3,1] } }), e = newProfile({ name:'ה', grade:2 });
+      c.done[PATH3[0].id] = true; c.stars = 12; d.done[PATH[0].id] = true; STORE.profiles = [a, b, c, d, e]; S = a; save();
+      form(a, 2); form(b, 6); form(c, 2); form(d, 1); form(e, 4);
+      return { a:'eng' in a, b:JSON.stringify(b.eng), c:JSON.stringify(c.eng) + ' ' + c.stars + ' ' + Object.keys(c.done).length, d:JSON.stringify(d.eng) + ' ' + Object.keys(d.done).length, e:'eng' in e, eDue:placeDue(e), grades:[a, b, c, d, e].map(q => q.grade).join() }; });
+    if(ed.a || ed.b !== '{"lv":3,"sk":0,"pl":0,"by":"new"}' || ed.c !== '{"lv":3,"sk":0,"pl":0,"by":"new"} 12 1' || ed.d !== '{"lv":2,"sk":3,"pl":1,"by":"test","at":5,"f":[3,3,1]} 1' || ed.e || !ed.eDue || ed.grades !== '2,6,2,1,4')
+      fail('T: the edit form\'s grade: ' + JSON.stringify(ed));
+
+    // 11. the store build: the tower is free when the free part is done, and a far start world is played inside the free part (the stored one kept)
+    const fr = await p.evaluate(() => { const keep = [window.ROBI_STORE, ENT]; window.ROBI_STORE = true; ENT = '';
+      try{ const k = newProfile({ name:'רון', gender:'m', grade:4, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
+        PATH.filter(n => freeStage(n, k)).forEach(n => k.done[n.id] = true); k.lastSubj = 'en'; STORE.profiles = [k]; save(); enterProfile(k);
+        const mn = mathNext; mathNext = () => null; const o = { nx:(nextStep() || { node:{} }).node.id }; hub('tour'); o.free = !document.getElementById('h-free'); mathNext = mn;
+        runEnglish(PLACE_NODE); o.open = !!L && L.node.id === 'place' && !document.querySelector('.paidsheet');
+        // the tower placed this child on level 2 from the days (world 3): the free build starts at its third world, the stored world stays 3
+        L = null; S.eng = { lv:2, sk:3, pl:1, by:'test', at:Date.now(), f:[3,3,0] }; save();
+        englishMap(); const cur = document.querySelector('#map .wnode.cur'); o.cur = cur && cur.getAttribute('aria-label'); o.sk = S.eng.sk; o.start = PATH2[startIdx(2)].id;
+        return o; }
+      finally{ [window.ROBI_STORE, ENT] = keep; } });
+    if(fr.nx !== 'place' || !fr.free || !fr.open) fail('T: the store build, the free part done: the tower ' + JSON.stringify(fr));
+    if(fr.start !== 'weather-0' || fr.cur !== 'שיעור מזג אוויר' || fr.sk !== 3) fail('T: the store build\'s start world: ' + JSON.stringify(fr));
+  });
+
+  /* ---------- G. letters return: the tower started a child at football (level 1, world 3) ---------- */
+  await check('G. letters return', async () => {
+    await fresh();
+    const r = await p.evaluate(() => { const q = newProfile({ name:'דן', gender:'m', grade:3, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
+      q.eng = { lv:1, sk:3, pl:1, by:'test' }; STORE.profiles.push(q); save(); enterProfile(q);
+      const id = () => PATH[currentIndex()] && PATH[currentIndex()].id, o = { a:id(), due:placeDue() };
+      PATH.filter(n => n.unit === 3 && n.kind !== 'abc').forEach(n => S.done[n.id] = true); o.b = id();      // the start world finished: its letters come back
+      S.done[o.b] = true; o.c = id();
+      englishMap(); o.lock = [...document.querySelectorAll('#map section.world')].slice(0, 3).flatMap(w => [...w.querySelectorAll('.wnode')]).filter(b => b.classList.contains('lock')).length;
+      // the store build: a start world past the free part is played from its last free world (the stored one kept)
+      const keep = [window.ROBI_STORE, ENT]; window.ROBI_STORE = true; ENT = '';
+      try{ S.eng = { lv:1, sk:5, pl:1, by:'test' }; o.free = PATH[startIdx(1)].id; o.sk = S.eng.sk; } finally{ [window.ROBI_STORE, ENT] = keep; }
+      o.full = PATH[startIdx(1)].id; o.want = PATH.find(n => n.unit === 5 && n.kind === 'learn').id;
+      return o; });
+    if(r.a !== 'football-0' || r.due) fail('G: the start is ' + r.a + (r.due ? ' (and the tower is due)' : ''));
+    if(r.b !== 'abc-0') fail('G: after the start world\'s challenge the next stage is ' + r.b);
+    if(r.c !== 'abc-2') fail('G: after the letters that came back, the next stage is ' + r.c + ', not the start world\'s own letters');
+    if(r.lock) fail(`G: ${r.lock} stages of hello, colors and animals are locked`);
+    if(r.free !== 'animals-0' || r.sk !== 5 || r.full !== r.want) fail('G: the store build clamps the start world: ' + JSON.stringify(r));
   });
 
   /* ---------- J. the free part of the store build ---------- */
@@ -862,8 +1165,9 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       // at 320 px the row fits
       return o; });
     if(JSON.stringify(r.seg0) !== JSON.stringify(['רמה 1 · א׳–ג׳*', 'רמה 2 · ד׳', 'רמה 3 · ה׳–ו׳'])) fail("I: the parents' level buttons: " + r.seg0);
-    if(r.note0 !== 'עכשיו: רמה 1 · א׳–ג׳ (כמו עד היום)' || r.eng0) fail('I: a child with no level: ' + r.note0 + (r.eng0 ? ' (and an eng record)' : ''));
-    if(r.tower) fail('I: the "tower again" button is there before the tower exists');
+    // grade 4 with no level saved: as before, and Robi's tower waits for the next visit to English (T); "tower again" is there from grade 3
+    if(r.note0 !== 'עכשיו: רמה 1 · א׳–ג׳ (כמו עד היום). המגדל של רובי יתחיל בכניסה הבאה לאנגלית.' || r.eng0) fail('I: a child with no level: ' + r.note0 + (r.eng0 ? ' (and an eng record)' : ''));
+    if(!r.tower) fail('I: no "tower again" button for a child of grade 4');
     if(r.wide > 0) fail("I: the parents' zone is wider than the screen by " + r.wide);
     if(r.eng1 !== JSON.stringify({ lv:2, sk:0, by:'parent', pl:1 }) || JSON.stringify(r.saved1) !== r.eng1) fail('I: level 2 chosen: ' + r.eng1 + ' saved ' + JSON.stringify(r.saved1));
     if(!r.set1 || !r.done1) fail('I: choosing a level changed the settings or the progress');
@@ -888,7 +1192,8 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
   await check('K. the road', async () => {
     await fresh();
     const r = await p.evaluate(async () => { const tips = Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()), o = {};
-      const mk = (name, extra) => { const q = Object.assign(newProfile({ name, gender:'m', grade:3, fav:'ball', tips:Object.assign({}, tips) }), extra || {}); STORE.profiles.push(q); save(); enterProfile(q); return q; };
+      // grade 2: no level saved and no tower (in grade 3 and up the tower comes first, T)
+      const mk = (name, extra) => { const q = Object.assign(newProfile({ name, gender:'m', grade:2, fav:'ball', tips:Object.assign({}, tips) }), extra || {}); STORE.profiles.push(q); save(); enterProfile(q); return q; };
       const order = () => roadLevels().flatMap(k => LEVELS[k].units.flatMap((u, ui) => levelPath(k).filter(n => n.unit === ui)));      // the map's stages, in the order drawn
       const look = () => { englishMap(); const ws = [...document.querySelectorAll('#map section.world')], bs = [...document.querySelectorAll('#map .wnode')], ids = order().map(n => n.id), m = {};
         bs.forEach((b, i) => { m[ids[i]] = b.classList.contains('cur') ? 'cur' : b.classList.contains('done') ? (b.classList.contains('lock') ? 'donelock' : 'done') : b.classList.contains('lock') ? 'lock' : 'open'; });
@@ -1107,7 +1412,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     if(r.nx2 !== 'hello-0') fail('J3 road: with the free part of level 3 done, the next step is ' + r.nx2);
     if(r.nx3 || !r.hfree) fail('J3 road: with all the free stages done, the next step is ' + JSON.stringify(r.nx3) + (r.hfree ? '' : ', and no "free part done" button'));
     // I3
-    if(r.eng !== JSON.stringify({ lv:3, sk:0, by:'parent', pl:1 }) || !r.set || r.tower) fail('I3: level 3 chosen: ' + r.eng + (r.set ? '' : ', the settings changed') + (r.tower ? ', a "tower again" button' : ''));
+    if(r.eng !== JSON.stringify({ lv:3, sk:0, by:'parent', pl:1 }) || !r.set || !r.tower) fail('I3: level 3 chosen: ' + r.eng + (r.set ? '' : ', the settings changed') + (r.tower ? '' : ', no "tower again" button in grade 4'));
     if(JSON.stringify(r.seg) !== JSON.stringify(['רמה 1 · א׳–ג׳', 'רמה 2 · ד׳', 'רמה 3 · ה׳–ו׳*']) || r.note !== 'עכשיו: רמה 3 · ה׳–ו׳ (נבחרה כאן)') fail('I3: after choosing level 3: ' + JSON.stringify([r.seg, r.note]));
     if(r.map.worlds !== 29 || r.map.cur !== 'שיעור מי אני?' || r.map.lower || r.map.later) fail('I3: the map after choosing level 3 (levels 1 and 2 open, level 3 from its start): ' + JSON.stringify(r.map));
     if(r.door !== 'אנגלית: 0 מתוך 109 שלבים') fail('I3: the English door: ' + r.door);
@@ -1129,7 +1434,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
           toast: toast(), free: PATH2.filter(n => freeStage(n)).length, nx: (nextStep() || { node:{} }).node.id };
         runEnglish(PATH2[3]); o.a.lesson = !!L && L.node === PATH2[3]; L = null; document.querySelectorAll('.overlay').forEach(x => x.remove());
         // (b) no level saved and level 1 finished (progress moved from the full game): level 2's first worlds are free, it starts at school-0
-        const d = newProfile({ name:'גיל', gender:'m', grade:3, fav:'ball', tips:tips() }); PATH.forEach(n => d.done[n.id] = true); STORE.profiles.push(d); save(); enterProfile(d);
+        const d = newProfile({ name:'גיל', gender:'m', grade:2, fav:'ball', tips:tips() }); PATH.forEach(n => d.done[n.id] = true); STORE.profiles.push(d); save(); enterProfile(d);      // (grade 2: no tower)
         englishMap(); const cur = document.querySelector('#map .wnode.cur');
         o.b = { free: PATH2.filter(n => freeStage(n)).length, nx: (nextStep() || { node:{} }).node.id, eng: 'eng' in d, cur: cur && cur.getAttribute('aria-label'),
           paid: [...document.querySelectorAll('#map section.world')].slice(13, 16).map(w => w.querySelector('.wpr').textContent).filter(t => /🔒/.test(t)).length };

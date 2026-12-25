@@ -157,7 +157,7 @@ async function walkStatic(page){
       for(const gr of [1, 2, 3, 4, 5, 6]){ fresh(g, { grade:gr }); try{ mathMap(gr); }catch(e){} clickLocks('lock', 'math'); closeAll(); }
       fresh(g, { grade:4 }); mathPath(4).filter(n => n.track==='warm').slice(0, 4).forEach(n => S.math.done[n.id] = true);
       try{ mathMap(4); }catch(e){} clickLocks('lock', 'math.warm'); closeAll();
-      fresh(g); try{ englishMap(); }catch(e){} clickLocks('lock', 'english'); closeAll();
+      fresh(g, { grade:2 }); try{ englishMap(); }catch(e){} clickLocks('lock', 'english'); closeAll();      // (grade 2: in grade 3 and up, Robi's tower opens first)
       fresh(g); let done = said('sheet', 'paid', () => paidSheet()); await tick(20); done(); closeAll();
       fresh(g); done = said('sheet', 'gold', () => goldSheet(() => {})); await tick(20); done(); closeAll();
       done = said('sheet', 'gold.again', () => goldSheet(() => {})); await tick(20); done(); closeAll();

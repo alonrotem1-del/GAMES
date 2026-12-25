@@ -1246,6 +1246,10 @@ button.readme{border:none;font-family:inherit}
 .lv-row .seg{flex:1 1 100%}
 .lv-row .seg button{background:var(--sky-line);font-size:16px;min-width:0}
 .lv-row .seg button.on{background:var(--sun);color:var(--on-sun)}
+/* Robi's tower again (grade 3 and up): its text above, the button under it (as the tour's row); a long name wraps inside the button */
+.tower-row{flex-wrap:wrap}
+.tower-row label{flex:1 1 100%}
+.tower-row .btn{font-size:18px;padding:10px 16px;min-height:48px;max-width:100%;overflow-wrap:anywhere}
 /* Robi's tower (english-levels.js): a flag on the roof, three floors and the ground floor's door; Robi stands on the floor he is on (.tat,
    0 the door .. 4 the roof) and the floors under him are lit (.lit). Small enough that its card, the instruction and the green button fit a
    320x568 phone. A one-try question's "don't know" (.idk) is a quiet pill in the powers' row, which the tower leaves empty */
@@ -1277,6 +1281,7 @@ button.readme{border:none;font-family:inherit}
 .celebrate .tower .tfl i{width:11px;height:8px;border-radius:3px}
 .celebrate .tower .tg{height:20px;border-bottom-width:3px}
 .celebrate .tower .tdoor{width:12px;height:14px}
+@media (max-height:600px){ .celebrate:has(.tower){gap:10px} .celebrate:has(.tower) .robi{width:100px} }      /* a 568 px phone: the top of the tower with its continue button in view */
 .pwbar .idk{margin-inline-start:auto;border:none;border-radius:99px;padding:5px 16px;background:var(--sky-lift);color:var(--fg);font:700 18px var(--display);box-shadow:0 3px 0 var(--sky-deep)}
 .pwbar .idk:active{transform:translateY(2px);box-shadow:0 1px 0 var(--sky-deep)}
 
