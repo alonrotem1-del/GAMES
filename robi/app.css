@@ -243,12 +243,13 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .tabs{display:flex;gap:8px}
 .tabs button{flex:1;border:none;border-radius:var(--r-m);padding:10px;font-size:18px;background:var(--sky-lift);color:var(--fg-soft);font-family:var(--display);font-weight:600}
 .tabs button.on{background:var(--sun);color:var(--on-sun)}
-.album{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.album{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}      /* minmax: a long name (level 3's stories) never widens a column off the screen */
 .slot{border:none;border-radius:var(--r-m);background:var(--sky-lift);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px;color:var(--fg)}
 .slot .e{font-size:46px}
 .slot .n{font-size:14px;line-height:1.2;text-align:center}
 .slot.got{background:radial-gradient(circle at 50% 40%,var(--paper) 50%,var(--sun) 51%);color:var(--ink)}
 .slot.miss .e{filter:brightness(0);opacity:.35}
+@media (max-width:360px){ .slot .e{font-size:38px;line-height:1} .slot .n{font-size:13px} }      /* a 320 px phone: a name in two lines still fits the square */
 .wlist{display:flex;flex-direction:column;gap:8px}
 .wgroup h3{font-family:var(--display);font-size:19px;margin-block:10px 6px;color:var(--fg-soft)}
 .wrow{display:flex;align-items:center;gap:12px;background:var(--paper);color:var(--ink);border:none;border-radius:var(--r-m);padding:8px 12px;width:100%;text-align:start}
@@ -312,6 +313,55 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .tiles.words .tile{font-size:24px;height:52px}
 @media (max-width:360px){ .readme{font-size:40px} .tile{min-width:50px;height:54px;font-size:28px} .tiles{gap:8px} .tilehead .tpic{width:96px;height:96px;font-size:64px} }
 @media (max-height:600px){ .tilehead .tpic{width:84px;height:84px;font-size:54px} .tilehead .saybig.mid{width:66px;height:66px} .choices.c2 .choice{min-height:128px} }
+
+
+/* English level 3 (english-levels.js): a scene (a thing on / in / under / next to a place) and a count, drawn from emoji at the size of the
+   text around them (a choice, the big picture, a map stage, a chip); a word missing from a sentence; Robi's question; a story */
+.scn{position:relative;display:inline-block;width:1.3em;height:1.3em;vertical-align:middle;line-height:1}
+.scn i{position:absolute;font-style:normal;line-height:1;left:50%;transform:translateX(-50%)}
+.scn .b{font-size:.86em;bottom:0}
+.scn .a{font-size:.5em;z-index:1}
+.scn.on .a{top:0}
+.scn.in .b{bottom:.04em}
+.scn.in .a{font-size:.44em;top:56%;transform:translate(-50%,-50%)}
+.scn.under .b{top:0;bottom:auto}
+.scn.under .a{font-size:.44em;bottom:0}
+.scn.next{width:1.7em}
+.scn.next .b{left:auto;right:0;transform:none;font-size:.8em}
+.scn.next .a{left:0;transform:none;bottom:0;font-size:.56em}
+.scount{display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:center;vertical-align:middle;line-height:1;max-width:3.3em}
+.scount i{font-style:normal}
+.scount.n2{font-size:.6em;max-width:2.7em}
+.scount.n3{font-size:.5em;max-width:2.7em}
+.scount.n4{font-size:.48em;max-width:2.7em}
+.scount.n5{font-size:.4em;max-width:3.9em}
+.gpic{align-self:center;font-size:72px;line-height:1;width:108px;height:108px;display:grid;place-items:center;background:var(--paper);color:var(--ink);border-radius:var(--r-l);box-shadow:0 7px 0 var(--paper-deep)}
+.gapline .blank{display:inline-block;min-width:2.6em;border-bottom:4px solid var(--cyan);margin:0 .12em;vertical-align:baseline;height:1em}
+.gapline .blank.on{min-width:0;height:auto;border-bottom-color:var(--mint);color:var(--mint-deep);animation:boing .4s ease}
+.reply{align-self:center;font-size:22px;line-height:1.35;color:var(--fg-soft);text-align:center}
+.choices.gapw .choice.word,.choices.chat .choice.word{font-size:26px;min-height:68px;padding:6px 12px;line-height:1.2}
+.readme.ask{background:var(--sky-lift);color:var(--fg);box-shadow:inset 0 0 0 3px var(--cyan);border-radius:var(--r-l) var(--r-l) var(--r-l) 6px}      /* Robi asks: a speech bubble, not a card to pick */
+@media (max-height:600px){ .readme.ask{font-size:24px;padding:8px 14px} .choices.chat .choice.word{min-height:56px;font-size:23px} }      /* a short phone: the three answers in view */
+button.readme{border:none;font-family:inherit}
+.bigpic.tfpic{width:auto;min-width:180px;height:180px;padding:0 12px;font-size:110px}
+@media (max-height:600px){ .bigpic.tfpic{min-width:116px;height:116px;font-size:72px;border-radius:26px} }      /* a 568 px phone: Yes and No in view under a two-line sentence and a story's 📜 */
+.tilehead .tpic:has(.scn.next),.gpic:has(.scn.next){width:auto;min-width:108px;padding:0 8px}      /* a thing next to a place is wider than its box */
+.story{align-self:stretch;background:var(--paper);color:var(--ink);border-radius:var(--r-l);padding:10px 12px 14px;box-shadow:0 7px 0 var(--paper-deep);display:flex;flex-direction:column;gap:2px}
+.story.mail{border:9px solid transparent;background:linear-gradient(var(--paper),var(--paper)) padding-box,repeating-linear-gradient(-45deg,var(--coral) 0 10px,var(--paper) 10px 20px,var(--cyan) 20px 30px,var(--paper) 30px 40px) border-box}      /* a letter: an airmail border */
+.shead{display:flex;align-items:center;justify-content:center;gap:10px;border:none;background:none;color:inherit;padding:4px 8px 8px}
+.shead .sicon{font-size:44px;line-height:1}
+.shead .stitle{font:700 26px var(--display)}
+.story .sl{direction:ltr;text-align:left;border:none;background:none;color:inherit;font-size:21px;line-height:1.3;padding:4px 10px;border-radius:var(--r-s);display:flex;flex-direction:column;gap:1px}
+.story .sl .he{direction:rtl;text-align:right;font-size:16px;color:var(--ink-soft)}
+.story .sl.on{background:var(--sky-lift);color:var(--fg)}
+.story .sl.on .he{color:var(--fg-soft)}
+.story .saybig.mid{margin-top:8px}
+.ctxbtn{align-self:center;border:none;border-radius:99px;background:var(--paper);color:var(--ink);font-size:18px;font-weight:700;padding:6px 16px;box-shadow:0 4px 0 var(--paper-deep);display:flex;align-items:center;gap:6px}
+.storyov{justify-content:flex-start;--g:0px}      /* --g: the tall-screen sizes (below) of the story's speaker; the overlay is not in the stage, which sets it */
+.storyov .story,.storyov>.btn{max-width:560px;width:100%;align-self:center}      /* a tablet: the card and its button in one centred column */
+.card .word.sent{font-size:30px;line-height:1.25}
+.chip.s{font-size:17px;text-align:left}
+@media (max-width:360px){ .shead .stitle{font-size:22px} .story .sl{font-size:20px} .card .word.sent{font-size:26px} }
 
 .confetti{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall var(--t) linear forwards}
 @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
@@ -1077,6 +1127,13 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .mp.add:disabled{opacity:.5}
 .saybig .ic{width:50%;height:50%}
 .whead .wsub{font:600 17px var(--display);opacity:.85;margin-top:3px}
+/* a narrow phone: level 3's long names ("מה אפשר לעשות?") take two lines at most, beside a smaller pill; the full game's longer pill goes to
+   two lines (english.js: w3, wpaid) */
+@media (max-width:360px){
+  .world.w3 .whead{gap:8px}
+  .world.w3 .whead .wpr{font-size:15px;padding:6px 8px}
+  .world.w3.wpaid .whead .wpr{white-space:normal;text-wrap:balance;text-align:center;line-height:1.15;max-width:96px;border-radius:16px}
+}
 .wlabel{position:absolute;z-index:2;transform:translateX(-50%);max-width:150px;width:max-content;text-align:center;background:rgba(255,248,236,.92);color:var(--ink);font:600 15px/1.2 var(--display);padding:4px 10px;border-radius:var(--r-s);box-shadow:0 2px 0 rgba(0,0,0,.12)}
 .wlabel .st{position:static;transform:none;display:inline-flex;margin-inline-start:4px;vertical-align:middle;font-size:13px;padding:1px 5px}
 .wlabel.cur{font-weight:700;box-shadow:0 0 0 3px var(--sun)}
@@ -1172,10 +1229,15 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .wnode.paid{opacity:.8}
 /* English levels (english-levels.js): a sounds stage on the map (lilac, the letters' cousin), the level-up line in the celebration,
    the parents' level control (its buttons under the text, apart from the row's own colour) */
-.wnode.snd:not(.lock){background:var(--lilac);color:var(--ink)}
+.wnode.snd:not(.lock):not(.gold){background:var(--lilac);color:var(--ink)}      /* a gold stage (done long ago) keeps its gold */
 .wnode.snd:not(.lock):not(.cur):not(.done){box-shadow:0 6px 0 var(--lilac-deep)}
 .wnode.snd{letter-spacing:0;white-space:nowrap;font-size:28px}
 .wnode.snd.cur{font-size:34px}
+/* a story stage (level 3): a scroll on parchment, its own colour on every world's field (a gold one keeps its gold) */
+.wnode.story:not(.lock):not(.gold){background:#ffe9b3;box-shadow:inset 0 0 0 3px #f0c66e,0 6px 0 #c9953e}
+.wnode.story.done:not(.lock):not(.gold){box-shadow:inset 0 0 0 3px #f0c66e,0 6px 0 var(--wd)}
+.wnode.story.cur{box-shadow:inset 0 0 0 3px #f0c66e,0 7px 0 var(--sun-deep),0 0 0 7px var(--sun),0 0 34px 10px rgba(255,201,60,.55)}
+.world.sunny .wnode.story.cur{box-shadow:inset 0 0 0 3px #f0c66e,0 7px 0 var(--sun-deep),0 0 0 7px #fff,0 0 30px 10px rgba(255,255,255,.6)}
 .lvup{font-family:var(--display);font-size:21px;font-weight:700;color:var(--on-mint);background:var(--mint);border-radius:99px;padding:5px 18px;margin:2px 0 8px;box-shadow:0 3px 0 var(--mint-deep);animation:nspop .5s cubic-bezier(.3,1.6,.5,1)}
 @media(prefers-reduced-motion:reduce){.lvup{animation:none}}
 .lv-row{flex-wrap:wrap}
@@ -1184,6 +1246,45 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .lv-row .seg{flex:1 1 100%}
 .lv-row .seg button{background:var(--sky-line);font-size:16px;min-width:0}
 .lv-row .seg button.on{background:var(--sun);color:var(--on-sun)}
+/* Robi's tower again (grade 3 and up): its text above, the button under it (as the tour's row); a long name wraps inside the button */
+.tower-row{flex-wrap:wrap}
+.tower-row label{flex:1 1 100%}
+.tower-row .btn{font-size:18px;padding:10px 16px;min-height:48px;max-width:100%;overflow-wrap:anywhere}
+/* Robi's tower (english-levels.js): a flag on the roof, three floors and the ground floor's door; Robi stands on the floor he is on (.tat,
+   0 the door .. 4 the roof) and the floors under him are lit (.lit). Small enough that its card, the instruction and the green button fit a
+   320x568 phone. A one-try question's "don't know" (.idk) is a quiet pill in the powers' row, which the tower leaves empty */
+.towercard{gap:2px;padding:14px 16px 14px}
+.towercard .ttl{font-family:var(--display);font-size:25px;line-height:1.15;margin-top:6px;text-wrap:balance}
+.towercard .tnote{font-size:17px;color:var(--ink-soft)}
+.tower{display:flex;flex-direction:column;align-items:center;width:150px;margin-top:2px}
+.tower>div{position:relative;width:112px;height:30px;display:flex;align-items:center;justify-content:space-around}
+.tower .ttop{height:34px;justify-content:center}
+.tower .tflag{font-size:24px;line-height:1;position:absolute;inset-inline-end:10px;bottom:0}
+.tower .troof{width:136px;height:10px;border-radius:5px 5px 2px 2px;background:var(--coral);box-shadow:0 3px 0 var(--coral-deep)}
+.tower .tfl{background:var(--lilac);border-inline:4px solid var(--lilac-deep);border-bottom:3px solid var(--lilac-deep)}
+.tower .tfl i{width:20px;height:14px;border-radius:4px;background:var(--sky-lift);transition:background .4s}
+.tower .tfl.lit i{background:var(--sun);box-shadow:0 0 7px var(--sun)}
+.tower .tg{height:34px;border-bottom:5px solid var(--grass)}
+.tower .tdoor{width:22px;height:26px;align-self:flex-end;border-radius:11px 11px 0 0;background:var(--sun-deep)}
+.tower .trobi{position:absolute;bottom:1px;left:50%;width:36px;margin-left:-18px;z-index:1;animation:tclimb .7s cubic-bezier(.3,1.5,.5,1) both}
+.tower .tg .trobi{left:auto;margin-left:0;inset-inline-start:-32px}      /* at the door: beside the tower, about to go in */
+.tower .ttop .trobi{bottom:-2px}
+@keyframes tclimb{from{transform:translateY(30px);opacity:.2}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.tower .trobi{animation:none}}
+/* in the celebration: a small tower, all lit, under the stars (Robi dances over it) */
+.celebrate .tower{width:96px;margin-top:-6px}
+.celebrate .tower>div{width:64px;height:17px}
+.celebrate .tower .ttop{height:22px}
+.celebrate .tower .tflag{font-size:16px;inset-inline-end:4px}
+.celebrate .tower .troof{width:80px;height:6px}
+.celebrate .tower .tfl{border-inline-width:3px;border-bottom-width:2px}
+.celebrate .tower .tfl i{width:11px;height:8px;border-radius:3px}
+.celebrate .tower .tg{height:20px;border-bottom-width:3px}
+.celebrate .tower .tdoor{width:12px;height:14px}
+@media (max-height:600px){ .celebrate:has(.tower){gap:10px} .celebrate:has(.tower) .robi{width:100px} }      /* a 568 px phone: the top of the tower with its continue button in view */
+.pwbar .idk{margin-inline-start:auto;border:none;border-radius:99px;padding:5px 16px;background:var(--sky-lift);color:var(--fg);font:700 18px var(--display);box-shadow:0 3px 0 var(--sky-deep)}
+.pwbar .idk:active{transform:translateY(2px);box-shadow:0 1px 0 var(--sky-deep)}
+.pwbar .idk.picked{transform:translateY(2px);box-shadow:0 1px 0 var(--sky-deep),0 0 0 4px var(--cyan)}      /* tapped: marked like a picked answer for the pause before the next question */
 
 /* ---------- tall screens: a lesson grows into the height it has ----------
    The exercises are drawn for a 568-740px phone, so a taller phone used to get an empty band under them. Here their parts grow by shares

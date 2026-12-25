@@ -283,7 +283,7 @@ function actTick(){
   const now = Date.now();
   if(ACT && ACT.id===S.id){ const dt = Math.max(0, Math.min(ACT_CAP, now - ACT.t)), d = dayRec();
     d.app = (d.app||0) + dt;
-    if(L && L.start && !L.end){ d.lm = (d.lm == null ? d.ms||0 : d.lm) + dt; const c = SITTING[S.id]; if(c) c.lms = (c.lms||0) + dt; } }
+    if(L && L.start && !L.end && !L.node.place){ d.lm = (d.lm == null ? d.ms||0 : d.lm) + dt; const c = SITTING[S.id]; if(c) c.lms = (c.lms||0) + dt; } }      // (Robi's tower is not a lesson: no day's stats)
   ACT = { id:S.id, t:now };
 }
 addEventListener('pointerdown', actTick, true); addEventListener('keydown', actTick, true);
@@ -1039,10 +1039,15 @@ function topbar(title, back, extra){
    ========================================================= */
 let L = null;
 const EX = {};
+/* Robi's tower: a screen takes no tap for its first TAP_OPEN ms (L.openAt: when it was drawn), and a pick, "don't know" and a card's
+   button move on only after a short pause. A child's double tap would otherwise answer the next screen too, where a one-try pick is final
+   and silent. Called only by the tower's taps (the one-try branch of choices, 🤷, its cards): every other lesson is as it was */
+const TAP_OPEN = 400;
+const tapTooSoon = () => !!L && Date.now() - (L.openAt||0) < TAP_OPEN;
 function runLesson(node, items, hooks){
   clearFx();
   if(!items.length){ hooks.back(); return; }
-  L = { node, items, i:0, stars:0, scored:0, firstOk:0, res:{}, missed:[], round:0, start:Date.now(), hooks, seen:new Set(), double:(S.doubleLeft||0)>0, pw:{}, gold: node.place ? false : GOLD_NEXT };
+  L = { node, items, i:0, stars:0, scored:0, firstOk:0, res:{}, missed:[], round:0, start:Date.now(), hooks, seen:new Set(), double:!node.place && (S.doubleLeft||0)>0, pw:{}, gold: node.place ? false : GOLD_NEXT };
   GOLD_NEXT = false;
   app.innerHTML = `<div class="ltop pad"><button class="iconbtn" id="x" aria-label="יציאה">${ICON.close}</button>
       <div class="bar"><div class="fill" id="fill"></div><span class="rk" id="rk">🚀</span></div></div>
@@ -1073,7 +1078,7 @@ function nextItem(){
   const it = L.items[L.i]; const st = document.getElementById('stage'); st.innerHTML=''; st.scrollTop=0;
   const ty = it.t.replace(/4$/, '');      // listen4 is listen with four pictures: its instruction is read once a lesson with listen's (and not after listen's first-time line)
   L.heCue = S.settings.heAudio && !L.seen.has(ty); L.seen.add(ty);
-  L.pw = {}; L.struck = false; L.retryNow = !!it.retry; L.once = !!it.pl; renderPowers();
+  L.pw = {}; L.struck = false; L.retryNow = !!it.retry; L.once = !!it.pl; L.idk = null; L.took = false; L.openAt = Date.now(); renderPowers();
   let finished = false;
   const done = ok => {
     if(finished) return; finished = true;
@@ -1085,10 +1090,17 @@ function nextItem(){
     if(L.hooks.after) L.hooks.after(it, ok);
     L.lastOk = ok; L.i++; nextItem();
   };
+  // a one-try question (Robi's tower): "don't know" is an answer too, and moves on like a pick, marked and after the same pause (L.took: one
+  // answer a question, a pick or this; tapTooSoon: not in the question's first moments). It sits in the powers' row, which the tower has no
+  // powers for: in view on every screen, also over four big pictures on a short phone. The pause keeps its successor from coming up under the finger
+  if(it.pl){ const me = L; L.idk = async ()=>{ if(finished || L!==me || L.took || tapTooSoon()) return; L.took = true; SFX.tap(); renderPowers();
+    await wait(450); if(L===me) done(false); }; renderPowers(); }
   (EX[it.t] || EX.listen)(st, it, done);
+  if(it.ctx!=null && typeof storyCtx==='function') storyCtx(st, it.ctx);      // a story's question (english-levels.js): the 📜 button opens the story again
 }
 function confirmExit(){
-  const o = h('div','overlay pad', `${robiSVG('')}<h2>לצאת מהשיעור?</h2><p>רובי יחכה לך במפה. אפשר להמשיך מתי שרוצים.</p>
+  const tower = L && L.node.place;      // Robi's tower: leaving it goes home, and it starts again on the next visit to English
+  const o = h('div','overlay pad', `${robiSVG('')}<h2>${tower ? 'לצאת מהמגדל?' : 'לצאת מהשיעור?'}</h2><p>${tower ? 'אפשר לחזור ולטפס מההתחלה מתי שרוצים.' : 'רובי יחכה לך במפה. אפשר להמשיך מתי שרוצים.'}</p>
     <div class="row"><button class="btn btn-go" id="stay">להמשיך לשחק</button><button class="btn btn-ghost" id="leave">לצאת</button></div>`);
   app.appendChild(o);
   o.querySelector('#stay').onclick = ()=>o.remove();
@@ -1099,7 +1111,8 @@ function confirmExit(){
 function setPowers(p){ if(!L) return; L.pw = p||{}; renderPowers(); }
 function renderPowers(){
   const bar = document.getElementById('pwbar'); if(!bar) return;
-  if(L && L.node.place){ bar.innerHTML = ''; return; }
+  if(L && L.node.place){ bar.innerHTML = L.idk ? `<button class="idk${L.took?' picked':''}" type="button"${L.took?' disabled':''}>${G('🤷 לא יודע','🤷 לא יודעת')}</button>` : '';      // Robi's tower: no powers, its "don't know" (nextItem), marked once tapped
+    if(L.idk) bar.firstChild.onclick = L.idk; return; }
   if(L.gold){ bar.innerHTML = `<span class="goldbar">👑 אתגר זהב: בלי עזרים, וכמעט בלי טעויות</span>`; return; }
   const P = S.power;
   bar.innerHTML = ['hint','half','double'].map(k=>{
@@ -1182,7 +1195,7 @@ function choices(grid, opts, correct, render, onPick, onRight, onWrong, done){
     const b = h('button', 'choice', render(o)); b._o=o; els.push(b);
     b.onclick = async ()=>{
       if(locked || b.disabled) return;
-      if(L && L.once){ locked=true; b.classList.add('picked'); SFX.pop(); await wait(450); done(o===correct); return; }      // one try: nothing says right or wrong
+      if(L && L.once){ if(L.took || tapTooSoon()) return; const me = L; L.took = true; locked=true; b.classList.add('picked'); SFX.pop(); await wait(450); if(L===me) done(o===correct); return; }      // one try: nothing says right or wrong (tapTooSoon: a double tap's second half)
       if(onPick) onPick(o);
       if(o===correct){ locked=true; setPowers({}); b.classList.add('right'); await onRight(b); done(wrong===0); }
       else { wrong++; b.classList.add('wrong'); b.disabled=true; onWrong(wrong);
@@ -1496,12 +1509,13 @@ function goldSheet(go){
   o.querySelector('#gNo').onclick = ()=>run(false);
   o.addEventListener('click', e=>{ if(e.target===o){ hush(); o.remove(); } });
 }
-/* opts: {stars, title (html), sticker, stickerSmall, chips (html), coplay, pack, onBind(o), back} */
+/* opts: {stars, title (html), sticker, stickerSmall, chips (html), coplay, pack, onBind(o), back, effort (the line under the stars, in place of
+   one about practising), noGift (no first-lesson gift here: Robi's tower, which is not a lesson)} */
 function celebrate(opts){
   CUE++; SFX.win(); confetti(60);      // CUE: a cue still waiting from the last exercise says nothing over the celebration
   const safe = (f, d) => { try{ return f(); }catch(e){ console.warn(e); return d; } };      // an error in tour.js never takes the celebration away
   // a new child's first lesson: Robi tops the stars up to a mixed pack, and "ממשיכים" goes home to the shop tour (tour.js)
-  const gift = typeof tourGift==='function' && !!safe(tourGift, false), pack = opts.pack;
+  const gift = !opts.noGift && typeof tourGift==='function' && !!safe(tourGift, false), pack = opts.pack;
   let giftLine = '';
   if(gift){ const n = Math.max(0, MIX_COST - S.stars); S.stars += n; S.tips.gift = true; S.tips.shopDue = true; save();
     giftLine = typeof tourLines==='function' ? safe(()=>n ? tourLines().giftStars(n) : tourLines().giftReady, '') : ''; }
@@ -1517,7 +1531,7 @@ function celebrate(opts){
     ${L&&L.fresh ? `<div class="newstep">🌟 שלב חדש! בונוס +${NEW_STEP_BONUS}⭐${L.double?' (כפול!)':''}</div>` : ''}
     ${cele ? `<p class="note cele-tip">${esc(cele.t)}</p>` : ''}
     ${st ? `<div class="sticker ${opts.stickerSmall?'en small':''}">${st}</div><p>מדבקה חדשה לאלבום! 📒</p>` : ''}
-    <p>${pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
+    <p>${opts.effort || pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
     ${CELEBRATE_EXTRA.map(f=>{ try{ return f()||''; }catch(e){ console.warn(e); return ''; } }).join('')}
     ${opts.chips||''}
     ${giftLine ? `<p class="note cele-tip gift-tip tour-wait">${esc(giftLine)}</p>` : ''}
@@ -1743,12 +1757,17 @@ function profileForm(edit){
   o.querySelector('#pf').onsubmit = e=>{
     e.preventDefault();
     const name = cleanText(o.querySelector('#pname').value, NAME_MAX) || (gender==='f'?'שחקנית':'שחקן');   // same rule as a loaded name (typing stops at 16)
-    if(p){ p.name=name; p.gender=gender; p.grade=grade; p.fav=fav; save(); o.remove(); if(typeof parents==='function' && document.querySelector('.parents')) parents(p.id); return; }
+    if(p){ p.name=name; p.gender=gender; p.grade=grade; p.fav=fav;
+      // a grade corrected before any English was played: the level the form gave follows it (none below grade 3). Anything else stays as it is
+      const e = isObj(p.eng) ? p.eng : null;
+      if(e && e.by==='new' && e.pl===0 && !enLevels().some(k=>levelPath(k).some(n=>p.done[n.id]))){ if(grade<3) delete p.eng; else e.lv = gradeLevel(grade); }
+      save(); o.remove(); if(typeof parents==='function' && document.querySelector('.parents')) parents(p.id); return; }
     const used = STORE.profiles.map(x=>x.color);
     const color = ['blue','green','pink','purple','yellow','red'].find(c=>!used.includes(c)) || 'blue';
     // a new child gets Robi's tour and first-time explanations (tips, tour.js), and hears the Hebrew instructions (a parent can turn it off)
+    // in grade 3 and up, Robi's tower waits for the first visit to English (english-levels.js placeDue); below it, no level at all (no key)
     const np = newProfile({ name, gender, grade, color, fav, tips:{v143:true}, settings:Object.assign(newProfile().settings, { heAudio: true }),
-      owned:{ color:[color,'blue'], hat:['none'], face:['none'], ship:[], view:['earth'] } });
+      owned:{ color:[color,'blue'], hat:['none'], face:['none'], ship:[], view:['earth'] }, ...(grade>=3 ? { eng:{ lv:gradeLevel(grade), sk:0, pl:0, by:'new' } } : {}) });
     STORE.profiles.push(np); save(); o.remove(); enterProfile(np);
   };
 }
@@ -1770,17 +1789,21 @@ function nextStep(){
      done on a level before it, so the free part ends only when all of it is done. No level number is shown */
   const lv = roadLv(), P = levelPath(lv), ci = currentIndex(lv);
   const back = () => (roadNodes().find(x=>x.k<lv && !S.done[x.n.id] && freeStage(x.n)) || {}).n || null;
-  const en = (ci < P.length && freeStage(P[ci]) ? P[ci] : null) || back();
+  // Robi's tower first, while it is due (english-levels.js placeDue: grade 3 and up, by itself): always free, even with the free part done
+  const en = placeDue() ? PLACE_NODE : (ci < P.length && freeStage(P[ci]) ? P[ci] : null) || back();
   const ma = mathNext(S.grade);
   const first = S.lastSubj==='ma' ? [ma && 'ma', en && 'en'] : [en && 'en', ma && 'ma'];
   const k = first.find(Boolean);
   if(k==='en'){
+    if(en.kind==='place') return { subj:'en', node:en, sub:'אנגלית · המגדל של רובי', title:'המגדל של רובי', name:'המגדל של רובי', where:'אנגלית', chips:['🏢'] };      // no level, no test: a climb
     const u = unitOf(en), Pn = levelPath(en.lvl||1);
     if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', name:'מסע האותיות', where:'אנגלית · אותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
     if(en.kind==='snd'){ const g = SND[en.group]; return { subj:'en', node:en, sub:'אנגלית · צלילים', title:g.name, name:g.name, where:'אנגלית · צלילים', chips:g.words.slice(0,3).map(w=>WORDMAP.get(w).e) }; }
-    if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר של '+u.name, name:'האתגר של '+u.name, where:'אנגלית', chips:['🏆'] };
+    if(en.kind==='story'){ const t = STORIES[en.group]; return { subj:'en', node:en, sub:'אנגלית · סיפור', title:t.he, name:t.he, where:'אנגלית · סיפור', chips:[t.icon,'📜'] }; }      // level 3
+    if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר '+wOf(u), name:'האתגר '+wOf(u), where:'אנגלית', chips:['🏆'] };      // (level 3's names are questions: wOf)
     const nth = Pn.filter(p=>p.unit===en.unit && p.kind==='learn').indexOf(en) + 1;
-    return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, name:u.name, where:`אנגלית · שיעור ${nth}`, chips:en.idx.slice(0,4).map(i=>u.words[i].e) };
+    return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, name:u.name, where:`אנגלית · שיעור ${nth}`,
+      chips: en.lvl===3 ? [u.icon,'💬'] : en.idx.slice(0,4).map(i=>u.words[i].e) };      // level 3's pictures are scenes and counts: the world's own icon
   }
   if(k==='ma'){
     const sub = 'חשבון · ' + (ma.track==='warm' ? 'חימום' : TRACKS[ma.track].kid);      // always the child's own grade: no grade in the line
@@ -1834,7 +1857,7 @@ function hub(quiet){
   // the English door: the whole road's stages (english-levels.js), never a level number
   const enLvs = roadLevels(), enP = enLvs.flatMap(levelPath), enDone = enP.filter(n=>S.done[n.id]).length, mp = mathProgress(S.grade), nx = nextStep();
   if(quiet !== 'tour'){ S.visits = (S.visits||0) + 1; save(); }
-  const nextTalk = nx ? (nx.subj==='en' && nx.node.kind==='learn' ? `נמשיך עם ${unitOf(nx.node).name}?` : 'נמשיך במסע?') : 'מה נשחק היום?';
+  const nextTalk = nx ? nx.node.kind==='place' ? 'נטפס על המגדל של רובי?' : (nx.subj==='en' && nx.node.kind==='learn' ? (n => /\?$/.test(n) ? `נמשיך עם ${wq(n)}` : `נמשיך עם ${wq(n)}?`)(unitOf(nx.node).name) : 'נמשיך במסע?') : 'מה נשחק היום?';      // never "??"; level 3's names in quotes
   const nm = esc(S.name), greet = S.visits===1 ? `נעים להכיר, ${nm}! אני רובי` : pick([`היי ${nm}! ${nextTalk}`, `${G('מוכן','מוכנה')} למסע, ${nm}?`, `איזה כיף שחזרת! ${nextTalk}`]);
   // the continue card: one picture; the big title is the stage's name (an English lesson's: its world), and the small line over it says
   // where, without repeating it (nextStep: name, where). A long title takes the picture's place, then a smaller size too (goFit)
@@ -1989,6 +2012,7 @@ function parents(pid){
     <div class="row"><button class="btn btn-ghost" id="edit">✏️ שם, כיתה ומין</button><button class="btn btn-ghost" id="addp">➕ ילד/ה נוסף/ת</button></div>
     <div class="setrow lv-row"><label>🔤 רמת האנגלית<small>הילדים לא רואים מספרי רמות. במפה יש דרך אחת: העולמות של כל רמה באים אחרי העולמות של הרמות שלפניה, שנשארים פתוחים. מה שכבר נעשה נשמר, ובסוף רמה נפתחת הבאה.</small><small class="lv-now" id="lv-note"></small></label>
       <div class="seg" id="s-lv">${enLevels().map(k=>`<button type="button" data-v="${k}">רמה ${k} · ${LEVELS[k].grades}</button>`).join('')}</div></div>
+    ${P.grade>=3 ? `<div class="setrow tower-row"><label for="tower-again">🏢 המגדל של רובי<small>משחק טיפוס קצר באנגלית, שמתחיל מעצמו בכיתה ג׳ ומעלה. לפי התשובות רובי יודע מאיזה עולם להתחיל. הוא רק פותח עוד עולמות: מה שכבר נעשה נשמר, והמסע לא חוזר אחורה.</small></label><button class="btn btn-ghost" type="button" id="tower-again">להפעיל שוב ל${PN}</button></div>` : ''}
     <form class="form" id="sf">
       <div class="setrow"><label for="s-he">המילה בעברית, בכרטיס של מילה חדשה<small>כשמופיעה מילה חדשה, למשל dog עם תמונה של כלב, כתוב מתחתיה גם "כלב". עוזר בהתחלה. כשהמילים כבר מוכרות, אפשר לכבות ולהשאיר רק תמונה ומילה באנגלית.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
       <div class="setrow"><label for="s-tr">איך אומרים, באותיות עבריות<small>בכרטיס של מילה חדשה כתוב "אומרים: דוֹג", לילדים שעוד לא קוראים אנגלית.</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
@@ -2065,6 +2089,11 @@ function parents(pid){
      (the levels before it stay open); lowering it never takes away what was done; a level already finished goes on to the next */
   const lvPaint = () => { const r = roadLv(P); app.querySelectorAll('#s-lv [data-v]').forEach(b=>b.classList.toggle('on', +b.dataset.v===r));
     document.getElementById('lv-note').textContent = lvNote(P); };
+  /* Robi's tower again (grade 3 and up): it starts by itself on the next visit to English (placeDue: pl 0); the level, its start and the
+     progress stay until then, and the climb only ever opens more (placeKeep) */
+  const tw = document.getElementById('tower-again');
+  if(tw) tw.onclick = ()=>{ SFX.tap(); P.eng = Object.assign({ lv:enLvOf(P), sk:0, by:'new' }, P.eng, { pl:0 }); save();
+    toastLite('המגדל של רובי יתחיל בכניסה הבאה לאנגלית. מה שכבר נעשה נשמר.'); lvPaint(); };
   app.querySelectorAll('#s-lv [data-v]').forEach(b=>b.onclick=()=>{ const v = +b.dataset.v, r = roadLv(P); SFX.tap();
     if(v===r){ toastLite('זו הרמה שבה משחקים עכשיו.'); return; }
     // a level below the one played now that is already finished: nothing is saved (the child would play on in the same level anyway)

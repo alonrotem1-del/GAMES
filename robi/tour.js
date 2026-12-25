@@ -66,7 +66,7 @@ let TOUR = null, TIP = null;        // the open tour and the open tip (or offer)
 const tourLegends = () => LEGENDS.filter(p=>S.cards[p.id]).length;   // the team screen shows each player once: copies don't count
 function matchReady(){ return !!S && tourLegends() >= MATCH_MIN && S.matchDay !== today(); }
 /* the marks of a child who already plays: no gift, no first-time explanations (they know the games), and nothing about places already used.
-   English level 2's kinds of exercise came later: no child knew them, so their first-time lines stay due (oldMarks) */
+   English levels 2 and 3's kinds of exercise came later: no child knew them, so their first-time lines stay due (oldMarks) */
 const tourOld = () => Object.assign({tour:true, gift:true, v143:true}, oldMarks(), S.matchDay ? {team:true, match5:true} : {}, S.slime !== undefined ? {slime:true} : {},
   isObj(S.crea) && Object.keys(S.crea).length ? {crea:true} : {});
 const tourFresh = () => !S.total && !ownedCount();
@@ -487,6 +487,9 @@ function coachLines(){
   const lis = G('הקשב','הקשיבי'), tap = G('לחץ','לחצי'), ARENA = { ball:'ככה בועטים לשער!', squish:'ככה זורקים את הסליים!', space:'ככה משגרים את הטיל!', myth:'ככה יורים כדור אש!' };
   const mem = pair => `זה משחק הזיכרון! ${G('הפוך','הפכי')} שני קלפים, ו${G('מצא','מצאי')} זוג: ${pair}. ${G('נסה','נסי')} לזכור איפה כל קלף.`;
   const yn = (y, n) => `רובי שואל באנגלית. מתאים לתמונה? ${tap} על ${y}. לא מתאים? ${tap} על ${n}.`;
+  // level 3's true or false: the sentence fits the picture (a true sentence under another picture is a No), or it is right by the story
+  const tf = (y, n) => `${G('קרא','קראי')} את המשפט. הוא מתאים לתמונה? ${tap} על ${y}. לא מתאים? ${tap} על ${n}.`;
+  const st = (y, n) => `${G('קרא','קראי')} את המשפט. לפי הסיפור, זה נכון? ${tap} על ${y}. לא נכון? ${tap} על ${n}.`;
   const o = {
     intro: `מילים חדשות! ${lis} ו${G('חזור','חזרי')} אחריי בקול רם. אחר כך ${tap} על הכפתור הירוק.`,
     abcintro: `אותיות באנגלית! קוראים משמאל לימין. ${lis}, ${G('אמור','אמרי')} את האות בקול, ו${tap} על הכפתור הירוק.`,
@@ -504,6 +507,16 @@ function coachLines(){
     sound: `${lis} למילה, ואז ${tap} על המילה הכתובה שמתאימה לצליל.`,
     spell: `${lis} למילה, ואז ${tap} על האותיות לפי הסדר.`,
     order: `${tap} על המילים לפי הסדר כדי לבנות משפט.`,      // not ובנה / ובני: the voice said them alike
+    // English level 3 (english-levels.js): sentences in the kinds above (a sentence's own line), and three new kinds
+    'intro.s': `משפטים חדשים! ${lis} ו${G('חזור','חזרי')} אחריי בקול רם. אחר כך ${tap} על הכפתור הירוק.`,
+    'listen.s': `${lis} למשפט באנגלית, ו${tap} על התמונה הנכונה. ${tap} על הרמקול כדי לשמוע שוב.`,
+    'read.s': `${G('קרא','קראי')} את המשפט, ואז ${tap} על התמונה שמתאימה לו.`,
+    'yesno.tf': { t:tf('Yes', 'No'), html:tf('<bdi class="en-in">Yes</bdi>', '<bdi class="en-in">No</bdi>'), sp:tf('יֶס', 'נוֹ') },
+    'yesno.st': { t:st('Yes', 'No'), html:st('<bdi class="en-in">Yes</bdi>', '<bdi class="en-in">No</bdi>'), sp:st('יֶס', 'נוֹ') },
+    gap: `${G('קרא','קראי')} את המשפט ${G('ובחר','ובחרי')} את המילה שחסרה.`,
+    chat: `רובי שואל שאלה. ${G('קרא','קראי')} ${G('ובחר','ובחרי')} את התשובה.`,
+    'chat.wh': `שואלים את רובי שאלה. ${G('קרא','קראי')} ${G('ובחר','ובחרי')} מה הוא עונה.`,      // the questions world: Robi answers
+    story: `${G('קרא','קראי')} את הסיפור. ${tap} על משפט כדי לשמוע אותו, ובסוף על הכפתור הירוק.`,
     mexample: 'זאת דוגמה פתורה. קוראים איך פותרים, ואז לוחצים על הכפתור הירוק ומנסים לבד.',
     num: 'כותבים את התשובה במקשים, ובסוף תמיד לוחצים על הכפתור הירוק כדי לבדוק.',
     fields: 'יש פה כמה תיבות. לוחצים על תיבה וכותבים בה. בסוף לוחצים על הכפתור הירוק.',
@@ -528,10 +541,11 @@ const COACH_AT = { intro:['.btn-go','in'], abcintro:['.btn-go','in'], listen:['.
   bubbles:[,,'.pond'], yesno:[,,'.yn'], memory:[,,'.mem'], robot:['.btn-go','in'], speak:['.mic','side'], letterListen:[,,'.choices'],
   letterPic:['.bigpic.letter','side','.choices'], mexample:['.btn-go','in'], num:['.btn.check','in','.numpad'], fields:['.btn.check','in','.mfields'],
   frac:['.btn.check','in','.mfields'], col:[], mc:[,,'.choices'], mkick:[,,'.pitch'], cmp:[,,'.choices'], yn:[,,'.choices'], nl:['.btn.check','in','.nlwrap'], msol:['.sol-go','in'],
-  read:[,,'.choices'], sound:[,,'.choices'], spell:[,,'.tiles'], order:[,,'.tiles'] };      // English level 2 (english-levels.js): their lines name no speaker
+  read:[,,'.choices'], sound:[,,'.choices'], spell:[,,'.tiles'], order:[,,'.tiles'],      // English level 2 (english-levels.js): their lines name no speaker
+  gap:[,,'.choices'], chat:[,,'.choices'], story:['.btn-go','in'] };      // English level 3
 const COACH_KEYS = () => Object.keys(COACH_AT).map(k=>'c.' + k).concat('cele', 'chooser', 'flip');
 const coachMarks = () => { const o = {}; COACH_KEYS().forEach(k=>{ o[k] = true; }); return o; };
-const COACH_L2 = ['read', 'sound', 'spell', 'order'];      // English level 2's kinds: newer than every child who played before 1.4.3
+const COACH_L2 = ['read', 'sound', 'spell', 'order', 'gap', 'chat', 'story'];      // English levels 2 and 3's kinds: newer than every child who played before 1.4.3
 const oldMarks = () => { const o = coachMarks(); COACH_L2.forEach(k=>{ delete o['c.' + k]; }); return o; };
 /* the first time only (per child): marks it, and gives the line with its hand and glow; null otherwise (a child from before 1.4.3, or seen) */
 function coachFor(kind, v){ try{
