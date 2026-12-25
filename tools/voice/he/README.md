@@ -10,8 +10,8 @@ plays the whole take.
 
 Voice: **BlueV3** (BlueTTS, flow matching, ONNX), voice **maya**, read at **0.85** of its normal speed for young children (about 4.3
 syllables a second; 0.88 and 0.92 were tried and were faster than wanted), 8 flow steps, CFG 4. Each sentence: silence trimmed with 60 ms pads, -16 LUFS, peaks under -1 dBFS, then MP3
-24 kHz mono at a constant bit rate (32 kb/s; 40 kb/s, like the English voice, when the Hebrew total would stay under 7 MB). Now: 1031
-sentences (950 takes) and 1786 parts (1271 number units, 515 fragments), 67.4 minutes, 16.18 MB at 32 kb/s, he.js about 128 KB. Of the
+24 kHz mono at a constant bit rate (32 kb/s; 40 kb/s, like the English voice, when the Hebrew total would stay under 7 MB). Now: 1041
+sentences (960 takes) and 1786 parts (1271 number units, 515 fragments), 67.7 minutes, 16.26 MB at 32 kb/s, he.js about 128 KB. Of the
 774 sentences recorded before the parts, the game still says 773: the tap on a units question
 now says "שעתיים שווה כמה דקות?" (heMath), not "שעתיים = כמה דקות?", and both keys point at the same take. So `collect-he.js --check`
 says 773/773, and `pack-he.py --verify` says 773/773 and lists the old key as no longer said.
