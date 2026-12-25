@@ -1039,6 +1039,11 @@ function topbar(title, back, extra){
    ========================================================= */
 let L = null;
 const EX = {};
+/* Robi's tower: a screen takes no tap for its first TAP_OPEN ms (L.openAt: when it was drawn), and a pick, "don't know" and a card's
+   button move on only after a short pause. A child's double tap would otherwise answer the next screen too, where a one-try pick is final
+   and silent. Called only by the tower's taps (the one-try branch of choices, 🤷, its cards): every other lesson is as it was */
+const TAP_OPEN = 400;
+const tapTooSoon = () => !!L && Date.now() - (L.openAt||0) < TAP_OPEN;
 function runLesson(node, items, hooks){
   clearFx();
   if(!items.length){ hooks.back(); return; }
@@ -1073,7 +1078,7 @@ function nextItem(){
   const it = L.items[L.i]; const st = document.getElementById('stage'); st.innerHTML=''; st.scrollTop=0;
   const ty = it.t.replace(/4$/, '');      // listen4 is listen with four pictures: its instruction is read once a lesson with listen's (and not after listen's first-time line)
   L.heCue = S.settings.heAudio && !L.seen.has(ty); L.seen.add(ty);
-  L.pw = {}; L.struck = false; L.retryNow = !!it.retry; L.once = !!it.pl; L.idk = null; renderPowers();
+  L.pw = {}; L.struck = false; L.retryNow = !!it.retry; L.once = !!it.pl; L.idk = null; L.took = false; L.openAt = Date.now(); renderPowers();
   let finished = false;
   const done = ok => {
     if(finished) return; finished = true;
@@ -1085,9 +1090,11 @@ function nextItem(){
     if(L.hooks.after) L.hooks.after(it, ok);
     L.lastOk = ok; L.i++; nextItem();
   };
-  // a one-try question (Robi's tower): "don't know" is an answer too, and moves on like a pick (not once an option is picked). It sits in the
-  // powers' row, which the tower has no powers for: in view on every screen, also over four big pictures on a short phone
-  if(it.pl){ L.idk = ()=>{ if(finished || st.querySelector('.picked')) return; SFX.tap(); done(false); }; renderPowers(); }
+  // a one-try question (Robi's tower): "don't know" is an answer too, and moves on like a pick, marked and after the same pause (L.took: one
+  // answer a question, a pick or this; tapTooSoon: not in the question's first moments). It sits in the powers' row, which the tower has no
+  // powers for: in view on every screen, also over four big pictures on a short phone. The pause keeps its successor from coming up under the finger
+  if(it.pl){ const me = L; L.idk = async ()=>{ if(finished || L!==me || L.took || tapTooSoon()) return; L.took = true; SFX.tap(); renderPowers();
+    await wait(450); if(L===me) done(false); }; renderPowers(); }
   (EX[it.t] || EX.listen)(st, it, done);
   if(it.ctx!=null && typeof storyCtx==='function') storyCtx(st, it.ctx);      // a story's question (english-levels.js): the 📜 button opens the story again
 }
@@ -1104,7 +1111,7 @@ function confirmExit(){
 function setPowers(p){ if(!L) return; L.pw = p||{}; renderPowers(); }
 function renderPowers(){
   const bar = document.getElementById('pwbar'); if(!bar) return;
-  if(L && L.node.place){ bar.innerHTML = L.idk ? `<button class="idk" type="button">${G('🤷 לא יודע','🤷 לא יודעת')}</button>` : '';      // Robi's tower: no powers, its "don't know" (nextItem)
+  if(L && L.node.place){ bar.innerHTML = L.idk ? `<button class="idk${L.took?' picked':''}" type="button"${L.took?' disabled':''}>${G('🤷 לא יודע','🤷 לא יודעת')}</button>` : '';      // Robi's tower: no powers, its "don't know" (nextItem), marked once tapped
     if(L.idk) bar.firstChild.onclick = L.idk; return; }
   if(L.gold){ bar.innerHTML = `<span class="goldbar">👑 אתגר זהב: בלי עזרים, וכמעט בלי טעויות</span>`; return; }
   const P = S.power;
@@ -1188,7 +1195,7 @@ function choices(grid, opts, correct, render, onPick, onRight, onWrong, done){
     const b = h('button', 'choice', render(o)); b._o=o; els.push(b);
     b.onclick = async ()=>{
       if(locked || b.disabled) return;
-      if(L && L.once){ locked=true; b.classList.add('picked'); SFX.pop(); await wait(450); done(o===correct); return; }      // one try: nothing says right or wrong
+      if(L && L.once){ if(L.took || tapTooSoon()) return; const me = L; L.took = true; locked=true; b.classList.add('picked'); SFX.pop(); await wait(450); if(L===me) done(o===correct); return; }      // one try: nothing says right or wrong (tapTooSoon: a double tap's second half)
       if(onPick) onPick(o);
       if(o===correct){ locked=true; setPowers({}); b.classList.add('right'); await onRight(b); done(wrong===0); }
       else { wrong++; b.classList.add('wrong'); b.disabled=true; onWrong(wrong);

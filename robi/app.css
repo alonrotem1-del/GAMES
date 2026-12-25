@@ -1284,6 +1284,7 @@ button.readme{border:none;font-family:inherit}
 @media (max-height:600px){ .celebrate:has(.tower){gap:10px} .celebrate:has(.tower) .robi{width:100px} }      /* a 568 px phone: the top of the tower with its continue button in view */
 .pwbar .idk{margin-inline-start:auto;border:none;border-radius:99px;padding:5px 16px;background:var(--sky-lift);color:var(--fg);font:700 18px var(--display);box-shadow:0 3px 0 var(--sky-deep)}
 .pwbar .idk:active{transform:translateY(2px);box-shadow:0 1px 0 var(--sky-deep)}
+.pwbar .idk.picked{transform:translateY(2px);box-shadow:0 1px 0 var(--sky-deep),0 0 0 4px var(--cyan)}      /* tapped: marked like a picked answer for the pause before the next question */
 
 /* ---------- tall screens: a lesson grows into the height it has ----------
    The exercises are drawn for a 568-740px phone, so a taller phone used to get an empty band under them. Here their parts grow by shares

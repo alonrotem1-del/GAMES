@@ -22,6 +22,8 @@
       midway (home, nothing saved, due again, from the start) and an old player of grade 3 climbing; the parents' zone (the note with the
       date and the start world, "tower again" from grade 3, the store build's note); the store build (always free, the start world
       clamped into the free part)
+   U. Robi's tower under a finger (real touch taps at 320x568 and 393x851): a double tap on a card's button, on 🤷, or a second tap as the
+      next question comes up answers one screen only (a one-try pick is final and silent)
    G. a start world on level 1 (the tower can start a child there): the road from it, the letters stages back on the way, no locks before
       it, and the free build's clamp
    R. the lesson runner's new seams (one-try questions, the after hook, a fixed progress length) work, and change nothing without them
@@ -431,16 +433,19 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       const b0 = bar(), pb = document.getElementById('pwbar'), pw = pb.querySelectorAll('.pw, .goldbar').length, idk = [...pb.children].map(b => b.className + ':' + b.textContent).join(), gold = L.gold; said.length = 0;
       // right or wrong is looked for on the picked button itself, before the next question replaces it (450 ms)
       const shown = () => !!document.querySelector('.choice.wrong, .choice.right, .choice.hint');
-      [...document.querySelectorAll('.choice')].find(b => b._o !== W[0]).click(); let wrongShown = shown(); await wait(250); wrongShown = wrongShown || shown();
-      await wait(450); const b1 = bar(), saidOnPick = said.slice();
+      // a tap in the question's first moments (a double tap's second half) is not a pick (tapTooSoon); a moment later it is
+      const soon = [...document.querySelectorAll('.choice')].find(b => b._o !== W[0]); soon.click(); const tooSoon = soon.classList.contains('picked') || L.took; await wait(450);
+      soon.click(); let wrongShown = shown(); await wait(250); wrongShown = wrongShown || shown();
+      await wait(650); const b1 = bar(), saidOnPick = said.slice();
       const right = [...document.querySelectorAll('.choice')].find(b => b._o === W[1]); right.click(); const picked = right.classList.contains('picked'); await wait(700);
-      speak = keep; return { log, fin, b0, b1, wrongShown, saidOnPick, picked, pw, idk, gold }; });
+      speak = keep; return { log, fin, b0, b1, wrongShown, saidOnPick, picked, pw, idk, gold, tooSoon }; });
     if(JSON.stringify(r.log) !== JSON.stringify([[ 'dog', false ], [ 'cat', true ]])) fail('R: after() heard ' + JSON.stringify(r.log));
     if(!r.fin || r.fin.missed || r.fin.items !== 2) fail('R: one-try lesson ended with ' + JSON.stringify(r.fin));
     if(r.b0 !== '0%' || r.b1 !== '13%') fail(`R: the bar with total 8: ${r.b0}, ${r.b1}`);
     if(r.pw || r.gold) fail('R: powers or gold in the tower: ' + JSON.stringify([r.pw, r.gold]));
     if(r.idk !== 'idk:🤷 לא יודעת') fail('R: the powers\' row of a one-try question is not just "don\'t know": ' + r.idk);
     if(r.wrongShown || !r.picked) fail('R: a one-try pick showed right or wrong, or was not marked as picked');
+    if(r.tooSoon) fail('R: a one-try question took a tap as it opened');
     if(r.saidOnPick.some(t => /Try again|Great|Super|got it/i.test(t))) fail('R: a one-try pick said ' + JSON.stringify(r.saidOnPick));
     // a one-try "which word" (picword, whose normal wrong pick says the word picked): nothing is said and nothing is coloured
     const pw = await p.evaluate(async () => { const W = UNITS[2].words, said = [], keep = speak; speak = (t, lang) => { if(lang === 'en') said.push(t); return Promise.resolve(); };
@@ -841,12 +846,15 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       for(const g of [3, 4, 5, 6]) walk(g, [-1, -1, -1], []);
       // the floors' questions: the warm-up and three a floor, one right answer each
       const q = { warm: PLACE.warm(), n: [1, 2, 3].map(k => PLACE[k]().length), total: PLACE_NODE.total };
-      return { out, q: { warmYes: q.warm.yes, warm: q.warm.w.en + '/' + q.warm.shown.en, n: q.n, total: q.total } }; });
+      return { out, tot: Object.fromEntries([3, 4, 5, 6].map(g => [g, placeTotal(g)])), q: { warmYes: q.warm.yes, warm: q.warm.w.en + '/' + q.warm.shown.en, n: q.n, total: q.total } }; });
     const key = (g, seq) => g + ':' + seq.map(([k, s]) => k + '=' + s).join(',');
     const want = new Map(TABLE.map(([g, seq, r]) => [key(g, seq), r]));
-    const seen = new Set();
+    const seen = new Set(), longest = {};
     for(const [g, seq, r] of got.out){
       const k = key(g, seq); seen.add(k);
+      // the bar's length: the grade's longest climb (the first card, the warm-up, the floors of three and the cards between them)
+      const len = 2 + 3 * seq.length + seq.length - 1; longest[g] = Math.max(longest[g] || 0, len);
+      if(len > got.tot[g]) fail(`E: grade ${g}'s climb ${k} has ${len} screens, the bar only ${got.tot[g]}`);
       if(!r) { fail('E: a floor comes twice: ' + k); continue; }
       if(!want.has(k)) { fail('E: a climb the table does not have: ' + k + ' -> ' + r); continue; }
       if(want.get(k).join() !== r.join()) fail(`E: ${k} gives level ${r[0]} from world ${r[1]}, not ${want.get(k).join(' from ')}`);
@@ -855,6 +863,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       if(g >= 5 ? !['2', '23', '21'].includes(order) : !['1', '12', '123'].includes(order)) fail(`E: grade ${g} climbs the floors in the order ${order}`);
     }
     TABLE.forEach(([g, seq]) => { if(!seen.has(key(g, seq))) fail('E: a row of the table that no climb reaches: ' + key(g, seq)); });
+    [3, 4, 5, 6].forEach(g => { if(longest[g] !== got.tot[g]) fail(`E: grade ${g}'s bar is ${got.tot[g]} long, its longest climb ${longest[g]}`); });
     if(got.q.warm !== 'horse/cow' || got.q.warmYes !== false || got.q.n.join() !== '3,3,3' || got.q.total !== 13) fail('E: the questions: ' + JSON.stringify(got.q));
     // "it only ever opens more": a child who plays (a level not from the grade alone, or a stage done) never starts earlier than now
     const keep = await p.evaluate(() => { const mk = (eng, done) => { const q = newProfile({ name:'x', grade:4 }); if(eng) q.eng = eng; (done || []).forEach(id => q.done[id] = true); return q; };
@@ -884,7 +893,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       new MutationObserver(ms => { const it = L && L.items[L.i]; if(!it || !it.fl) return;
         ms.forEach(m => [m.target, ...m.addedNodes].forEach(t => { if(t.classList && (t.classList.contains('wrong') || t.classList.contains('right') || t.classList.contains('hint'))) __marks.push(it.t + ':' + t.className); })); })
         .observe(document.body, { subtree:true, childList:true, attributes:true, attributeFilter:['class'] });
-      window.__tw = how => { const it = L && L.node.place && L.items[L.i], st = document.getElementById('stage'); if(!it || !st || it === window.__lastIt) return 'wait';
+      window.__tw = how => { const it = L && L.node.place && L.items[L.i], st = document.getElementById('stage'); if(!it || !st || it === window.__lastIt || tapTooSoon()) return 'wait';      // (a screen takes no tap in its first moments)
         const act = b => { window.__lastIt = it; b.click(); };
         if(it.t === 'placeintro' || it.t === 'floor'){ const b = st.querySelector('.towercard') && st.querySelector('.btn-go'); if(!b || b.disabled) return 'wait'; act(b); return it.t; }
         if(st.querySelector('.picked')) return 'wait';
@@ -939,6 +948,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     // 4. the top: the level saved (pl 1: the tower waits no more), silent: no level, no grade, no badge; the stars; no first-lesson gift
     const end = await p.evaluate(() => { const c = document.querySelector('.celebrate');
       return { cel:!!c, text:c && c.textContent, title:c && c.querySelector('h2').textContent, badge:!!document.querySelector('.lvbadge, .lvup, .rating, .gift-tip'), eng:S.eng, due:placeDue(),
+        bar:(document.getElementById('fill') || { style:{} }).style.width, node:PLACE_NODE.total,
         stars:S.stars, total:S.total, last:S.lastSubj, said:__said.filter(x => x[0] === 'en').map(x => x[1]), floorSaid:__said.filter(x => x[2]).map(x => x[1]), marks:__marks.slice(),
         saved:JSON.parse(localStorage.getItem('robi-app-v2')).profiles.find(q => q.id === S.id).eng }; });
     const after = await p.evaluate(SNAP);
@@ -955,6 +965,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       if(end.marks.length) fail('T: a floor\'s question showed right or wrong: ' + end.marks.join(', '));
       if(end.floorSaid.some(t => /Try again|Great|Super|Well done|got it/i.test(t))) fail('T: a floor\'s question said ' + JSON.stringify(end.floorSaid));
       if(!end.said.includes('You did it!')) fail('T: "You did it!" was not said');
+      if(end.bar !== '100%' || end.node !== 13) fail(`T: the rocket at the top: ${end.bar} (the tower's own node ${end.node})`);      // two floors climbed of three: the bar still ends full
     }
     // 5. the map opens at the start world (school), "מכאן ⬇️" on it; no level shown
     await p.evaluate(() => { const pk = document.querySelector('.celebrate #pk'); if(pk) pk.remove(); document.getElementById('cont').click(); }); await wait(300);
@@ -1056,6 +1067,58 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       finally{ [window.ROBI_STORE, ENT] = keep; } });
     if(fr.nx !== 'place' || !fr.free || !fr.open) fail('T: the store build, the free part done: the tower ' + JSON.stringify(fr));
     if(fr.start !== 'weather-0' || fr.cur !== 'שיעור מזג אוויר' || fr.sk !== 3) fail('T: the store build\'s start world: ' + JSON.stringify(fr));
+  });
+
+  /* ---------- U. Robi's tower under a finger: a double tap answers one screen only ---------- */
+  await check('U. the tower under a finger', async () => {
+    // a boy of grade 4, the tower by real touch taps (the game's touch-action:manipulation makes each tap a click) at 320x568 and 393x851:
+    // a double tap on the first card's button, on 🤷 and on the card between floors, and a second tap as the next question comes up
+    const wait = ms => p.waitForTimeout(ms);
+    for(const vp of [{ width:320, height:568 }, { width:393, height:851 }]){
+      const sz = vp.width + 'x' + vp.height; await p.setViewportSize(vp); await fresh();
+      await p.evaluate(() => { const q = newProfile({ name:'דן', gender:'m', grade:4, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) });
+        q.eng = { lv:2, sk:0, pl:0, by:'new' }; STORE.profiles.push(q); save(); enterProfile(q); window.__keepSpeak = speak; speak = () => Promise.resolve();
+        window.__age = []; if(!window.__ageOn){ window.__ageOn = true; document.addEventListener('click', () => __age.push(L ? Date.now() - L.openAt : -1), true); }      // how long each tapped screen had been up
+        runPlace(); });
+      const state = () => p.evaluate(() => { const it = L && L.items[L.i], t = document.getElementById('toast');
+        return { i:L ? L.i : -1, t:it ? it.t : null, fl:it && it.fl || 0, pf:JSON.stringify(L && L.pf || {}), open:!tapTooSoon(), since:L ? Date.now() - L.openAt : -1,
+          picked:!!document.querySelector('#stage .picked, #pwbar .picked'), dim:!!document.querySelector('#stage .yn .dim'), toast:!!t && t.classList.contains('show') }; });
+      const until = async (f, ms) => { for(let k = 0; k < (ms || 4000) / 40; k++){ const o = await state(); if(f(o)) return o; await wait(40); } return null; };
+      // the centre of what is tapped: the card's button, 🤷, the warm-up's No, the right answer or any answer
+      const pt = k => p.evaluate(k => { const it = L && L.items[L.i], st = document.getElementById('stage'), cs = it ? [...st.querySelectorAll('.choice')] : [];
+        const b = k === 'go' ? st.querySelector('.btn-go') : k === 'idk' ? document.querySelector('#pwbar .idk') : k === 'no' ? st.querySelector('.yn .no')
+          : k === 'right' ? cs.find(x => x._o === (it.ans || it.w)) : cs[0];
+        if(!b) return null; b.scrollIntoView({ block:'nearest' }); const r = b.getBoundingClientRect(); return { x:r.left + r.width / 2, y:r.top + r.height / 2 }; }, k);
+      const tap = async k => { const o = await pt(k); if(!o) throw new Error(`${sz}: nothing to tap (${k})`); await p.touchscreen.tap(o.x, o.y); return o; };
+      const dbl = async k => { const o = await tap(k); await wait(110); await p.touchscreen.tap(o.x, o.y); };
+      const bad = (what, o) => fail(`U: ${sz}: ${what}: ` + JSON.stringify(o));
+      // 1. the first card: a double tap starts the climb, and the warm-up is not answered (no "Try again", no praise, no dim button)
+      await until(o => o.t === 'placeintro' && o.open); await dbl('go'); await wait(900);
+      let o = await state(); if(o.i !== 1 || o.t !== 'yesno' || o.dim || o.toast) bad('a double tap on the first card answered the warm-up', o);
+      await tap('no');
+      // 2. floor 1's first question: a double tap on 🤷 is one "don't know"
+      o = await until(x => x.fl === 1 && x.open); if(!o) { bad('floor 1 did not come', await state()); continue; }
+      const i1 = o.i; await dbl('idk'); await wait(1200);
+      o = await state(); if(o.i !== i1 + 1 || o.pf !== '{"1":[false]}' || o.picked) bad('a double tap on 🤷 answered more than one question', o);
+      // 3. the next two right (floor 1 passes with two of three in grade 4), each tapped once the question is open
+      for(let k = 0; k < 2; k++){ await until(x => x.fl === 1 && x.open && !x.picked); await tap('right'); await wait(600); }
+      // 4. the card between floors: a double tap goes on to floor 2, whose first question is not answered
+      o = await until(x => x.t === 'floor' && x.open); if(!o) { bad('the card between floors did not come', await state()); continue; }
+      const i2 = o.i; await dbl('go'); await wait(1100);
+      o = await state(); if(o.i !== i2 + 1 || o.fl !== 2 || /"2"/.test(o.pf) || o.picked) bad('a double tap on the card between floors answered floor 2', o);
+      // 5. floor 2: a pick, then a tap on the next question's answer as soon as it is there (a second tap a moment later): one answer
+      await until(x => x.fl === 2 && x.open); const i3 = (await state()).i; await tap('right');
+      o = await until(x => x.i === i3 + 1, 2000); let late = false;
+      if(!o) bad('floor 2\'s second question did not come', await state());
+      else { await tap('any'); const age = await p.evaluate(() => __age[__age.length - 1]); await wait(700); o = await state();
+        if(age < 400 && (o.i !== i3 + 1 || o.pf !== '{"1":[false,true,true],"2":[true]}' || o.picked)) bad(`a tap ${age} ms after the next question came up answered it`, o);
+        if(age >= 400){ late = true; console.log(`note: U ${sz}: the tap on the new question came ${age} ms after it (a slow machine), not checked`); } }
+      // 6. once it is open, a tap is an answer as before
+      if(!late){ await until(x => x.open && !x.picked); await tap('idk'); await wait(700);
+        o = await state(); if(o.pf !== '{"1":[false,true,true],"2":[true,false]}') bad('an open question did not take its tap', o); }
+      await p.evaluate(() => { speak = window.__keepSpeak; L = null; hub(); });
+    }
+    await p.setViewportSize({ width:360, height:740 });
   });
 
   /* ---------- G. letters return: the tower started a child at football (level 1, world 3) ---------- */

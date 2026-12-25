@@ -627,14 +627,18 @@ function yesnoTF(st, it, done){
 /* =========================================================
    ROBI'S TOWER (plan section 8, as the owner decided it): a climbing game that finds where on the road a child in grade 3 and up starts.
    It is never called a test: a card ("המגדל של רובי! עונים ומטפסים למעלה"), a warm-up question (its usual feedback), then floors of three
-   one-try questions (it.pl: the pick is final and nothing says right or wrong; 🤷 is "don't know", core.js nextItem). A floor's score picks
-   the next floor or ends the climb (placeNext); the scores give the level and its start world (placeDecide), and for a child who already
-   plays it only ever opens more (placeKeep). The result is silent: "You did it! טיפסת על המגדל!" and stars, then the map at the start
-   world, with no level number. It writes only S.eng (by 'test', pl 1, at, f) and the stars: never S.done, S.words, S.rate, gold or the
-   day's stats (no rewardLesson, no applyLessonResults). When it runs is decided elsewhere (runPlace is its door)
+   one-try questions (it.pl: the pick is final and nothing says right or wrong; 🤷 is "don't know", core.js nextItem; a double tap answers
+   one screen only, core.js tapTooSoon and towerGo below). A floor's score picks the next floor or ends the climb (placeNext); the scores
+   give the level and its start world (placeDecide), and for a child who already plays it only ever opens more (placeKeep). The result is
+   silent: "You did it! טיפסת על המגדל!" and stars, then the map at the start world, with no level number. It writes only S.eng (by 'test',
+   pl 1, at, f) and the stars: never S.done, S.words, S.rate, gold or the day's stats (no rewardLesson, no applyLessonResults). When it
+   runs is decided elsewhere (runPlace is its door)
    ========================================================= */
-/* total: the bar's length, the card, the warm-up, three floors of three and the two cards between them */
+/* total: the bar's length, the longest climb: the card, the warm-up, three floors of three and the two cards between them. A climb has its
+   own copy (runPlace) with its grade's longest (placeTotal: grades 5-6 climb two floors at most), and once a floor ends the climb its length
+   is the items so far (placeStep), so the rocket reaches the top as "You did it!" comes */
 const PLACE_NODE = { id:'place', kind:'place', place:true, total:13 };
+const placeTotal = g => g>=5 ? 9 : 13;
 const PLACE_STARS = 10;
 /* the floors, from the levels' own first worlds: 1 level 1's first three worlds, heard; 2 level 2's first worlds and its first sounds stage
    (a word read, a spelling heard, a weather word heard); 3 level 3's start (a missing word, a scene read, a question asked to Robi).
@@ -658,7 +662,7 @@ function placeFloor(k){ return shuffle(PLACE[k]()).map(it=>Object.assign(it, { f
 function placeStep(it, ok){ if(!it.fl || !L) return; const f = L.pf || (L.pf = {});
   (f[it.fl] = f[it.fl] || []).push(!!ok); if(f[it.fl].length < 3) return;
   const nx = placeNext(placeScores(), S.grade);
-  if(nx) L.items.push({ t:'floor', n:Object.keys(f).length + 1, noStar:true }, ...placeFloor(nx)); }
+  if(nx) L.items.push({ t:'floor', n:Object.keys(f).length + 1, noStar:true }, ...placeFloor(nx)); else L.node.total = L.items.length; }
 /* each floor's right answers, -1 for a floor not climbed */
 const placeScores = () => [1,2,3].map(k=>L && L.pf && L.pf[k] ? L.pf[k].filter(Boolean).length : -1);
 /* a floor is passed with 3 of 3, or with 2 of 3 when the level it opens is the grade's own or below it (gradeLevel: grade 3 → 1, 4 → 2, 5-6 → 3) */
@@ -690,7 +694,7 @@ function placeDue(P){ P = P||S; if(!P || !(+P.grade >= 3)) return false;
   const e = isObj(P.eng) ? P.eng : null; return e ? e.pl===0 : true; }
 /* the tower's door. back: where leaving it midway goes (home by default: it stays waiting, pl 0) */
 function runPlace(back){ S.lastSubj = 'en'; const out = typeof back==='function' ? back : hub;
-  runLesson(PLACE_NODE, [{ t:'placeintro', noStar:true }, PLACE.warm(), ...placeFloor(S.grade>=5 ? 2 : 1)],
+  runLesson(Object.assign({}, PLACE_NODE, { total:placeTotal(S.grade) }), [{ t:'placeintro', noStar:true }, PLACE.warm(), ...placeFloor(S.grade>=5 ? 2 : 1)],
     { finish:placeFinish, back:out, restart:()=>runPlace(back), after:placeStep }); }
 /* the top: the level and start world saved (setEnLevel: pl 1, the tower waits no more), the stars, and the climb celebrated with no level
    number and no first-lesson gift (it comes with the first lesson), then the map, which opens at the start stage (layoutWorlds) */
@@ -708,19 +712,21 @@ function towerHTML(n, robi){
   const row = (k, cls, inner) => `<div class="${cls}${k<n ? ' lit' : ''}${k===n ? ' tat' : ''}">${inner}${k===n ? R : ''}</div>`;
   return `<div class="tower f${n}" aria-hidden="true">${row(4, 'ttop', '<span class="tflag">🚩</span>')}<div class="troof"></div>`
     + [3,2,1].map(k=>row(k, 'tfl', '<i></i><i></i><i></i>')).join('') + row(0, 'tfl tg', '<i></i><span class="tdoor"></span><i></i>') + '</div>'; }
+/* a card's button (the first card, between floors): pressed, then the next screen a moment later. The pressed button stays where it is and
+   takes a double tap's second half (tapTooSoon: and the first half, when it came from the screen before), so it never answers the next screen */
+function towerGo(go, it, done){ go.type = 'button';
+  go.onclick = ()=>{ if(go.disabled || tapTooSoon()) return; SFX.tap(); go.disabled = true; setTimeout(()=>{ if(L && L.items[L.i]===it) done(true); }, 350); }; }
 /* the tower's first card: what the climb is (said when the Hebrew instructions are on), and the button that starts it */
 EX.placeintro = (st, it, done) => {
   st.appendChild(prompt(`המגדל של רובי! עונים ומטפסים למעלה. ${G('לא יודע את התשובה? לוחצים על <b>לא יודע</b> וממשיכים לטפס.','לא יודעת את התשובה? לוחצים על <b>לא יודעת</b> וממשיכים לטפס.')}`, ''));
   st.appendChild(h('div', 'card towercard', `${towerHTML(0)}<h2 class="ttl">המגדל של רובי</h2><p class="tnote">בכל קומה שלוש שאלות</p>`));
-  const go = h('button', 'btn btn-go btn-wide', G('בוא נטפס! ⬆️','בואי נטפס! ⬆️')); go.type = 'button';
-  go.onclick = ()=>{ SFX.tap(); go.disabled = true; done(true); }; st.appendChild(go);
+  const go = h('button', 'btn btn-go btn-wide', G('בוא נטפס! ⬆️','בואי נטפס! ⬆️')); towerGo(go, it, done); st.appendChild(go);
   cue(null);
 };
 /* between two floors: Robi one floor higher, whatever the answers were (nothing tells how they went) */
 EX.floor = (st, it, done) => {
   st.appendChild(prompt(`יופי! רובי עלה עוד קומה. ${G('מוכן לקומה הבאה?','מוכנה לקומה הבאה?')}`, ''));
   st.appendChild(h('div', 'card towercard', `${towerHTML(it.n)}<h2 class="ttl">${['', 'הקומה הראשונה', 'הקומה השנייה', 'הקומה השלישית'][it.n] || 'עוד קומה'}!</h2>`));
-  const go = h('button', 'btn btn-go btn-wide', 'ממשיכים לטפס ⬆️'); go.type = 'button';
-  go.onclick = ()=>{ SFX.tap(); go.disabled = true; done(true); }; st.appendChild(go);
+  const go = h('button', 'btn btn-go btn-wide', 'ממשיכים לטפס ⬆️'); towerGo(go, it, done); st.appendChild(go);
   cue(null);
 };

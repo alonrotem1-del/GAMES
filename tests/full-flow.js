@@ -36,11 +36,10 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
   await shot('05-tower-intro');
   const towerStep = () => page.evaluate(() => { const it = L && L.node.place && L.items[L.i], st = document.getElementById('stage');
     if(!it || it === window.__tw || st.querySelector('.picked')) return 'wait';
-    const go = b => { if(!b || b.disabled) return 'wait'; window.__tw = it; b.click(); return it.t + (it.fl ? '.' + it.fl : ''); };
+    const go = b => { if(!b || b.disabled || tapTooSoon()) return 'wait'; window.__tw = it; b.click(); return it.t + (it.fl ? '.' + it.fl : ''); };      // (a tower screen takes no tap in its first moments)
     if(it.t==='placeintro' || it.t==='floor') return go(st.querySelector('.towercard') && st.querySelector('.btn-go'));
     if(it.t==='yesno') return go(st.querySelector('.yn .no'));      // the warm-up: "Is it a horse?" under the cow
-    window.__f3 = (window.__f3 || 0) + (it.fl===3 ? 1 : 0);
-    if(it.fl===3 && window.__f3===3) return go(document.querySelector('#pwbar .idk'));
+    if(it.fl===3 && (L.pf && L.pf[3] || []).length===2) return go(document.querySelector('#pwbar .idk'));      // floor 3's third question
     const cs = [...st.querySelectorAll('.choice')]; if(!cs.length || cs.some(b => b.disabled)) return 'wait';
     return go(cs.find(b => b._o === (it.ans || it.w))); });
   const towerDone = [];

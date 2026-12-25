@@ -231,7 +231,7 @@ const lines = () => { const n = (el, from) => { const r = document.createRange()
       if(!seen.has(at)){ seen.add(at); await shotT('tower-' + at); }
       if(at === 'top') break;
       if(/^f3-/.test(at)) f3++;
-      const r = await page.evaluate(idk=>{ const it = L.items[L.i], st = document.getElementById('stage'), go = b => { if(!b || b.disabled) return 'wait'; window.__tw = it; b.click(); return 'ok'; };
+      const r = await page.evaluate(idk=>{ const it = L.items[L.i], st = document.getElementById('stage'), go = b => { if(!b || b.disabled || tapTooSoon()) return 'wait'; window.__tw = it; b.click(); return 'ok'; };      // (a tower screen takes no tap in its first moments)
         if(it.t === 'placeintro' || it.t === 'floor') return go(st.querySelector('.btn-go'));
         if(it.t === 'yesno') return go(st.querySelector('.yn .no'));
         if(idk) return go(document.querySelector('#pwbar .idk'));
