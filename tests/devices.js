@@ -90,6 +90,22 @@ const MATH_SCREENS = {
   'slime':    async p => { await p.evaluate(()=>{ shopHub(); slimeLab(); }); },
   'robi':     async p => { await p.evaluate(()=>shop('robi')); },
 };
+/* a grade-א׳ picture on small and big phones and on an iPad in Safari, held both ways (the bars take part of the screen): a rod is ten cubes, as
+   high as ten single ones, and the apples stand in the order of the sum, the plus never alone at the end of a row */
+const PIC_SIZES = { w320:{ viewport:{width:320,height:568} }, w390:{ viewport:{width:390,height:664} }, w393:{ viewport:{width:393,height:851} },
+  ipad:{ viewport:{width:820,height:1086}, screen:{width:820,height:1180} }, ipadl:{ viewport:{width:1180,height:726}, screen:{width:1180,height:820} } };
+const pictures = () => { const out = [], box = e => e.getBoundingClientRect(), node = { id:'t', kind:'mlearn', grade:1, skill:'t.pic', unit:MUNITS[1][0] };
+  const show = p => { L = null; SK['t.pic'] = { id:'t.pic', name:'ציור', icon:'🧊', gen:() => p }; runLesson(node, [{ t:'math', skill:'t.pic', lvl:1, key:'t.pic', lo:1 }], { finish:()=>{}, back:()=>{}, restart:()=>{} }); };
+  for(const [t, o] of [[4, 2], [9, 9]]){ show(num('כמה קוביות יש בסך הכול?', null, t*10+o, { vis:visBlocks(t, o), hint:'x', sol:['x'] }));
+    const ten = [...document.querySelectorAll('.blocks .ten')], one = [...document.querySelectorAll('.blocks .one')];
+    if(ten.length !== t || one.length !== o) out.push(`${t}${o}: ${ten.length} rods and ${one.length} cubes`);
+    ten.forEach(r => { const cells = [...r.children], k = box(r).height / box(one[0]).height; if(cells.length !== 10 || cells.some(c => Math.abs(box(c).height - box(one[0]).height) > .5) || Math.abs(k - 10) > .3) out.push(`${t}${o}: a rod of ${cells.length} cells, ${k.toFixed(2)} cubes high`); }); }
+  for(const [a, b] of [[6, 3], [1, 7], [5, 5], [8, 2], [2, 8]]){ show(Object.assign(num('כמה זה?', `${a} + ${b} = ?`, a+b), { vis:visDots(a, b, '🍎', 0, '🍏'), hint:'x', sol:['x'] }));
+    const g = [...document.querySelectorAll('.vdots .dg')], i = g.map(x => x.children.length), r = g.map(box), plus = box(document.querySelector('.vdots b'));
+    const first = r[0].left < r[1].left - 1 || r[0].bottom <= r[1].top + 1;      // the first number's group is on the left, or above when the row wraps
+    if(i.join() !== [a, b].join() || !first) out.push(`${a} + ${b}: the apples show ${i.join(' + ')}${first ? '' : ', the other way round'}`);
+    if(plus.right > r[1].left + 1 || plus.top > r[1].bottom || plus.bottom < r[1].top) out.push(`${a} + ${b}: the plus is not beside the second group`); }
+  delete SK['t.pic']; L = null; hub(); return [...new Set(out)]; };
 /* English level 3 (english-levels.js) at 320, 360 and 412 px (plan 16's 26-scenes and 27-story, numbered after level 2's shots): a girl of
    grade 5 on level 3 with the Hebrew under the English shown (the longest case), its first two worlds done so a story is next. The road with
    a story stage; a scene heard (where-0) and a count; a sentence read; the gap; Robi asks; true or false; a sentence built; a story, with and
@@ -173,6 +189,15 @@ const lines = () => { const n = (el, from) => { const r = document.createRange()
       if(name==='hub' && (!ln.go || ln.go.text !== 'ממשיכים במסע · חשבון · צורות ומדידות' || ln.go.lines !== 1 || ln.go.cut)) issues.push(`${sz} hub: the continue line ${JSON.stringify(ln.go)}`);
       await page.screenshot({ path:`${OUT}/${sz}-math-${name}.png` });
     }
+    await ctx.close();
+  }
+  for (const [sz, o] of Object.entries(PIC_SIZES)) {
+    const ctx = await browser.newContext(Object.assign({ deviceScaleFactor:1, isMobile:true, hasTouch:true }, o));
+    const page = await ctx.newPage(); page.on('pageerror', e=>issues.push(`${sz} pictures: pageerror ${e.message}`));
+    await page.goto(GAME); await page.waitForTimeout(300);
+    await page.evaluate(tips=>{ localStorage.clear(); const q = newProfile({name:'אורי', gender:'m', grade:1, fav:'ball', tips:Object.assign({}, tips, coachMarks())}); q.settings.heAudio = false; STORE={profiles:[q],cur:q.id}; save(); }, TIPS);
+    await page.reload(); await page.waitForTimeout(300); await page.click('.pbtn'); await page.waitForSelector('.hub');
+    (await page.evaluate(pictures)).forEach(b => issues.push(`${sz} pictures: ${b}`));
     await ctx.close();
   }
   for (const [sz, vp] of Object.entries(L3_SIZES)) {

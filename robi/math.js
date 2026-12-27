@@ -56,24 +56,27 @@ const ynP = (q, ans, o) => Object.assign({type:'yn', q, ans}, o||{});
 const nlP = (q, nl, ans, o) => Object.assign({type:'nl', q, nl, ans}, o||{});
 
 /* ---------- visuals (SVG / HTML drawn from theme tokens) ---------- */
-function visDots(a, b, e, gone){
+/* e2: the picture stands under a sum ("6 + 3"), so it goes left to right like the sum, and its second group is drawn with e2. A word problem
+   keeps the page's right to left. The plus sits with the second group: a row never ends with it */
+function visDots(a, b, e, gone, e2){
   e = e||'🍎'; gone = gone||0;
-  const grp = (n, cls, start) => `<span class="dg">${Array.from({length:n},(_,i)=>`<i class="${cls} ${start+i>=n-gone && gone?'gone':''}">${e}</i>`).join('')}</span>`;
-  if(gone) return `<div class="vdots">${grp(a,'',0)}</div>`;
-  return `<div class="vdots">${grp(a,'',0)}${b?'<b>+</b>'+grp(b,'',0):''}</div>`;
+  const grp = (n, x) => `<span class="dg">${Array.from({length:n},(_,i)=>`<i class="${gone && i>=n-gone?'gone':''}">${x}</i>`).join('')}</span>`;
+  return `<div class="vdots"${e2?' dir="ltr"':''}>${grp(a,e)}${b && !gone?`<span class="dg2"><b>+</b>${grp(b,e2||e)}</span>`:''}</div>`;
 }
-function visEmoji(a, e1, b, e2){ return `<div class="vdots"><span class="dg">${(e1).repeat(a)}</span>${b?`<b>+</b><span class="dg">${e2.repeat(b)}</span>`:''}</div>`; }
-function visBlocks(t, o){ return `<div class="blocks" dir="ltr">${'<i class="ten"></i>'.repeat(t)}<span class="ones">${'<i class="one"></i>'.repeat(o)}</span></div>`; }
+function visEmoji(a, e1, b, e2){ return `<div class="vdots"><span class="dg">${(e1).repeat(a)}</span>${b?`<span class="dg2"><b>+</b><span class="dg">${e2.repeat(b)}</span></span>`:''}</div>`; }
+/* a rod is ten real cubes, each as big as a single one (app.css --u), with a thicker line after the fifth: 5 and 5 */
+function visBlocks(t, o){ return `<div class="blocks" dir="ltr">${`<i class="ten">${'<b></b>'.repeat(10)}</i>`.repeat(t)}<span class="ones">${'<i class="one"></i>'.repeat(o)}</span></div>`; }
 function visCoins(list){ return `<div class="coins" dir="ltr">${list.map(v=>`<span class="coin c${v}">${v}<small>₪</small></span>`).join('')}</div>`; }
-/* the clock face, with an optional size (two small clocks side by side) */
+/* the clock face, with an optional size (two small clocks side by side). The numbers are drawn after the hands, with a rim of the face's colour
+   (app.css .num): the hand points at its number and never hides it */
 function clockSVG(hh, mm, w){
   w = w || 170;
   const ha = ((hh%12)+mm/60)*30*Math.PI/180, ma = mm*6*Math.PI/180;
-  let t=''; for(let i=1;i<=12;i++){ const a=i*30*Math.PI/180; t+=`<text x="${(50+37*Math.sin(a)).toFixed(1)}" y="${(50-37*Math.cos(a)+3.5).toFixed(1)}" font-size="10" text-anchor="middle">${i}</text>`; }
-  for(let i=0;i<60;i++){ if(i%5) { const a=i*6*Math.PI/180; t+=`<circle cx="${(50+44*Math.sin(a)).toFixed(1)}" cy="${(50-44*Math.cos(a)).toFixed(1)}" r=".8" class="vdot"/>`; } }
-  return `<svg class="vsvg" viewBox="0 0 100 100" width="${w}" height="${w}"><circle cx="50" cy="50" r="47" class="vface"/>${t}
-    <line x1="50" y1="50" x2="${(50+24*Math.sin(ha)).toFixed(1)}" y2="${(50-24*Math.cos(ha)).toFixed(1)}" class="hand hh"/>
-    <line x1="50" y1="50" x2="${(50+36*Math.sin(ma)).toFixed(1)}" y2="${(50-36*Math.cos(ma)).toFixed(1)}" class="hand mh"/><circle cx="50" cy="50" r="3" class="vdot"/></svg>`;
+  let t=''; for(let i=1;i<=12;i++){ const a=i*30*Math.PI/180; t+=`<text x="${(50+37*Math.sin(a)).toFixed(1)}" y="${(50-37*Math.cos(a)+3.5).toFixed(1)}" font-size="10" text-anchor="middle" class="num">${i}</text>`; }
+  let d=''; for(let i=0;i<60;i++){ if(i%5) { const a=i*6*Math.PI/180; d+=`<circle cx="${(50+44*Math.sin(a)).toFixed(1)}" cy="${(50-44*Math.cos(a)).toFixed(1)}" r=".8" class="vdot"/>`; } }
+  return `<svg class="vsvg" viewBox="0 0 100 100" width="${w}" height="${w}"><circle cx="50" cy="50" r="47" class="vface"/>${d}
+    <line x1="50" y1="50" x2="${(50+22*Math.sin(ha)).toFixed(1)}" y2="${(50-22*Math.cos(ha)).toFixed(1)}" class="hand hh"/>
+    <line x1="50" y1="50" x2="${(50+34*Math.sin(ma)).toFixed(1)}" y2="${(50-34*Math.cos(ma)).toFixed(1)}" class="hand mh"/>${t}<circle cx="50" cy="50" r="3" class="vdot"/></svg>`;
 }
 /* a digital clock showing a time as text */
 const digitalSVG = s => `<svg class="vsvg" viewBox="0 0 130 54" width="170" height="70"><rect x="3" y="3" width="124" height="48" rx="9" class="vdigi"/><text x="65" y="37" text-anchor="middle" class="vdigit">${s}</text></svg>`;
@@ -185,10 +188,16 @@ function triSVG(kind){
   const mark = kind==='right' ? '<rect x="15" y="73" width="12" height="12" class="vmark"/>' : '';
   return `<svg class="vsvg" viewBox="0 0 100 95" width="170" height="160"><polygon points="${P}" class="vshape"/>${mark}</svg>`;
 }
-/* side labels: text-anchor "middle", half a label width off the side ("start"/"end" flip in the RTL page and run back over the shape) */
+/* side labels: text-anchor "middle", half a label width off the side ("start"/"end" flip in the RTL page and run back over the shape).
+   The triangle is drawn from its real sides, the longest one at the bottom; a nearly flat triangle (3, 10, 12) is drawn a little higher, so it can be seen */
 function triSides(a,b,c,u){
-  return `<svg class="vsvg" viewBox="-28 0 172 100" width="260" height="151"><polygon points="15,85 105,85 45,15" class="vshape"/>
-    <text x="60" y="98" text-anchor="middle">${a} ${u}</text><text x="6" y="52" text-anchor="middle">${b} ${u}</text><text x="101" y="52" text-anchor="middle">${c} ${u}</text></svg>`;
+  const [B,l,r] = [Math.max(a,b,c), ...[a,b,c].sort((x,y)=>y-x).slice(1)], x = (B*B+l*l-r*r)/(2*B), hh = Math.sqrt(Math.max(0, l*l-x*x)), sc = Math.min(116/B, 74/hh);
+  const W = B*sc, H = Math.max(26, hh*sc), x0 = (200-W)/2, y0 = 12+H, tx = x0+x*sc, ty = 12;
+  // a side's label: outside, half its own width off the middle of the side
+  const lab = (n, x1, y1, x2, y2) => { const w = String(n).length*3.5+10, dx = x2-x1, dy = y2-y1, L = Math.hypot(dx,dy), nx = dy/L, ny = -dx/L, k = 7+Math.abs(nx)*w;
+    return `<text x="${((x1+x2)/2+nx*k).toFixed(1)}" y="${((y1+y2)/2+ny*k+4).toFixed(1)}" text-anchor="middle">${n} ${u}</text>`; };
+  return `<svg class="vsvg" viewBox="0 0 200 ${Math.round(y0+20)}" width="270" height="${Math.round((y0+20)*1.35)}"><polygon points="${x0.toFixed(1)},${y0.toFixed(1)} ${(x0+W).toFixed(1)},${y0.toFixed(1)} ${tx.toFixed(1)},${ty}" class="vshape"/>
+    <text x="100" y="${(y0+15).toFixed(1)}" text-anchor="middle">${B} ${u}</text>${lab(l, x0, y0, tx, ty)}${lab(r, tx, ty, x0+W, y0)}</svg>`;
 }
 function rectSVG(w, hh, o){
   o=o||{}; const sc = Math.min(180/w, 110/hh, 26), W=w*sc, H=hh*sc, x=(200-W)/2, y=8;
@@ -206,6 +215,11 @@ function barSVG(n, d){
   const w=220/d; let s=''; for(let i=0;i<d;i++) s+=`<rect x="${5+i*w}" y="5" width="${w}" height="44" class="${i<n?'vfill':'vshape'}"/>`;
   return `<svg class="vsvg" viewBox="0 0 230 54" width="270" height="64">${s}</svg>`;
 }
+/* a sum of two fractions: each one on a bar of its own, side by side as in the sum, so the picture shows the two parts and not the answer */
+function barSVG2(a, b, d){
+  const w=132/d, bar = (n, x, cls) => { let s=''; for(let i=0;i<d;i++) s+=`<rect x="${(x+i*w).toFixed(1)}" y="4" width="${w.toFixed(1)}" height="36" class="${i<n?cls:'vshape'}"/>`; return s; };
+  return `<svg class="vsvg" viewBox="0 0 300 44" width="300" height="44">${bar(a,4,'vfill')}<text x="150" y="27" text-anchor="middle" class="vlab">+</text>${bar(b,164,'vfill two')}</svg>`;
+}
 function arraySVG(r, c){
   const sp = Math.min(22, 200/c, 120/r); let s='';
   for(let i=0;i<r;i++) for(let j=0;j<c;j++) s+=`<circle cx="${12+j*sp}" cy="${12+i*sp}" r="${sp*.36}" class="vfill"/>`;
@@ -215,15 +229,24 @@ function barModel(rows){ // rows: [{label, v, show}] ; widths ∝ v
   const max = Math.max(...rows.map(r=>r.v));
   return `<div class="bmodel">${rows.map(r=>`<div class="bm"><span class="bl">${r.label}</span><span class="bb" style="width:${Math.max(14,Math.round(80*r.v/max))}%">${r.show}</span></div>`).join('')}</div>`;
 }
+/* a parallelogram or a triangle with its base and height, both drawn by the same scale (up to 1:3, with a note under it past that). The height is
+   written beside its line; where the shape is too narrow for that, on a measure line beside the shape, between the base and the top */
 function shapeArea(kind, b, hh){
-  const body = kind==='para' ? '<polygon points="40,80 190,80 220,20 70,20" class="vshape"/><line x1="70" y1="20" x2="70" y2="80" class="vline dash"/>' :
-    '<polygon points="20,80 200,80 80,15" class="vshape"/><line x1="80" y1="15" x2="80" y2="80" class="vline dash"/>';
-  return `<svg class="vsvg" viewBox="0 0 240 100" width="270" height="112">${body}<text x="115" y="96" text-anchor="middle">${b} ס״מ</text><text x="${kind==='para'?95:105}" y="54" text-anchor="middle">${hh} ס״מ</text></svg>`;
+  const k = Math.max(1/3, Math.min(3, b/hh)), note = Math.abs(k - b/hh) > .01, para = kind==='para', H = Math.min(80, 156/k), W = H*k, y = 10, y0 = y+H, sk = para ? H*.4 : W*.36;
+  const x0 = (240-W-(para?sk:0))/2, hx = x0+sk, right = x0+W+(para?sk:0), f = v => +v.toFixed(1), ins = para ? W-sk/2 > 48 : W > 108, mx = right+12;
+  const lab = `<text x="${f(ins ? hx+22 : mx+20)}" y="${f(ins && !para ? y0-H*.28 : y+H/2+4)}" text-anchor="middle">${hh} ס״מ</text>`;
+  const side = ins ? '' : `<line x1="${f(hx)}" y1="${y}" x2="${f(mx)}" y2="${y}" class="vline dash thin"/><line x1="${f(x0+W)}" y1="${f(y0)}" x2="${f(mx)}" y2="${f(y0)}" class="vline dash thin"/><line x1="${f(mx)}" y1="${y}" x2="${f(mx)}" y2="${f(y0)}" class="vline"/>`;
+  const pts = para ? `${f(x0)},${f(y0)} ${f(x0+W)},${f(y0)} ${f(right)},${y} ${f(hx)},${y}` : `${f(x0)},${f(y0)} ${f(x0+W)},${f(y0)} ${f(hx)},${y}`;
+  const hgt = Math.round(y0+20+(note?16:0));
+  return `<svg class="vsvg" viewBox="0 0 240 ${hgt}" width="270" height="${Math.round(hgt*1.125)}"><polygon points="${pts}" class="vshape"/><line x1="${f(hx)}" y1="${y}" x2="${f(hx)}" y2="${f(y0)}" class="vline dash"/>`+
+    `<path d="M${f(hx)} ${f(y0-8)} h8 v8" class="vmark"/>${side}<text x="${f(x0+W/2)}" y="${f(y0+15)}" text-anchor="middle">${b} ס״מ</text>${lab}${note?`<text x="120" y="${f(y0+31)}" text-anchor="middle" class="vnote">הציור לא בקנה מידה</text>`:''}</svg>`;
 }
 function circleSVG(lbl){ return `<svg class="vsvg" viewBox="0 0 100 100" width="150" height="150"><circle cx="50" cy="50" r="40" class="vshape"/><line x1="50" y1="50" x2="90" y2="50" class="vline"/><circle cx="50" cy="50" r="2.5" class="vdot"/><text x="70" y="44" text-anchor="middle">${lbl}</text></svg>`; }
+/* a box: its length, width (going back) and height, drawn by one scale; a very thin side is drawn a little thicker, so it can be seen */
 function boxSVG(a,b,c){
-  return `<svg class="vsvg" viewBox="0 0 160 110" width="220" height="150"><polygon points="20,40 100,40 100,100 20,100" class="vshape"/><polygon points="20,40 50,15 130,15 100,40" class="vfill"/><polygon points="100,40 130,15 130,75 100,100" class="vshape side"/>
-    <text x="60" y="108" text-anchor="middle">${a}</text><text x="125" y="95" text-anchor="middle">${b}</text><text x="10" y="72" text-anchor="middle">${c}</text></svg>`;
+  const sc = Math.min(92/(a+b*.5), 80/(c+b*.42)), W = Math.max(24,a*sc), H = Math.max(20,c*sc), D = Math.max(16,b*sc*.5), E = D*.84, x = (160-W-D)/2, y = 8+E, f = v => +v.toFixed(1), h = Math.round(y+H+22);
+  return `<svg class="vsvg" viewBox="0 0 160 ${h}" width="220" height="${Math.round(h*1.375)}"><polygon points="${f(x)},${f(y)} ${f(x+W)},${f(y)} ${f(x+W)},${f(y+H)} ${f(x)},${f(y+H)}" class="vshape"/><polygon points="${f(x)},${f(y)} ${f(x+D)},${f(y-E)} ${f(x+W+D)},${f(y-E)} ${f(x+W)},${f(y)}" class="vfill"/><polygon points="${f(x+W)},${f(y)} ${f(x+W+D)},${f(y-E)} ${f(x+W+D)},${f(y+H-E)} ${f(x+W)},${f(y+H)}" class="vshape side"/>
+    <text x="${f(x+W/2)}" y="${f(y+H+15)}" text-anchor="middle">${a}</text><text x="${f(x+W+D/2+9)}" y="${f(y+H-E/2+11)}" text-anchor="middle">${b}</text><text x="${f(x-11)}" y="${f(y+H/2+4)}" text-anchor="middle">${c}</text></svg>`;
 }
 function colVis(a, b, op){
   const A=fmt(a), B=fmt(b), w=Math.max(A.length, B.length+1);
@@ -261,8 +284,8 @@ skill('g1.nl','ישר המספרים','📏', l=>{
   const n=R(3,97); return nlP(`איפה נמצא ${n}? ${G('גע','געי')} בישר`, {min:0,max:100,step:10,labels:[0,50,100],snap:1,tol:4}, n, {hint:'כל קו הוא 10. מוצאים קודם את העשרת הקרובה.', sol:[n%10 ? `${n} נמצא בין ${Math.floor(n/10)*10} ל-${Math.floor(n/10)*10+10}` : `${n} נמצא בדיוק על הקו של ${n}`]});
 });
 skill('g1.add10','חיבור וחיסור עד 10','➕', l=>{
-  if(l===1){ const a=R(1,8), b=R(1,10-a); return num('כמה זה?', `${a} + ${b} = ?`, a+b, {vis:visDots(a,b), hint:`מתחילים מ-${Math.max(a,b)} וסופרים עוד ${Math.min(a,b)}.`, sol:[`${a} + ${b} = ${a+b}`]}); }
-  if(l===2){ const a=R(3,10), b=R(1,a); return num('כמה זה?', `${a} − ${b} = ?`, a-b, {vis:visDots(a,0,'🍎',b), hint:`מתחילים מ-${a} וסופרים ${b} אחורה.`, sol:[`${a} − ${b} = ${a-b}`]}); }
+  if(l===1){ const a=R(1,8), b=R(1,10-a); return num('כמה זה?', `${a} + ${b} = ?`, a+b, {vis:visDots(a,b,'🍎',0,'🍏'), hint:`מתחילים מ-${Math.max(a,b)} וסופרים עוד ${Math.min(a,b)}.`, sol:[`${a} + ${b} = ${a+b}`]}); }
+  if(l===2){ const a=R(3,10), b=R(1,a); return num('כמה זה?', `${a} − ${b} = ?`, a-b, {vis:visDots(a,0,'🍎',b,'🍎'), hint:`מתחילים מ-${a} וסופרים ${b} אחורה.`, sol:[`${a} − ${b} = ${a-b}`]}); }
   const c=R(5,10), a=R(1,c-1); return num('איזה מספר חסר?', `${a} + ? = ${c}`, c-a, {hint:`כמה צריך להוסיף ל-${a} כדי להגיע ל-${c}? סופרים מ-${a} עד ${c}.`, sol:[`${c} − ${a} = ${c-a}`, `${a} + ${c-a} = ${c}`]});
 });
 skill('g1.add20','חיבור וחיסור עד 20','➕', l=>{
@@ -798,7 +821,7 @@ skill('g5.fracCmp','השוואת שברים','⚖️', l=>{
   return cmpP('איזה סימן מתאים?', FR(a,b), FR(c,d), a/b, c/d, {hint:'מביאים את שני השברים לאותו מכנה, ואז משווים מונים.', sol:[`${FR(a,b)} = ${FR(a*L2/b,L2)}`, `${FR(c,d)} = ${FR(c*L2/d,L2)}`, `${FR(a,b)} ${cmpSign(a/b,c/d)} ${FR(c,d)}`]});
 });
 skill('g5.fracAS','חיבור וחיסור שברים','➕', l=>{
-  if(l===1 && Math.random()<.6){ const d=R(3,9), a=R(1,d-2), b=R(1,d-1-a); return fracP('כמה זה?', `${FR(a,d)} + ${FR(b,d)} = ?`, a+b, d, {vis:barSVG(a+b,d), hint:'אותו מכנה: מחברים רק את המונים.', sol:[`${FR(a,d)} + ${FR(b,d)} = ${FR(a+b,d)}`]}); }
+  if(l===1 && Math.random()<.6){ const d=R(3,9), a=R(1,d-2), b=R(1,d-1-a); return fracP('כמה זה?', `${FR(a,d)} + ${FR(b,d)} = ?`, a+b, d, {vis:barSVG2(a,b,d), hint:'אותו מכנה: מחברים רק את המונים.', sol:[`${FR(a,d)} + ${FR(b,d)} = ${FR(a+b,d)}`]}); }
   if(l<3){ let b,d; if(l===1){ b=R(2,4); d=b*2; } else { b=R(2,6); d=R(2,7); while(d===b||d%b===0||b%d===0) d=R(2,7); }
     let a=R(1,b-1), c=R(1,d-1); const L2=lcm(b,d); let A=a*L2/b, C=c*L2/d;
     const isAdd = Math.random()<.6 || A===C;

@@ -8,7 +8,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 let S={gender:'m',grade:5,math:{skills:{},done:{},stickers:{}}}; const G=(m,f)=>S&&S.gender==='f'?f:m; const EX={}; const GRADES=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳'];
 `;
 const code = pre + fs.readFileSync(path.join(ROBI,'math.js'),'utf8') + `\n;return {SK, MUNITS, WARMUP, OLD_WARMUP, TRACKS, WARM_GATE, TRACK_OPEN, MATH_V, mathPath, mathState, mathNext, mathMigrate,
-  mathProgress, buildMath, mathDue, checkFrac, fmt, colSteps, NAMES_M, NAMES_F, FR_PL, setS: v => { S = v; }};`;
+  mathProgress, buildMath, mathDue, checkFrac, fmt, colSteps, NAMES_M, NAMES_F, FR_PL, visDots, visBlocks, clockSVG, triSides, shapeArea, barSVG2, boxSVG, setS: v => { S = v; }};`;
 const O = new Function(code)(), {SK, MUNITS, checkFrac, fmt, colSteps} = O;
 // the real heTime (core.js) and PD_FAMILY / pdFamily (parents.js), taken from their files
 const coreSrc = fs.readFileSync(path.join(ROBI,'core.js'),'utf8'), parSrc = fs.readFileSync(path.join(ROBI,'parents.js'),'utf8');
@@ -108,6 +108,27 @@ for(const id of all){
 Object.entries(gave).forEach(([k,n])=>{ const id = k.split(' ')[0]; if(NEW.includes(id) || Object.values(O.WARMUP).flat().some(x=>x[0]===id)) bad(k, null, `hint gives the answer away (${n} times)`); });
 const gaveOther = Object.entries(gave).filter(([k])=>!NEW.includes(k.split(' ')[0])).map(([k,n])=>`${k} ${n}`);
 if(gaveOther.length) console.log('hints that show a sum ending on the answer (older skills, for a look):', gaveOther.join(', '));
+
+/* ---------- 1b. the pictures say what the exercise says, and not its answer ---------- */
+{ const pts = svg => (svg.match(/<polygon points="([^"]+)"/)[1]).split(' ').map(x=>x.split(',').map(Number)), dist = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+  const texts = svg => [...svg.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)"[^>]*>([^<]*)<\/text>/g)].map(m=>({x:+m[1], y:+m[2], t:m[3]})), view = svg => svg.match(/viewBox="0 0 (\d+) (\d+)"/).slice(1).map(Number);
+  const inView = (id, what, svg) => { const [w,hh] = view(svg); if(texts(svg).some(t=>t.y>hh-4 || t.y<8 || t.x-t.t.length*3.2<0 || t.x+t.t.length*3.2>w)) bad(id, null, what + ': a label leaves the picture'); };
+  // a clock's numbers are drawn after its hands, and the long hand is clearly the longer one
+  for(const [hh,mm] of [[3,0],[9,30],[12,45],[8,45]]){ const v = O.clockSVG(hh,mm), len = c => { const m = v.match(new RegExp(`x2="([\\d.]+)" y2="([\\d.]+)" class="hand ${c}"`)); return dist([50,50],[+m[1],+m[2]]); };
+    if(v.lastIndexOf('class="hand') > v.indexOf('<text')) bad('clock', null, 'a hand is drawn over the numbers'); if(len('mh') < len('hh')*1.4) bad('clock', null, 'the hands are too much alike'); }
+  // a triangle's longer side is never drawn shorter, and a nearly flat one can still be seen
+  for(let a=3;a<=12;a++) for(let b=3;b<=12;b++) for(let c=Math.max(3,Math.abs(a-b)+1);c<=Math.min(15,a+b-1);c++){ const v = O.triSides(a,b,c,'ס״מ'), P = pts(v), n = texts(v).map(t=>parseInt(t.t,10)), d = [dist(P[0],P[1]), dist(P[0],P[2]), dist(P[2],P[1])];
+    if([...n].sort((x,y)=>x-y).join() !== [a,b,c].sort((x,y)=>x-y).join()) bad('g2.len', 1, `triangle ${a},${b},${c}: labels ${n}`);
+    n.forEach((x,i)=>n.forEach((y,j)=>{ if(x>y && d[i]<d[j]-.5) bad('g2.len', 1, `triangle ${a},${b},${c}: ${x} is drawn shorter than ${y}`); })); if(P[0][1]-P[2][1] < 25) bad('g2.len', 1, `triangle ${a},${b},${c} is flat`); inView('g2.len', `triangle ${a},${b},${c}`, v); }
+  // an area picture keeps the ratio of its base and height up to 1:3, and says so past that
+  for(const kind of ['para','tri']) for(let b=2;b<=18;b++) for(let hh=2;hh<=12;hh++){ const v = O.shapeArea(kind,b,hh), P = pts(v), W = P[1][0]-P[0][0], H = P[0][1]-P[2][1], r = b/hh;
+    if(r<=3 && r>=1/3 ? Math.abs(W/H-r)>.03*r : !/לא בקנה מידה/.test(v) || (W>H)!==(b>hh)) bad('g5.area', null, `${kind} ${b}x${hh} is drawn ${W.toFixed(0)}x${H.toFixed(0)}`); inView('g5.area', `${kind} ${b}x${hh}`, v); }
+  for(let a=2;a<=10;a++) for(let b=2;b<=10;b++) for(let c=2;c<=10;c++){ const v = O.boxSVG(a,b,c), P = pts(v); if(a!==c && (P[1][0]-P[0][0] > P[3][1]-P[0][1]) !== (a>c)) bad('g4.box', null, `box ${a}x${b}x${c}: the longer side is drawn shorter`); inView('g4.box', `box ${a}x${b}x${c}`, v); }
+  // the bars of a fraction sum show its two parts, each on its own bar, never the sum; the sum's apples: two kinds, first number first
+  for(let i=0;i<400;i++){ const p = SK['g5.fracAS'].gen(1); if(!p.vis) continue; const [a,b] = [...strip(p.expr).matchAll(/(\d+)\/(\d+)/g)].map(m=>+m[1]), n = c => p.vis.split(`class="${c}"`).length-1; if(n('vfill')!==a || n('vfill two')!==b) bad('g5.fracAS', 1, 'the picture is not the two parts', p); }
+  for(let i=0;i<300;i++){ const p = SK['g1.add10'].gen(1), [a,b] = p.expr.match(/\d+/g).map(Number); if(!/^<div class="vdots" dir="ltr">/.test(p.vis) || p.vis.split('🍎').length-1!==a || p.vis.split('🍏').length-1!==b || p.vis.indexOf('🍏')<p.vis.lastIndexOf('🍎')) bad('g1.add10', 1, 'the apples are not in the order of the sum', p);
+    const w = SK['g1.word'].gen(1); if(/dir="ltr"/.test(w.vis||'')) bad('g1.word', 1, 'a word problem\'s picture reads right to left', w); }
+}
 
 /* ---------- 2. every warm-up skill at its warm-up levels: the same Hebrew checks (3,000 each) ---------- */
 for(const [g,list] of Object.entries(O.WARMUP)) for(const [id,lo,hi] of list) for(let l=lo;l<=hi;l++) for(let i=0;i<3000;i++){

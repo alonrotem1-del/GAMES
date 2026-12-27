@@ -513,9 +513,13 @@ button.readme{border:none;font-family:inherit}
 .vshape.open{fill:none}
 .vshape.side{fill:color-mix(in srgb,var(--cyan) 50%,var(--paper))}
 .vfill{fill:var(--coral);stroke:var(--ink);stroke-width:2}
+.vfill.two{fill:var(--sun)}
 .vline{stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;fill:none}
 .vline.thick{stroke-width:3.5}
 .vline.dash{stroke-dasharray:5 4;stroke-width:2}
+.vline.thin{stroke-width:1.2;opacity:.6}
+.vsvg text.vnote{font-family:var(--body);font-size:11px;opacity:.8}
+.vsvg text.num{paint-order:stroke;stroke:var(--paper);stroke-width:3px;stroke-linejoin:round}   /* a clock's number over the hand that points at it */
 .vmark{fill:none;stroke:var(--coral);stroke-width:2.5}
 .vdot{fill:var(--ink)}
 .vface{fill:var(--paper);stroke:var(--ink);stroke-width:3}
@@ -532,12 +536,16 @@ button.readme{border:none;font-family:inherit}
 .vdots{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;font-size:30px}
 .vdots b{font-family:var(--display);color:var(--ink)}
 .vdots .dg{display:flex;flex-wrap:wrap;gap:2px;max-width:200px;justify-content:center}
+.vdots .dg2{display:flex;align-items:center;gap:10px}   /* the plus and the group after it: they wrap together */
 .vdots i{font-style:normal}
 .vdots i.gone{visibility:visible!important;opacity:.25;filter:grayscale(1);text-decoration:line-through}
-.blocks{display:flex;align-items:flex-end;gap:5px;flex-wrap:wrap;justify-content:center}
-.blocks .ten{display:block;width:14px;height:140px;background:repeating-linear-gradient(180deg,var(--cyan) 0 12px,var(--ink) 12px 14px);border:2px solid var(--ink);border-radius:3px}
-.blocks .ones{display:grid;grid-template-columns:repeat(3,14px);gap:2px;margin-inline-start:8px}
-.blocks .one{display:block;width:14px;height:14px;background:var(--sun);border:2px solid var(--ink);border-radius:3px}
+/* ten-rods and single cubes: every cube is --u high, so a rod is as high as ten cubes on every screen (a rod is ten real cells, never a stripe) */
+.blocks{--u:14px;display:flex;align-items:flex-end;gap:5px;flex-wrap:wrap;justify-content:center}
+.blocks .ten{display:block;width:var(--u);background:var(--ink);box-shadow:0 0 0 1px var(--ink);border-radius:2px}
+.blocks .ten b{display:block;height:var(--u);background:var(--cyan);border:1px solid var(--ink);border-radius:2px}
+.blocks .ten b:nth-child(5){margin-bottom:2px}
+.blocks .ones{display:grid;grid-template-columns:repeat(3,var(--u));gap:3px;margin-inline-start:8px}
+.blocks .one{display:block;width:var(--u);height:var(--u);background:var(--sun);border:1px solid var(--ink);box-shadow:0 0 0 1px var(--ink);border-radius:2px}
 .coins{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .coin{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:22px;color:var(--ink);background:radial-gradient(circle at 35% 30%,#fff3c4,#d9b44a);border:3px solid #a8842a;line-height:1}
 .coin small{font-size:11px;margin-top:-12px}
@@ -794,7 +802,7 @@ button.readme{border:none;font-family:inherit}
   .mvis .vsvg{max-height:130px;width:auto}
   .pies svg{width:64px;height:64px}
   .vdots{font-size:24px}
-  .blocks .ten{height:100px}
+  .blocks{--u:10px}
   .dock .key{height:44px;font-size:24px}
   .dock .fbox{height:52px;font-size:30px}
   .dock .mfields.frac .fbox{height:42px}
@@ -802,6 +810,8 @@ button.readme{border:none;font-family:inherit}
   .prompt .robi{width:48px}
   .bubble{font-size:17px;padding:9px 13px}
 }
+/* a very short phone (320x568): smaller pictures, so that more of them stands above the keypad */
+@media (max-height:600px){ .mvis .vsvg{max-height:100px} .blocks{--u:8px} .vdots{font-size:20px} .vdots .dg{max-width:150px} }
 /* lesson rating stars */
 .rating{display:flex;gap:6px;justify-content:center;font-size:52px;line-height:1}
 .rating i{font-style:normal;color:var(--sky-line);animation:spinin .6s cubic-bezier(.3,1.5,.5,1) both}
