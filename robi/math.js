@@ -300,17 +300,17 @@ skill('g1.add20','חיבור וחיסור עד 20','➕', l=>{
 });
 skill('g1.tens','עשרות שלמות','🔟', l=>{
   const T = n => `${n} עשרות`;
-  if(l===1){ const a=R(1,8), b=R(1,9-a); return num('כמה זה?', `${a*10} + ${b*10} = ?`, (a+b)*10, {hint:`${T(a)} ועוד ${T(b)} = ${T(a+b)}.`, sol:[`${a} + ${b} = ${a+b}`, `${a*10} + ${b*10} = ${(a+b)*10}`]}); }
+  if(l===1){ const a=R(1,8), b=R(1,9-a); return num('כמה זה?', `${a*10} + ${b*10} = ?`, (a+b)*10, {hint:`${T(a)} ועוד ${T(b)}. ${a} ועוד ${b} זה כמה?`, sol:[`${a} + ${b} = ${a+b}`, `${a*10} + ${b*10} = ${(a+b)*10}`]}); }
   if(l===2){ const a=R(3,10), b=R(1,a); return num('כמה זה?', `${a*10} − ${b*10} = ?`, (a-b)*10, {hint:`${T(a)} פחות ${T(b)}.`, sol:[`${a} − ${b} = ${a-b}`, `${a*10} − ${b*10} = ${(a-b)*10}`]}); }
   const c=R(5,10), a=R(1,c-1); return num('איזה מספר חסר?', `${a*10} + ? = ${c*10}`, (c-a)*10, {hint:'חושבים בעשרות: כמה עשרות חסרות?', sol:[`${c*10} − ${a*10} = ${(c-a)*10}`]});
 });
 skill('g1.word','שאלות סיפור','📖', l=>{
   const top = l===1?10:20, k = kid(), it = pick([['תפוחים','🍎'],['כדורים','⚽'],['מדבקות','⭐'],['עפרונות','✏️'],['סוכריות','🍬']]);
   const kind = l===3 ? 'missing' : pick(['add','sub','combine']);
-  if(kind==='add'){ const a=R(2,top-2), b=R(1,top-a); return num(`ל${k.n} יש ${a} ${it[0]}. ${k.f?'היא קיבלה':'הוא קיבל'} עוד ${N(b, it[0])}. כמה ${it[0]} יש ל${k.n} עכשיו?`, null, a+b, {vis: l===1?visDots(a,b,it[1]):null, hint:'"קיבל עוד" — מוסיפים. זה תרגיל חיבור.', sol:[`${a} + ${b} = ${a+b}`]}); }
-  if(kind==='sub'){ const a=R(3,top), b=R(1,a-1); return num(`ל${k.n} היו ${a} ${it[0]}. ${k.f?'היא נתנה':'הוא נתן'} לחברים ${N(b, it[0])}. כמה ${it[0]} נשארו ל${k.f?'ה':'ו'}?`, null, a-b, {vis: l===1?visDots(a,0,it[1],b):null, hint:'"נתן" — יורד. זה תרגיל חיסור.', sol:[`${a} − ${b} = ${a-b}`]}); }
-  if(kind==='combine'){ const a=R(2,top-2), b=R(2,top-a); return num(`בגינה יש ${a} ציפורים ו-${b} פרפרים. כמה בעלי חיים יש בגינה?`, null, a+b, {of:'בעלי חיים', vis: l===1?visEmoji(a,'🐦',b,'🦋'):null, hint:'מחברים את שתי הקבוצות.', sol:[`${a} + ${b} = ${a+b}`]}); }
-  const a=R(3,12), b=R(2,top-a); return num(`ל${k.n} היו ${a} ${it[0]}. אחרי ש${k.f?'קיבלה':'קיבל'} עוד, יש ל${k.f?'ה':'ו'} ${N(a+b, it[0])}. כמה ${k.f?'היא קיבלה':'הוא קיבל'}?`, null, b, {of:it[0], hint:`כמה חסר מ-${a} עד ${a+b}?`, sol:[`${a+b} − ${a} = ${b}`, `${a} + ${b} = ${a+b}`]});
+  if(kind==='add'){ const a=R(2,top-2), b=R(1,top-a); return num(`ל${k.n} יש ${a} ${it[0]}. ${k.f?'היא קיבלה':'הוא קיבל'} עוד ${N(b, it[0])}. כמה ${it[0]} יש ל${k.n} עכשיו?`, null, a+b, {vis: l===1?visDots(a,b,it[1]):null, hint:'"קיבל עוד" — מוסיפים. זה תרגיל חיבור.', sol:['בסוף יש יותר ממה שהיה, אז מחברים.', `${a} + ${b} = ${a+b}`]}); }
+  if(kind==='sub'){ const a=R(3,top), b=R(1,a-1); return num(`ל${k.n} היו ${a} ${it[0]}. ${k.f?'היא נתנה':'הוא נתן'} לחברים ${N(b, it[0])}. כמה ${it[0]} נשארו ל${k.f?'ה':'ו'}?`, null, a-b, {vis: l===1?visDots(a,0,it[1],b):null, hint:'"נתן" — יורד. זה תרגיל חיסור.', sol:['בסוף יש פחות ממה שהיה, אז מחסירים.', `${a} − ${b} = ${a-b}`]}); }
+  if(kind==='combine'){ const a=R(2,top-2), b=R(2,top-a); return num(`בגינה יש ${a} ציפורים ו-${b} פרפרים. כמה בעלי חיים יש בגינה?`, null, a+b, {of:'בעלי חיים', vis: l===1?visEmoji(a,'🐦',b,'🦋'):null, hint:'מחברים את שתי הקבוצות.', sol:['סופרים את כולם ביחד, אז מחברים.', `${a} + ${b} = ${a+b}`]}); }
+  const a=R(3,12), b=R(2,top-a); return num(`ל${k.n} היו ${a} ${it[0]}. אחרי ש${k.f?'קיבלה':'קיבל'} עוד, יש ל${k.f?'ה':'ו'} ${N(a+b, it[0])}. כמה ${k.f?'היא קיבלה':'הוא קיבל'}?`, null, b, {of:it[0], hint:`כמה חסר מ-${a} עד ${a+b}?`, sol:[`בהתחלה היו ${a}, ובסוף יש ${a+b}. ההפרש הוא מה שנוסף.`, `${a+b} − ${a} = ${b}`, `${a} + ${b} = ${a+b}`]});
 });
 skill('g1.shape','צורות','🔺', l=>{
   if(l<3){ const n = l===1?R(3,5):R(5,8); return num('כמה קודקודים (פינות) יש לצורה?', null, n, {vis:polySVG(n), hint:'קודקוד הוא פינה. סופרים את הפינות ומסמנים באצבע כדי לא לספור פעמיים.', sol:[`לצורה יש ${n} קודקודים ו-${n} צלעות`]}); }
@@ -511,8 +511,8 @@ skill('g2.nl','ישר המספרים עד 1000','📏', l=>{
 
 /* ---------------- כיתה ג׳ ---------------- */
 skill('g3.place','עד 10,000, פי 10 ופי 100','🧱', l=>{
-  if(l===1){ const n=R(2,99), k=pick([10,100]); return num('כמה זה?', `${n} × ${k} = ?`, n*k, {hint:`כופלים ב-${k}: מוסיפים ${k===10?'אפס אחד':'שני אפסים'} בסוף.`, sol:[`${n} × ${k} = ${fmt(n*k)}`]}); }
-  if(l===2){ const k=pick([10,100]), n=R(2,99)*k; return num('כמה זה?', `${fmt(n)} : ${k} = ?`, n/k, {hint:`מחלקים ב-${k}: מורידים ${k===10?'אפס אחד':'שני אפסים'} מהסוף.`, sol:[`${fmt(n)} : ${k} = ${fmt(n/k)}`]}); }
+  if(l===1){ const n=R(2,99), k=pick([10,100]); return num('כמה זה?', `${n} × ${k} = ?`, n*k, {hint:`כופלים ב-${k}: מוסיפים ${k===10?'אפס אחד':'שני אפסים'} בסוף.`, sol:[k===10 ? 'כל ספרה זזה מקום אחד שמאלה: האחדות נהיות עשרות, והעשרות נהיות מאות.' : 'כל ספרה זזה שני מקומות שמאלה: האחדות נהיות מאות.', `${n} × ${k} = ${fmt(n*k)}`]}); }
+  if(l===2){ const k=pick([10,100]), n=R(2,99)*k; return num('כמה זה?', `${fmt(n)} : ${k} = ?`, n/k, {hint:`מחלקים ב-${k}: מורידים ${k===10?'אפס אחד':'שני אפסים'} מהסוף.`, sol:[k===10 ? 'כל ספרה זזה מקום אחד ימינה: העשרות נהיות אחדות, והמאות נהיות עשרות.' : 'כל ספרה זזה שני מקומות ימינה: המאות נהיות אחדות.', `${fmt(n)} : ${k} = ${fmt(n/k)}`]}); }
   const n=R(1000,9999), r=n%100; return num(r ? `${fmt(n)} = כמה מאות שלמות + ${r}?` : `${fmt(n)} = כמה מאות שלמות?`, null, Math.floor(n/100), {hint:`כמה מאות יש ב-${fmt(n)}? מסתכלים על כל מה שמשמאל לשתי הספרות האחרונות.`, sol:[`${Math.floor(n/100)} × 100 = ${fmt(Math.floor(n/100)*100)}`].concat(r ? [`${fmt(Math.floor(n/100)*100)} + ${r} = ${fmt(n)}`] : [])});
 });
 /* column arithmetic the school way (op: '+', '−', or '×' by one digit): one step per digit of the answer, from the ones (c=0) leftwards.
@@ -689,7 +689,8 @@ skill('g4.big','מספרים עד מיליון','🔢', l=>{
 skill('g4.vmul','כפל במאונך','✖️', l=>{
   const a = l===1 ? R(12,99) : l===2 ? R(102,999) : R(12,99), b = l===3 ? R(12,59) : R(3,9), hint = 'כופלים כל ספרה, מתחילים מהאחדות. מה שעובר 10 — מעבירים לעמודה הבאה.';
   if(l<3) return colP(a, b, '×', {hint});   // by one digit: solved column by column in the grid
-  const parts = [`${a} × ${b%10} = ${a*(b%10)}`, `${a} × ${b-b%10} = ${fmt(a*(b-b%10))}`, `${a*(b%10)} + ${fmt(a*(b-b%10))} = ${fmt(a*b)}`];
+  const o = b%10, t = b-o, T = `${a} × ${t} = ${fmt(a*t)}`;      // by the ones, by the tens, and both together
+  const parts = o ? [`מפרקים: ${b} = ${t} + ${o}`, `כופלים באחדות: ${a} × ${o} = ${a*o}`, `כופלים בעשרות: ${T}`, `מחברים: ${a*o} + ${fmt(a*t)} = ${fmt(a*b)}`] : [`קודם בלי האפס: ${a} × ${b/10} = ${a*b/10}`, `ועכשיו עם האפס: ${T}`];
   return num('פתרו במאונך:', null, a*b, {vis:colVis(a,b,'×'), hint, sol:parts});
 });
 skill('g4.ldiv','חילוק ארוך','➗', l=>{
@@ -845,9 +846,20 @@ skill('g5.decCmp','השוואת עשרוניים','⚖️', l=>{
   else { const c = pick(['zero','tenth']); if(c==='zero'){ a=R(1,9)+R(1,9)/10; return cmpP('איזה סימן מתאים?', `${a.toFixed(1)}0`, a.toFixed(1), 1, 1, {hint:'אפס בסוף המספר העשרוני לא משנה את הערך.', sol:[`${a.toFixed(1)}0 = ${a.toFixed(1)}`]}); } a=0.1; b=+('0.0'+R(1,9)); if(Math.random()<.5) [a,b]=[b,a]; }
   return cmpN('איזה סימן מתאים?', a, b, {hint:'משווים קודם שלמים, אחר כך עשיריות, אחר כך מאיות. אפשר להוסיף אפס: 0.4 = 0.40.', sol:[`${fmt(a)} ${cmpSign(a,b)} ${fmt(b)}`]});
 });
+/* adding and taking away decimals by parts: the wholes, what is after the point, then both together; taking away goes down in steps, through
+   the whole number when there is less after the point than what is taken */
+function decSol(a, b, add){
+  const f = (a*10)%1>1e-9 || (b*10)%1>1e-9 ? 2 : 1, F = x => Number.isInteger(rnd6(x)) ? String(rnd6(x)) : x.toFixed(f), ia = Math.floor(a), ib = Math.floor(b), fa = rnd6(a-ia), fb = rnd6(b-ib);
+  if(add) return fa && fb ? [`השלמים: ${ia} + ${ib} = ${ia+ib}`, `אחרי הנקודה: ${F(fa)} + ${F(fb)} = ${F(fa+fb)}`, `ביחד: ${ia+ib} + ${F(fa+fb)} = ${F(a+b)}`]
+    : [`השלמים: ${ia} + ${ib} = ${ia+ib}`].concat(fa+fb ? [`ביחד: ${ia+ib} + ${F(fa+fb)} = ${F(a+b)}`] : []);
+  const x = rnd6(a-ib), out = [`קודם השלמים: ${F(a)} − ${ib} = ${F(x)}`];
+  if(!fb) return out;
+  if(!fa || fb <= fa) return out.concat(`אחר כך מה שאחרי הנקודה: ${F(x)} − ${F(fb)} = ${F(a-b)}`);
+  return out.concat(`יורדים עד השלם: ${F(x)} − ${F(fa)} = ${F(x-fa)}`, `נשאר להחסיר ${F(fb-fa)}: ${F(x-fa)} − ${F(fb-fa)} = ${F(a-b)}`);
+}
 skill('g5.decAS','חיבור וחיסור עשרוניים','➕', l=>{
-  if(l===1){ const a=R(11,89)/10, b=R(11,89)/10; return num('כמה זה?', `${a} + ${b} = ?`, rnd6(a+b), {hint:'מיישרים לפי הנקודה ומחברים כמו מספרים רגילים.', sol:[`${a} + ${b} = ${fmt(a+b)}`]}); }
-  if(l===2){ const a=R(30,99)/10, b=R(101,299)/100; const add=Math.random()<.5; return num('כמה זה?', `${a} ${add?'+':'−'} ${b} = ?`, rnd6(add?a+b:a-b), {hint:`מוסיפים אפס כדי שיהיו אותן ספרות אחרי הנקודה: ${a} = ${a.toFixed(2)}.`, sol:[`${a.toFixed(2)} ${add?'+':'−'} ${b.toFixed(2)} = ${(add?a+b:a-b).toFixed(2)}`]}); }
+  if(l===1){ const a=R(11,89)/10, b=R(11,89)/10; return num('כמה זה?', `${a} + ${b} = ?`, rnd6(a+b), {hint:'מיישרים לפי הנקודה ומחברים כמו מספרים רגילים.', sol:decSol(a,b,true)}); }
+  if(l===2){ const a=R(30,99)/10, b=R(101,299)/100; const add=Math.random()<.5; return num('כמה זה?', `${a} ${add?'+':'−'} ${b} = ?`, rnd6(add?a+b:a-b), {hint:`מוסיפים אפס כדי שיהיו אותן ספרות אחרי הנקודה: ${a} = ${a.toFixed(2)}.`, sol:[`מוסיפים אפס: ${a} = ${a.toFixed(2)}`].concat(decSol(a,b,add))}); }
   const p=R(1001,1999)/100; return num(`קנית משהו ב-${p.toFixed(2)} ₪ ושילמת 20 ₪. כמה עודף ${G('תקבל','תקבלי')}?`, null, rnd6(20-p), {unit:'₪', hint:'20 = 20.00. מחסירים לפי הנקודה.', sol:[`20.00 − ${p.toFixed(2)} = ${(20-p).toFixed(2)}`]});
 });
 skill('g5.f2d','שבר ↔ עשרוני','🔁', l=>{
@@ -856,9 +868,28 @@ skill('g5.f2d','שבר ↔ עשרוני','🔁', l=>{
   const x = pick([0.5,0.25,0.75,0.2,0.4,0.6,0.8,0.1*R(1,9)]); const t=Math.round(x*100);
   return fracP(`${G('כתוב','כתבי')} כשבר:`, `${fmt(x)} = ?`, t, 100, {whole:false, hint:`${fmt(x)} = ${t} מאיות. אפשר לצמצם.`, sol:[`${fmt(x)} = ${FR(t,100)} = ${fracShow(t,100)}`]});
 });
+/* long division by a two-digit number, as it is done on paper: round the divisor, guess the tens, multiply, take away, then the same for the
+   ones. A guess that is too big or too small is put right, with the reason */
+function div2dSol(n, d, q, r){
+  const D = Math.round(d/10)*10, out = [], T = q-q%10, near = d%10 ? `${d} קרוב ל-${D}. ` : '';
+  let rest = n;
+  if(q < 10 && !(n%10) && !(d%10)) return [`מחלקים את שני המספרים ב-10: ${n/10} : ${d/10} = ${q}`, `בודקים: ${q} × ${d} = ${fmt(n)}`];
+  [[T,10],[q%10,1]].forEach(([part,u], i) => { if(!part) return;
+    // the guess with the round number: down to a whole ten (or one) when that is right, else to the nearest one
+    const lo = Math.min(9*u, Math.floor(rest/D/u)*u), hi = Math.min(9*u, Math.max(u, Math.round(rest/D/u)*u)), g = lo===part || (hi!==part && lo) ? lo : hi;
+    out.push(`${i ? '' : near}` + (g===part && g===lo && !i && D*g < rest ? `${D} נכנס ב-${fmt(rest)} יותר מ-${g} פעמים, ופחות מ-${g+10}.` : `כמה פעמים ${D} נכנס ב-${fmt(rest)}? ${g===lo && g===part ? '' : 'בערך '}${amount(g,'פעם אחת','פעמים')}.`));
+    if(g > part) out.push(`${g} × ${d} = ${fmt(g*d)}, יותר מ-${fmt(rest)}. יורדים ל-${part}.`);
+    if(g < part) out.push(`${g} × ${d} = ${fmt(g*d)}, ונכנס עוד. עולים ל-${part}.`);
+    out.push(`${part} × ${d} = ${fmt(part*d)}`);
+    if(rest !== part*d) out.push(`${fmt(rest)} − ${fmt(part*d)} = ${fmt(rest-part*d)}`);
+    rest -= part*d; });
+  if(q%10) out.push(`${T} + ${q%10} = ${q}`);
+  if(r) out.push(`${r} קטן מ-${d}, אז השארית היא ${r}.`);
+  return out;
+}
 skill('g5.div2d','חילוק במחלק דו-ספרתי','➗', l=>{
   const d = l===1 ? R(2,9)*10 : R(12,45), q = l===1 ? R(2,9) : R(11,45), r = l===3 ? R(1,d-1) : 0, n=d*q+r;
-  const sol=[`אומדן: ${n} : ${d} ≈ ${Math.round(n/d)}`, `${q} × ${d} = ${fmt(q*d)}`].concat(r?[`${n} − ${q*d} = ${r}`]:[]);
+  const sol = div2dSol(n, d, q, r);
   if(l<3) return num('כמה זה?', `${fmt(n)} : ${d} = ?`, q, {hint:'מעגלים את המחלק לעשרות כדי לנחש, ובודקים בכפל.', sol});
   return fieldsP('כמה זה? (מנה ושארית)', `${fmt(n)} : ${d} = ?`, [{label:'מנה',ans:q},{label:'שארית',ans:r}], {hint:'מנחשים, כופלים, ובודקים שהשארית קטנה מהמחלק.', sol});
 });
@@ -1217,7 +1248,12 @@ function mathFinish(L){
 /* =========================================================
    EXERCISES
    ========================================================= */
-const solLine = s => hasHe(s.replace(/<[^>]+>/g,'')) ? `<div class="sl he">${s}</div>` : `<div class="sl">${XP(s)}</div>`;
+/* a sum inside a Hebrew line ("סכום הספרות: 2 + 5 = 7", "22 : 2") stands left to right, as sums are written: the Hebrew line round it would turn
+   it over ("2 : 22"). A line that marked its own sums (XP) stays as it is */
+const SUM_RUN = (() => { const fr = '<span class="fr"><span>[^<]*</span><span>[^<]*</span></span>', x = `(?:\\d+(?:,\\d{3})*(?:\\.\\d+)?%?|\\?|<span class="mx" dir="ltr">(?:<span class="mw">\\d+</span>)?(?:${fr})?</span>|${fr})`;
+  return new RegExp(`${x}(?: [+−×:=≈] ${x})+`, 'g'); })();
+const sumsLtr = s => /class="ex"/.test(s) ? s : s.replace(SUM_RUN, m => / [+−×:] /.test(m) ? `<span class="ex" dir="ltr">${m}</span>` : m);
+const solLine = s => hasHe(s.replace(/<[^>]+>/g,'')) ? `<div class="sl he">${sumsLtr(s)}</div>` : `<div class="sl">${XP(s)}</div>`;
 function ansHTML(p){
   if(p.type==='num' || p.type==='col') return XP(fmt(p.ans)) + (p.unit?` ${p.unit}`:'');
   if(p.type==='fields') return p.fields.map(f=>`${f.label}: ${XP(fmt(f.ans))}`).join(' · ');
@@ -1238,7 +1274,7 @@ function ansHTML(p){
      answer   after the second miss: "התשובה: …", said only when its Say is ok; null when it is not read at all (mathAnsSaid)
      example  the worked example: the question with its answer, as one line; null when the question is not read (an expression line)
    A question, hint or example whose Say is not ok is said by the device voice in today's words; the coverage test fails on any of them */
-const mathHintHTML = (p, t) => t ? `💡 ${t}` : `<b>💡 רמז:</b> ${p.hint || 'קוראים שוב את השאלה לאט.'}`;
+const mathHintHTML = (p, t) => t ? `💡 ${t}` : `<b>💡 רמז:</b> ${p.hint ? sumsLtr(p.hint) : 'קוראים שוב את השאלה לאט.'}`;
 // the hint box's HTML as the page holds it (its innerHTML, with the browser's own escaping): what the hint is said from
 const mathBoxHTML = html => { const d = document.createElement('div'); d.innerHTML = html; return d.innerHTML; };
 // the answer is read unless it is a picture, a comparison sign or a quotient with its remainder (owner decision D9)
@@ -1263,7 +1299,7 @@ function mathSays(p){
     answer:mathAnsSay(p), example:mathExSay(p) };
 }
 EX.mexample = (st, it, done) => {
-  const sk = SK[it.skill]; let p = sk.gen(it.lo||1);      // a warm-up skill's example starts at its lowest level
+  const sk = SK[it.skill]; let p = sk.gen(it.again && it.lvl || it.lo || 1);      // a new skill's example is at its lowest level; one more look, at the level just missed
   // a column exercise shows the method at work: an example with a carry or a borrow (level 1 of g3.col has none), at the level just missed if it had one
   if(p.type==='col') for(let t=0;t<60;t++){ const q = sk.gen(it.lvl>1 && t<30 ? it.lvl : 2); if(q.type!=='col') continue; p = q;
     if(colSteps(q.a, q.b, q.op).steps.some(s=>s.carry || (s.marks||[]).length)) break; }
@@ -1273,7 +1309,7 @@ EX.mexample = (st, it, done) => {
   const c = h('div','excard');
   c.innerHTML = `<div class="mq">${p.q}</div>${p.expr?`<div class="mexpr">${XP(p.expr)}</div>`:''}${p.vis?`<div class="mvis">${p.vis}</div>`:''}${p.type==='col'?`<div class="mvis colcard">${colSolved(p)}</div>`:''}
     <div class="mhint sol"><b>ככה פותרים:</b>${(p.sol||[]).map(solLine).join('')}<div class="ans">התשובה: ${ansHTML(p)}</div></div>
-    ${p.hint?`<div class="tipline">💡 ${p.hint}</div>`:''}`;
+    ${p.hint?`<div class="tipline">💡 ${sumsLtr(p.hint)}</div>`:''}`;
   st.appendChild(c);
   const b = h('button','btn btn-go btn-wide', G('הבנתי! עכשיו אני ⬅','הבנתי! עכשיו אני ⬅')); b.onclick=()=>{ SFX.tap(); done(true); };
   st.appendChild(b);

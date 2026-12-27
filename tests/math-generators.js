@@ -8,7 +8,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 let S={gender:'m',grade:5,math:{skills:{},done:{},stickers:{}}}; const G=(m,f)=>S&&S.gender==='f'?f:m; const EX={}; const GRADES=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳'];
 `;
 const code = pre + fs.readFileSync(path.join(ROBI,'math.js'),'utf8') + `\n;return {SK, MUNITS, WARMUP, OLD_WARMUP, TRACKS, WARM_GATE, TRACK_OPEN, MATH_V, mathPath, mathState, mathNext, mathMigrate,
-  mathProgress, buildMath, mathDue, checkFrac, fmt, colSteps, NAMES_M, NAMES_F, FR_PL, visDots, visBlocks, clockSVG, triSides, shapeArea, barSVG2, boxSVG, setS: v => { S = v; }};`;
+  mathProgress, buildMath, mathDue, checkFrac, fmt, colSteps, NAMES_M, NAMES_F, FR_PL, visDots, visBlocks, solLine, mathHintHTML, clockSVG, triSides, shapeArea, barSVG2, boxSVG, setS: v => { S = v; }};`;
 const O = new Function(code)(), {SK, MUNITS, checkFrac, fmt, colSteps} = O;
 // the real heTime (core.js) and PD_FAMILY / pdFamily (parents.js), taken from their files
 const coreSrc = fs.readFileSync(path.join(ROBI,'core.js'),'utf8'), parSrc = fs.readFileSync(path.join(ROBI,'parents.js'),'utf8');
@@ -40,7 +40,7 @@ for(const id of Object.keys(SK)) if(!onTrack.includes(id)) bad(id, null, 'skill 
 for(const id of all) if(!SK[id]) bad(id, null, 'missing skill');
 const twice = onTrack.filter((x,i)=>onTrack.indexOf(x)!==i); if(twice.length) bad('map', null, 'skill on two tracks: ' + twice.join());
 NEW.forEach(id=>{ if(!SK[id]) bad(id, null, 'new skill missing'); });
-const gave = {};
+const gave = {}; let sums = 0;
 for(const id of all){
   for(let l=1;l<=3;l++) for(let k=0;k<(NEW.includes(id)?2000:400);k++){
     total++; let p;
@@ -50,6 +50,9 @@ for(const id of all){
     if(!p.q) bad(id,l,'no q',p);
     if(!p.sol || !p.sol.length) bad(id,l,'no sol',p);
     if(!p.hint) bad(id,l,'no hint',p);
+    // every sum written in a solution is right, whatever words stand round it
+    for(const line of p.sol||[]) for(const m of strip(line).matchAll(/(?:^|[^\d.,\/:+−×] ?)((?:\d[\d,]*(?:\.\d+)?)(?: [+−×:] \d[\d,]*(?:\.\d+)?)+) = (\d[\d,]*(?:\.\d+)?)(?![\d%\/]|[.,]\d| [+−×:]| ושארית)/g)){
+      const v = eval(m[1].replace(/,/g,'').replace(/−/g,'-').replace(/×/g,'*').replace(/:/g,'/').replace(/(^|[^\d.])0+(?=\d)/g,'$1')); sums++; if(Math.abs(v - m[2].replace(/,/g,'')) > 1e-6) bad(id,l,`a wrong sum in the solution: ${m[0]}`,p); }
     if(giveaway(p)) gave[id+' L'+l] = (gave[id+' L'+l]||0) + 1;
     { const w = words(p); if(ONE_PL.test(w)) bad(id,l,'"1" with a plural noun', w); if(PV_ONE(w)) bad(id,l,'a place-value count of 1 in the singular ("1 עשרות", not "עשרת אחת")', w); if(TWO_PL.test(w)) bad(id,l,'"2 שעות/ימים/שבועות" (Hebrew says שעתיים, יומיים, שבועיים)', w); }
     if(NEW.includes(id)){
@@ -108,6 +111,29 @@ for(const id of all){
 Object.entries(gave).forEach(([k,n])=>{ const id = k.split(' ')[0]; if(NEW.includes(id) || Object.values(O.WARMUP).flat().some(x=>x[0]===id)) bad(k, null, `hint gives the answer away (${n} times)`); });
 const gaveOther = Object.entries(gave).filter(([k])=>!NEW.includes(k.split(' ')[0])).map(([k,n])=>`${k} ${n}`);
 if(gaveOther.length) console.log('hints that show a sum ending on the answer (older skills, for a look):', gaveOther.join(', '));
+
+if(sums < 100000) bad('sol', null, `only ${sums} sums were found in the solutions`);
+/* a solution shows a way: long division guesses with a round number, multiplies, takes away and puts a wrong guess right; decimals go by parts.
+   Neither starts from its answer, and the spoken hint of the tens does not end on it */
+{ const kinds = {};
+  for(const l of [1,2,3]) for(let i=0;i<3000;i++){ const p = SK['g5.div2d'].gen(l), [n,d] = strip(p.expr).replace(/,/g,'').match(/\d+/g).map(Number), q = Math.floor(n/d), r = n%d, L = p.sol.map(s=>strip(s).replace(/(\d),(?=\d{3})/g,'$1'));
+    if(l===1){ if(L.length!==2 || L[0]!==`מחלקים את שני המספרים ב-10: ${n/10} : ${d/10} = ${q}`) bad('g5.div2d', 1, 'solution', L); continue; }
+    const D = Math.round(d/10)*10, T = q-q%10, has = x => L.includes(x), at = `${n} : ${d}`;
+    if(L.length>11 || new RegExp(`(^|\\D)${q}(\\D|$)`).test(L[0].replace(String(d),'').replace(String(n),'')) && T!==q) bad('g5.div2d', l, 'the first line already has the answer, or it is too long: '+at, L);
+    if(d%10 && !L[0].startsWith(`${d} קרוב ל-${D}. `)) bad('g5.div2d', l, 'no rounding: '+at, L);
+    if(!has(`${T} × ${d} = ${T*d}`) || (q%10 && !(has(`${n} − ${T*d} = ${n-T*d}`) && has(`${q%10} × ${d} = ${q%10*d}`) && has(`${T} + ${q%10} = ${q}`)))) bad('g5.div2d', l, 'a step is missing: '+at, L);
+    if(r && !has(`${r} קטן מ-${d}, אז השארית היא ${r}.`)) bad('g5.div2d', l, 'the remainder is not explained: '+at, L);
+    for(const s of L){ let m; if((m = s.match(/(\d+) נכנס ב-(\d+) יותר מ-(\d+) פעמים, ופחות מ-(\d+)/)) && !(m[1]*m[3] < m[2] && m[1]*m[4] > m[2])) bad('g5.div2d', l, 'a wrong guess: '+at, s);
+      if((m = s.match(/(\d+), יותר מ-(\d+)\. יורדים/)) && +m[1] <= +m[2]) bad('g5.div2d', l, 'a wrong correction: '+at, s);
+      if(/יורדים|עולים/.test(s)) kinds[/יורדים/.test(s)?'down':'up'] = 1; else if(/בערך/.test(s)) kinds.near = 1; } }
+  if(!kinds.down || !kinds.up || !kinds.near) bad('g5.div2d', null, 'no guess that is put right: '+JSON.stringify(kinds));
+  for(const l of [1,2]) for(let i=0;i<3000;i++){ const p = SK['g5.decAS'].gen(l), a = fmt(p.ans); if(p.sol.length<2 && !/^\S* ?\d+ [+−] \d+/.test(strip(p.expr))) bad('g5.decAS', l, 'the solution only repeats the exercise', p); if(strip(p.sol[0]).endsWith(`= ${a}`) && p.sol.length>1) bad('g5.decAS', l, 'the solution starts from its answer', p); }
+  for(let i=0;i<500;i++){ const p = SK['g1.tens'].gen(1); if(new RegExp(`(^|\\D)${p.ans/10}(\\D|$)`).test(strip(p.hint).replace(/^\d+ עשרות ועוד \d+ עשרות\. \d+ ועוד \d+/,''))) bad('g1.tens', 1, 'the hint gives the answer away', p); } }
+
+// a sum inside a Hebrew line stands left to right, the comma or full stop after it outside
+{ const ex = h => (h.match(/<span class="ex" dir="ltr">[^]*?<\/span>(?=[^<]|<\/div>|$)/g)||[]).map(x=>x.replace(/<[^>]+>/g,''));
+  for(const [f, want] of [[O.solLine('סכום הספרות: 2 + 5 = 7'), '2 + 5 = 7'], [O.solLine('20 × 12 = 240, יותר מ-225. יורדים ל-10.'), '20 × 12 = 240'], [O.mathHintHTML({hint:'29 : 6. מה הכפולה של 6?'}), '29 : 6'], [O.mathHintHTML({hint:'מתחילים מ-1,250 : 2.'}), '1,250 : 2'], [O.solLine('73 = 7 עשרות ו-3 אחדות'), undefined]])
+    if(ex(f)[0] !== want) bad('sol', null, `the sum in a Hebrew line is "${ex(f)[0]}", should be "${want}"`, f); }
 
 /* ---------- 1b. the pictures say what the exercise says, and not its answer ---------- */
 { const pts = svg => (svg.match(/<polygon points="([^"]+)"/)[1]).split(' ').map(x=>x.split(',').map(Number)), dist = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
