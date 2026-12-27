@@ -2,7 +2,8 @@
    the fonts load, a lesson plays, and the service worker opens the game from the saved copy when the server answers 404, is offline or never
    answers. An update (a new sw.js, or changed files with the same sw.js) is saved whole beside the copy in use: one visit never mixes files of
    two versions, the next opening is the new one (at once when only the list of children is on the screen), and the recordings that did not change
-   are kept, from the version before too (robi-web-v11). When a file cannot run or did not arrive, a plain message shows (check.js).
+   are kept, from the version before too (robi-web-v11). When a file cannot run or did not arrive, or core.js is older than the lessons, a plain message
+   shows (check.js); the whole older game goes on playing.
    The recorded Hebrew packs are saved on first use; the maths map loads its grade's packs, and with recorded numbers (he.js parts) the
    number clips d1 (d2 from grade 3) and the lower grades' maths, all saved for offline.
    Usage: node web.js [folder]   (default ../robi) */
@@ -256,6 +257,21 @@ server.listen(0, async () => {
       if(m !== (want ? `${want}|false|1` : '|true|0')) fail(`${what}: ${m}`);
       if(want) await q.screenshot({ path:path.join(__dirname, 'out', `cantrun-${want.length}.png`) });
       await c.close(); extra.clear(); broken.clear(); }
+    // the first opening after robi-web-v11, whose sw.js gives its old copy of any file that does not come from the site. An old file here is today's
+    // without the functions that came later. An old core.js with one new lesson file: the message, and the button brings the whole new version; the
+    // whole older game with only keep.js (which it does not know) missing: it plays; an old browser that refuses core.js is still told so
+    const LATER = { core:'joinKid', english:'mixIn', 'english-levels':'sceneOpt', math:'solStart' }, past = (...fs_) => fs_.forEach(f => extra.set(`/${f}.js`, read(`${f}.js`).replace(new RegExp(`\\b${LATER[f]}\\b`, 'g'), LATER[f] + 'Later'))), ALL = Object.keys(LATER);
+    for(const [f, n] of Object.entries(LATER)) if(!new RegExp(`^function ${n}\\(`, 'm').test(read(f + '.js'))) fail(`check.js knows the new ${f}.js by ${n}, which is not there any more`);
+    const NOT = 'המשחק לא נטען עד הסוף';
+    for(const [what, set, want] of [['an old core.js alone', () => past('core'), NOT], ...ALL.slice(1).map(k => [`only ${k}.js is new`, () => past(...ALL.filter(f => f !== k)), NOT]), ['an old lesson file under the new core.js (it opens the new version by itself)', () => past('english'), ''],
+      ['the whole older game, no keep.js', () => { past(...ALL); broken.add('/keep.js'); }, ''], ['the older game, another file missing too', () => { past(...ALL); broken.add('/keep.js'); broken.add('/tour.js'); }, NOT],
+      ['the older game, a page in place of a file', () => { past(...ALL); broken.add('/keep.js'); extra.set('/tour.js', '<!DOCTYPE html><html></html>'); }, NOT], ['the new game, no keep.js', () => broken.add('/keep.js'), NOT],
+      ['an old browser that refuses core.js', () => extra.set('/core.js', 'const x = a ?!? b;'), 'צריך לעדכן את המכשיר']]){
+      set(); const c = await browser.newContext({ viewport:{ width:393, height:851 }, serviceWorkers:'block' }), q = await c.newPage(); await q.goto(base); await q.waitForTimeout(200);
+      const see = () => q.evaluate(() => [(document.querySelector('#cantrun h1') || {}).textContent || '', !!document.querySelector('.plist .btn')].join('|')), m = await see();
+      if(m !== (want ? want + '|false' : '|true')) fail(`${what}: ${m}`);
+      extra.clear(); broken.clear(); if(want === NOT){ await q.click('#again'); await q.waitForSelector('.plist .btn', { timeout:5000 }).catch(() => {}); if(await see() !== '|true') fail(`${what}, "try again": ${await see()}`); }
+      await c.close(); }
     await updates(browser, base, { fail, names, until, VF });
   } catch(e) { fail(e.message.split('\n')[0]); }
   if(csp.length) fail('CSP violations: ' + csp.join(', '));
