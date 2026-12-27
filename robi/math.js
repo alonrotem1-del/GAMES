@@ -380,7 +380,7 @@ skill('g2.seq','סדרות וקפיצות','🔢', l=>{
   return num('איזה מספר חסר?', shown, seq[miss], {hint:`בכל צעד ${up?'מוסיפים':'מורידים'} ${s}.`, sol:[`${seq[miss-1]} ${up?'+':'−'} ${s} = ${seq[miss]}`]});
 });
 skill('g2.parity','זוגי ואי-זוגי','🎲', l=>{
-  const n = l===1 ? R(1,20) : l===2 ? R(10,100) : pick([0, R(100,999)]);
+  const n = l===1 ? R(1,20) : l===2 ? R(10,100) : R(1,10)===1 ? 0 : R(100,999);      // 0 is even: now and then
   const ev = n%2===0;
   return mcP(`המספר ${n} הוא...`, ev?['זוגי','אי-זוגי']:['אי-זוגי','זוגי'], {hint:'מסתכלים רק על ספרת האחדות: 0, 2, 4, 6, 8 — זוגי.', sol:[`ספרת האחדות היא ${n%10}, ולכן ${n} ${ev?'זוגי':'אי-זוגי'}`]});
 });
@@ -627,7 +627,9 @@ skill('g3.rem','חילוק עם שארית','➗', l=>{
   return fieldsP(`יש ${n} עוגיות. שמים ${d} עוגיות בכל קופסה. כמה קופסות מלאות יהיו, וכמה עוגיות יישארו?`, null, [{label:'קופסות', ans:q},{label:'נשארו', ans:r}], {hint:`${n} : ${d}. מה הכפולה של ${d} הכי קרובה ל-${n} (בלי לעבור)?`, sol});
 });
 skill('g3.div2510','התחלקות ב-2, 5, 10','🔍', l=>{
-  const k = pick([2,5,10]), n = l===1 ? R(10,99) : l===2 ? R(100,999) : R(1000,9999);
+  // yes or no first (half of each), then a number for it: for 10, often one that ends in 5
+  const k = pick([2,5,10]), yes = Math.random()<.5; let n = l===1 ? R(10,99) : l===2 ? R(100,999) : R(1000,9999); n -= n%k;
+  if(!yes) n += k===10 && Math.random()<.5 ? 5 : R(1,k-1);
   const ans = n%k===0, rule = {2:'מספר מתחלק ב-2 אם ספרת האחדות זוגית.', 5:'מספר מתחלק ב-5 אם ספרת האחדות היא 0 או 5.', 10:'מספר מתחלק ב-10 אם ספרת האחדות היא 0.'}[k];
   return ynP(`האם ${fmt(n)} מתחלק ב-${k} בלי שארית?`, ans, {hint:rule, sol:[`ספרת האחדות היא ${n%10}, אז ${ans?'כן':'לא'}`]});
 });
@@ -711,12 +713,13 @@ skill('g4.ops','סדר פעולות עם סוגריים','🧠', l=>{
 });
 const isPrime = n => { if(n<2) return false; for(let i=2;i*i<=n;i++) if(n%i===0) return false; return true; };
 skill('g4.prime','ראשוני או פריק','🔑', l=>{
-  const top=[30,60,100][l-1]; let n; do{ n=R(2,top); } while(Math.random()<.5 ? !isPrime(n) : isPrime(n));
+  // prime or not first (half of each); half of the others look prime: odd, and not in the table of 5
+  const top=[30,60,100][l-1], prime = Math.random()<.5, sly = !prime && Math.random()<.5; let n; do{ n=R(2,top); } while(isPrime(n)!==prime || (sly && (n%2===0 || n%5===0)));
   const p=isPrime(n); let f=2; if(!p) while(n%f) f++;
   return mcP(`המספר ${n} הוא...`, p?['ראשוני','פריק']:['פריק','ראשוני'], {hint:'מספר ראשוני מתחלק רק ב-1 ובעצמו. מנסים לחלק ב-2, 3, 5, 7...', sol: p ? [`${n} מתחלק רק ב-1 ובעצמו — ראשוני`] : [`${n} = ${f} × ${n/f} — פריק`]});
 });
 skill('g4.div39','התחלקות ב-3, 6 ו-9','🔍', l=>{
-  const k = l===3 ? pick([3,6,9]) : pick([3,9]); let n=R(100, l===1?999:99999); if(Math.random()<.5) n -= n%k;
+  const k = l===3 ? pick([3,6,9]) : pick([3,9]); let n=R(109, l===1?990:99990); n -= n%k; if(Math.random()<.5) n += R(1,k-1);      // yes and no, half of each
   const ds = String(n).split('').reduce((s,d)=>s+ +d,0), ans = n%k===0;
   const rule = k===6 ? 'מתחלק ב-6 אם הוא זוגי וגם סכום הספרות מתחלק ב-3.' : `מתחלק ב-${k} אם סכום הספרות מתחלק ב-${k}.`;
   return ynP(`האם ${fmt(n)} מתחלק ב-${k}?`, ans, {hint:rule, sol:[`סכום הספרות: ${String(n).split('').join(' + ')} = ${ds}`, k===6?`זוגי? ${n%2===0?'כן':'לא'}. ${ds} מתחלק ב-3? ${ds%3===0?'כן':'לא'}.`:`${ds} ${ds%k===0?'מתחלק':'לא מתחלק'} ב-${k}`]});
@@ -829,15 +832,20 @@ skill('g5.fracAS','חיבור וחיסור שברים','➕', l=>{
     if(!isAdd && A<C){ [a,b,c,d]=[c,d,a,b]; [A,C]=[C,A]; }
     const top = isAdd?A+C:A-C;
     return fracP('כמה זה?', `${FR(a,b)} ${isAdd?'+':'−'} ${FR(c,d)} = ?`, top, L2, {hint:`מכנה משותף: ${L2}. מרחיבים כל שבר ואז ${isAdd?'מחברים':'מחסירים'} מונים.`, sol:[`${FR(a,b)} = ${FR(A,L2)}`, `${FR(c,d)} = ${FR(C,L2)}`, `${FR(A,L2)} ${isAdd?'+':'−'} ${FR(C,L2)} = ${FR(top,L2)}`].concat(gcd(top,L2)>1||top>=L2?[`= ${fracShow(top,L2)}`]:[])}); }
-  const d=pick([2,4,3,6,8]), w1=R(3,6), w2=R(1,w1-1), n1=R(1,d-1), n2=R(n1+1>d-1?1:n1+1, d-1);
-  const A=w1*d+n1, B=w2*d+n2; if(A<=B) return SK['g5.fracAS'].gen(3);
-  return fracP('כמה זה?', `${MX(w1,n1,d)} − ${MX(w2,n2,d)} = ?`, A-B, d, {hint:`אם אי אפשר להחסיר את השברים — פורטים שלם אחד: 1 = ${FR(d,d)}.`, sol:[`${MX(w1,n1,d)} = ${MX(w1-1,n1+d,d)}`, `${MX(w1-1,n1+d,d)} − ${MX(w2,n2,d)} = ${fracShow(A-B,d)}`]});
+  // half of them open a whole (1/4 less 3/4), half do not
+  const d=pick([3,4,6,8]), w1=R(3,6), w2=R(1,w1-1), lo=R(1,d-2), hi=R(lo+1,d-1), open=Math.random()<.5, [n1,n2] = open ? [lo,hi] : [hi,lo], A=w1*d+n1, B=w2*d+n2;
+  return fracP('כמה זה?', `${MX(w1,n1,d)} − ${MX(w2,n2,d)} = ?`, A-B, d, {hint:`אם אי אפשר להחסיר את השברים — פורטים שלם אחד: 1 = ${FR(d,d)}.`,
+    sol: open ? [`${MX(w1,n1,d)} = ${MX(w1-1,n1+d,d)}`, `${MX(w1-1,n1+d,d)} − ${MX(w2,n2,d)} = ${fracShow(A-B,d)}`] : [`שלמים: ${w1} − ${w2} = ${w1-w2}`, `${FR(n1,d)} − ${FR(n2,d)} = ${FR(n1-n2,d)}`, `${w1-w2} + ${FR(n1-n2,d)} = ${fracShow(A-B,d)}`]});
 });
 skill('g5.decPV','ערך המקום העשרוני','🔢', l=>{
   const w=R(0,9), t=R(1,9), hd=R(1,9), x = +(w+t/10+hd/100).toFixed(2);
   if(l===1){ const pl=pick([['העשיריות',t],['המאיות',hd]]); return num(`מהי ספרת ${pl[0]} במספר ${x}?`, null, pl[1], {hint:'אחרי הנקודה: קודם עשיריות, ואחריהן מאיות.', sol:[`${x} = ${amount(w,'שלם אחד','שלמים')}, ${t} עשיריות, ${hd} מאיות`]}); }
   if(l===2) return num(`כמה מאיות יש ב-${(t/10+hd/100).toFixed(2)}?`, null, t*10+hd, {hint:'1 עשיריות = 10 מאיות.', sol:[`${t} עשיריות = ${t*10} מאיות`, `${t*10} + ${hd} = ${t*10+hd}`]});
-  const z=R(1,9); return num('איזה מספר חסר?', `${w}.0${z} = ${w} + ${FR(z,'?')}`, 100, {hint:'הספרה השנייה אחרי הנקודה היא מאיות.', sol:[`${w}.0${z} = ${w} + ${FR(z,100)}`]});
+  // the missing number: a count of tenths or of hundredths, or what the part is a part of
+  const k = pick(['hun','hun0','ten','of10','of100']), plus = (...x) => x.join(' + '), W = w ? [w] : [];
+  const [lh, rh, ans, full] = k==='hun' ? [x.toFixed(2), plus(...W, FR(t,10), FR('?',100)), hd, plus(...W, FR(t,10), FR(hd,100))] : k==='ten' ? [x.toFixed(2), plus(...W, FR('?',10), FR(hd,100)), t, plus(...W, FR(t,10), FR(hd,100))]
+    : k==='hun0' ? [`${w}.0${hd}`, plus(...W, FR('?',100)), hd, plus(...W, FR(hd,100))] : k==='of10' ? [`${w}.${t}`, plus(...W, FR(t,'?')), 10, plus(...W, FR(t,10))] : [`${w}.0${hd}`, plus(...W, FR(hd,'?')), 100, plus(...W, FR(hd,100))];
+  return num('איזה מספר חסר?', `${lh} = ${rh}`, ans, {hint: /^(ten|of10)$/.test(k) ? 'אחרי הנקודה: קודם עשיריות, ואחריהן מאיות.' : 'הספרה השנייה אחרי הנקודה היא מאיות.', sol:[`${lh} = ${full}`]});
 });
 skill('g5.decCmp','השוואת עשרוניים','⚖️', l=>{
   let a,b;
@@ -860,12 +868,15 @@ function decSol(a, b, add){
 skill('g5.decAS','חיבור וחיסור עשרוניים','➕', l=>{
   if(l===1){ const a=R(11,89)/10, b=R(11,89)/10; return num('כמה זה?', `${a} + ${b} = ?`, rnd6(a+b), {hint:'מיישרים לפי הנקודה ומחברים כמו מספרים רגילים.', sol:decSol(a,b,true)}); }
   if(l===2){ const a=R(30,99)/10, b=R(101,299)/100; const add=Math.random()<.5; return num('כמה זה?', `${a} ${add?'+':'−'} ${b} = ?`, rnd6(add?a+b:a-b), {hint:`מוסיפים אפס כדי שיהיו אותן ספרות אחרי הנקודה: ${a} = ${a.toFixed(2)}.`, sol:[`מוסיפים אפס: ${a} = ${a.toFixed(2)}`].concat(decSol(a,b,add))}); }
-  const p=R(1001,1999)/100; return num(`קנית משהו ב-${p.toFixed(2)} ₪ ושילמת 20 ₪. כמה עודף ${G('תקבל','תקבלי')}?`, null, rnd6(20-p), {unit:'₪', hint:'20 = 20.00. מחסירים לפי הנקודה.', sol:[`20.00 − ${p.toFixed(2)} = ${(20-p).toFixed(2)}`]});
+  // prices as in a shop (…50 or …90), paid with a note of 20, 50 or 100; the change is counted up from the price
+  const pay=pick([20,50,100]), sh=R(pay===20?3:pay*.4,pay-1), ag=pick([5,9]), p=sh+ag/10, up=(1-ag/10).toFixed(2), rest=pay-sh-1;
+  return num(`קנית משהו ב-${p.toFixed(2)} ₪ ושילמת ${pay} ₪. כמה עודף ${G('תקבל','תקבלי')}?`, null, rnd6(pay-p), {unit:'₪', hint:`${pay} = ${pay}.00. מחסירים לפי הנקודה.`,
+    sol: rest ? [`משלימים מהמחיר עד ${pay}.`, `${p.toFixed(2)} + ${up} = ${sh+1}`, `${sh+1} + ${rest} = ${pay}`, `${rest} + ${up} = ${(pay-p).toFixed(2)}`] : [`משלימים מהמחיר עד ${pay}.`, `${p.toFixed(2)} + ${up} = ${pay}`]});
 });
 skill('g5.f2d','שבר ↔ עשרוני','🔁', l=>{
   if(l===1){ const [n,d]=pick([[1,2],[1,4],[3,4],[1,5],[2,5],[3,5],[4,5],[R(1,9),10]]); return num(`${G('כתוב','כתבי')} כמספר עשרוני:`, `${FR(n,d)} = ?`, rnd6(n/d), {hint:`מרחיבים למכנה 10 או 100.`, sol:[`${FR(n,d)} = ${FR(n*(100/d),100)} = ${fmt(n/d)}`]}); }
   if(l===2){ const d=pick([20,25,50]), n=R(1,d-1); return num(`${G('כתוב','כתבי')} כמספר עשרוני:`, `${FR(n,d)} = ?`, rnd6(n/d), {hint:`מרחיבים למכנה 100: כופלים ב-${100/d}.`, sol:[`${FR(n,d)} = ${FR(n*100/d,100)} = ${fmt(n/d)}`]}); }
-  const x = pick([0.5,0.25,0.75,0.2,0.4,0.6,0.8,0.1*R(1,9)]); const t=Math.round(x*100);
+  const x = rnd6(pick([.5,.25,.75,.2,.4,.6,.8,R(1,9)*.1,R(1,19)*.05])), t=Math.round(x*100);
   return fracP(`${G('כתוב','כתבי')} כשבר:`, `${fmt(x)} = ?`, t, 100, {whole:false, hint:`${fmt(x)} = ${t} מאיות. אפשר לצמצם.`, sol:[`${fmt(x)} = ${FR(t,100)} = ${fracShow(t,100)}`]});
 });
 /* long division by a two-digit number, as it is done on paper: round the divisor, guess the tens, multiply, take away, then the same for the
@@ -922,7 +933,7 @@ const QUAD_INCL = [['כל ריבוע הוא מלבן',true],['כל מלבן הו
 const QUAD_DIAG = [['בכל מעוין האלכסונים מאונכים זה לזה',true],['בכל מלבן האלכסונים מאונכים זה לזה',false],['בכל מלבן האלכסונים שווים באורכם',true],
   ['בכל מעוין האלכסונים שווים באורכם',false],['בכל ריבוע האלכסונים מאונכים זה לזה',true],['בכל מקבילית האלכסונים שווים באורכם',false]];
 skill('g5.quad','מרובעים','🔷', l=>{
-  const [s,a] = pick([QUAD_PROP, QUAD_INCL, QUAD_DIAG][l-1]);
+  const yes = Math.random()<.5, [s,a] = pick([QUAD_PROP, QUAD_INCL, QUAD_DIAG][l-1].filter(x=>x[1]===yes));
   const hint = ['מלבן: כל הזוויות ישרות. מעוין: כל הצלעות שוות. מקבילית: שני זוגות של צלעות מקבילות. טרפז: זוג אחד.',
     'חושבים על ההגדרות: מלבן הוא מקבילית עם זוויות ישרות. מעוין הוא מקבילית עם צלעות שוות. ריבוע הוא גם מלבן וגם מעוין.',
     'מציירים את המרובע ואת שני האלכסונים שלו, ובודקים: הם מאונכים? הם שווים באורכם?'][l-1];
@@ -931,14 +942,18 @@ skill('g5.quad','מרובעים','🔷', l=>{
 skill('g5.area','שטח משולש ומקבילית','📐', l=>{
   if(l===1){ const b=R(4,14), hh=R(3,10); return num('מה השטח של המקבילית?', null, b*hh, {vis:shapeArea('para',b,hh), unit:'סמ״ר', hint:'שטח מקבילית = צלע × הגובה אליה.', sol:[`${b} × ${hh} = ${b*hh}`]}); }
   if(l===2){ const b=R(2,9)*2, hh=R(3,12); return num('מה השטח של המשולש?', null, b*hh/2, {vis:shapeArea('tri',b,hh), unit:'סמ״ר', hint:'שטח משולש = (צלע × גובה) : 2.', sol:[`${b} × ${hh} = ${b*hh}`, `${b*hh} : 2 = ${b*hh/2}`]}); }
-  const [q,a,hn] = pick([[`1 מ״ר = כמה סמ״ר?`,10000,'מטר = 100 ס״מ, אז מ״ר = 100 × 100 סמ״ר.'],[`1 דונם = כמה מ״ר?`,1000,'דונם הוא 1,000 מ״ר.'],[`1 דצמ״ר = כמה סמ״ר?`,100,'דצ״מ = 10 ס״מ, אז דצמ״ר = 10 × 10 סמ״ר.']]);
-  return num(q, null, a, {hint:hn, sol:[q.replace('כמה ',fmt(a)+' ').replace('?','')]});
+  const M='מטר = 100 ס״מ, אז מ״ר = 100 × 100 סמ״ר.', D='דונם הוא 1,000 מ״ר.', kind = pick(['m','m','dunam','dunam','one']), k = kind==='m' ? R(2,12) : R(2,9);
+  if(kind==='m') return num(`${fmt(k*10000)} סמ״ר = כמה מ״ר?`, null, k, {hint:M, sol:['100 × 100 = 10,000', `${fmt(k*10000)} : 10,000 = ${k}`]});
+  if(kind==='dunam') return num(`${k} דונם = כמה מ״ר?`, null, k*1000, {hint:D, sol:[`${k} × 1,000 = ${fmt(k*1000)}`]});
+  const [q,a,hn,s] = pick([['1 מ״ר = כמה סמ״ר?',10000,M,'100 × 100 = 10,000'],['1 דצמ״ר = כמה סמ״ר?',100,'דצ״מ = 10 ס״מ, אז דצמ״ר = 10 × 10 סמ״ר.','10 × 10 = 100']]);
+  return num(q, null, a, {hint:hn, sol:[s]});
 });
 skill('g5.pct','היכרות עם אחוזים','💯', l=>{
   if(l<3){ const [p,f] = l===1 ? pick([[50,2],[25,4],[10,10]]) : pick([[20,5],[75,4/3]]); const n = l===1 ? f*R(2,20) : (p===20?5*R(2,20):4*R(2,20));
     const ans = p===75 ? n/4*3 : n/f; return num(`כמה זה ${p}% מ-${n}?`, null, ans, {hint:'50% = חצי, 25% = רבע, 10% = עשירית, 20% = חמישית, 75% = שלושה רבעים.', sol: p===75 ? [`${n} : 4 = ${n/4}`, `${n/4} × 3 = ${ans}`] : [`${n} : ${f} = ${ans}`]}); }
-  const [p,n,d] = pick([[25,1,4],[50,1,2],[20,1,5],[75,3,4],[10,1,10]]);
-  return mcP(`${p}% זה איזה שבר?`, [FR(n,d), FR(1,p===10?100:p), FR(d,n+d)], {hint:`${p}% = ${p} מתוך 100.`, sol:[`${p}% = ${FR(p,100)} = ${FR(n,d)}`]});
+  // every whole 5%; the wrong ones: the percent written under the 1, and the part that is left
+  const p=R(1,19)*5, g=gcd(p,100), n=p/g, d=100/g;
+  return mcP(`${p}% זה איזה שבר?`, [FR(n,d), p===10 ? FR(1,100) : FR(1,p), p===50 ? FR(5,100) : FR(d-n,d)], {hint:`${p}% = ${p} מתוך 100.`, sol:[`${p}% = ${FR(p,100)}`].concat(g>1 ? [`${FR(p,100)} = ${FR(n,d)}`] : [])});
 });
 
 /* ---------------- כיתה ו׳ ---------------- */
@@ -952,7 +967,7 @@ skill('g6.quot','שבר כמנה','🍕', l=>{
 skill('g6.fmul','כפל שברים','✖️', l=>{
   if(l===1){ const a=R(1,4), b=R(a+1,6), c=R(1,4), d=R(c+1,7); return fracP('כמה זה?', `${FR(a,b)} × ${FR(c,d)} = ?`, a*c, b*d, {hint:'כופלים מונה במונה ומכנה במכנה.', sol:[`${FR(a+' × '+c, b+' × '+d)} = ${FR(a*c,b*d)}`].concat(gcd(a*c,b*d)>1?[`= ${fracShow(a*c,b*d)}`]:[])}); }
   if(l===2){ const d=R(3,9), n=R(1,d-1), k=d*R(1,3)+pick([0,R(1,d-1)]); return fracP('כמה זה?', `${k} × ${FR(n,d)} = ?`, k*n, d, {hint:'מספר שלם × שבר: כופלים את המונה.', sol:[`${k} × ${FR(n,d)} = ${FR(k*n,d)} = ${fracShow(k*n,d)}`]}); }
-  const [w1,n1,d1,w2,n2,d2] = pick([[1,1,2,2,2,3],[1,1,3,1,1,2],[2,1,2,1,1,5],[1,3,4,2,2,3],[1,1,4,1,1,3]]);
+  const [n1,d1,n2,d2] = pick([[1,2,2,3],[1,3,1,2],[1,2,1,5],[3,4,2,3],[1,4,1,3],[1,2,1,2],[1,3,1,4],[2,3,2,5],[1,2,3,5]]), w1=R(1,2), w2=R(1,3);
   const A=w1*d1+n1, B=w2*d2+n2;
   return fracP('כמה זה?', `${MX(w1,n1,d1)} × ${MX(w2,n2,d2)} = ?`, A*B, d1*d2, {hint:'הופכים כל מספר מעורב לשבר גדול מ-1, ואז כופלים.', sol:[`${MX(w1,n1,d1)} = ${FR(A,d1)}`, `${MX(w2,n2,d2)} = ${FR(B,d2)}`, `${FR(A,d1)} × ${FR(B,d2)} = ${FR(A*B,d1*d2)} = ${fracShow(A*B,d1*d2)}`]});
 });
@@ -991,7 +1006,8 @@ skill('g6.pct','אחוזים','💯', l=>{
 skill('g6.ratio','יחס','⚖️', l=>{
   if(l===1){ const a=R(1,4), b=R(a+1,6), k=R(2,6); return num(`היחס בין בנים לבנות בכיתה הוא ${a}:${b}. יש ${a*k} בנים. כמה בנות?`, null, b*k, {hint:`${a*k} בנים זה פי ${k} מ-${N(a, 'בנים')}. גם הבנות פי ${k}.`, sol:[`${a*k} : ${a} = ${k}`, `${b} × ${k} = ${b*k}`]}); }
   if(l===2){ const a=R(1,4), b=R(1,5), k=R(2,10); const big=Math.max(a,b); return num(`מחלקים ${(a+b)*k} ביחס ${a}:${b}. כמה מקבל החלק הגדול?`, null, big*k, {hint:`יש ${a+b} חלקים שווים. כמה שווה כל חלק?`, sol:[`${a} + ${b} = ${a+b}`, `${(a+b)*k} : ${a+b} = ${k}`, `${big} × ${k} = ${big*k}`]}); }
-  const k=R(2,10); return num(`מחלקים ${6*k} ביחס 1:2:3. כמה מקבל החלק הקטן?`, null, k, {hint:'1 + 2 + 3 = 6 חלקים.', sol:[`${6*k} : 6 = ${k}`]});
+  const [a,b,c] = pick([[1,2,3],[1,3,4],[1,3,5],[2,3,5]]), n=a+b+c, big=Math.random()<.5, x=big?c:a, k=pick([2,3,4,5,6,7,8,9,10].filter(v=>v*x!==n));      // (the hint's sum is never the answer)
+  return num(`מחלקים ${n*k} ביחס ${a}:${b}:${c}. כמה מקבל החלק ${big?'הגדול':'הקטן'}?`, null, x*k, {hint:`${a} + ${b} + ${c} = ${n} חלקים.`, sol:[`${n*k} : ${n} = ${k}`].concat(x>1 ? [`${x} × ${k} = ${x*k}`] : [])});
 });
 skill('g6.units','יחידות מידה עשרוניות','📏', l=>{
   const T = l===1 ? [['ק״מ','מ׳',1000],['מ׳','ס״מ',100],['ק״ג','גרם',1000]] : l===2 ? [['מ׳','ס״מ',1/100],['ק״ג','גרם',1/1000],['ק״מ','מ׳',1/1000]] : [['ס״מ','מ״מ',1/10],['שעות','דקות',1/60],['ליטר','מ״ל',1/1000]];

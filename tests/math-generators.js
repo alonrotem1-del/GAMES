@@ -130,6 +130,23 @@ if(sums < 100000) bad('sol', null, `only ${sums} sums were found in the solution
   for(const l of [1,2]) for(let i=0;i<3000;i++){ const p = SK['g5.decAS'].gen(l), a = fmt(p.ans); if(p.sol.length<2 && !/^\S* ?\d+ [+−] \d+/.test(strip(p.expr))) bad('g5.decAS', l, 'the solution only repeats the exercise', p); if(strip(p.sol[0]).endsWith(`= ${a}`) && p.sol.length>1) bad('g5.decAS', l, 'the solution starts from its answer', p); }
   for(let i=0;i<500;i++){ const p = SK['g1.tens'].gen(1); if(new RegExp(`(^|\\D)${p.ans/10}(\\D|$)`).test(strip(p.hint).replace(/^\d+ עשרות ועוד \d+ עשרות\. \d+ ועוד \d+/,''))) bad('g1.tens', 1, 'the hint gives the answer away', p); } }
 
+/* no skill can be passed with one button, or by learning a few exercises by heart: no answer is right in more than 60% of a level's exercises, no
+   place among the choices either, and a level has at least 12 different exercises, but for those that are few by their nature (a shape with
+   3-5 corners, the number line up to 10...). Yes and no come first and then the number, so each is near a half */
+{ const FEW = ['g1.nl 1','g1.shape 1','g1.shape 2','g1.len 1','g1.len 2','g2.seq 1','g2.solid 2','g2.solid 3','g3.angle 3','g5.fracNL 1','g5.quad 1','g5.quad 2','g5.quad 3','g6.circle 1','g6.circle 2','g6.circle 3','g6.vol 1'];
+  for(const id of Object.keys(SK)) for(const l of [1,2,3]){ const items = new Set(), ans = {}, at = {}, N = 4000; let tp;
+    for(let i=0;i<N;i++){ const p = SK[id].gen(l); tp = p.type; items.add([p.q,p.expr,p.vis,p.a,p.op,p.b,...(p.opts||[]).slice().sort()].join('#'));
+      const a = p.pics ? '' : p.type==='mc' ? p.opts[p.ans] : p.type==='frac' ? p.an+'/'+p.ad : p.type==='fields' ? p.fields.map(f=>f.ans).join() : p.type==='col' ? p.ans : String(p.ans); if(a!=='') ans[a] = (ans[a]||0)+1;
+      if(p.type==='mc') at[p.ans] = (at[p.ans]||0)+1; }
+    const most = o => Object.entries(o).sort((a,b)=>b[1]-a[1])[0] || ['', 0], [a, n] = most(ans), [k, m] = most(at);
+    if(n/N > .6) bad(id, l, `the answer ${strip(a)} is right in ${Math.round(100*n/N)}%`); if(m/N > .6) bad(id, l, `the right answer is in place ${k} in ${Math.round(100*m/N)}%`);
+    if(tp==='yn' && (n/N > .54)) bad(id, l, `${a} is right in ${Math.round(100*n/N)}% of the yes and no questions`);
+    if(items.size < 12 && !FEW.includes(id+' '+l)) bad(id, l, `only ${items.size} different exercises`); }
+  for(const l of [1,2,3]){ let sly = 0, comp = 0; for(let i=0;i<4000;i++){ const p = SK['g4.prime'].gen(l), n = +strip(p.q).match(/\d+/)[0]; if(p.opts[p.ans]==='פריק'){ comp++; if(n%2 && n%5) sly++; } } if(sly/comp < .4) bad('g4.prime', l, `only ${Math.round(100*sly/comp)}% of the composites look prime`); }
+  let zero = 0; for(let i=0;i<4000;i++) if(/המספר 0 /.test(strip(SK['g2.parity'].gen(3).q))) zero++; if(zero < 200 || zero > 700) bad('g2.parity', 3, `0 is asked ${zero} times of 4000`);
+  for(let i=0;i<1000;i++){ const p = SK['g5.decAS'].gen(3), m = strip(p.q).match(/ב-(\d+\.\d\d) ₪ ושילמת (\d+) ₪/); if(!m || !/\.(50|90)$/.test(m[1]) || ![20,50,100].includes(+m[2]) || Math.abs(m[2]-m[1]-p.ans)>1e-9) bad('g5.decAS', 3, 'a price that no shop has, or a wrong change', p);
+    const q = SK['g5.area'].gen(3); if(new RegExp(`(^|[^\\d,])${fmt(q.ans)}(?![\\d,])`).test(strip(q.hint))) bad('g5.area', 3, 'the hint is the answer', q); } }
+
 // a sum inside a Hebrew line stands left to right, the comma or full stop after it outside
 { const ex = h => (h.match(/<span class="ex" dir="ltr">[^]*?<\/span>(?=[^<]|<\/div>|$)/g)||[]).map(x=>x.replace(/<[^>]+>/g,''));
   for(const [f, want] of [[O.solLine('סכום הספרות: 2 + 5 = 7'), '2 + 5 = 7'], [O.solLine('20 × 12 = 240, יותר מ-225. יורדים ל-10.'), '20 × 12 = 240'], [O.mathHintHTML({hint:'29 : 6. מה הכפולה של 6?'}), '29 : 6'], [O.mathHintHTML({hint:'מתחילים מ-1,250 : 2.'}), '1,250 : 2'], [O.solLine('73 = 7 עשרות ו-3 אחדות'), undefined]])
