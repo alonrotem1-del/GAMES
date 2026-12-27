@@ -233,8 +233,8 @@ const SC_LOOK = {
       return q.wide ? t(.02, 62, .95) + t(.62, 48, .7) + t(.975, 60, .9) + SCB.bush(q.px(.34), q.hz + 52*q.k, .6*q.k, '#5fcf96', '#3aa57d') : t(.055, 38, .62) + t(.965, 44, .5) + SCB.bush(q.px(.53), q.hz + 48*q.k, .5*q.k, '#5fcf96', '#3aa57d'); },
     fgs: q => { const F = SCB.flower, k = q.k, X = q.px, U = q.up, f = [['#ff9fd0',4],['#fff',-3],['#ffc93c',3],['#bda6ff',-4],['#ff9f8f',3]];
       return [[.087,151,1.05,0],[.168,121,.85,1],[.05,95,.8,2],[.91,139,1.05,3],[.85,107,.8,4],[.957,91,.85,1]].map(a => F(X(a[0]), U(a[1]), a[2]*k, ...f[a[3]])).join('') + (q.wide ? [[.13,84,.9,3],[.62,118,1.05,3],[.575,82,.9,4],[.655,74,.85,1],[.71,66,.8,2]].map(a => F(X(a[0]), U(a[1]), a[2]*k, ...f[a[3]])).join('') : '')
-        + SCB.mush(X(q.wide ? .097 : .158), U(q.wide ? 16 : 45), .95*k) + SCB.mush(X(q.wide ? .126 : .225), U(q.wide ? 11 : 39), .62*k) + SCB.snail(X(q.wide ? .55 : .81), U(q.wide ? 14 : 33), .95*k)
-        + [[.36,45],[.6,29],[.05,19],[.95,13]].map(a => SCB.tuft(X(a[0]), U(a[1]), k, '#2a8a69')).join(''); } },
+        + (q.wide ? '' : SCB.mush(X(.158), U(45), .95*k) + SCB.mush(X(.225), U(39), .62*k)) + SCB.snail(X(q.wide ? .578 : .81), U(q.wide ? 14 : 33), .95*k)      // (sideways the answers stand on the left: nothing peeps out from under them)
+        + [[.36,45],[q.wide ? .69 : .6,29],[.05,19],[.95,13]].map(a => SCB.tuft(X(a[0]), U(a[1]), k, '#2a8a69')).join(''); } },
   food: { sky:['#241a62','#54318d','#a9528f','#ef8a72','#ffcd92'], far:['#a274b4','#8d6296'], mid:['#f7b765','#dd8450','#a85a5c'], near:['#cf7a52','#96495f','#643160'], fg:'#4d2657', line:['#ffe2a6','#f7b58a','#d98aa0'],
     sky2: q => { const y = q.hz - 196*q.k, n = q.wide ? 15 : 7, sag = 30*q.k, P = i => { const t = i/n; return [q.w*t, y + sag*Math.sin(t*Math.PI*(q.wide ? 3 : 2))*(q.wide ? .7 : .8)]; }, c = ['#ffe08a','#ffb3c4','#a9ecff','#c8f0b0'];      // a string of lights over the picnic
       return `<path d="${scRidge([...Array(n+1)].map((_, i) => P(i)))}" stroke="#3b2468" stroke-width="${2.6*q.k}" fill="none"/>` + [...Array(n-1)].map((_, i) => { const [x, v] = P(i+1), o = c[i%4]; return `<circle cx="${x.toFixed(1)}" cy="${(v+9*q.k).toFixed(1)}" r="${13*q.k}" fill="${o}" opacity=".2"/><circle cx="${x.toFixed(1)}" cy="${(v+9*q.k).toFixed(1)}" r="${5.6*q.k}" fill="${o}"/>`; }).join(''); },
@@ -243,7 +243,7 @@ const SC_LOOK = {
     fgs: q => { const k = q.k, X = q.px, U = q.up, g = scId('g'), e = 74*k, s = 26*k, ys = X(0);      // a checked blanket, in evening colours, along the bottom
       const b = [[-10,U(64)],[X(.2),U(80)],[X(.45),U(66)],[X(.72),U(82)],[q.w+10,U(68)]];
       return `<defs><pattern id="${g}" width="${s*2}" height="${s}" patternUnits="userSpaceOnUse" patternTransform="translate(${ys} ${q.h-e}) skewX(-14)"><rect width="${s*2}" height="${s}" fill="#b25a80"/><rect width="${s}" height="${s}" fill="#d98aa0" opacity=".55"/><rect width="${s*2}" height="${s/2}" fill="#7c3a72" opacity=".42"/></pattern></defs><path d="${scRidge(b, q.h+4)}" fill="url(#${g})"/><path d="${scRidge(b)}" stroke="#f3c1cc" stroke-width="${4*k}" fill="none" opacity=".75"/>`
-        + (q.wide ? SCB.basket(X(.085), U(22), 1.02*k) + SCB.berry(X(.15), U(20), .8*k) + SCB.berry(X(.18), U(15), .62*k) + SCB.cup(X(.55), U(16), .9*k, '#ffd0e0') + SCB.cup(X(.6), U(12), .72*k, '#bff0d8') + SCB.ant(X(.44), U(16), .8*k) + SCB.ant(X(.40), U(14), .8*k)
+        + (q.wide ? SCB.basket(X(.672), U(20), .86*k) + SCB.cup(X(.562), U(18), .8*k, '#ffd0e0') + SCB.cup(X(.605), U(13), .64*k, '#bff0d8')
           : SCB.basket(X(.845), U(26), .82*k) + SCB.berry(X(.08), U(30), .78*k) + SCB.berry(X(.155), U(22), .62*k) + SCB.cup(X(.29), U(24), .8*k, '#ffd0e0') + SCB.ant(X(.56), U(24), .72*k) + SCB.ant(X(.46), U(20), .72*k)); } },
   maths: { sky:['#1b1c69','#2f3192','#5561cc','#8ea6f0','#b9d3ff'], far:['#8f9cf0','#6d7be0'], mid:['#7a6fe6','#5a50c8','#37319a'], near:['#5a50c4','#443cae','#2a2580'], fg:'#241f73', line:['#c8c2ff','#a49cf5','#8f86e8'],
     sky2: q => SCB.ring(q.px(q.wide ? .5 : .14), q.hz - (q.wide ? 236 : 118)*q.k, .5*q.k, '#bff0d8', '#43b98c', '#ffe0a8'),
@@ -282,7 +282,7 @@ function sceneDraw(el){
 /* the lesson's scene, or none (runLesson, before the first exercise). An engine without :has() (its lessons have no growth rules either)
    keeps the lesson as it was */
 function lessonScene(node){
-  const u = node && !node.place && (node.kind==='learn' || node.kind==='challenge' || node.kind==='abc' ? !(node.lvl > 1) && UNITS[node.unit] : node.kind==='mlearn' || node.kind==='mchal' ? node.unit : null);
+  const u = node && !node.place && (node.kind==='learn' || node.kind==='challenge' || node.kind==='abc' ? !(node.lvl > 1) && unitOf(node) : node.kind==='mlearn' || node.kind==='mchal' ? node.unit : null);
   SCENE = null; clearTimeout(scMoodT);
   if(!u || !hasKey(SCENES, u.id) || !(window.CSS && CSS.supports && CSS.supports('selector(:has(a))')) || !window.ResizeObserver) return;
   SCENE = SCENES[u.id];
