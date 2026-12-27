@@ -74,7 +74,7 @@
 .cele-tip,.packov .coach,.overlay .coach{font-weight:700}
 .cele-tip{margin:10px 0 0;font-size:17px;line-height:1.4;color:var(--fg);text-wrap:balance}
 .gift-tip{margin:12px 0 0}
-.gift-tip.tour-wait{visibility:hidden}      /* shown when Robi says it (celeTalk); its room is kept, so the yellow button does not jump */
+.gift-tip.tour-wait{visibility:hidden;height:0;margin-bottom:-10px;overflow:hidden}      /* shown when Robi says it (celeTalk): the foot then grows upwards, so the buttons do not jump */
 .mhint .coach{margin:0 0 8px}
 /* a short phone: the first-time line and Robi beside it are smaller, so the question stays in view above the docked keypad */
 @media (max-height:700px){
@@ -95,7 +95,6 @@
 @media (max-height:420px){
   .tour-on .ship2{width:46%;margin-inline-start:0;margin-inline-end:auto}
   .tour-on .petpick{grid-template-columns:repeat(6,1fr);gap:6px} .tour-on .petpick .pp b{font-size:14px}
-  .tour-on .packbtn{display:grid}      /* one row (app.css's own layout, which the parents' [data-s] rule overrides), so the mixed pack fits with the card */
   .tour-card{padding:8px 12px 10px;gap:6px} .tour-card>.robi{width:40px} .tour-card .tour-line{font-size:17px} .tour-card .tour-pic{display:none}
   .tour-card .tour-next{font-size:20px;min-height:48px;padding:8px 12px}
 }

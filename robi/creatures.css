@@ -77,7 +77,7 @@
 .teachbtn,.quizbtn{width:min(100%,340px)}
 .teachbtn small{color:var(--sun)}
 .quizbtn{margin-top:10px;width:100%}
-.overlay.teach{background:rgba(11,12,59,.78);justify-content:center;overflow-y:auto}
+.overlay.teach{--ov:rgba(11,12,59,.78);justify-content:center;overflow-y:auto}
 .teach-card{width:100%;max-width:420px;background:var(--paper);color:var(--ink);border-radius:26px;padding:18px 16px;display:grid;justify-items:center;gap:10px;text-align:center;box-shadow:0 6px 0 var(--paper-deep)}
 .teach-card h2{font-family:var(--display);font-size:24px;color:var(--ink)}
 .teach-cr{position:relative;width:130px;height:130px;margin-top:44px}

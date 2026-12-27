@@ -383,7 +383,9 @@ async function celeTalk(o, cele, gift){ try{
     const t = o.querySelector('.cele-tip'); if(t && !tourSeen(t)) tourScroll(t, 'nearest', true);
     await tell(); })();
   await wait(2200); if(away()) return;
-  if(cele){ await tell(); if(away()) return; }
+  if(cele){ const t = o.querySelector('.cele-tip'), foot = o.querySelector('.celefoot');      // the stars line comes up from under the buttons while it is said
+    if(t && foot && t.getBoundingClientRect().bottom > foot.getBoundingClientRect().top + 16) tourScroll(t, 'center', true);
+    await tell(); if(away()) return; }
   const cont = o.querySelector('#cont');
   if(gift && cont){ cont.classList.add('coach-pt', 'coach-in'); const gt = o.querySelector('.gift-tip'); if(gt) gt.classList.remove('tour-wait');
     if(!tourSeen(cont)) tourScroll(cont, 'center', true); sayHe(gift); }

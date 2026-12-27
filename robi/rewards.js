@@ -229,9 +229,9 @@ function openPack(free, then, series){
     if(c.r>0){ SFX.rare(c.r); if(c.r>=2) confetti(30+c.r*15); } else SFX.flip();
     if(c.id==='fb-messi' && !dupFlags[+b.dataset.i]) setTimeout(()=>say(REAL_NAMES ? 'Wow! Messi!' : 'Wow! A legendary card!'), 500);
     if(c.id==='fb-yamal' && REAL_NAMES && !dupFlags[+b.dataset.i]) setTimeout(()=>say('Lamine Yamal!'), 500);
-    b.insertAdjacentHTML('beforeend', dupFlags[+b.dataset.i] ? `<span class="dup">כפול! +${DUP_REFUND}⭐</span>` : `<span class="dup new">חדש!</span>`);
+    b.insertAdjacentHTML('beforeend', dupFlags[+b.dataset.i] ? `<span class="dup">כפול! ${gain(DUP_REFUND)}</span>` : `<span class="dup new">חדש!</span>`);
     if(flipped===PACK_SIZE){ o.querySelector('#pok').hidden=false; const s = seriesDone();
-      o.querySelector('#pmsg').innerHTML = s ? `🏆 השלמת את הסדרה "${s.name}"! +50⭐` : `יש לך ${ownedCount()} מתוך ${CARDS.length} קלפים`; }
+      o.querySelector('#pmsg').innerHTML = s ? `🏆 השלמת את הסדרה "${s.name}"! ${gain(50)}` : `יש לך ${ownedCount()} מתוך ${CARDS.length} קלפים`; }
   });
   o.querySelector('#pok').onclick = ()=>{ o.remove(); then(); };
 }
@@ -368,11 +368,11 @@ async function friendlyMatch(owned){
   SFX.whistle();
   const res = a > b ? 0 : a === b ? 1 : 2; let prize = MATCH_PRIZE[res], extra = '', cup = false;
   if(res === 0){
-    if(lg.lvl >= LEAGUE.length - 1){ lg.lvl = 0; lg.cups++; prize += CUP_BONUS; cup = true; extra = `<div class="ev cup">🏆 זכיתם בגביע הגלקסיה! בונוס +${CUP_BONUS}⭐<br><small>עונה חדשה מתחילה מההתחלה</small></div>`; }
+    if(lg.lvl >= LEAGUE.length - 1){ lg.lvl = 0; lg.cups++; prize += CUP_BONUS; cup = true; extra = `<div class="ev cup">🏆 זכיתם בגביע הגלקסיה! בונוס ${gain(CUP_BONUS)}<br><small>עונה חדשה מתחילה מההתחלה</small></div>`; }
     else { lg.lvl++; extra = `<div class="ev up">⬆️ עולים בליגה! היריבה הבאה: ${LEAGUE[lg.lvl][1]} ${LEAGUE[lg.lvl][0]}</div>`; }
   }
   S.stars += prize; S.total += prize; save();
-  line('end', `${['🏆 ניצחון!','🤝 תיקו!','💪 הפסד, בפעם הבאה!'][res]} +${prize}⭐`);
+  line('end', `${['🏆 ניצחון!','🤝 תיקו!','💪 הפסד, בפעם הבאה!'][res]} ${gain(prize)}`);
   if(extra){ feed.insertAdjacentHTML('beforeend', extra); feed.scrollTop = feed.scrollHeight; }
   if(res === 0){ confetti(cup ? 120 : 70); say('We won!'); }
   const ok = o.querySelector('#mok'); ok.hidden = false; ok.onclick = () => { o.remove(); teamScreen(); };
@@ -693,7 +693,7 @@ function revealCard(c, after){
     SFX.rare(c.r); confetti(30 + c.r*20);
     if(c.leg) setTimeout(()=>say(c.id==='fb-messi' && REAL_NAMES ? 'Wow! Messi!' : 'Wow!'), 400); else if(c.sq) squishSound(); else if(c.cr) setTimeout(()=>creaSound(), 300);
     const s = seriesDone();
-    o.querySelector('#pmsg').innerHTML = s ? `🏆 השלמת את הסדרה "${s.name}"! +50⭐` : `יש לך ${ownedCount()} מתוך ${CARDS.length} קלפים`;
+    o.querySelector('#pmsg').innerHTML = s ? `🏆 השלמת את הסדרה "${s.name}"! ${gain(50)}` : `יש לך ${ownedCount()} מתוך ${CARDS.length} קלפים`;
     o.querySelector('#pok').hidden = false;
   };
   o.querySelector('#pok').onclick = ()=>{ o.remove(); (after||(()=>{}))(); };

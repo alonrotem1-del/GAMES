@@ -113,7 +113,9 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .ltop{display:flex;align-items:center;gap:12px;padding-block:10px}
 .bar{flex:1;height:20px;border-radius:99px;background:var(--sky-lift);position:relative}
 .bar .fill{position:absolute;inset-block:0;inset-inline-start:0;width:0;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--mint));transition:width .45s ease}
-.bar .rk{position:absolute;top:50%;inset-inline-start:calc(var(--p,0%) - 16px);transform:translateY(-55%) scaleX(-1);font-size:26px;transition:inset-inline-start .45s ease}
+.bar .rk{position:absolute;top:50%;inset-inline-start:calc(var(--p,0%) - 6px);transform:translate(var(--p,0%),-55%) scaleX(-1);font-size:26px;transition:inset-inline-start .45s ease,transform .45s ease}      /* from beside the X (never on it) to the bar's end: it also moves back its own width by --p */
+.price{display:inline-flex;align-items:center;gap:.15em;vertical-align:bottom}
+.gain{white-space:nowrap}
 .stage{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:16px;padding-block:6px 110px}
 .stage>*{animation:in .35s ease both}
 @keyframes in{from{opacity:.0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -229,11 +231,23 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .skip{align-self:center;background:none;border:none;color:var(--fg-soft);font-size:17px;text-decoration:underline;padding:8px}
 
 /* overlays & panels */
-.overlay{position:absolute;inset:0;z-index:30;overflow-y:auto;background:var(--sky-deep);display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:16px;text-align:center;padding-block:24px}
+/* (the shadow: on a wide screen the overlay covers the page at both sides of the game's column too, not a stripe in the middle; --ov: its colour) */
+.overlay{--ov:var(--sky-deep);position:absolute;inset:0;z-index:30;overflow-y:auto;background:var(--ov);box-shadow:0 0 0 100vmax var(--ov);display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:16px;text-align:center;padding-block:24px}
 .overlay h2{font-family:var(--display);font-size:32px;line-height:1.15;text-wrap:balance}
 .overlay p{font-size:19px;color:var(--fg-soft);line-height:1.5;max-width:32ch;text-wrap:balance}
 .overlay .robi{width:150px}
 .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+/* the end of a lesson: its buttons stay in view at the bottom while the rest scrolls under them; in the middle when it all fits (auto margins) */
+.celebrate{justify-content:flex-start;padding-bottom:0}
+.celebrate>*{flex:none}
+.celebrate>:first-child{margin-top:auto}
+.celefoot{position:sticky;bottom:0;z-index:3;align-self:stretch;margin-top:auto;padding-block:26px 16px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;background:linear-gradient(to bottom,color-mix(in srgb,var(--sky-deep) 0%,transparent),var(--sky-deep) 24px)}
+.celefoot .gift-tip{flex:1 0 100%;max-width:none;margin:0}
+.celefoot #cont{min-width:min(100%,250px)}
+.celefoot #pk{flex:1 1 0;max-width:360px;font-size:21px;padding:12px 14px}
+.celefoot #pk+#cont{min-width:0;font-size:19px;padding:12px 16px}
+@media (max-width:359px){ .celefoot #pk{font-size:18px;padding:10px} .celefoot #pk+#cont{font-size:18px;padding:10px 14px} }
+@media (max-height:700px){ .celebrate{gap:11px;padding-top:12px} .celebrate>.row .robi{width:112px} .celebrate h2{font-size:27px} .celebrate .stars{font-size:38px} }
 .celebrate .stars{font-family:var(--display);font-size:44px;font-weight:700;color:var(--sun)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:420px}
 .chip{background:var(--paper);color:var(--ink);border:none;border-radius:99px;padding:6px 14px;font-size:20px;display:flex;gap:6px;align-items:center}
@@ -1224,7 +1238,7 @@ button.readme{border:none;font-family:inherit}
 .wnode .crown{position:absolute;top:-26px;left:50%;transform:translateX(-50%) rotate(-8deg);font-size:26px;line-height:1;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25));pointer-events:none}
 .goldbar{display:block;text-align:center;font:700 16px var(--display);color:var(--ink);background:linear-gradient(90deg,#ffe27a,#ffd23f);border-radius:99px;padding:6px 12px;box-shadow:0 3px 0 #c99700}
 .goldwin{font-family:var(--display);font-size:22px;font-weight:700;color:#5a3d00;background:linear-gradient(90deg,#ffe27a,#ffd23f,#ffe27a);border-radius:99px;padding:5px 18px;box-shadow:0 3px 0 #c99700,0 0 18px rgba(255,210,63,.7);animation:nspop .5s cubic-bezier(.3,1.6,.5,1)}
-.goldsheet{background:rgba(11,12,59,.7);justify-content:center}
+.goldsheet{--ov:rgba(11,12,59,.7);justify-content:center}
 .goldcard{width:100%;max-width:420px;background:var(--paper);color:var(--ink);border-radius:26px;padding:22px 18px;display:grid;justify-items:center;gap:10px;text-align:center;box-shadow:0 6px 0 #c99700,0 0 30px rgba(255,210,63,.6)}
 .goldcard h2{font-family:var(--display);font-size:28px;color:var(--ink)}
 .goldcard p{font-size:18px;line-height:1.5;color:var(--ink-soft)}

@@ -261,6 +261,11 @@ const ICON = {
   parents:'<svg viewBox="0 0 24 24" class="ic"><circle cx="8.5" cy="6.5" r="3.2" fill="currentColor"/><path d="M2.5 21c0-4.4 2.6-8 6-8s6 3.6 6 8z" fill="currentColor"/><circle cx="17" cy="10.5" r="2.5" fill="currentColor" opacity=".8"/><path d="M12.8 21c.3-3.4 2-5.8 4.2-5.8s3.9 2.4 4.2 5.8z" fill="currentColor" opacity=".8"/></svg>',
   user:  '<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M4 21c.6-4.4 3.8-7 8-7s7.4 2.6 8 7z" fill="currentColor"/></svg>'
 };
+/* on yellow a star is drawn dark (darkStar), because the emoji's own yellow disappears there. gain: "+13⭐" as one left-to-right piece: in a
+   right-to-left line the plus sign would otherwise move to the number's other side ("13+"); sun: on yellow. starPrice: a price on a yellow button */
+const darkStar = '<svg viewBox="0 0 24 24" class="ic" role="img" aria-label="כוכבים"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.8z" fill="#4a3300"/></svg>';
+const gain = (n, sun) => `<span class="gain${sun ? ' price' : ''}" dir="ltr">+${n}${sun ? darkStar : '⭐'}</span>`;
+const starPrice = n => `<span class="price">${darkStar}${n}</span>`;
 function dayRec(){ const k=today(); return S.days[k] || (S.days[k]={lessons:0,ms:0}); }
 /* Break reminder: every child has their own clock for this sitting. Switching child pauses one clock and
    runs the other; a child back after more than 30 minutes starts a fresh sitting. The app in the background doesn't count. */
@@ -1255,7 +1260,7 @@ function worldSection(o){
       const p = pts[k], b = h('button', 'wnode' + (n.paid?' paid':'') + (n.cls?' '+n.cls:'') + (n.cur?' cur':'') + (n.lock?' lock':'') + (n.done?' done':'') + (n.gold==='open'?' gold':''));
       b.style.left = p.x+'px'; b.style.top = p.y+'px'; if(n.id) b.dataset.id = n.id;      // the stage id (maths): tests and tips find a stage by it
       const r = n.rate || (n.done?1:0), stars = `<span class="st">${[1,2,3].map(q=>`<i class="${q<=r?'on':''}">★</i>`).join('')}</span>`;
-      b.innerHTML = n.lock ? ICON.lock : n.face + (n.done ? `<span class="tick">✓</span>${n.label?'':stars}` : n.fresh===false || (n.cur && !n.label) ? '' : `<span class="nbonus" aria-hidden="true">+${NEW_STEP_BONUS}⭐</span>`);      // an open stage never finished: its bonus (on the current one, in the start bubble)
+      b.innerHTML = n.lock ? ICON.lock : n.face + (n.done ? `<span class="tick">✓</span>${n.label?'':stars}` : n.fresh===false || (n.cur && !n.label) ? '' : `<span class="nbonus" aria-hidden="true">${gain(NEW_STEP_BONUS, true)}</span>`);      // an open stage never finished: its bonus (on the current one, in the start bubble)
       if(n.gold==='crown') b.insertAdjacentHTML('beforeend', '<span class="crown" aria-hidden="true">👑</span>');
       b.setAttribute('aria-label', n.paid ? 'שלב במשחק המלא' : n.lock ? 'שלב נעול' : (n.aria || '') + (n.gold==='open' ? ', שלב זהב' : n.gold==='crown' ? ', כתר זהב' : ''));
       b.onclick = ()=>{ if(n.paid){ paidSheet(); return; } if(n.gold==='open' && !n.lock){ SFX.tap(); goldSheet(n.go); return; } if(n.lock){ SFX.soft(); toastLite(n.lockMsg||''); if(S && S.settings.heAudio && n.lockMsg) sayHe(n.lockMsg); return; } SFX.tap(); n.go(); };
@@ -1397,7 +1402,7 @@ const EFFORT_F = ['התאמנת ממש יפה היום! 💪','ראיתי כמה
 /* stars, day log, pet growth. returns stars earned */
 /* Feature hooks: other files push functions here.
    AFTER_LESSON: f(L, dayRecord) runs when a lesson is rewarded (record stats, evolve cards...).
-   CELEBRATE_EXTRA: f() returns extra HTML for the end-of-lesson celebration. */
+   CELEBRATE_EXTRA: f() returns extra HTML for the end-of-lesson celebration (f.last: an extra to do, not news: it comes after the words). */
 const AFTER_LESSON = [], CELEBRATE_EXTRA = [];
 const FINISH_BONUS = 4, THREE_STAR_BONUS = 4, NEW_STEP_BONUS = 5;      // NEW_STEP_BONUS: a stage finished for the first time is worth more than replaying an easy one
 function lessonRating(){ const r = L.scored ? L.firstOk/L.scored : 1; return r>=0.9 ? 3 : r>=0.7 ? 2 : 1; }
@@ -1492,7 +1497,7 @@ function goldReward(L, fresh){
 function goldCeleHTML(L){
   if(!L.goldWin) return `<p class="note goldmiss">כמעט! לכתר זהב צריך לענות נכון כבר בפעם הראשונה כמעט על הכול. אפשר לנסות שוב מתי שרוצים.</p>`;
   const n = Object.keys(goldRec().crown).length, left = GOLD_PER_SHINY - n % GOLD_PER_SHINY, sh = L.goldShiny;
-  return `<div class="goldwin">👑 כתר זהב! בונוס +${GOLD_BONUS}⭐</div>`
+  return `<div class="goldwin">👑 כתר זהב! בונוס ${gain(GOLD_BONUS, true)}</div>`
     + (sh ? `<div class="crevo shinynew"><div class="crevo-row"><span class="crevo-art big shiny">${typeof creatureSVG==='function' ? creatureSVG(sh.cr, 3) : ''}</span></div><p class="crevo-t">✨ יצור נוצץ חדש: <b>${sh.n}</b>! הוא מחכה בבית היצורים</p></div>`
       : typeof shinyNext==='function' && shinyNext() ? `<p class="note">${left===1 ? 'עוד כתר אחד' : `עוד ${left} כתרים`} ליצור נוצץ ✨</p>` : '')
     + (crownsLeft() ? `<p class="note">👑 ${crownsLeft()===1 ? 'יש כתר אחד' : `יש ${heCount(crownsLeft(), 'כתר', 'כתרים')}`} לקנות קלפים נדירים בחנות הקלפים</p>` : '');
@@ -1512,7 +1517,9 @@ function goldSheet(go){
   o.addEventListener('click', e=>{ if(e.target===o){ hush(); o.remove(); } });
 }
 /* opts: {stars, title (html), sticker, stickerSmall, chips (html), coplay, pack, onBind(o), back, effort (the line under the stars, in place of
-   one about practising), noGift (no first-lesson gift here: Robi's tower, which is not a lesson)} */
+   one about practising), noGift (no first-lesson gift here: Robi's tower, which is not a lesson)}
+   What the child won comes first; the optional parts (teaching a creature, playing together with a parent) come after the words. The buttons are
+   in a foot that stays in view (.celefoot), so "ממשיכים" needs no scrolling on any screen; a gift pack is the big button there, "ממשיכים" beside it */
 function celebrate(opts){
   CUE++; SFX.win(); confetti(60);      // CUE: a cue still waiting from the last exercise says nothing over the celebration
   const safe = (f, d) => { try{ return f(); }catch(e){ console.warn(e); return d; } };      // an error in tour.js never takes the celebration away
@@ -1523,23 +1530,23 @@ function celebrate(opts){
     giftLine = typeof tourLines==='function' ? safe(()=>n ? tourLines().giftStars(n) : tourLines().giftReady, '') : ''; }
   const cele = L && L.rating ? coach('cele') : null;        // the first lesson ever to end: how stars grow (tour.js)
   const o = h('div','overlay celebrate pad');
-  const st = opts.sticker;
+  const st = opts.sticker, extra = last => CELEBRATE_EXTRA.filter(f=>!!f.last===last).map(f=>{ try{ return f()||''; }catch(e){ console.warn(e); return ''; } }).join('');
   o.innerHTML = `<div class="row" style="align-items:flex-end">${robiSVG('dance')}${petHTML(S.pet,'cele')}</div>
     <h2>${opts.title}</h2>
     ${opts.news ? `<div class="lvup">${opts.news}</div>` : ''}
-    <div class="stars">⭐ +${opts.stars}${L&&L.double?' <small>(כפול!)</small>':''}</div>
-    ${L&&L.rating ? `<div class="rating">${[1,2,3].map(i=>`<i class="${i<=L.rating?'on':''}">★</i>`).join('')}</div><div class="perfect">${L.firstOk} מתוך ${L.scored} נכונות כבר בפעם הראשונה${L.rating===3?` · בונוס +${THREE_STAR_BONUS}⭐`:''}</div>` : ''}
+    <div class="stars">${gain(opts.stars)}${L&&L.double?' <small>(כפול!)</small>':''}</div>
+    ${L&&L.rating ? `<div class="rating">${[1,2,3].map(i=>`<i class="${i<=L.rating?'on':''}">★</i>`).join('')}</div><div class="perfect">${L.firstOk} מתוך ${L.scored} נכונות כבר בפעם הראשונה${L.rating===3?` · בונוס ${gain(THREE_STAR_BONUS)}`:''}</div>` : ''}
     ${L&&L.gold ? goldCeleHTML(L) : ''}
-    ${L&&L.fresh ? `<div class="newstep">🌟 שלב חדש! בונוס +${NEW_STEP_BONUS}⭐${L.double?' (כפול!)':''}</div>` : ''}
+    ${L&&L.fresh ? `<div class="newstep">🌟 שלב חדש! בונוס ${gain(NEW_STEP_BONUS, true)}${L.double?' (כפול!)':''}</div>` : ''}
     ${cele ? `<p class="note cele-tip">${esc(cele.t)}</p>` : ''}
     ${st ? `<div class="sticker ${opts.stickerSmall?'en small':''}">${st}</div><p>מדבקה חדשה לאלבום! 📒</p>` : ''}
     <p>${opts.effort || pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
-    ${CELEBRATE_EXTRA.map(f=>{ try{ return f()||''; }catch(e){ console.warn(e); return ''; } }).join('')}
+    ${extra(false)}
     ${opts.chips||''}
-    ${giftLine ? `<p class="note cele-tip gift-tip tour-wait">${esc(giftLine)}</p>` : ''}
-    ${pack ? `<button class="btn btn-sun" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}
+    ${extra(true)}
     ${opts.coplay ? `<div class="coplay"><strong>🤝 להורה: משחק ביחד</strong><br>${opts.coplay}</div>` : ''}
-    <button class="btn btn-go" id="cont">ממשיכים ⬅</button>`;
+    <div class="celefoot">${giftLine ? `<p class="note cele-tip gift-tip tour-wait">${esc(giftLine)}</p>` : ''}
+      ${pack ? `<button class="btn btn-sun" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}<button class="btn btn-go" id="cont">ממשיכים ⬅</button></div>`;
   app.appendChild(o);
   if(opts.onBind) opts.onBind(o);
   const pk = o.querySelector('#pk'), cont = o.querySelector('#cont');
