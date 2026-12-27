@@ -585,7 +585,7 @@ function storyCard(T, he){
   const all = sayButton(T.lines.map(l=>l[0]).join(' ')); all.classList.add('mid'); c.appendChild(all);
   if(rows.length){ const ab = h('button','sheall'), open = r => !r.t.hidden; ab.type = 'button'; c.appendChild(ab);
     const set = f => { rows.forEach(r=>{ const on = f(r); r.t.hidden = !on; r.x.setAttribute('aria-expanded', on); r.x.classList.toggle('on', on); }); ab.textContent = rows.every(open) ? 'להסתיר את העברית' : 'כל הסיפור בעברית'; };
-    rows.forEach(r=>{ r.x.onclick = ()=>{ SFX.tap(); const was = open(r); set(q => q===r && !was); }; });
+    rows.forEach(r=>{ r.x.onclick = ()=>{ SFX.tap(); const was = open(r); set(q => was ? q!==r && open(q) : q===r); }; });
     ab.onclick = ()=>{ SFX.tap(); const was = rows.every(open); set(()=>!was); }; set(()=>false); }
   return c;
 }

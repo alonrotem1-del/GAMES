@@ -1824,15 +1824,18 @@ function nextStep(){
   if(!isFull()) return null;
   const y = year(); if(y) return stepCard(y);
   const more = gold('en') || gold('ma') || rested && known().length + knownSents().length>=3 && !tower && review(0); if(more) return more;
-  const old = roadNodes().map(x=>x.n).filter(n=>S.done[n.id]).concat(mathPath(g).filter(n=>S.math.done[n.id])).map((n, i)=>[replays(n.id), (S.rate||{})[n.id]||0, i, n]);
+  // everything is done: again, the stage played least today, then the one with the fewest stars, then the most advanced one (of the subject played last)
+  const oe = roadNodes().map(x=>x.n).filter(n=>S.done[n.id] && !tooEasy(n)), om = mathPath(g).filter(n=>S.math.done[n.id]);
+  const old = (maths ? oe.concat(om) : om.concat(oe)).map((n, i)=>[replays(n.id), (S.rate||{})[n.id]||0, -i, n]);
   return old.length ? stepCard(old.sort((a, b)=>a[0]-b[0] || a[1]-b[1] || a[2]-b[2])[0][3], 'again') : null;
 }
-/* a stage behind the child's English level: the level just below first, from the first lesson with a word the child has not met. In grade 3 and up never
-   level 1's first world (hello, yes, no) and never the letters */
+/* what a child of grade 3 and up is never sent back to: level 1's first world (hello, yes, no) and the letters */
+const tooEasy = n => S.grade>=3 && !n.grade && (n.kind==='abc' || !(n.lvl>1) && n.unit===0);
+/* a stage behind the child's English level: the level just below first, from the first lesson with a word the child has not met */
 function enBelow(){
-  const small = S.grade<3, met = w => w.kind==='s' ? !!sentRec(w) : !!(S.words[w.en] && S.words[w.en].s>0);
+  const met = w => w.kind==='s' ? !!sentRec(w) : !!(S.words[w.en] && S.words[w.en].s>0);
   for(let k = roadLv(); k>=1; k--){ const P = levelPath(k);
-    const n = P.find(n => !S.done[n.id] && freeStage(n) && (small || n.kind!=='abc' && !(k===1 && n.unit===0)) && (n.kind==='learn' ? n.idx.some(i=>!met(unitOf(n).words[i]))
+    const n = P.find(n => !S.done[n.id] && freeStage(n) && !tooEasy(n) && (n.kind==='learn' ? n.idx.some(i=>!met(unitOf(n).words[i]))
       : n.kind==='snd' ? SND[n.group].words.some(en=>!met(WORDMAP.get(en))) : n.kind==='challenge' ? P.every(x=>x.unit!==n.unit || x.kind!=='learn' || S.done[x.id]) : true));
     if(n) return n; }
   return null; }
