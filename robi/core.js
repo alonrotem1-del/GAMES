@@ -526,9 +526,10 @@ addEventListener('load', ()=>setTimeout(()=>{
 function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
 const cleanHe = t => String(t).replace(/<span class="n"[^>]*>([^<]*)<\/span>/g,'$1').replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/[\u200e\u200f\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();      // bidi marks are for the screen only (ltrRuns, english-levels.js)
 /* the recorded Hebrew sentences of a line (the keys of voice/he.js; tools/voice/he collects them with this very function): no tags or emoji,
-   no vowel marks (the maqaf stays), no space before a sign, split after . ! ? … and after ':' when a space follows ("נושא חדש:", "התשובה:") */
+   no vowel marks (the maqaf stays), no space before a sign, split after . ! ? … and after ':' when a space follows ("נושא חדש:", "התשובה:").
+   No lookbehind here: Safari before 16.4 refuses the whole file over one. (tests/lib/engine.js reads these lines: nothing after the last ;) */
 const heParts = t => cleanHe(t).replace(/[֑-ֽֿ-ׇ]/g,'').replace(/\s+([.,!?:;…])/g,'$1').replace(/\s+/g,' ').trim()
-  .replace(/([.!?…:])\s+/g,'$1\u0001').split('\u0001').map(s=>s.trim()).filter(Boolean);      // no lookbehind: Safari before 16.4 refuses the whole file over one
+  .replace(/([.!?…:])\s+/g,'$1\u0001').split('\u0001').map(s=>s.trim()).filter(Boolean);
 /* the phone's Hebrew voice. Asked at start the speech engine may not be ready yet (it says "no Hebrew"), so a phone asks again before a
    Hebrew line until it finds one; the engine may also know Hebrew by its old code "iw" */
 let heAsk = null;
