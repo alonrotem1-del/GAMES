@@ -596,6 +596,7 @@ button.readme{border:none;font-family:inherit}
 .btn.check{margin-top:2px}
 .mchoice{font-family:var(--display);font-size:34px;min-height:88px}
 .choices.words .mchoice{font-size:22px;min-height:70px;font-family:var(--body)}
+.choice.said,.target.said{outline:5px solid var(--sun);outline-offset:2px}   /* the answer Robi is reading aloud (math.js optReader) */
 .choices.pics .choice{min-height:130px}
 .choices.cmp3{grid-template-columns:repeat(3,1fr)}
 .choices.cmp3 .choice{font-size:44px}

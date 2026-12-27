@@ -898,11 +898,11 @@ async function cue(enText){
   if(c && my === CUE && L && L.coach === c && typeof coachShow==='function') coachShow(c);      // a short phone: the button the line named comes into view
 }
 /* math: the first-time line, then the question when Hebrew instructions are on (a question in words every time; "כמה זה?" once a lesson) */
-function mathCue(p, c){
+function mathCue(p, c, then){      // then: what follows the question once it was heard to its end (the answers read aloud, math.js)
   const my = ++CUE; if(c && typeof coachMark==='function') coachMark(c);
   const readQ = !!S.settings.heAudio && (!p.expr || p.q !== L.saidQ); if(readQ) L.saidQ = p.q;
   setTimeout(async ()=>{ if(my !== CUE || !L) return; if(c) await sayHe(c.sp || c.t); if(my !== CUE || !L) return;
-    if(c && typeof coachShow==='function') coachShow(c); if(readQ) sayHe(heMath(p.q)); }, 300);
+    if(c && typeof coachShow==='function') coachShow(c); if(readQ) await sayHe(heMath(p.q)); if(then && my === CUE && L) then(); }, 300);
 }
 
 let AC=null;

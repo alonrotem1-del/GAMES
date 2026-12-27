@@ -1,6 +1,6 @@
 /* Coverage of the maths speech (docs/math-voice/plan.md §5.5, design H): every line Robi can say in a maths exercise can be said in words.
    For every skill × level × gender it runs the real generators (robi/math.js) and the real compiler (core.js heMath) through mathSays(p), the
-   functions the game itself speaks from, on all six speech paths: q, qtap, hint, colhint, answer, example.
+   functions the game itself speaks from, on all its speech paths: q, qtap, hint, colhint, answer, example, and opts (grades 1-2: answers in words).
    A. In node (tests/lib/engine.js, the game's own files in a vm):
       - exhaustive: a depth-first walk over every choice of the generator (each R, pick and coin) up to CAP choice paths. By the catalog's
         counts 434 of the 486 skill-level-gender runs end before CAP=10,000, so for those every problem is seen (the options of a multiple
@@ -44,7 +44,7 @@ const before = p => { const o = {};
   if(!p.expr && E.cleanHe(p.q) && !D.test(p.q) && !(ANS_OK.test(ea) && D.test(ea))) o.example = `${E.heMathText(p.q)}${ANS_OK.test(ea) ? ' התשובה: ' + ea : ''}`;
   return o; };
 const input = (p, kind, i) => kind === 'q' || kind === 'qtap' ? p.q : kind === 'answer' ? 'התשובה: ' + E.ansHTML(p) : kind === 'example' ? p.q + ' ‖ ' + E.ansHTML(p)
-  : kind === 'colhint' ? E.colSteps(p.a, p.b, p.op).steps[i].hint : E.mathHintHTML(p);
+  : kind === 'opts' ? p.opts[i] : kind === 'colhint' ? E.colSteps(p.a, p.b, p.op).steps[i].hint : E.mathHintHTML(p);
 
 /* ---------- A. node: every skill × level × gender, walked and sampled ---------- */
 const st = { generated:0, problems:0, says:0, dfsDone:0, dfsRuns:0, sents:new Set(), numSents:new Set(), plainSents:new Set(), units:new Set(), frags:new Set(), whole:new Set(),
@@ -84,8 +84,10 @@ const countSites = (id, l, p, S, where) => {
 };
 const check = (id, l, g, p, mode) => {
   st.problems++;
-  const S = E.mathSays(p), B = before(p);
-  const all = [['q', S.q], ['qtap', S.qtap], ['hint', S.hint], ['answer', S.answer], ['example', S.example], ...(S.colhint || []).map((s, i) => ['colhint', s, i])];
+  const S = E.mathSays(p, id), B = before(p);
+  const all = [['q', S.q], ['qtap', S.qtap], ['hint', S.hint], ['answer', S.answer], ['example', S.example], ...(S.colhint || []).map((s, i) => ['colhint', s, i]), ...(S.opts || []).map((s, i) => ['opts', s, i])];
+  // grades 1-2: answers in words are read aloud, all of them (a child who cannot read yet)
+  if(/^g[12]\./.test(id) && p.type === 'mc' && !p.pics && p.opts.some(o => /[א-ת]/.test(E.cleanHe(o))) !== !!S.opts) once(`${id} L${l} opts`, `${id} L${l}: answers in words that are not read aloud: ${p.opts.map(E.cleanHe).join(' / ')}`);
   for(const [kind, s, i] of all){
     if(!s) continue; st.says++; st.byKind[kind] = (st.byKind[kind] || 0) + 1;
     const where = `${id} L${l} ${g} ${kind}`, scr = () => E.cleanHe(input(p, kind, i));
@@ -118,7 +120,7 @@ const check = (id, l, g, p, mode) => {
     once(`${id} L${l} lost ${kind}`, `${id} L${l} ${g} ${kind}: played from the recordings as "${b}", now "${S[kind] ? S[kind].text : '(not said)'}"`); }
 };
 // a problem is checked once: what mathSays reads of it (its question, hint, answer, type, expression line, pictures and column sums) makes a key
-const keyOf = p => [p.q, p.hint || '', E.ansHTML(p), p.type, p.expr ? 1 : 0, p.pics ? 1 : 0, p.type === 'col' ? `${p.a}${p.op}${p.b}` : ''].join('\u0001');
+const keyOf = p => [p.q, p.hint || '', E.ansHTML(p), p.type, p.expr ? 1 : 0, p.pics ? 1 : 0, p.type === 'col' ? `${p.a}${p.op}${p.b}` : p.type === 'mc' && !p.pics ? p.opts.slice().sort().join('|') : ''].join('\u0001');
 const ids = Object.keys(E.SK);
 for(const id of ids) for(const l of [1, 2, 3]){
   const seen = new Set(), try1 = (g, p, mode) => { st.generated++; const k = keyOf(p); if(seen.has(k)) return; seen.add(k); check(id, l, g, p, mode); };
@@ -173,7 +175,7 @@ const tA = Date.now();
   const sig = s => s ? s.text + '\u0001' + JSON.stringify(s.sents) : '-';
   const nodeRuns = [];
   for(const id of ids) for(const l of [1, 2, 3]) for(const g of ['m', 'f']){ E.setGender(g); E.setMode('rand', ENG.prng(ENG.seedOf(`${id}|${l}|${g}|page`)));
-    const o = []; for(let i = 0; i < PAGE_N; i++){ const P = E.SK[id].gen(l); const S = E.mathSays(P); o.push([S.q, S.hint, S.answer, S.example, ...(S.colhint || [])].map(sig).join('\u0002')); }
+    const o = []; for(let i = 0; i < PAGE_N; i++){ const P = E.SK[id].gen(l); const S = E.mathSays(P, id); o.push([S.q, S.hint, S.answer, S.example, ...(S.colhint || []), ...(S.opts || [])].map(sig).join('\u0002')); }
     nodeRuns.push([id, l, g, o]); }
   E.setMode('rand', Math.random);
   const pageRuns = await p.evaluate(({ runs, N }) => {
@@ -181,7 +183,7 @@ const tA = Date.now();
     const prng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     const sig = s => s ? s.text + '\u0001' + JSON.stringify(s.sents) : '-', R0 = Math.random;
     try{ return runs.map(([id, l, g]) => { S.gender = g; Math.random = prng(seedOf(`${id}|${l}|${g}|page`));
-      const o = []; for(let i = 0; i < N; i++){ const P = SK[id].gen(l); const X = mathSays(P); o.push([X.q, X.hint, X.answer, X.example, ...(X.colhint || [])].map(sig).join('\u0002')); }
+      const o = []; for(let i = 0; i < N; i++){ const P = SK[id].gen(l); const X = mathSays(P, id); o.push([X.q, X.hint, X.answer, X.example, ...(X.colhint || []), ...(X.opts || [])].map(sig).join('\u0002')); }
       return o; }); }
     finally{ Math.random = R0; }
   }, { runs:nodeRuns.map(r => r.slice(0, 3)), N:PAGE_N });
@@ -192,7 +194,7 @@ const tA = Date.now();
 
   // B2. the game says what mathSays says: real exercises (Hebrew instructions on) and worked examples, heard at the speech engine
   const LIVE = [['g1.word', 2], ['g2.wordCmp', 1], ['g2.place', 1], ['g6.ratio', 1], ['g5.decAS', 3], ['g6.circle', 1], ['g4.units', 3], ['g3.time', 2], ['g2.dur', 1],
-    ['g5.mixed', 3], ['g4.fracAdd', 3], ['g5.fracNL', 3], ['g4.div39', 2], ['g3.col', 2], ['g4.vmul', 1], ['g1.cmp', 1], ['g3.rem', 1], ['g6.units', 3], ['g1.clock', 1]];
+    ['g5.mixed', 3], ['g4.fracAdd', 3], ['g5.fracNL', 3], ['g4.div39', 2], ['g3.col', 2], ['g4.vmul', 1], ['g1.cmp', 1], ['g3.rem', 1], ['g6.units', 3], ['g1.clock', 1], ['g1.day', 1], ['g1.day', 2], ['g2.parity', 2], ['g2.tri', 2]];
   let live = 0;
   for(const [sk, lvl] of LIVE){
     const r = await p.evaluate(async ([sk, lvl]) => {
@@ -200,12 +202,13 @@ const tA = Date.now();
       const heard = () => { const x = window.__heard.splice(0); hs = x.map(y => y.s); return x.map(y => y.w); }, clips = s => JSON.stringify([JSON.stringify(s.sents)]);
       Object.assign(S.tips, coachMarks()); S.settings.heAudio = true; S.math.skills[sk] = { s:1, n:3, ok:3, due:0, up:'' }; window.__heard = [];
       runLesson({ id:'mv-' + sk, kind:'mlearn', grade:1, skill:sk, unit:MUNITS[1][0] }, [{ t:'math', skill:sk, lvl, key:sk, lo:lvl }], { finish:()=>{}, back:()=>{}, restart:()=>{} });
-      await w(600); const P = L.curP, M = mathSays(P);
-      let h = heard(); if(!P.expr && JSON.stringify(h) !== JSON.stringify([M.q.text])) out.push(`the question was heard as ${JSON.stringify(h)}, mathSays: "${M.q.text}"`);
-      else if(!P.expr && JSON.stringify(hs) !== clips(M.q)) out.push(`the question was said from other clips: ${hs}, mathSays: ${JSON.stringify(M.q.sents)}`);
-      document.querySelector('#stage .prompt .bubble').click(); await w(50); h = heard();
-      if(JSON.stringify(h) !== JSON.stringify([M.qtap.text])) out.push(`a tap on the bubble said ${JSON.stringify(h)}, mathSays: "${M.qtap.text}"`);
-      else if(JSON.stringify(hs) !== clips(M.qtap)) out.push(`a tap on the bubble was said from other clips: ${hs}, mathSays: ${JSON.stringify(M.qtap.sents)}`);
+      await w(600); const P = L.curP, M = mathSays(P, sk), opts = (M.opts || []).map(txt); if(M.opts) await w(1200);      // the answers in words follow the question
+      let h = heard(); if(M.opts && JSON.stringify(h) !== JSON.stringify([M.q.text, ...opts])) out.push(`the question and its answers were heard as ${JSON.stringify(h)}, mathSays: "${M.q.text}" ${opts.join(' / ')}`);
+      else if(!M.opts && !P.expr && JSON.stringify(h) !== JSON.stringify([M.q.text])) out.push(`the question was heard as ${JSON.stringify(h)}, mathSays: "${M.q.text}"`);
+      else if(!P.expr && JSON.stringify(hs.slice(0, 1)) !== clips(M.q)) out.push(`the question was said from other clips: ${hs}, mathSays: ${JSON.stringify(M.q.sents)}`);
+      document.querySelector('#stage .prompt .bubble').click(); await w(M.opts ? 1500 : 50); h = heard();
+      if(JSON.stringify(h) !== JSON.stringify([M.qtap.text, ...opts])) out.push(`a tap on the bubble said ${JSON.stringify(h)}, mathSays: "${M.qtap.text}"`);
+      else if(JSON.stringify(hs.slice(0, 1)) !== clips(M.qtap)) out.push(`a tap on the bubble was said from other clips: ${hs}, mathSays: ${JSON.stringify(M.qtap.sents)}`);
       const keys = v => { for(const ch of String(v)) [...document.querySelectorAll('.numpad .key')].find(k => k.textContent === ch).click(); };
       const pad = () => { [...document.querySelectorAll('.numpad .key')].filter(k => k.textContent === '⌫').forEach(k => { for(let i = 0; i < 12; i++) k.click(); }); };
       const right = P.type === 'cmp' ? ['<', '=', '>'].indexOf(P.ans) : P.type === 'yn' ? (P.ans ? 0 : 1) : P.ans;

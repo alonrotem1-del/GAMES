@@ -9,7 +9,9 @@
       practice are as they were; the rocket never goes back; the parents' day record counts every first try; the levels go on in a lesson
       that was put away and brought back as plain data;
    4. the exercise after an example starts half solved: every line but the last, as many as fit above the keypad, never the answer, gone when
-      the whole solution comes; none in a gold replay and none in the next exercise.
+      the whole solution comes; none in a gold replay and none in the next exercise;
+   5. grades 1-2, Hebrew instructions on: answers in words are read after the question, in the order on the screen, each card lit alike as it is
+      read; a tap, a pick and a hint stop it; a tap on the question reads all of it again; with one answer that cannot be said, none is read.
    Usage: node math-lesson.js   (prints "math lesson ok") */
 const path = require('path');
 const { chromium } = require('playwright');
@@ -151,6 +153,33 @@ const errs = [], fail = m => { if(errs.length < 40) console.log('✗', m); errs.
         L = null; hub(); return { out, shown }; });
       bad.out.forEach(x => fail(`${w}x${ht}: the start of the solution is not in view: ${x}`)); if(bad.shown < 6) fail(`${w}x${ht}: only ${bad.shown} exercises are half solved`); }
     await p.setViewportSize({ width:360, height:740 });
+  });
+  await check('answers read aloud', async () => {
+    // the speech engine of this check: a line takes 150 ms, a cancel ends it, and each line is kept with the card that is lit while it is said
+    await p.evaluate(() => { const ss = window.speechSynthesis; let cur = null; const end = u => { if(u && cur === u){ cur = null; if(u.onend) u.onend(); } }; window.__log = [];
+      ss.speak = u => { cur = u; const c = [...document.querySelectorAll('.choice, .target')]; window.__log.push([u.text.replace(/[.?!…]+$/, ''), c.findIndex(b => b.classList.contains('said')), c.filter(b => b.classList.contains('said')).length]); setTimeout(() => end(u), 150); };
+      ss.cancel = () => end(cur); S.settings.heAudio = true; Object.assign(S.tips, coachMarks()); });
+    const Q = 'איזה יום בא אחרי יום שני?', DAY = { type:'mc', q:Q, opts:['יום רביעי', 'יום שלישי', 'יום ראשון'], ans:1, hint:'סופרים את הימים.', sol:['אחרי יום שני בא יום שלישי.'] };
+    const start = async (prob, o, ms) => { await p.evaluate(([prob, o]) => { document.querySelectorAll('.overlay').forEach(x => x.remove()); L = null; hush(); window.__log.length = 0; window.__g1 = window.__g1 || SK['g1.day'].gen; SK['g1.day'].gen = () => prob;
+      runLesson({ id:'t', kind:'mlearn', grade:1, skill:'g1.day' }, [Object.assign({ t:'math', skill:'g1.day', lvl:2, key:'g1.day' }, o)], { finish(){}, back(){}, restart(){} }); }, [prob, o || {}]); await wait(ms || 1900); };
+    const log = () => p.evaluate(() => window.__log.map(x => x.slice())), said = l => l.map(x => x[0]), clear = () => p.evaluate(() => { window.__log.length = 0; });
+    const ALL = [Q.replace('?', ''), ...DAY.opts];
+    await start(DAY); let l = await log(); is('the question, then the three answers in their order', said(l), ALL); is('... each card lit alone, as it is read', l.map(x => x.slice(1)), [[-1, 0], [0, 1], [1, 1], [2, 1]]);
+    is('... and no card stays lit', await p.$$eval('.said', e => e.length), 0);
+    await clear(); await p.tap('.prompt .bubble'); await wait(1500); is('a tap on the question: all of it again', said(await log()), ALL);
+    // a wrong pick while the answers are read: they stop, and the hint is heard
+    await start(DAY, null, 800); await p.tap('.mchoice >> nth=2'); await wait(900); l = said(await log()); is('a pick stops the reading, and the hint comes', [l[0], l.filter(t => DAY.opts.includes(t)).length < 3, /רמז/.test(l[l.length-1])], [ALL[0], true, true]); is('... no card stays lit', await p.$$eval('.said', e => e.length), 0);
+    await start(DAY, null, 400); await p.touchscreen.tap(180, 700); await wait(1200); is('a tap anywhere during the question: the answers are not read', said(await log()), [ALL[0]]);
+    await p.evaluate(() => { L.i = 0; L.items = [L.items[0], L.items[0]]; });
+    // the penalty-kick form, numbers with words, answers that are numbers, an older grade's skill, instructions off
+    await start(DAY, { kick:1 }); is('the kick: read too', said(await log()), ALL); is('... its targets are lit', (await log()).slice(1).map(x => x[1]), [0, 1, 2]);
+    await start(Object.assign({}, DAY, { opts:['4', '5', '6'] })); is('answers that are numbers are not read', said(await log()), [ALL[0]]);
+    await p.evaluate(() => { S.settings.heAudio = false; }); await start(DAY); is('instructions off: silence', said(await log()), []); await p.evaluate(() => { S.settings.heAudio = true; });
+    // no Hebrew voice on the device and one answer with no recording: none is read (the recorded ones would stand out)
+    const lit = async prob => { await p.evaluate(() => { heVoice = null; Object.defineProperty(VOICE, 'failed', { get:() => ({}), set(){}, configurable:true });      // (a page from a file cannot load the sound files: as if it had)
+      window.__lit = 0; window.__mo = new MutationObserver(m => m.forEach(x => { if(x.target.classList.contains('said')) window.__lit++; })); window.__mo.observe(document.body, { subtree:true, attributes:true, attributeFilter:['class'] }); }); await start(prob, null, 1500); return p.evaluate(() => { window.__mo.disconnect(); return window.__lit; }); };
+    is('only recordings, all of them there: read', await lit(DAY), 3); is('... one missing: none is read', await lit(Object.assign({}, DAY, { opts:['יום רביעי', 'יום שלישי', 'יום הצב הסגול'] })), 0);
+    await p.evaluate(() => { SK['g1.day'].gen = window.__g1; S.settings.heAudio = false; });
   });
   await check('the saved level', async () => {
     const r = await p.evaluate(() => { const q = newProfile({ name:'גל', grade:3 }); q.math.skills = { 'g3.col':{ s:2, n:9, ok:7, due:5, up:'', lv:2 }, 'g3.ops':{ s:2, n:9, ok:7, due:5, up:'', lv:'9' }, 'g3.pi':{ s:2, n:9, ok:7, due:5, up:'' }, 'g3.rem':{ s:1, n:1, ok:1, due:0, up:'', lv:'<b>' } };

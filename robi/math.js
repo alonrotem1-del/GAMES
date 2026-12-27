@@ -1329,7 +1329,8 @@ function mathFinish(L){
   const got = rewardLesson(bonus, fresh);
   const stats = Object.entries(L.mstat||{}).map(([id,st])=>`<span class="chip">${SK[id].icon} ${SK[id].name} · ${st.ok}/${st.n}</span>`).join('');
   const spoke = celebrate({ stars:got, title: S.gender==='f' ? 'כל הכבוד, אלופה!' : 'כל הכבוד, אלוף!', sticker, pack,
-    chips: (stats?`<div class="chips">${stats}</div>`:'') + (L.items.some(x=>x.cut) ? '<p class="note">הלכת כל כך טוב שקיצרנו את השיעור! 🚀</p>' : '') + (opened ? `<p class="note opened">${opened}</p>` : ''), back: ()=>mathMap(n.grade) });
+    effort: L.items.some(x=>x.cut) ? 'הלכת כל כך טוב שקיצרנו את השיעור! 🚀' : '',
+    chips: (stats?`<div class="chips">${stats}</div>`:'') + (opened ? `<p class="note opened">${opened}</p>` : ''), back: ()=>mathMap(n.grade) });
   if(said && S.settings.heAudio && !spoke) setTimeout(()=>{ if(document.querySelector('.opened')) sayHe(said); }, 900);
 }
 
@@ -1354,13 +1355,14 @@ function ansHTML(p){
 }
 /* ---------- what Robi says (docs/math-voice/plan.md §2.1) ----------
    A maths line is said from a Say (core.js heMath: the line in Hebrew words, and the clips it is made of). The game builds the Says of its six
-   speech paths with the functions here, and mathSays(p) gives all six for tests/math-voice.js (and the voice collector):
+   speech paths with the functions here, and mathSays(p, id) gives all of them for tests/math-voice.js (and the voice collector):
      q        the question, read when Hebrew instructions are on (core.js mathCue: heMath(p.q))
      qtap     a tap on the question bubble: the same Say (prompt's 4th argument)
      hint     the hint box after a miss, and a tap on it: said from the box's innerHTML (null for a column exercise: its box has a column's hint)
      colhint  a column exercise: the hint of each column, in the same box (one Say a column; null for other exercises)
      answer   after the second miss: "התשובה: …", said only when its Say is ok; null when it is not read at all (mathAnsSaid)
      example  the worked example: the question with its answer, as one line; null when the question is not read (an expression line)
+     opts     grades 1-2: the answers to choose from, when they are words, read one by one after the question (one Say an answer; else null)
    A question, hint or example whose Say is not ok is said by the device voice in today's words; the coverage test fails on any of them */
 const mathHintHTML = (p, t) => t ? `💡 ${t}` : `<b>💡 רמז:</b> ${p.hint ? sumsLtr(p.hint) : 'קוראים שוב את השאלה לאט.'}`;
 // the hint box's HTML as the page holds it (its innerHTML, with the browser's own escaping): what the hint is said from
@@ -1379,12 +1381,28 @@ const mathExSay = p => p.expr || !cleanHe(p.q) ? null
 // the topic line of a worked example ("נושא חדש: …") where it does not play from its recording (the skill names are recorded as written,
 // "כפל ב-2, 4, 5, 10"): a name with a number goes to the device voice in words ("כפל בשתיים, ארבע, חמש, עשר"; "× ו-:" is כפול וחלקי)
 const mathTopicDev = t => /\d/.test(t) ? heMath(t.replace(/ ו-: /g, ' וחלקי ')) : t;
-function mathSays(p){
+// "יום שני", "אי-זוגי", "שעתיים וחצי": a child of grades 1-2 may not read them yet. Numbers, signs and כן / לא are known by sight
+const mathOptSays = (p, id) => p.type==='mc' && !p.pics && /^g[12]\./.test(id||'') && p.opts.some(o=>hasHe(o)) ? p.opts.map(o=>heMath(o)) : null;
+function mathSays(p, id){
   const q = heMath(p.q);
   const col = p.type==='col' && colSteps(p.a, p.b, p.op).steps;
   return { q, qtap:q, hint: col ? null : heMath(mathBoxHTML(mathHintHTML(p))),
     colhint: col ? col.map(s => heMath(mathBoxHTML(mathHintHTML(p, s.hint)))) : null,
-    answer:mathAnsSay(p), example:mathExSay(p) };
+    answer:mathAnsSay(p), example:mathExSay(p), opts:mathOptSays(p, id) };
+}
+/* Robi reads the answers aloud, one after the other as they stand on the screen, and lights up the card he reads: every card alike, so nothing
+   hints at the right one. All of them or none (one that cannot be said here would stand out). A tap anywhere stops him, and an answer, a hint or
+   the next exercise does too (CUE). Gives read(): used after the question, and after a tap on it */
+function optReader(st, els, says){
+  let tok = 0, on = false;
+  const stop = ()=>{ tok++; if(on){ on = false; els.forEach(e=>e.classList.remove('said')); hush(); } };
+  const tap = ()=>{ if(els[0].isConnected) stop(); else st.removeEventListener('pointerdown', tap, true); };
+  st.addEventListener('pointerdown', tap, true);
+  return () => { stop(); const t = tok; return async () => { const my = CUE, live = () => t===tok && my===CUE && !!L && els[0].isConnected;
+    if(!live() || !says.every(heCan)) return; on = true;
+    for(let i=0;i<els.length && live();i++){ const e = els[i]; if(e.disabled || e.classList.contains('gone')) continue;
+      e.classList.add('said'); await sayHe(says[i]); e.classList.remove('said'); if(live()) await wait(180); }
+    if(t===tok) on = false; }; };
 }
 EX.mexample = (st, it, done) => {
   if(it.help) L.missed = [];      // a round of help comes instead of the correction round (mathHelp)
@@ -1494,7 +1512,9 @@ EX.math = (st, it, done) => {
   if(begun.length) startFit(st, start, st.querySelector('.mexpr'));
   if(input.step){ box.hidden = false; box.classList.add('spent'); }   // the room for the column hints is kept from the start: the grid never jumps
   setPowers({ hint: ()=>{ if(!box.hidden && !box.classList.contains('spent')) return false; showHint(); }, half: input.half||null });
-  mathCue(p, c);
+  const says = S.settings.heAudio && input.els ? mathOptSays(p, it.skill) : null, reader = says && optReader(st, input.els, says);
+  if(reader) pr.querySelector('.bubble').onclick = async ()=>{ const read = reader(), my = CUE; await sayHe(heMath(p.q)); if(my===CUE) read(); };      // the question again, and its answers
+  mathCue(p, c, reader && reader());
 };
 
 /* ---------- answer inputs ---------- */
@@ -1650,14 +1670,14 @@ function choiceButtons(st, p, cb, opts, rightIdx, cls){
     grid.appendChild(b);
   });
   const pw = powersFor(els, e=>e._i===rightIdx);
-  return { lock(){ locked=true; }, reveal(){ locked=true; els.forEach(e=>{ if(e._i===rightIdx) e.classList.add('hint'); e.disabled=true; }); }, half: els.length>2 ? pw.half : null };
+  return { els, lock(){ locked=true; }, reveal(){ locked=true; els.forEach(e=>{ if(e._i===rightIdx) e.classList.add('hint'); e.disabled=true; }); }, half: els.length>2 ? pw.half : null };
 }
 const optHTML = o => hasHe(o) || /<svg|class=/.test(o) ? o : XP(o);
 MATH_INPUT.mc = (st, p, cb, it) => {
   if(it && it.kick && p.opts.length===3 && !p.pics){
     let locked=false; const els = kickGame(st, { items:p.opts.map((o,i)=>({o,i})), isRight:x=>x.i===p.ans, render:x=>`<span class="kt">${optHTML(x.o)}</span>`,
       onGoal: async b=>{ locked=true; cb.ok(b); }, onSaved: ()=>cb.bad() });
-    return { lock(){ locked=true; }, reveal(){ els.forEach(e=>{ if(e._o.i===p.ans) e.classList.add('hint'); e.disabled=true; }); } };
+    return { els, lock(){ locked=true; }, reveal(){ els.forEach(e=>{ if(e._o.i===p.ans) e.classList.add('hint'); e.disabled=true; }); } };
   }
   return choiceButtons(st, p, cb, p.opts.map(optHTML), p.ans, p.pics ? 'pics' : (p.opts.every(o=>String(o).length<14) ? '' : 'words'));
 };
@@ -1694,7 +1714,7 @@ function mathReport(P){
   const part = (title, t, nodes) => { const sk = [...new Set(nodes.filter(n=>n.kind==='mlearn').map(n=>n.skill))];
     return sk.length ? `<h4>${title}${t ? ` <small>${nodes.filter(st.done).length} מתוך ${nodes.length} שלבים</small>` : ''}</h4>${sk.map(row).join('')}` : ''; };
   const body = part(`🔥 חימום: חזרה מכיתה ${GRADES[P.grade-2]||''}`, false, st.warm) + part(`${TRACKS.num.icon} ${TRACKS.num.name}`, true, st.T.num) + part(`${TRACKS.geo.icon} ${TRACKS.geo.name}`, true, st.T.geo);
-  return `<details class="report"><summary>📈 חשבון כיתה ${X}: מצב לפי נושא</summary>${body}<p class="note">הנקודות מראות כמה הנושא כבר חזק (עד 6). האחוז הוא אחוז התשובות הנכונות, כולל תיקונים.</p></details>`;
+  return `<details class="report"><summary>📈 חשבון כיתה ${X}: מצב לפי נושא</summary>${body}<p class="note">הנקודות מראות כמה הנושא כבר חזק (עד 6). האחוז הוא אחוז התשובות הנכונות, כולל תיקונים. התרגילים נעשים קשים יותר כשמצליחים, ולכן גם 80% הם הישג יפה.</p></details>`;
 }
 
 /* old saves: the warm-up marks move once to the new warm-up ids. Guarded: the tests load this file alone, with no STORE; one bad profile
