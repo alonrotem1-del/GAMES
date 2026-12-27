@@ -229,9 +229,9 @@ function openPack(free, then, series){
     if(c.r>0){ SFX.rare(c.r); if(c.r>=2) confetti(30+c.r*15); } else SFX.flip();
     if(c.id==='fb-messi' && !dupFlags[+b.dataset.i]) setTimeout(()=>say(REAL_NAMES ? 'Wow! Messi!' : 'Wow! A legendary card!'), 500);
     if(c.id==='fb-yamal' && REAL_NAMES && !dupFlags[+b.dataset.i]) setTimeout(()=>say('Lamine Yamal!'), 500);
-    b.insertAdjacentHTML('beforeend', dupFlags[+b.dataset.i] ? `<span class="dup">כפול! +${DUP_REFUND}⭐</span>` : `<span class="dup new">חדש!</span>`);
+    b.insertAdjacentHTML('beforeend', dupFlags[+b.dataset.i] ? `<span class="dup">כפול! ${gain(DUP_REFUND)}</span>` : `<span class="dup new">חדש!</span>`);
     if(flipped===PACK_SIZE){ o.querySelector('#pok').hidden=false; const s = seriesDone();
-      o.querySelector('#pmsg').innerHTML = s ? `🏆 השלמת את הסדרה "${s.name}"! +50⭐` : `יש לך ${ownedCount()} מתוך ${CARDS.length} קלפים`; }
+      o.querySelector('#pmsg').innerHTML = s ? `🏆 השלמת את הסדרה "${s.name}"! ${gain(50)}` : `יש לך ${ownedCount()} מתוך ${CARDS.length} קלפים`; }
   });
   o.querySelector('#pok').onclick = ()=>{ o.remove(); then(); };
 }
@@ -368,11 +368,11 @@ async function friendlyMatch(owned){
   SFX.whistle();
   const res = a > b ? 0 : a === b ? 1 : 2; let prize = MATCH_PRIZE[res], extra = '', cup = false;
   if(res === 0){
-    if(lg.lvl >= LEAGUE.length - 1){ lg.lvl = 0; lg.cups++; prize += CUP_BONUS; cup = true; extra = `<div class="ev cup">🏆 זכיתם בגביע הגלקסיה! בונוס +${CUP_BONUS}⭐<br><small>עונה חדשה מתחילה מההתחלה</small></div>`; }
+    if(lg.lvl >= LEAGUE.length - 1){ lg.lvl = 0; lg.cups++; prize += CUP_BONUS; cup = true; extra = `<div class="ev cup">🏆 זכיתם בגביע הגלקסיה! בונוס ${gain(CUP_BONUS)}<br><small>עונה חדשה מתחילה מההתחלה</small></div>`; }
     else { lg.lvl++; extra = `<div class="ev up">⬆️ עולים בליגה! היריבה הבאה: ${LEAGUE[lg.lvl][1]} ${LEAGUE[lg.lvl][0]}</div>`; }
   }
   S.stars += prize; S.total += prize; save();
-  line('end', `${['🏆 ניצחון!','🤝 תיקו!','💪 הפסד, בפעם הבאה!'][res]} +${prize}⭐`);
+  line('end', `${['🏆 ניצחון!','🤝 תיקו!','💪 הפסד, בפעם הבאה!'][res]} ${gain(prize)}`);
   if(extra){ feed.insertAdjacentHTML('beforeend', extra); feed.scrollTop = feed.scrollHeight; }
   if(res === 0){ confetti(cup ? 120 : 70); say('We won!'); }
   const ok = o.querySelector('#mok'); ok.hidden = false; ok.onclick = () => { o.remove(); teamScreen(); };
@@ -615,6 +615,8 @@ function buy(cost, onOk){
   if(S.stars>=cost){ S.stars-=cost; onOk(); save(); SFX.win(); confetti(30); return true; }
   SFX.soft(); toastLite(`צריך עוד ${cost-S.stars} ⭐. ${G('בוא','בואי')} נשחק ונאסוף!`); return false;
 }
+/* a wardrobe tile that is not owned yet: in full colour with its price on a yellow pill when the child has the stars for it, dimmed only when not */
+const canBuy = (own, cost) => own ? '' : S.stars >= cost ? ' can' : ' lock', costHTML = cost => S.stars >= cost ? starPrice(cost) : '⭐'+cost;
 function shopRobi(pn){
   pn.appendChild(h('div','shopbox', robiSVG('bob')));
   pn.appendChild(h('p','note','כל תרגיל שמשלימים נותן ⭐. הדברים היקרים שווים חיסכון!'));
@@ -622,8 +624,8 @@ function shopRobi(pn){
     const wrap = h('div'); wrap.appendChild(h('h3','',title)); const g=h('div','sgrid');
     Object.entries(items).forEach(([id,[val,cost,name]])=>{
       const own = S.owned[kind].includes(id), on = S[kind]===id;
-      const b = h('button','sitem'+(on?' on':'')+(own?'':' lock'));
-      b.innerHTML = (kind==='color' ? `<span class="sw" style="background:${val}"></span>` : `<span class="mini">${robiSVG('', S.color, kind==='hat' ? id : S.hat, kind==='face' ? id : S.face).replace('viewBox="0 0 120 150"', 'viewBox="0 -22 120 116"')}</span>`) + `<span class="cost">${own ? (on?'✓':name) : '⭐'+cost}</span>`;
+      const b = h('button','sitem'+(on?' on':'')+canBuy(own, cost));
+      b.innerHTML = (kind==='color' ? `<span class="sw" style="background:${val}"></span>` : `<span class="mini">${robiSVG('', S.color, kind==='hat' ? id : S.hat, kind==='face' ? id : S.face).replace('viewBox="0 0 120 150"', 'viewBox="0 -22 120 116"')}</span>`) + `<span class="cost">${own ? (on?'✓':name) : costHTML(cost)}</span>`;
       b.setAttribute('aria-label', name);
       b.onclick = ()=>{
         if(own){ S[kind]=id; save(); SFX.tap(); shop('robi'); return; }
@@ -645,8 +647,8 @@ function shopCards(pn){
   top.querySelector('#shelf').onclick = ()=>{ SFX.tap(); shelfScreen(); };
   const packs = h('div','packs');
   packs.innerHTML = favSeries().map(s=>{ const cs=CARDS.filter(c=>c.s===s.id), have=cs.filter(c=>S.cards[c.id]).length;
-      return `<button class="packbtn" data-s="${s.id}"><span class="pe">${s.e}</span><span class="pt"><b>${s.name}</b><small>${have}/${cs.length}</small></span><span class="pc">⭐${PACK_COST}</span></button>`; }).join('') +
-    `<button class="packbtn" data-s=""><span class="pe">🎲</span><span class="pt"><b>חבילה מעורבת</b><small>מכל הסדרות</small></span><span class="pc">⭐${MIX_COST}</span></button>`;
+      return `<button class="packbtn" data-s="${s.id}"><span class="pe">${s.e}</span><span class="pt"><b>${s.name}</b><small>${have}/${cs.length}</small></span><span class="pc">${starPrice(PACK_COST)}</span></button>`; }).join('') +
+    `<button class="packbtn" data-s=""><span class="pe">🎲</span><span class="pt"><b>חבילה מעורבת</b><small>מכל הסדרות</small></span><span class="pc">${starPrice(MIX_COST)}</span></button>`;
   pn.appendChild(packs);
   packs.querySelectorAll('.packbtn').forEach(b=>b.onclick=()=>openPack(false, ()=>shop('cards'), b.dataset.s||null));
   pn.appendChild(h('p','note',`בכל חבילה ${PACK_SIZE} קלפים מהסדרה שבחרת, ולפחות אחד חדש. קלף כפול מחזיר ${DUP_REFUND}⭐. אפשר גם לקנות קלף מסתורי: ${G('לחץ','לחצי')} על "?" באלבום. רואים רק כמה הוא נדיר, ומגלים מה יש בו רק אחרי הקנייה (רגיל ${CARD_PRICE[0]}⭐ · נדיר ${CARD_PRICE[1]}⭐ · אפי ${CARD_PRICE[2]}⭐ · אגדי ${CARD_PRICE[3]}⭐). השלמת סדרה = +50⭐, קבוצה או מדף מלאים = עוד ${TEAM_BONUS}⭐.` + ` 👑 את ${RARE_N} הקלפים הכי נדירים בכל סדרה ${isFull() ? 'אפשר לקנות גם' : 'קונים רק'} בכתרי זהב, שמקבלים בשלבי הזהב שבמפה.`));
@@ -664,7 +666,7 @@ function shopCards(pn){
 /* owned: show it; not owned yet: show it and offer to buy it straight away: for stars, or for gold crowns when it is one of the rarest */
 function showCard(c, after){
   const own = +S.cards[c.id]||0, price = CARD_PRICE[c.r], rn = RARITY[c.r].name, rk = rareRank(c), cc = rk >= 0 ? RARE_COST[rk] : 0, crowns = crownsLeft();
-  const starBuy = `<button class="btn btn-sun" id="cbuy">🛒 לקנות את הקלף המסתורי · ${price}⭐</button>${S.stars<price?`<p class="note">יש לך ${+S.stars||0}⭐. עוד ${price-S.stars}⭐ והוא שלך!</p>`:''}`;
+  const starBuy = `<button class="btn btn-sun" id="cbuy">🛒 לקנות את הקלף המסתורי · ${starPrice(price)}</button>${S.stars<price?`<p class="note">יש לך ${+S.stars||0}⭐. עוד ${price-S.stars}⭐ והוא שלך!</p>`:''}`;
   const crownBuy = !cc ? '' : crowns >= cc ? `<button class="btn btn-sun" id="ccrown">👑 לקנות ב-${heCount(cc, 'כתר', 'כתרים')} זהב</button>`
     : `<p class="note">👑 זה אחד הקלפים הכי נדירים, ${crownOnly(c) ? 'ואותו קונים רק בכתרי זהב' : 'ואפשר לקנות אותו גם בכתרי זהב'}: ${heCount(cc, 'כתר', 'כתרים')}. ${crowns ? `יש לך ${crowns===1 ? 'כתר אחד' : heCount(crowns, 'כתר', 'כתרים')}.` : 'עוד אין לך כתרים.'} כתרים מקבלים בשלבי הזהב שבמפה.</p>`;
   const o = h('div','overlay pad', `<div class="bigcard">${cardHTML(c)}</div>
@@ -693,7 +695,7 @@ function revealCard(c, after){
     SFX.rare(c.r); confetti(30 + c.r*20);
     if(c.leg) setTimeout(()=>say(c.id==='fb-messi' && REAL_NAMES ? 'Wow! Messi!' : 'Wow!'), 400); else if(c.sq) squishSound(); else if(c.cr) setTimeout(()=>creaSound(), 300);
     const s = seriesDone();
-    o.querySelector('#pmsg').innerHTML = s ? `🏆 השלמת את הסדרה "${s.name}"! +50⭐` : `יש לך ${ownedCount()} מתוך ${CARDS.length} קלפים`;
+    o.querySelector('#pmsg').innerHTML = s ? `🏆 השלמת את הסדרה "${s.name}"! ${gain(50)}` : `יש לך ${ownedCount()} מתוך ${CARDS.length} קלפים`;
     o.querySelector('#pok').hidden = false;
   };
   o.querySelector('#pok').onclick = ()=>{ o.remove(); (after||(()=>{}))(); };
@@ -704,7 +706,7 @@ function shopShip(pn){
   const g1 = h('div','sgrid');
   Object.entries(VIEWS).forEach(([id,[e,cost,name]])=>{
     const own=S.owned.view.includes(id), on=S.view===id;
-    const b=h('button','sitem'+(on?' on':'')+(own?'':' lock'), `<span>${e}</span><span class="cost">${own?(on?'✓':name):'⭐'+cost}</span>`);
+    const b=h('button','sitem'+(on?' on':'')+canBuy(own, cost), `<span>${e}</span><span class="cost">${own?(on?'✓':name):costHTML(cost)}</span>`);
     b.onclick=()=>{ if(own){ S.view=id; save(); shop('ship'); return; } if(buy(cost,()=>{ S.owned.view.push(id); S.view=id; })) shop('ship'); };
     g1.appendChild(b);
   });
@@ -737,7 +739,7 @@ function shopPet(pn){
     <div class="xpbar"><i style="width:${nx?Math.round(100*p.xp/nx):100}%"></i></div>
     <p class="note">${nx ? (st.n===0 ? `עוד ${nx-p.xp} נקודות והביצה תבקע! כל שיעור = ${PET_LESSON_XP} נקודות.` : `עוד ${nx-p.xp} נקודות לשלב הבא. כל שיעור = ${PET_LESSON_XP} נקודות.`) : `${pName} הגיע לשלב הגיבור! ✨`}</p>
     <div class="row"><button class="btn btn-ghost" id="pet-hug">🤗 ללטף</button><button class="btn btn-ghost" id="pet-play">🎾 לשחק</button>
-      <button class="btn btn-sun" id="treat" ${treats>=3?'disabled':''}>🍪 פינוק · ${TREAT_COST}⭐</button></div>`);
+      <button class="btn btn-sun" id="treat" ${treats>=3?'disabled':''}>🍪 פינוק · ${starPrice(TREAT_COST)}</button></div>`);
   pn.appendChild(box);
   // all my pets: tap one to play with it; a new egg once the current pet has hatched
   const others = S.pets || (S.pets = []), owned = [p, ...others].map(x=>x.type), free = Object.keys(PETS).filter(k=>!owned.includes(k));
@@ -764,7 +766,7 @@ function shopPet(pn){
 function shopPower(pn){
   pn.appendChild(h('p','note','עזרים משתמשים בהם בזמן שיעור, בשורת הכפתורים שמתחת לפס ההתקדמות.'));
   Object.entries(POWERS).forEach(([k,p])=>{
-    const row = h('div','prow', `<span class="pe">${p.e}</span><span class="pt"><b>${p.name}</b><small>${p.info}</small></span><span class="pc">יש לך ${+S.power[k]||0}${k==='double'&&+S.doubleLeft?` · פעיל: עוד ${+S.doubleLeft}`:''}</span><button class="btn btn-sun">⭐${p.cost}</button>`);
+    const row = h('div','prow', `<span class="pe">${p.e}</span><span class="pt"><b>${p.name}</b><small>${p.info}</small></span><span class="pc">יש לך ${+S.power[k]||0}${k==='double'&&+S.doubleLeft?` · פעיל: עוד ${+S.doubleLeft}`:''}</span><button class="btn btn-sun">${starPrice(p.cost)}</button>`);
     row.querySelector('button').onclick=()=>{ if(buy(p.cost, ()=>S.power[k]=(S.power[k]||0)+1)) shop('power'); };
     pn.appendChild(row);
   });

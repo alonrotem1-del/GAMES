@@ -65,7 +65,7 @@ const probe = () => {
   try{ rollPack(); SERIES.forEach(s => rollPack(s.id)); } finally{ weightedPick = wp; }
   o.rareInPacks = rare.filter(c => seen.has(c.id)).length;
   showCard(rare[0], () => {}); const sh = document.querySelector('.overlay:last-of-type');
-  o.cardStarBuy = !!(sh && [...sh.querySelectorAll('button')].some(b => /⭐/.test(b.textContent) && !/👑/.test(b.textContent)));
+  o.cardStarBuy = !!(sh && [...sh.querySelectorAll('button')].some(b => (/⭐/.test(b.textContent) || b.querySelector('.price svg')) && !/👑/.test(b.textContent)));
   o.cardOnlyCrowns = !!(sh && /קונים רק בכתרי זהב/.test(sh.textContent)); document.querySelectorAll('.overlay').forEach(x => x.remove());
   // every stage: English, every level this version has; maths, every grade
   o.enStages = enLevels().map(k => levelPath(k)).flat(); o.enFree = o.enStages.filter(n => freeStage(n)).length; o.enStages = o.enStages.length;
@@ -163,14 +163,14 @@ const probe = () => {
     /* a new child through the form (the first one), and the tour closed */
     const firstChild = async (p, name) => {
       await p.click('.splash .btn'); await p.waitForSelector('#pf'); await p.fill('#pname', name);
-      await p.click('#pgr [data-v="2"]'); await p.click('#pf button[type=submit]'); await p.waitForSelector('.hub');
+      await p.click('#pg [data-v="m"]'); await p.click('#pgr [data-v="2"]'); await p.click('#pf button[type=submit]'); await p.waitForSelector('.hub');
       await p.evaluate(() => { if(typeof tourClose==='function') tourClose(); }); await p.waitForTimeout(150);
     };
     /* a second child from the players' list: the form, or the full game's sheet */
     const secondChild = async (p, name = 'שני') => {
       await p.evaluate(() => splash()); await p.click('#plist .btn-ghost'); await p.waitForTimeout(200);
       const r = { form:!!await p.$('#pf'), sheet:!!await p.$('.paidsheet') };
-      if(r.form){ await p.fill('#pname', name); await p.click('#pf button[type=submit]'); await p.waitForSelector('.hub');
+      if(r.form){ await p.fill('#pname', name); await p.click('#pg [data-v="m"]'); await p.click('#pgr [data-v="2"]'); await p.click('#pf button[type=submit]'); await p.waitForSelector('.hub');
         await p.evaluate(() => { if(typeof tourClose==='function') tourClose(); }); }
       else await p.evaluate(() => document.querySelectorAll('.overlay').forEach(x => x.remove()));
       r.kids = await p.evaluate(() => STORE.profiles.length);

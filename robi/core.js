@@ -18,8 +18,10 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function fitScreen(){
   const m = document.querySelector('meta[name=viewport]'); if(!m) return;
   const land = matchMedia('(orientation: landscape)').matches, a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
-  const cw = land ? b : a, ch = land ? a : b, s = Math.min(cw/480, ch/740);
-  m.setAttribute('content', s > 1.15 && matchMedia('(pointer: coarse)').matches ? `width=${Math.round(cw/s)}, viewport-fit=cover` : 'width=device-width, initial-scale=1, viewport-fit=cover');
+  // 860 px high, not a phone's 740: the browser's own bars take some of it (an iPad in Safari has 790 left), and a lesson has to have the room to grow
+  // into (app.css, "tall screens"). The limit of 1.1 keeps a small tablet (600x960) scaled too
+  const cw = land ? b : a, ch = land ? a : b, s = Math.min(cw/480, ch/860);
+  m.setAttribute('content', s > 1.1 && matchMedia('(pointer: coarse)').matches ? `width=${Math.round(cw/s)}, viewport-fit=cover` : 'width=device-width, initial-scale=1, viewport-fit=cover');
 }
 fitScreen(); addEventListener('orientationchange', ()=>setTimeout(fitScreen, 250));
 /* web version on a real site (not the Android app, not a preview frame): keep a copy for playing without internet */
@@ -163,6 +165,7 @@ function fixProfile(o){
     Object.keys(p.gold.at).forEach(k=>{ p.gold.at[k] = Math.min(p.gold.at[k], 1e14); });
     Object.keys(p.gold.crown).forEach(k=>{ if(p.gold.crown[k]) p.gold.crown[k] = 1; else delete p.gold.crown[k]; });
   }
+  if('pause' in p) p.pause = fixPause(p.pause);      // lessons left in the middle
   p.created = cleanNum(p.created, 1e14) || Date.now();
   // day records (drawn in the parents' zone): date keys and numbers only
   const days = {};
@@ -175,6 +178,28 @@ function fixProfile(o){
   if(!hasKey(COLORS, p.color)) p.color='blue'; if(!hasKey(HATS, p.hat)) p.hat='none'; if(!hasKey(FACES, p.face)) p.face='none';
   fixLater(p);
   return p;
+}
+/* lessons left in the middle (pauseLesson): numbers, ids and plain text without a sign of markup. A lesson whose questions do not pass keeps its
+   counts (stars still owed) and starts from the beginning. What the words and skills are is checked when it is opened (resumeLesson) */
+const PLAIN = /^[^<>&"`\\\u0000-\u001f\u007f]{0,200}$/;
+const PAUSE_MAX = 4, PAUSE_LEN = 24000;
+function plainData(v, depth){
+  if(v===null || typeof v==='boolean') return true;
+  if(typeof v==='number') return Number.isFinite(v);
+  if(typeof v==='string') return PLAIN.test(v);
+  if(depth > 6) return false;
+  return Array.isArray(v) ? v.every(x=>plainData(x, depth+1)) : isObj(v) && Object.keys(v).every(k=>KEY_OK.test(k) && k!=='__proto__' && plainData(v[k], depth+1));
+}
+function fixPause(a){
+  const n = (v, max) => cleanNum(typeof v==='number' ? v : 0, max), rec = (r, f) => { const o = {}; if(isObj(r)) Object.keys(okKeys(r)).forEach(k=>{ const v = f(r[k]); if(v!==null) o[k] = v; }); return o; };
+  const bool = v => typeof v==='boolean' ? v : null, seen = new Set();
+  return (Array.isArray(a) ? a : []).filter(x=>isObj(x) && typeof x.id==='string' && KEY_OK.test(x.id) && !seen.has(x.id) && seen.add(x.id)).slice(0, PAUSE_MAX).map(x=>{
+    const items = Array.isArray(x.items) && x.items.length <= 150 && x.items.every(it=>isObj(it) && typeof it.t==='string') && plainData(x.items, 0) && JSON.stringify(x.items).length <= PAUSE_LEN ? x.items : null;
+    const q = { id:x.id, gold:!!x.gold, at:n(x.at, 1e14), i:n(x.i, 150), stars:n(x.stars, 200), scored:n(x.scored, 200), ok:n(x.ok, 200), round:n(x.round, 9), row:n(x.row, 9),
+      res:rec(x.res, bool), app:rec(x.app, bool), ms:rec(x.ms, v=>isObj(v) ? { n:n(v.n, 200), ok:n(v.ok, 200) } : null),
+      miss:(Array.isArray(x.miss) ? x.miss : []).filter(k=>Number.isInteger(k) && k>=0 && k<150).slice(0, 60),
+      early:(Array.isArray(x.early) ? x.early : []).filter(w=>typeof w==='string' && PLAIN.test(w)).slice(0, 20), items };
+    q.paid = Math.min(q.stars, n(x.paid, 200)); q.ok = Math.min(q.ok, q.scored); return q; });
 }
 /* pets, favourites, the ship view and the slime shelf are checked against lists from rewards.js and slime.js, which load after
    this file: here once they exist (imports, app start on Android), and at the end of those files for the first load */
@@ -249,6 +274,7 @@ const ICON = {
   brush: '<svg viewBox="0 0 24 24" class="ic"><path d="M14.5 3.5l6 6-8 8-6-6z" fill="#ffc93c" stroke="#22245e" stroke-width="1.8" stroke-linejoin="round"/><path d="M6.5 11.5l6 6c-1 2.5-3.5 3.5-7.5 3 .5-4 1-7 1.5-9z" fill="#ff8fcf" stroke="#22245e" stroke-width="1.8" stroke-linejoin="round"/></svg>',
   plus:  '<svg viewBox="0 0 24 24" class="ic"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
   close: '<svg viewBox="0 0 24 24" class="ic"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
+  exit:  '<svg viewBox="0 0 24 24" class="ic"><path d="M11 4h7v16h-7M14 12H4M8 7.5L3.5 12 8 16.5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
   bot:   '<svg viewBox="0 0 24 24" class="ic"><path d="M12 2.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="2.6" r="1.6" fill="#ffc93c"/><rect x="4" y="6" width="16" height="12" rx="4.5" fill="currentColor"/><rect x="6.6" y="8.6" width="10.8" height="6.8" rx="3" fill="#22245e"/><circle cx="9.8" cy="12" r="1.5" fill="#53d3f5"/><circle cx="14.2" cy="12" r="1.5" fill="#53d3f5"/><rect x="8" y="18.5" width="8" height="3.5" rx="1.5" fill="currentColor"/></svg>',
   card:  '<svg viewBox="0 0 24 24" class="ic"><rect x="3" y="5" width="11" height="15" rx="2.5" transform="rotate(-12 8.5 12.5)" fill="currentColor" opacity=".55"/><rect x="9" y="3.5" width="11" height="15" rx="2.5" transform="rotate(8 14.5 11)" fill="currentColor"/><path d="M14.6 8.2l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2.1 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="#22245e"/></svg>',
   rocket:'<svg viewBox="0 0 24 24" class="ic"><path d="M14.5 3.5c3-1 5.5-1 6 0s0 3-1 6l-6 6-5-5z" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.8" fill="#22245e"/><path d="M8.5 10.5L5 11l-2 3 4 .5zM13.5 15.5L13 19l-3 2-.5-4z" fill="currentColor" opacity=".7"/><path d="M6.5 17.5c-1 1-1.5 3-1.5 3s2-.5 3-1.5" stroke="#ff7a3d" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
@@ -259,6 +285,11 @@ const ICON = {
   parents:'<svg viewBox="0 0 24 24" class="ic"><circle cx="8.5" cy="6.5" r="3.2" fill="currentColor"/><path d="M2.5 21c0-4.4 2.6-8 6-8s6 3.6 6 8z" fill="currentColor"/><circle cx="17" cy="10.5" r="2.5" fill="currentColor" opacity=".8"/><path d="M12.8 21c.3-3.4 2-5.8 4.2-5.8s3.9 2.4 4.2 5.8z" fill="currentColor" opacity=".8"/></svg>',
   user:  '<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M4 21c.6-4.4 3.8-7 8-7s7.4 2.6 8 7z" fill="currentColor"/></svg>'
 };
+/* on yellow a star is drawn dark (darkStar), because the emoji's own yellow disappears there. gain: "+13⭐" as one left-to-right piece: in a
+   right-to-left line the plus sign would otherwise move to the number's other side ("13+"); sun: on yellow. starPrice: a price on a yellow button */
+const darkStar = '<svg viewBox="0 0 24 24" class="ic" role="img" aria-label="כוכבים"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.8z" fill="#4a3300"/></svg>';
+const gain = (n, sun) => `<span class="gain${sun ? ' price' : ''}" dir="ltr">+${n}${sun ? darkStar : '⭐'}</span>`;
+const starPrice = n => `<span class="price">${darkStar}${n}</span>`;
 function dayRec(){ const k=today(); return S.days[k] || (S.days[k]={lessons:0,ms:0}); }
 /* Break reminder: every child has their own clock for this sitting. Switching child pauses one clock and
    runs the other; a child back after more than 30 minutes starts a fresh sitting. The app in the background doesn't count. */
@@ -289,8 +320,10 @@ function actTick(){
 addEventListener('pointerdown', actTick, true); addEventListener('keydown', actTick, true);
 addEventListener('pointermove', ()=>{ if(ACT && Date.now() - ACT.t > 5000) actTick(); }, {capture:true, passive:true});   // a long drag (kneading slime) is play too
 const lessonMinutes = () => { const c = S && SITTING[S.id]; return c ? (c.lms||0) / 60000 : 0; };
-// hidden: the minutes so far are saved, unless another page (a second tab) saved since: its copy is never overwritten
-addEventListener('visibilitychange', ()=>{ if(document.hidden){ actTick(); ACT = null; try{ if(S && localStorage.getItem(KEY) === SAVED) save(true); }catch(e){} clockTo(null); } else if(S && SITTING[S.id] && !SITTING[S.id].on) clockTo(S.id); });
+// hidden: the minutes so far are saved, with the place in an open lesson (the page may be closed from there), unless another page (a second
+// tab) saved since: its copy is never overwritten. pagehide: an older Safari leaves a page with no visibilitychange
+addEventListener('pagehide', ()=>{ try{ if(S && L && localStorage.getItem(KEY) === SAVED && pauseLesson()) save(true); }catch(e){} });
+addEventListener('visibilitychange', ()=>{ if(document.hidden){ actTick(); ACT = null; try{ if(S && localStorage.getItem(KEY) === SAVED){ pauseLesson(); save(true); } }catch(e){} clockTo(null); } else if(S && SITTING[S.id] && !SITTING[S.id].on) clockTo(S.id); });
 
 /* =========================================================
    SPEECH & SOUND
@@ -892,7 +925,8 @@ const coach = (k, v) => typeof coachFor==='function' ? coachFor(k, v) : null;
 async function cue(enText){
   const my = ++CUE, c = L && L.coach && !L.coach.on ? L.coach : null;
   if(c && typeof coachMark==='function'){ c.on = true; coachMark(c); }
-  await wait(380); if(my !== CUE || !L) return;
+  if(L) L.ask = enText ? ()=>say(enText) : null;
+  await wait(380); if(my !== CUE || !L || leaving()) return;
   if(L.heCue){ L.heCue=false; const b=document.querySelector('.prompt .bubble'); if(b) await sayHe(b.dataset.he||b.textContent, true); if(my !== CUE || !L) return; }
   if(enText) await say(enText);
   if(c && my === CUE && L && L.coach === c && typeof coachShow==='function') coachShow(c);      // a short phone: the button the line named comes into view
@@ -901,7 +935,8 @@ async function cue(enText){
 function mathCue(p, c){
   const my = ++CUE; if(c && typeof coachMark==='function') coachMark(c);
   const readQ = !!S.settings.heAudio && (!p.expr || p.q !== L.saidQ); if(readQ) L.saidQ = p.q;
-  setTimeout(async ()=>{ if(my !== CUE || !L) return; if(c) await sayHe(c.sp || c.t); if(my !== CUE || !L) return;
+  L.ask = readQ ? ()=>sayHe(heMath(p.q)) : null;
+  setTimeout(async ()=>{ if(my !== CUE || !L || leaving()) return; if(c) await sayHe(c.sp || c.t); if(my !== CUE || !L) return;
     if(c && typeof coachShow==='function') coachShow(c); if(readQ) sayHe(heMath(p.q)); }, 300);
 }
 
@@ -1049,13 +1084,97 @@ function runLesson(node, items, hooks){
   if(!items.length){ hooks.back(); return; }
   L = { node, items, i:0, stars:0, scored:0, firstOk:0, res:{}, missed:[], round:0, start:Date.now(), hooks, seen:new Set(), double:!node.place && (S.doubleLeft||0)>0, pw:{}, gold: node.place ? false : GOLD_NEXT };
   GOLD_NEXT = false;
+  const first = L, on = resumeLesson(L);
   app.innerHTML = `<div class="ltop pad"><button class="iconbtn" id="x" aria-label="יציאה">${ICON.close}</button>
       <div class="bar"><div class="fill" id="fill"></div><span class="rk" id="rk">🚀</span></div></div>
     <div class="pwbar pad" id="pwbar"></div>
     <div class="stage pad" id="stage"></div>
     <div class="toast pad" id="toast"></div>`;
   document.getElementById('x').onclick = confirmExit;
-  nextItem();
+  if(!on){ nextItem(); return; }
+  try{ nextItem(); toastLite('ממשיכים מאיפה שעצרנו!'); }
+  catch(e){ console.warn(e); if(L===first){ dropPause(node.id); GOLD_NEXT = L.gold; runLesson(node, items, hooks); } }      // a question that cannot be drawn: the lesson from its start
+}
+/* ---------- a lesson left in the middle ----------
+   Its stars are the child's at once, and the next start of the same stage goes on from the same question, up to PAUSE_DAYS later (after that
+   the new words are not fresh any more, so it starts again). S.pause holds the last few, newest first: the place, the counts, and the questions
+   as plain data, a word by its English and a level-3 sentence by its id, so a transfer code can bring nothing that is not the game's own.
+   paid: the stars already given (the end of the lesson gives the rest, rewardLesson); app: the word results already in S.words */
+const PAUSE_DAYS = 7;
+const pausedAt = (id, gold) => S && Array.isArray(S.pause) ? S.pause.find(p=>p.id===id && p.gold===!!gold && p.items && Date.now() - p.at < PAUSE_DAYS*864e5) : null;
+const dropPause = id => { if(Array.isArray(S.pause)){ S.pause = S.pause.filter(p=>p.id!==id); if(!S.pause.length) delete S.pause; } };
+/* one value of a question <-> plain data. The same object twice in a question (the right answer among its options) stays one object: {r} */
+function packVal(v, seen){
+  if(v===null || typeof v==='boolean' || typeof v==='number' && Number.isFinite(v) || typeof v==='string' && PLAIN.test(v)) return v;
+  if(Array.isArray(v)) return v.map(x=>packVal(x, seen));
+  if(isObj(v)){
+    if(v.en && WORDMAP.get(v.en)===v) return { w:v.en };
+    if(typeof v.id==='string' && S3MAP.get(v.id)===v) return { s:v.id };
+    if(typeof v.id==='string' && v.id.includes('~')) return { p:v.id };      // another picture of a sentence's scene (picOpts)
+    const at = seen.indexOf(v); if(at >= 0) return { r:at };
+    seen.push(v); const o = {}; Object.keys(v).forEach(k=>{ if(v[k]!==undefined) o[k] = packVal(v[k], seen); }); return { o };
+  }
+  throw new Error('not plain');
+}
+function unpackVal(v, seen){
+  if(v===null || typeof v!=='object') return v;
+  if(Array.isArray(v)) return v.map(x=>unpackVal(x, seen));
+  const need = x => { if(!x) throw new Error('gone'); return x; };
+  if('w' in v) return need(WORDMAP.get(v.w));
+  if('s' in v) return need(S3MAP.get(v.s));
+  if('p' in v) return need(sceneOpt(String(v.p)));
+  if('r' in v) return need(seen[v.r]);
+  const o = {}; seen.push(o); Object.keys(need(isObj(v.o) && v.o)).forEach(k=>{ o[k] = unpackVal(v.o[k], seen); }); return o;
+}
+/* a story's question (level 3) is kept by its key alone: its pictures may be drawn scenes, and the story has them */
+const packItem = it => { if(it.ctx!=null) return { t:it.t, q:String(it.key), retry:it.retry||0 };
+  const seen = [], o = {}; Object.keys(it).forEach(k=>{ if(it[k]!==undefined) o[k] = packVal(it[k], seen); }); return o; };
+function unpackItem(q){
+  if('q' in q){ const g = +String(q.q).split('.')[1], it = STORIES[g] && buildStory({ group:g }).find(x=>x.key===q.q); if(!it) throw new Error('gone');
+    return q.retry ? Object.assign(it, { retry:cleanNum(q.retry, 2) }) : it; }
+  const seen = [], it = {}; Object.keys(q).forEach(k=>{ it[k] = unpackVal(q[k], seen); });
+  if(!hasKey(EX, it.t) || it.skill!==undefined && !hasKey(SK, it.skill)) throw new Error('gone');
+  return it;
+}
+/* keeps the open lesson's place (true when there is one to keep: at least one question was answered). Robi's tower always starts again */
+function pauseLesson(){
+  const l = L; if(!l || !S || l.end || !l.scored || l.node.place || !KEY_OK.test(String(l.node.id))) return false;
+  let items = null;
+  try{ items = l.items.map(packItem); if(JSON.stringify(items).length > PAUSE_LEN || !plainData(items, 0)) items = null; }catch(e){}      // (a question that is not plain data: the stars are kept, not the place)
+  const p = { id:l.node.id, gold:!!l.gold, at:Date.now(), i:l.i, stars:l.stars, paid:l.paid||0, scored:l.scored, ok:l.firstOk, round:l.round, row:l.missRow||0,
+    res:Object.assign({}, l.res), app:Object.assign({}, l.app), ms:JSON.parse(JSON.stringify(l.mstat||{})), miss:l.missed.map(it=>l.items.indexOf(it)).filter(k=>k>=0), early:l.node.early||[], items };
+  dropPause(p.id); S.pause = [p].concat(S.pause||[]).slice(0, PAUSE_MAX);
+  return true;
+}
+/* the lesson just started goes on from its kept place (false: there is none, or it does not fit this version any more) */
+function resumeLesson(l){
+  const p = l.node.place ? null : pausedAt(l.node.id, l.gold); if(!p) return false;
+  try{
+    const items = p.items.map(unpackItem); if(p.i >= items.length) return false;
+    Object.assign(l, { items, i:p.i, stars:p.stars, paid:p.paid, scored:p.scored, firstOk:p.ok, round:p.round, missRow:p.row, res:Object.assign({}, p.res), app:Object.assign({}, p.app),
+      missed:p.miss.map(k=>items[k]).filter(Boolean) });
+    const ms = {}; Object.keys(p.ms).forEach(k=>{ if(hasKey(SK, k)) ms[k] = Object.assign({}, p.ms[k]); }); if(Object.keys(ms).length) l.mstat = ms;
+    if(l.node.kind==='review') l.node.early = p.early.slice();
+    return true;
+  }catch(e){ return false; }
+}
+/* leaving: the stars so far and the results of the words asked so far are saved now. Gives how many stars were added */
+function leaveLesson(){
+  const l = L, n = l.node.place ? 0 : Math.max(0, l.stars - (l.paid||0));
+  S.stars += n; S.total += n; l.paid = (l.paid||0) + n;
+  if(!l.node.place && l.scored){
+    const asked = new Set(); l.items.slice(0, l.i).forEach(it=>{ if(!it.noStar) (it.words || [it.w]).forEach(w=>{ if(w && w.en) asked.add(w.en); }); });
+    const now = newResults(l), r = {}; Object.keys(now).forEach(k=>{ if(asked.has(k)) r[k] = now[k]; });
+    applyLessonResults(r, l.node.early); l.app = Object.assign(l.app||{}, r);
+  }
+  pauseLesson(); save(); return n;
+}
+/* a lesson's word results that S.words does not have yet (all of them, in a lesson that was never left) */
+function newResults(l){ const r = {}; Object.keys(l.res).forEach(k=>{ if(!l.app || l.app[k]!==l.res[k]) r[k] = l.res[k]; }); return r; }
+/* stars of a lesson that was closed with the page (nobody pressed "לצאת"): given when the child comes back */
+function owedStars(){
+  let n = 0; (S.pause||[]).forEach(p=>{ n += Math.max(0, p.stars - p.paid); p.paid = p.stars; });
+  S.stars += n; S.total += n; return n;
 }
 /* the questions still to come include the missed ones (they come back in the correction round), so the rocket only goes forward:
    a miss moves it a little less than a right answer, and the correction round does not take it back */
@@ -1079,9 +1198,9 @@ function nextItem(){
   const ty = it.t.replace(/4$/, '');      // listen4 is listen with four pictures: its instruction is read once a lesson with listen's (and not after listen's first-time line)
   L.heCue = S.settings.heAudio && !L.seen.has(ty); L.seen.add(ty);
   L.pw = {}; L.struck = false; L.retryNow = !!it.retry; L.once = !!it.pl; L.idk = null; L.took = false; L.openAt = Date.now(); renderPowers();
-  let finished = false;
+  let finished = false; const cur = L;
   const done = ok => {
-    if(finished) return; finished = true;
+    if(finished || L!==cur) return; finished = true;      // (a late answer or timer of a lesson that was left never counts in the next one)
     const key = it.key || (it.w && it.w.en);
     if(key) L.res[key] = (L.res[key]!==false) && ok;
     if(it.words) it.words.forEach(w=>{ if(L.res[w.en]===undefined) L.res[w.en]=true; });
@@ -1093,18 +1212,23 @@ function nextItem(){
   // a one-try question (Robi's tower): "don't know" is an answer too, and moves on like a pick, marked and after the same pause (L.took: one
   // answer a question, a pick or this; tapTooSoon: not in the question's first moments). It sits in the powers' row, which the tower has no
   // powers for: in view on every screen, also over four big pictures on a short phone. The pause keeps its successor from coming up under the finger
-  if(it.pl){ const me = L; L.idk = async ()=>{ if(finished || L!==me || L.took || tapTooSoon()) return; L.took = true; SFX.tap(); renderPowers();
-    await wait(450); if(L===me) done(false); }; renderPowers(); }
+  if(it.pl){ L.idk = async ()=>{ if(finished || L!==cur || L.took || tapTooSoon()) return; L.took = true; SFX.tap(); renderPowers();
+    await wait(450); done(false); }; renderPowers(); }
   (EX[it.t] || EX.listen)(st, it, done);
   if(it.ctx!=null && typeof storyCtx==='function') storyCtx(st, it.ctx);      // a story's question (english-levels.js): the 📜 button opens the story again
 }
+const leaving = () => !!document.querySelector('.exitov');      // the question is open: nothing new is said behind it (cue, mathCue)
+const heStars = n => n===1 ? 'כוכב אחד' : n + ' כוכבים';      // shown, not said
 function confirmExit(){
-  const tower = L && L.node.place;      // Robi's tower: leaving it goes home, and it starts again on the next visit to English
-  const o = h('div','overlay pad', `${robiSVG('')}<h2>${tower ? 'לצאת מהמגדל?' : 'לצאת מהשיעור?'}</h2><p>${tower ? 'אפשר לחזור ולטפס מההתחלה מתי שרוצים.' : 'רובי יחכה לך במפה. אפשר להמשיך מתי שרוצים.'}</p>
-    <div class="row"><button class="btn btn-go" id="stay">להמשיך לשחק</button><button class="btn btn-ghost" id="leave">לצאת</button></div>`);
+  if(!L || leaving()) return;
+  CUE++; hush();      // Robi stops talking while the child reads
+  const tower = L.node.place, n = Math.max(0, L.stars - (L.paid||0)), kept = !tower && pauseLesson() && !!pausedAt(L.node.id, L.gold);      // Robi's tower: leaving it goes home, and it starts again on the next visit to English
+  const o = h('div','overlay pad exitov', `${robiSVG('')}<h2>${tower ? 'לצאת מהמגדל?' : 'לצאת מהשיעור?'}</h2><p>${tower ? 'אפשר לחזור ולטפס מההתחלה מתי שרוצים.'
+      : (n ? `${n===1 ? 'הכוכב שאספת נשמר' : `${heStars(n)} שאספת נשמרים`}. ` : '') + (kept ? 'בפעם הבאה ממשיכים מאותה השאלה.' : 'השיעור מחכה במפה, מתי שרוצים.')}</p>
+    <div class="row"><button class="btn btn-go" id="stay">${ICON.play} להמשיך לשחק</button><button class="btn btn-ghost" id="leave">${ICON.exit} לצאת</button></div>`);
   app.appendChild(o);
-  o.querySelector('#stay').onclick = ()=>o.remove();
-  o.querySelector('#leave').onclick = ()=>{ hush(); const b=L.hooks.back; L=null; b(); };
+  o.querySelector('#stay').onclick = ()=>{ o.remove(); if(L && L.ask) L.ask(); };      // the question is asked again
+  o.querySelector('#leave').onclick = ()=>{ hush(); const b = L.hooks.back, got = leaveLesson(); L=null; b(); if(got) toastLite(`${got===1 ? 'כוכב אחד נשמר' : heStars(got) + ' נשמרו'}. עוד נמשיך!`); };
 }
 
 /* ---------- power-ups during a lesson ---------- */
@@ -1253,7 +1377,7 @@ function worldSection(o){
       const p = pts[k], b = h('button', 'wnode' + (n.paid?' paid':'') + (n.cls?' '+n.cls:'') + (n.cur?' cur':'') + (n.lock?' lock':'') + (n.done?' done':'') + (n.gold==='open'?' gold':''));
       b.style.left = p.x+'px'; b.style.top = p.y+'px'; if(n.id) b.dataset.id = n.id;      // the stage id (maths): tests and tips find a stage by it
       const r = n.rate || (n.done?1:0), stars = `<span class="st">${[1,2,3].map(q=>`<i class="${q<=r?'on':''}">★</i>`).join('')}</span>`;
-      b.innerHTML = n.lock ? ICON.lock : n.face + (n.done ? `<span class="tick">✓</span>${n.label?'':stars}` : n.fresh===false || (n.cur && !n.label) ? '' : `<span class="nbonus" aria-hidden="true">+${NEW_STEP_BONUS}⭐</span>`);      // an open stage never finished: its bonus (on the current one, in the start bubble)
+      b.innerHTML = n.lock ? ICON.lock : n.face + (n.done ? `<span class="tick">✓</span>${n.label?'':stars}` : n.fresh===false || (n.cur && !n.label) ? '' : `<span class="nbonus" aria-hidden="true">${gain(NEW_STEP_BONUS, true)}</span>`);      // an open stage never finished: its bonus (on the current one, in the start bubble)
       if(n.gold==='crown') b.insertAdjacentHTML('beforeend', '<span class="crown" aria-hidden="true">👑</span>');
       b.setAttribute('aria-label', n.paid ? 'שלב במשחק המלא' : n.lock ? 'שלב נעול' : (n.aria || '') + (n.gold==='open' ? ', שלב זהב' : n.gold==='crown' ? ', כתר זהב' : ''));
       b.onclick = ()=>{ if(n.paid){ paidSheet(); return; } if(n.gold==='open' && !n.lock){ SFX.tap(); goldSheet(n.go); return; } if(n.lock){ SFX.soft(); toastLite(n.lockMsg||''); if(S && S.settings.heAudio && n.lockMsg) sayHe(n.lockMsg); return; } SFX.tap(); n.go(); };
@@ -1262,7 +1386,11 @@ function worldSection(o){
       if(n.cur){
         const side = p.x > tw/2 ? -1 : 1, rb = h('div','here', robiSVG('bob', S.color, S.hat, S.face));
         rb.style.left = (p.x + side*100 - 40)+'px'; rb.style.top = (p.y-26)+'px'; trail.appendChild(rb);
-        if(!n.label){ const bub = h('div','startbub', G('התחל!','התחילי!') + (n.done||n.fresh===false ? '' : ` <span class="sbb">+${NEW_STEP_BONUS}⭐</span>`)); bub.style.left = p.x+'px'; bub.style.top = (p.y-70)+'px'; trail.appendChild(bub); }
+        if(!n.label){ const bub = h('div','startbub', (n.id && pausedAt(n.id) ? 'ממשיכים!' : G('התחל!','התחילי!')) + (n.done||n.fresh===false ? '' : ` <span class="sbb">${gain(NEW_STEP_BONUS)}</span>`)); bub.style.top = (p.y-70)+'px'; trail.appendChild(bub);
+          // the whole bubble stays 8 px inside the world; only its tail goes on pointing at the stage. Placed by its left edge, with no
+          // translateX(-50%): the bobbing animation sets transform itself, and pushed the bubble half its width to the side
+          const w = bub.offsetWidth/2, off = trail.offsetLeft, x = Math.max(8 + w - off, Math.min(sw - 8 - w - off, p.x));
+          bub.style.left = (x-w)+'px'; bub.style.setProperty('--tail', Math.max(16-w, Math.min(w-16, p.x-x))+'px'); }
         b.id = 'curnode';
       }
     });
@@ -1395,7 +1523,7 @@ const EFFORT_F = ['התאמנת ממש יפה היום! 💪','ראיתי כמה
 /* stars, day log, pet growth. returns stars earned */
 /* Feature hooks: other files push functions here.
    AFTER_LESSON: f(L, dayRecord) runs when a lesson is rewarded (record stats, evolve cards...).
-   CELEBRATE_EXTRA: f() returns extra HTML for the end-of-lesson celebration. */
+   CELEBRATE_EXTRA: f() returns extra HTML for the end-of-lesson celebration (f.last: an extra to do, not news: it comes after the words). */
 const AFTER_LESSON = [], CELEBRATE_EXTRA = [];
 const FINISH_BONUS = 4, THREE_STAR_BONUS = 4, NEW_STEP_BONUS = 5;      // NEW_STEP_BONUS: a stage finished for the first time is worth more than replaying an easy one
 function lessonRating(){ const r = L.scored ? L.firstOk/L.scored : 1; return r>=0.9 ? 3 : r>=0.7 ? 2 : 1; }
@@ -1406,6 +1534,7 @@ function rewardLesson(bonus, fresh){
   S.rate = S.rate || {}; const id = L.node.id; if(!/^(review|mix)/.test(id)) S.rate[id] = Math.max(S.rate[id]||0, L.rating);
   let got = (L.stars + FINISH_BONUS + (L.rating===3?THREE_STAR_BONUS:0) + (bonus||0)) * (L.double ? 2 : 1);
   if(L.double) S.doubleLeft = Math.max(0, (S.doubleLeft||1) - 1);
+  got = Math.max(0, got - (L.paid||0)); dropPause(id);      // stars given when the lesson was left in the middle are not given twice
   S.stars += got; S.total += got;
   L.end = Date.now();      // the celebration is not lesson time (actTick)
   const d = dayRec(); d.lessons++; d.ms += Date.now()-L.start;
@@ -1490,7 +1619,7 @@ function goldReward(L, fresh){
 function goldCeleHTML(L){
   if(!L.goldWin) return `<p class="note goldmiss">כמעט! לכתר זהב צריך לענות נכון כבר בפעם הראשונה כמעט על הכול. אפשר לנסות שוב מתי שרוצים.</p>`;
   const n = Object.keys(goldRec().crown).length, left = GOLD_PER_SHINY - n % GOLD_PER_SHINY, sh = L.goldShiny;
-  return `<div class="goldwin">👑 כתר זהב! בונוס +${GOLD_BONUS}⭐</div>`
+  return `<div class="goldwin">👑 כתר זהב! בונוס ${gain(GOLD_BONUS, true)}</div>`
     + (sh ? `<div class="crevo shinynew"><div class="crevo-row"><span class="crevo-art big shiny">${typeof creatureSVG==='function' ? creatureSVG(sh.cr, 3) : ''}</span></div><p class="crevo-t">✨ יצור נוצץ חדש: <b>${sh.n}</b>! הוא מחכה בבית היצורים</p></div>`
       : typeof shinyNext==='function' && shinyNext() ? `<p class="note">${left===1 ? 'עוד כתר אחד' : `עוד ${left} כתרים`} ליצור נוצץ ✨</p>` : '')
     + (crownsLeft() ? `<p class="note">👑 ${crownsLeft()===1 ? 'יש כתר אחד' : `יש ${heCount(crownsLeft(), 'כתר', 'כתרים')}`} לקנות קלפים נדירים בחנות הקלפים</p>` : '');
@@ -1510,7 +1639,9 @@ function goldSheet(go){
   o.addEventListener('click', e=>{ if(e.target===o){ hush(); o.remove(); } });
 }
 /* opts: {stars, title (html), sticker, stickerSmall, chips (html), coplay, pack, onBind(o), back, effort (the line under the stars, in place of
-   one about practising), noGift (no first-lesson gift here: Robi's tower, which is not a lesson)} */
+   one about practising), noGift (no first-lesson gift here: Robi's tower, which is not a lesson)}
+   What the child won comes first; the optional parts (teaching a creature, playing together with a parent) come after the words. The buttons are
+   in a foot that stays in view (.celefoot), so "ממשיכים" needs no scrolling on any screen; a gift pack is the big button there, "ממשיכים" beside it */
 function celebrate(opts){
   CUE++; SFX.win(); confetti(60);      // CUE: a cue still waiting from the last exercise says nothing over the celebration
   const safe = (f, d) => { try{ return f(); }catch(e){ console.warn(e); return d; } };      // an error in tour.js never takes the celebration away
@@ -1521,23 +1652,24 @@ function celebrate(opts){
     giftLine = typeof tourLines==='function' ? safe(()=>n ? tourLines().giftStars(n) : tourLines().giftReady, '') : ''; }
   const cele = L && L.rating ? coach('cele') : null;        // the first lesson ever to end: how stars grow (tour.js)
   const o = h('div','overlay celebrate pad');
-  const st = opts.sticker;
+  const st = opts.sticker, extra = last => CELEBRATE_EXTRA.filter(f=>!!f.last===last).map(f=>{ try{ return f()||''; }catch(e){ console.warn(e); return ''; } }).join('');
   o.innerHTML = `<div class="row" style="align-items:flex-end">${robiSVG('dance')}${petHTML(S.pet,'cele')}</div>
     <h2>${opts.title}</h2>
     ${opts.news ? `<div class="lvup">${opts.news}</div>` : ''}
-    <div class="stars">⭐ +${opts.stars}${L&&L.double?' <small>(כפול!)</small>':''}</div>
-    ${L&&L.rating ? `<div class="rating">${[1,2,3].map(i=>`<i class="${i<=L.rating?'on':''}">★</i>`).join('')}</div><div class="perfect">${L.firstOk} מתוך ${L.scored} נכונות כבר בפעם הראשונה${L.rating===3?` · בונוס +${THREE_STAR_BONUS}⭐`:''}</div>` : ''}
+    <div class="stars">${gain(opts.stars)}${L&&L.double?' <small>(כפול!)</small>':''}</div>
+    ${L&&L.paid ? `<p class="note kept">ועוד ${heStars(L.paid)} מהפעם הקודמת, שכבר נשמרו</p>` : ''}
+    ${L&&L.rating ? `<div class="rating">${[1,2,3].map(i=>`<i class="${i<=L.rating?'on':''}">★</i>`).join('')}</div><div class="perfect">${L.firstOk} מתוך ${L.scored} נכונות כבר בפעם הראשונה${L.rating===3?` · בונוס ${gain(THREE_STAR_BONUS)}`:''}</div>` : ''}
     ${L&&L.gold ? goldCeleHTML(L) : ''}
-    ${L&&L.fresh ? `<div class="newstep">🌟 שלב חדש! בונוס +${NEW_STEP_BONUS}⭐${L.double?' (כפול!)':''}</div>` : ''}
+    ${L&&L.fresh ? `<div class="newstep">🌟 שלב חדש! בונוס ${gain(NEW_STEP_BONUS, true)}${L.double?' (כפול!)':''}</div>` : ''}
     ${cele ? `<p class="note cele-tip">${esc(cele.t)}</p>` : ''}
     ${st ? `<div class="sticker ${opts.stickerSmall?'en small':''}">${st}</div><p>מדבקה חדשה לאלבום! 📒</p>` : ''}
     <p>${opts.effort || pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
-    ${CELEBRATE_EXTRA.map(f=>{ try{ return f()||''; }catch(e){ console.warn(e); return ''; } }).join('')}
+    ${extra(false)}
     ${opts.chips||''}
-    ${giftLine ? `<p class="note cele-tip gift-tip tour-wait">${esc(giftLine)}</p>` : ''}
-    ${pack ? `<button class="btn btn-sun" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}
+    ${extra(true)}
     ${opts.coplay ? `<div class="coplay"><strong>🤝 להורה: משחק ביחד</strong><br>${opts.coplay}</div>` : ''}
-    <button class="btn btn-go" id="cont">ממשיכים ⬅</button>`;
+    <div class="celefoot">${giftLine ? `<p class="note cele-tip gift-tip tour-wait">${esc(giftLine)}</p>` : ''}
+      ${pack ? `<button class="btn btn-sun" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}<button class="btn btn-go" id="cont">ממשיכים ⬅</button></div>`;
   app.appendChild(o);
   if(opts.onBind) opts.onBind(o);
   const pk = o.querySelector('#pk'), cont = o.querySelector('#cont');
@@ -1582,7 +1714,7 @@ async function progressCode(){
    up to 60 players, of whom 12 move at a time */
 const XFER_RAW = 2e6, XFER_ALL = 60, XFER_MAX = 12, PID_OK = /^p[a-z0-9]{4,30}$/;
 /* the profile fields the game uses: anything else in a pasted code is dropped */
-const PKEYS = new Set(Object.keys(newProfile()).concat('pets','fav','slime','crea','lessonCount','doubleLeft','seriesDone','rate','visits','lastSubj','matchDay','teamBonus','shelfBonus','cardsV2','tips','gold','league','teach','eng'));
+const PKEYS = new Set(Object.keys(newProfile()).concat('pets','fav','slime','crea','lessonCount','doubleLeft','seriesDone','rate','visits','lastSubj','matchDay','teamBonus','shelfBonus','cardsV2','tips','gold','league','teach','eng','pause'));
 async function unzipCapped(u8){        // stops as soon as the unpacked data passes the limit (a tiny code can unpack to gigabytes)
   const rd = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(), parts = []; let n = 0;
   for(;;){ const r = await rd.read(); if(r.done) break; n += r.value.length; if(n > XFER_RAW){ rd.cancel().catch(()=>{}); throw new Error('too big'); } parts.push(r.value); }
@@ -1693,7 +1825,7 @@ function transferBox(el, withCopy){
 function splash(){
   clearFx(); L=null;
   const ps = STORE.profiles;
-  app.innerHTML = `<div class="splash pad">
+  app.innerHTML = `<div class="splash pad${ps.length>2?' some many':ps.length>1?' some':''}">
     ${robiSVG('bob', ps[0]&&ps[0].color)}
     <h1>רובי<small><span class="en">English</span> · חשבון</small></h1>
     ${ps.length ? '<p>מי משחק היום?</p>' : '<p>היי! אני רובי, רובוט מהחלל 🚀 נלמד ביחד אנגלית וחשבון?</p>'}
@@ -1701,7 +1833,7 @@ function splash(){
   </div>`;
   const list = document.getElementById('plist');
   ps.forEach(p=>{
-    const b = h('button','pbtn', `${robiSVG('', p.color, p.hat, p.face)}<span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[p.grade-1]||''} · ⭐ ${+p.stars||0}</small></span>`);
+    const b = h('button','pbtn', `${robiSVG('', p.color, p.hat, p.face)}<span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[p.grade-1]||''} · <span class="gain">⭐ ${+p.stars||0}</span></small></span>`);
     b.onclick = ()=>enterProfile(p);
     list.appendChild(b);
   });
@@ -1716,14 +1848,14 @@ function splash(){
 function enterProfile(p){
   ac(); SFX.tap();
   actTick(); ACT = null;      // the last child's time ends here
-  S = p; STORE.cur = p.id; save(); clockTo(p.id);
+  S = p; STORE.cur = p.id; const owed = owedStars(); save(); clockTo(p.id);
   // start loading this child's voice, one file after another as the game opens (they would share a slow connection): the tour's Hebrew
   // if it is still due, then the rest of the Hebrew, then the English at the child's speed
   const tour = heTourDue(p) && Promise.race([heFetch('t'), wait(20000)]);      // a stuck download doesn't hold up the next
   (tour || Promise.resolve()).then(()=>heFetch('c')).then(()=>voicePack(voiceSpeed(p.settings.rate)).catch(()=>{}));
   // while the tour's Hebrew is still loading on the web, a device with an English voice says the greeting itself (the recording would load now)
   Promise.race([tour && !NATIVE && !VOICE.ready.t && VOICE.packs.t && (voice || (pickVoices(), voice)) ? deviceSpeak('Hello!', 'en') : say('Hello!'), wait(1500)]);
-  hub();
+  hub(); if(owed) toastLite(`${owed===1 ? 'כוכב אחד מהשיעור הקודם נשמר' : heStars(owed) + ' מהשיעור הקודם נשמרו'}!`);
 }
 /* the free part has room for FREE_KIDS children: a new one waits for the full game (a parent unlocks it in the parents' zone) */
 function kidsFull(){ return !isFull() && STORE.profiles.length >= FREE_KIDS; }
@@ -1747,15 +1879,22 @@ function profileForm(edit){
       <label>בן או בת?</label><div class="seg" id="pg"><button type="button" data-v="m">בן</button><button type="button" data-v="f">בת</button></div>
       <label>כיתה</label><div class="seg" id="pgr">${GRADES.map((g,i)=>`<button type="button" data-v="${i+1}">${g}</button>`).join('')}</div>
       <label>מה הכי אוהבים?</label><div class="seg wrap" id="pfav">${FAVS.map(f=>`<button type="button" data-v="${f.id}">${f.e} ${f.name}</button>`).join('')}</div>
+      <p class="note" id="pmiss" role="alert" hidden></p>
       <div class="row"><button class="btn btn-go" type="submit">${p?'שמירה':'יאללה! 🚀'}</button><button class="btn btn-ghost" type="button" id="pcancel">ביטול</button></div>
     </form>`);
   app.appendChild(o);
-  let gender = p?p.gender:'m', grade = p?p.grade:2, fav = p&&p.fav || 'ball';
-  const segs = (id, val, set) => { const el=o.querySelector(id); const upd=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v==String(val()))); el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ set(b.dataset.v); SFX.tap(); upd(); }); upd(); };
-  segs('#pg', ()=>gender, v=>gender=v); segs('#pgr', ()=>grade, v=>grade=+v); segs('#pfav', ()=>fav, v=>fav=v);
+  // a new child: boy or girl, and the grade, are not chosen in advance. They decide how Robi speaks to the child and what the maths is
+  let gender = p?p.gender:'', grade = p?p.grade:0, fav = p&&p.fav || 'ball';
+  const go = o.querySelector('[type=submit]'), miss = o.querySelector('#pmiss'), ready = () => { go.classList.toggle('wait', !gender || !grade); if(gender && grade) miss.hidden = true; };
+  const segs = (id, val, set) => { const el=o.querySelector(id); const upd=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v==String(val()))); el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ set(b.dataset.v); SFX.tap(); upd(); ready(); }); upd(); };
+  ready(); segs('#pg', ()=>gender, v=>gender=v); segs('#pgr', ()=>grade, v=>grade=+v); segs('#pfav', ()=>fav, v=>fav=v);
   o.querySelector('#pcancel').onclick = ()=>o.remove();
   o.querySelector('#pf').onsubmit = e=>{
     e.preventDefault();
+    if(!gender || !grade){      // what is missing is said and shaken
+      SFX.soft(); miss.textContent = !gender && !grade ? 'עוד רגע: בוחרים בן או בת, ואיזו כיתה' : !gender ? 'עוד רגע: בוחרים בן או בת' : 'עוד רגע: בוחרים כיתה'; miss.hidden = false;
+      [['#pg', gender], ['#pgr', grade]].forEach(([id, v])=>{ const r = o.querySelector(id); r.classList.remove('miss'); if(!v){ void r.offsetWidth; r.classList.add('miss'); } });
+      o.querySelector('.seg.miss').scrollIntoView({ block:'nearest' }); return; }
     const name = cleanText(o.querySelector('#pname').value, NAME_MAX) || (gender==='f'?'שחקנית':'שחקן');   // same rule as a loaded name (typing stops at 16)
     if(p){ p.name=name; p.gender=gender; p.grade=grade; p.fav=fav;
       // a grade corrected before any English was played: the level the form gave follows it (none below grade 3). Anything else stays as it is
@@ -2121,6 +2260,7 @@ function parents(pid){
 function androidBack(){
   if(typeof tourClose==='function' && tourClose()) return;       // Robi's tour or a tip
   const ov = app.querySelector('.overlay');
+  if(ov && ov.classList.contains('exitov')){ ov.querySelector('#stay').click(); return; }
   if(ov && !ov.classList.contains('celebrate') && !ov.querySelector('#oh-again')){ ov.remove(); return; }
   if(ov) return;
   if(L){ confirmExit(); return; }
@@ -2128,7 +2268,20 @@ function androidBack(){
   if(document.querySelector('.hub')){ splash(); return; }
   if(CP.App) CP.App.exitApp();
 }
+/* on the web, the browser's Back (and the swipe from the screen's edge) is the game's Back: it asks before a lesson is left, and only the
+   players' screen lets the page go. One entry of the page's history stands for "inside the game"; a browser counts it once the child has touched
+   the page. Not in a game opened from an iPad's or iPhone's home screen: there is no page to leave there, and no such swipe today */
+function webBack(){
+  if(NATIVE || navigator.standalone || !window.history || !history.pushState) return;
+  const arm = () => { try{ if(!(history.state && history.state.robi)) history.pushState({ robi:1 }, ''); }catch(e){} };
+  addEventListener('click', arm, true);
+  addEventListener('popstate', () => {
+    if(history.state && history.state.robi) return;      // forward, back into the game
+    if(document.querySelector('.splash') && !app.querySelector('.overlay')){ history.back(); return; }
+    arm(); androidBack(); });
+}
 async function boot(){
+  webBack();
   if(NATIVE){
     // progress saved natively wins over a cleared WebView storage
     try{ if(CP.Preferences){ const r = await CP.Preferences.get({key:KEY}); if(r && r.value && !localStorage.getItem(KEY)){ localStorage.setItem(KEY, r.value); STORE = loadStore(); S = STORE.profiles.find(p=>p.id===STORE.cur) || null; } } }catch(e){}

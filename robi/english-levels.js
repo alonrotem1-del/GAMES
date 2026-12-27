@@ -302,6 +302,11 @@ function frameHe(w){ const u = unitOf(w), t = w.frHe || (u && u.frHe); if(!t) re
 /* a level-3 sentence's three pictures: its own, and two that differ only in what the world teaches (where: the same two things in another
    place, never one of s.alt's; how many: the same thing, another count; else: two other sentences of its world, pictures not alike) */
 const RELS = ['on','in','under','next'];
+/* one of picOpts' other pictures of a scene, by its id ("where-0~in", "thereis-5~3"): a lesson left in the middle keeps the id (core.js) */
+function sceneOpt(id){
+  const [k, x] = id.split('~'), s = S3MAP.get(k); if(!s) return null;
+  if(s.sc) return RELS.includes(x) ? { id, e:SC(s.sc[0], x, s.sc[2]) } : null;
+  return s.cnt && /^[1-5]$/.test(x) ? { id, e:CNT(s.cnt[0], +x) } : null; }
 function picOpts(s){
   if(s.sc){ const [a,r,b] = s.sc; return [s, ...shuffle((s.alt || RELS).filter(x=>x!==r)).slice(0,2).map(x=>({id:s.id+'~'+x, e:SC(a,x,b)}))]; }
   if(s.cnt){ const [x,n] = s.cnt; return [s, ...shuffle([1,2,3,4,5].filter(k=>k!==n)).slice(0,2).map(k=>({id:s.id+'~'+k, e:CNT(x,k)}))]; }

@@ -1096,7 +1096,8 @@ function mathMap(g){
   const tab = MTAB[key] || (nx && nx.track!=='warm' ? nx.track : 'num');
   // one current stage: the warm-up's while it holds the tracks or "continue" picks the review; else the tab's next stage (none when it is done)
   const warmDone = st.warm.every(st.done), here = st.gate || (nx && nx.track==='warm') ? st.next.warm : st.next[tab];
-  app.innerHTML=''; app.appendChild(topbar('חשבון', hub));
+  app.innerHTML=''; app.appendChild(topbar('חשבון', hub, `<button class="iconbtn" id="b-album" aria-label="אלבום">${ICON.book}</button>`));
+  document.getElementById('b-album').onclick = ()=>{ SFX.tap(); album('math', ()=>mathMap(g)); };
   const tabs = ['num','geo'].map(t=>{ const n=st.T[t], d=n.filter(st.done).length;
     return `<button data-t="${t}" class="${t===tab?'on':''}">${TRACKS[t].icon} ${TRACKS[t].kid}<small>${d}/${n.length}</small></button>`; }).join('');
   app.insertAdjacentHTML('beforeend', `<div class="gchips pad">${GRADES.map((x,i)=>`<button data-g="${i+1}" class="${i+1===g?'on':''}">${x}</button>`).join('')}</div><div class="tabs pad mtabs">${tabs}</div><div class="map wmap" id="map"></div>`);
@@ -1280,7 +1281,7 @@ EX.math = (st, it, done) => {
   if(p.vis) st.appendChild(h('div','mvis', p.vis));
   const box = h('div','mhint'); box.hidden = true;
   box.onclick = ()=>{ if(!box.hidden && !box.classList.contains('sol') && S.settings.heAudio) sayHe(heMath(box.innerHTML)); };      // a tap says the hint again
-  let wrong = 0, over = false;
+  let wrong = 0, over = false; const cur = L;
   // keep the hint/solution in view above the docked keypad
   const reveal = () => { const sc = box.closest('.stage'); if(!sc) return;
     // a column exercise keeps its grid in view: with a hint, scroll only as far as the hint needs to clear the keypad, never past the top of
@@ -1295,7 +1296,8 @@ EX.math = (st, it, done) => {
     box.hidden=false; box.className='mhint';
     box.innerHTML = mathHintHTML(p, t); reveal();
     if(S.settings.heAudio){ ++CUE; sayHe(heMath(box.innerHTML)); } };      // a child who cannot read yet hears the hint (CUE: a waiting cue says nothing over it)
-  const finish = ok => { if(over) return; over = true; ms.n++; if(ok) ms.ok++;
+  const finish = ok => { if(over || L!==cur) return;      // (cur: a late timer of a lesson that was left does nothing)
+    over = true; ms.n++; if(ok) ms.ok++;
     L.missRow = ok ? 0 : (L.missRow||0)+1;
     if(L.missRow>=2){ L.missRow=0; L.items.splice(L.i+1, 0, {t:'mexample', skill:it.skill, noStar:true, again:true, lvl, lo:it.lo}); }
     done(ok); };
@@ -1476,7 +1478,7 @@ MATH_INPUT.mc = (st, p, cb, it) => {
       onGoal: async b=>{ locked=true; cb.ok(b); }, onSaved: ()=>cb.bad() });
     return { lock(){ locked=true; }, reveal(){ els.forEach(e=>{ if(e._o.i===p.ans) e.classList.add('hint'); e.disabled=true; }); } };
   }
-  return choiceButtons(st, p, cb, p.opts.map(optHTML), p.ans, p.pics ? 'pics' : (p.opts.every(o=>String(o).length<14) ? '' : 'words'));
+  return choiceButtons(st, p, cb, p.opts.map(optHTML), p.ans, p.pics ? 'pics' : (p.opts.every(o=>String(o).length<14) ? (p.opts.length===3 ? 'c3' : '') : 'words'));      // c3: the third answer in the middle, as in English
 };
 MATH_INPUT.cmp = (st, p, cb) => { const S3=['<','=','>']; return choiceButtons(st, p, cb, S3.map(s=>XP(s)), S3.indexOf(p.ans), 'cmp3'); };
 MATH_INPUT.yn = (st, p, cb) => { const lb = p.labels || ['כן ✓','לא ✗']; return choiceButtons(st, p, cb, lb, p.ans?0:1, 'yn2'); };

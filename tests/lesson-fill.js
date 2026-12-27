@@ -6,7 +6,7 @@
        out every kind of exercise the same as that CSS without the growth part
    Usage: node lesson-fill.js   ("lesson fill ok" at the end) */
 const path = require('path'), fs = require('fs');
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), { touch, IPAD, IPAD_SMALL } = require('./lib/device.js');
 const ROBI = process.env.ROBI_DIR || path.join(__dirname, '..', 'robi');
 const GAME = 'file://' + ROBI + '/index.html';
 const CSS = fs.readFileSync(path.join(ROBI, 'app.css'), 'utf8');
@@ -52,7 +52,7 @@ const MA = [['g1.add10', 1], ['g2.mul', 2], ['g3.table', 1], ['g5.equiv', 1], ['
 (async () => {
   const browser = await chromium.launch();
   const open = async (vp, coach) => {
-    const ctx = await browser.newContext({ viewport:vp, deviceScaleFactor:1, isMobile:vp.width < 600, hasTouch:true, reducedMotion:'reduce' });
+    const ctx = await browser.newContext(touch(vp, { reducedMotion:'reduce' }));
     await ctx.addInitScript(() => { window.SpeechSynthesisUtterance = class { constructor(t){ this.text = t; } };
       const ss = window.speechSynthesis; if(ss){ ss.getVoices = () => []; ss.speak = u => setTimeout(() => u.onend && u.onend(), 10); ss.cancel = () => {}; } });
     const p = await ctx.newPage(); p.on('pageerror', e => fail(`pageerror ${vp.width}x${vp.height}: ${e.message}`));
@@ -65,15 +65,17 @@ const MA = [['g1.add10', 1], ['g2.mul', 2], ['g3.table', 1], ['g5.equiv', 1], ['
   try {
     // (a) every maths skill with a picture: the picture above the keypad, the answers on the screen
     for(const vp of [{ width:360, height:800 }, { width:375, height:812 }, { width:390, height:844 }, { width:393, height:852 }, { width:412, height:846 },
-                     { width:412, height:915 }, { width:768, height:1024 }, { width:820, height:1180 }]){
+                     { width:412, height:915 }, { width:600, height:960 }, { width:768, height:1024 }, { width:820, height:1180 }, IPAD, IPAD_SMALL]){
       const { ctx, p } = await open(vp, false);
       const r = await p.evaluate(async () => { const bad = []; let pics = 0;
         for(const sk of Object.keys(SK)){ if(!/^g\d\./.test(sk)) continue;
           for(const lvl of [1, 2, 3]){
             let s = 11; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
             try{ L = null; runLesson({ id:'t.' + sk, kind:'mlearn', grade:+sk[1], skill:sk, unit:MUNITS[+sk[1]][0] }, [{ t:'math', skill:sk, lvl, key:sk, lo:1 }], { finish:()=>{}, back:()=>{}, restart:()=>{} }); }catch(e){ continue; }
-            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const frame = () => new Promise(r => requestAnimationFrame(r)); await frame(); await frame();
             const st = document.getElementById('stage'); if(!st) continue; st.scrollTop = 0;
+            // (in its first frames the stage may still have the bottom room of an exercise with no keypad: Chrome applies the :has(.dock) rule a little later)
+            for(let k = 0; k < 30 && st.querySelector('.dock') && parseFloat(getComputedStyle(st).paddingBottom) > 20; k++) await frame();
             const dock = st.querySelector('.dock'), dt = dock ? dock.getBoundingClientRect().top : innerHeight;
             // the drawing itself (the dots, the apples, the clock), not the paper box's padding round it
             for(const e of st.querySelectorAll(':scope > .mvis:not(.colcard)')){ pics++;
@@ -94,7 +96,7 @@ const MA = [['g1.add10', 1], ['g2.mul', 2], ['g3.table', 1], ['g5.equiv', 1], ['
     // (b) an older WebView: the lessons laid out exactly as without the growth part
     const at = CSS.indexOf(MARK); if(at < 0) throw new Error('the growth part of app.css (its first comment) is not found');
     const OLD = oldEngine(CSS), BEFORE = oldEngine(CSS.slice(0, at));
-    for(const vp of [{ width:360, height:800 }, { width:393, height:851 }, { width:412, height:915 }, { width:820, height:1180 }]){
+    for(const vp of [{ width:360, height:800 }, { width:393, height:851 }, { width:412, height:915 }, { width:820, height:1180 }, IPAD]){
       for(const coach of [false, true]){
         const { ctx, p } = await open(vp, coach);
         await p.evaluate(() => { const l = document.querySelector('link[href="app.css"]'), st = document.createElement('style'); st.id = 'sim'; l.replaceWith(st); });
@@ -106,7 +108,8 @@ const MA = [['g1.add10', 1], ['g2.mul', 2], ['g3.table', 1], ['g5.equiv', 1], ['
             else runLesson({ id:'t.' + src[0], kind:'mlearn', grade:+src[0][1], skill:src[0], unit:MUNITS[+src[0][1]][0] }, [{ t:'math', skill:src[0], lvl:src[1], key:src[0], lo:1 }], { finish:()=>{}, back:()=>{}, restart:()=>{} }); }, ex);
           await p.waitForTimeout(120);
           // every box on the stage (not the shapes inside a drawing, which Robi's blinking moves)
-          return p.evaluate(() => { const st = document.getElementById('stage'); return st ? [st, ...st.querySelectorAll('*')].filter(e => e.getClientRects().length && !(e.parentElement.closest('svg'))).map(e => { const r = e.getBoundingClientRect();
+          return p.evaluate(() => { document.getAnimations().forEach(a => { try{ a.finish(); }catch(e){} });      // (on a busy machine the short entrance may still be on its first frame)
+            const st = document.getElementById('stage'); return st ? [st, ...st.querySelectorAll('*')].filter(e => e.getClientRects().length && !(e.parentElement.closest('svg'))).map(e => { const r = e.getBoundingClientRect();
             return { k:`${e.tagName}.${typeof e.className === 'string' ? e.className : ''}`, b:[r.left, r.top, r.width, r.height].map(Math.round) }; }) : [{ k:'no stage', b:[] }]; }); };
         const same = (x, y) => x && y && x.k === y.k && x.b.every((v, n) => Math.abs(v - y.b[n]) <= 1);      // (a pixel of rounding)
         const show = x => x ? `${x.k} ${x.b.join(',')}` : '(none)';

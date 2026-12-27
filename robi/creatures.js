@@ -410,7 +410,7 @@ function teachCreature(c, lesson, done){
     const smart = !was && teachSmart(c.id);
     bub.innerHTML = smart ? `אני כבר חכם! ${G('תראה','תראי')} את הכובע! 🎓` : 'תודה! למדתי ממך המון!'; hop(); creaSound(true);
     if(smart){ cr.insertAdjacentHTML('beforeend', '<span class="teach-cap" aria-hidden="true">🎓</span>'); confetti(60); }
-    box.innerHTML = `<p class="teach-end">${good === 3 ? 'שלוש מתוך שלוש! מורה מעולה! 🌟' : `צדקת ב-${good} מתוך 3.`} +${TEACH_STARS}⭐</p>
+    box.innerHTML = `<p class="teach-end">${good === 3 ? 'שלוש מתוך שלוש! מורה מעולה! 🌟' : `צדקת ב-${good} מתוך 3.`} ${gain(TEACH_STARS)}</p>
       ${smart ? `<p class="teach-q">✨ ${c.n} נהיה חכם וקיבל כובע חכמים! בבית היצורים הוא יגיד מה למד.</p>` : `<p class="teach-q">${teachSmart(c.id) ? `${c.n} חכם, וממשיך ללמוד.` : `עוד ${TEACH_MARK - teachN(c.id) === 1 ? 'שיעור לימוד אחד' : (TEACH_MARK - teachN(c.id)) + ' שיעורי לימוד'} עד כובע החכמים 🎓`}</p>`}
       <button class="btn btn-sun" id="tok">סיימנו ⬅</button>`;
     o.querySelector('#tok').onclick = () => { SFX.tap(); hush(); o.remove(); done && done(); };
@@ -418,16 +418,16 @@ function teachCreature(c, lesson, done){
   step();
 }
 /* the button under the stars, once a lesson (only a child with a creature, and only after a real lesson) */
-CELEBRATE_EXTRA.push(() => {
+CELEBRATE_EXTRA.push(Object.assign(() => {
   if(!L || !L.rating || L.taught) return '';
   const c = teachWho(); if(!c) return '';
-  return `<button class="btn btn-ghost teachbtn" id="teach" type="button">🎓 ללמד את ${c.n} <small>+${TEACH_STARS}⭐</small></button>`;
-});
+  return `<button class="btn btn-ghost teachbtn" id="teach" type="button">🎓 ללמד את ${c.n} <small>${gain(TEACH_STARS)}</small></button>`;
+}, { last:true }));
 app.addEventListener('click', e => {
   const b = e.target.closest('#teach'); if(!b || !L) return;
   const c = teachWho(); if(!c) return;
   SFX.tap(); hush(); L.taught = true; b.remove();
-  teachCreature(c, L, () => { const pill = document.querySelector('.celebrate .stars'); if(pill) pill.insertAdjacentHTML('beforeend', ` <small>+${TEACH_STARS}⭐ 🎓</small>`); });
+  teachCreature(c, L, () => { const pill = document.querySelector('.celebrate .stars'); if(pill) pill.insertAdjacentHTML('beforeend', ` <small>${gain(TEACH_STARS)} 🎓</small>`); });
 });
 /* "בחן את ההורים": the creature asks a parent three questions; the child holds the answers */
 function quizParents(back){

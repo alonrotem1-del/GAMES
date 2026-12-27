@@ -191,7 +191,7 @@ const OUT = process.argv[2] || require('path').join(__dirname, 'out', 'flow'); c
   await page.click('.tabs [data-t="pet"]'); await page.locator('.pp').first().click(); await page.waitForTimeout(400); await shot('22-pet');
   await page.click('.tabs [data-t="ship"]'); await page.evaluate(()=>{ S.owned.ship=['plant','couch','fish','scope','rocketm','poster','console']; });
   await page.evaluate(()=>{ S.view='saturn'; S.owned.view.push('saturn'); shop('ship'); }); await shot('23-ship');
-  await page.click('.tabs [data-t="robi"]'); await page.locator('.sitem', {hasText:'⭐30'}).first().click(); await page.waitForTimeout(300); await shot('24-robi');
+  await page.click('.tabs [data-t="robi"]'); await page.locator('.sitem:has(.cost)', {hasText:/^\s*30\s*$/}).first().click(); await page.waitForTimeout(300); await shot('24-robi');
   // the slime lab is one of the tabs too, and its row leads on to the others; Back leads to "חנות ואוספים", then home
   await page.click('.tabs [data-t="slime"]'); await page.waitForSelector('.shoptabs [data-t="slime"].on'); await shot('24-slime');
   await page.click('.tabs [data-t="cards"]'); await page.waitForSelector('.shoptabs [data-t="cards"].on');

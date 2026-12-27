@@ -53,7 +53,7 @@ server.listen(0, async () => {
     if(!await page.$('meta[http-equiv="Content-Security-Policy"]')) fail('index.html has no CSP');
     // a new child (the name keeps its geresh), then the first English lesson to the end
     await page.click('.plist .btn'); await page.waitForSelector('#pf');
-    await page.fill('#pname', "ג'וני"); await page.click('#pf button[type=submit]'); await page.waitForSelector('.hub');
+    await page.fill('#pname', "ג'וני"); await page.click('#pg [data-v="m"]'); await page.click('#pgr [data-v="2"]'); await page.click('#pf button[type=submit]'); await page.waitForSelector('.hub');
     if(!(await page.textContent('.hub')).includes("ג'וני")) fail('the name lost its geresh');
     // Robi's tour opens for a new child (under the CSP too): one step, then skip it
     if(!await page.$('.tour')) fail("Robi's tour did not open for a new child");
@@ -174,7 +174,7 @@ server.listen(0, async () => {
     await p5.goto(base);
     if(!await p5.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise(r => setTimeout(() => r(false), 8000))]))) throw new Error('number packs: the service worker did not install');
     await p5.reload(); await p5.waitForSelector('#app *');
-    await p5.click('.plist .btn'); await p5.waitForSelector('#pf'); await p5.fill('#pname', 'נועה'); await p5.click('#pf button[type=submit]'); await p5.waitForSelector('.hub');
+    await p5.click('.plist .btn'); await p5.waitForSelector('#pf'); await p5.fill('#pname', 'נועה'); await p5.click('#pg [data-v="f"]'); await p5.click('#pgr [data-v="2"]'); await p5.click('#pf button[type=submit]'); await p5.waitForSelector('.hub');
     await p5.evaluate(() => { if(typeof tourClose === 'function' && document.querySelector('.tour')) tourClose(); });
     const cached = want => p5.evaluate(async ([C, want]) => { const t0 = Date.now(); let have = [];
       while(Date.now() - t0 < 8000){ have = (await (await caches.open(C)).keys()).map(r => new URL(r.url).pathname.split('/').pop()); if(want.every(f => have.includes(f))) break; await new Promise(r => setTimeout(r, 200)); }
