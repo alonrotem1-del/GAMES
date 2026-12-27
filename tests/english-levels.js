@@ -338,10 +338,10 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     if(talk !== 'שלום! · שיעור 2') fail('C: the next-step card title is ' + talk);
     // the parents' reset: no level appears; a level that is there stays
     const rs = await p.evaluate(() => { const q = STORE.profiles[2]; S = q; parents(q.id);
-      document.getElementById('reset').click(); document.getElementById('yes').click();
+      document.getElementById('reset').click(); document.getElementById('rzname').value = q.name; document.getElementById('yes').click();
       const a = STORE.profiles.find(x => x.id === q.id), r = { none: !('eng' in a), done: Object.keys(a.done).length, saved: /"eng"/.test(localStorage.getItem('robi-app-v2')) };
       const b = STORE.profiles[3]; b.eng = { lv:2, sk:3, pl:1, by:'test', at:1700000000000, f:[3,3,1] }; save(); parents(b.id);
-      document.getElementById('reset').click(); document.getElementById('yes').click();
+      document.getElementById('reset').click(); document.getElementById('rzname').value = b.name; document.getElementById('yes').click();
       const c = STORE.profiles.find(x => x.id === b.id); r.kept = JSON.stringify(c.eng); r.copy = c.eng !== b.eng; r.done2 = Object.keys(c.done).length;
       return r; });
     if(!rs.none || rs.saved) fail("C: the parents' reset added an English level");
