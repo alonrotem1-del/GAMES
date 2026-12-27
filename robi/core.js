@@ -26,11 +26,32 @@ function fitScreen(){
 fitScreen(); addEventListener('orientationchange', ()=>setTimeout(fitScreen, 250));
 /* web version on a real site (not the Android app, not a preview frame): keep a copy for playing without internet */
 if('serviceWorker' in navigator && !window.Capacitor && window.top === window && (location.protocol === 'https:' || location.hostname === 'localhost')){
-  addEventListener('load', ()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-  // the first visit: the voice files asked for before the offline copy took over the page did not pass through it, so they are asked
-  // again through it (it saves them; the browser usually still has them)
-  if(!navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', ()=>Object.keys(VOICE.packs)
-    .forEach(id=>VOICE.packs[id].then(()=>{ const f = voiceFile(id); if(f) fetch('voice/' + f).catch(()=>{}); }, ()=>{})), {once:true});
+  const sw = navigator.serviceWorker, tell = (w, m)=>{ if(w && sw.controller) w.postMessage(m); }; let first = !sw.controller, asked = 0;
+  /* the game opens from the saved copy (sw.js), and only once this page has all its files does it ask the site for a newer version ('ready').
+     A new sw.js that is saved and waiting may then take over ('switch'): the next opening is the new version */
+  const ready = ()=>{ asked = Date.now(); tell(sw.controller, 'ready'); };
+  addEventListener('load', ()=>sw.register('sw.js').then(reg=>{
+    const on = w=>{ if(!w) return; if(w.state==='installed') tell(w, 'switch'); else w.addEventListener('statechange', ()=>{ if(w.state==='installed') tell(w, 'switch'); }); };
+    on(reg.waiting || reg.installing); reg.addEventListener('updatefound', ()=>on(reg.installing)); ready();
+  }).catch(()=>{}));
+  // a game left open for hours (an iPad's home screen keeps it): asked again when the child comes back to it
+  addEventListener('visibilitychange', ()=>{ if(!document.hidden && asked && Date.now() - asked > 6*3600e3) ready(); });
+  sw.addEventListener('message', e=>{ if(e.data==='new') openNewer(true); });
+  sw.addEventListener('controllerchange', ()=>{
+    if(!first){ openNewer(true); return; } first = false;
+    // the first visit: the voice files asked for before the offline copy took over the page did not pass through it, so they are asked
+    // again through it (it saves them; the browser usually still has them)
+    Object.keys(VOICE.packs).forEach(id=>VOICE.packs[id].then(()=>{ const f = voiceFile(id); if(f) fetch('voice/' + f).catch(()=>{}); }, ()=>{}));
+  });
+}
+/* a newer version is saved on the device: opened at once while only the list of children is on the screen, or the next time it shows, never in
+   the middle of something. At most once in ten minutes, so a site that keeps changing its answer cannot make the page open again and again */
+let NEWER = false;
+function openNewer(is){
+  if(is) NEWER = true;
+  if(!NEWER || !document.querySelector('#plist') || document.querySelector('.overlay')) return;
+  try{ if(Date.now() - (+sessionStorage.getItem('robi-newer') || 0) < 6e5) return; sessionStorage.setItem('robi-newer', Date.now()); }catch(e){ return; }
+  location.reload();
 }
 const clone = o => JSON.parse(JSON.stringify(o));
 function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -264,10 +285,67 @@ let SAVED = (()=>{ try{ return localStorage.getItem(KEY); }catch(e){ return null
 let fullWarned = false;
 function save(quiet){
   const data = JSON.stringify(STORE); let ok = true;
-  try{ localStorage.setItem(KEY, data); SAVED = data; if(movedOld){ localStorage.removeItem(OLD_KEY); movedOld = false; } }   // a first-version copy that could not be moved stays
-  catch(e){ if(/quota/i.test(e && e.name)){ ok = false; if(!quiet && !fullWarned){ fullWarned = true; setTimeout(()=>toastLite('אין מספיק מקום במכשיר, וההתקדמות לא נשמרת'), 0); } } }
+  const put = ()=>{ localStorage.setItem(KEY, data); SAVED = data; if(movedOld){ localStorage.removeItem(OLD_KEY); movedOld = false; } };   // a first-version copy that could not be moved stays
+  try{ put(); }
+  catch(e){ if(/quota/i.test(e && e.name)){ ok = false;
+    // the children who play come first: copies of deleted ones (the bin) give way, the oldest first; when even that is not enough they stay
+    const bin = binList(), a = bin.slice(); while(!ok && a.length){ a.pop(); binSave(a); try{ put(); ok = true; }catch(e2){} }
+    if(!ok){ if(bin.length) binSave(bin); if(!quiet && !fullWarned){ fullWarned = true; setTimeout(()=>toastLite('אין מספיק מקום במכשיר, וההתקדמות לא נשמרת'), 0); } } } }
   if(NATIVE && CP.Preferences) CP.Preferences.set({key:KEY, value:data}).catch(()=>{});   // survives Android storage clean-up
   return ok;
+}
+/* ---------- beside the store: the bin and the backup's date ----------
+   The bin keeps a child who was deleted, reset or changed by a restore for 30 days: {at, how, n: the children on the device then, p: the child},
+   the newest first. The care record: at, when a backup was last sent or saved to a file, and the notes a parent closed. Neither is a part of the store, so they never travel in a
+   transfer code, and an older version of the game opens the same store and leaves them alone. Their names come from KEY: the store web version
+   on the same site keeps its own */
+const BIN_KEY = KEY + '-bin', CARE_KEY = KEY + '-care', BIN_DAYS = 30, BIN_MAX = 20, BIN_DAY = 864e5;
+function keepBeside(k, v){
+  try{ localStorage.setItem(k, v); }catch(e){ return false; }
+  if(NATIVE && CP.Preferences) CP.Preferences.set({key:k, value:v}).catch(()=>{});
+  return true;
+}
+const readBeside = k => { try{ return JSON.parse(localStorage.getItem(k), noProto); }catch(e){ return null; } };
+function binList(){ const a = readBeside(BIN_KEY); return (Array.isArray(a) ? a : []).filter(x=>isObj(x) && isObj(x.p) && +x.at > 0 && Date.now() - x.at < BIN_DAYS*BIN_DAY); }
+/* as the game opens: copies older than 30 days are really deleted, not only hidden */
+function binPurge(){ const raw = readBeside(BIN_KEY), a = binList(); if(Array.isArray(raw) && raw.length > a.length) binSave(a); }
+/* with no room for all, the oldest copies give way. Returns how many were kept */
+function binSave(a){ for(a = a.slice(0, BIN_MAX); a.length; a.pop()) if(keepBeside(BIN_KEY, JSON.stringify(a))) return a.length; keepBeside(BIN_KEY, '[]'); return 0; }
+const toBin = (p, how) => binSave([{at:Date.now(), how, n:STORE.profiles.length, p}].concat(binList())) > 0;
+/* a child leaves the list (np: comes back from the start, a reset), and a copy goes to the bin. false: there is no room for the copy, and
+   nothing has changed (any: without a copy then) */
+function removeKid(P, np, any){
+  const was = STORE.profiles, bin = binList(), had = [S, STORE.cur], all = [{at:Date.now(), how:np ? 'reset' : 'del', n:was.length, p:P}].concat(bin); let kept = binSave(all);
+  STORE.profiles = np ? was.map(x=>x===P ? np : x) : was.filter(x=>x!==P);
+  if(S===P){ S = np || null; STORE.cur = np ? np.id : null; }
+  if(kept < Math.min(BIN_MAX, all.length)){ save(true); kept = binSave(all); }      // the child's own room is free now
+  if(!kept && !any){ STORE.profiles = was; [S, STORE.cur] = had; binSave(bin); save(); return false; }
+  save(); return true;
+}
+/* a copy goes back to the list. A child who is still here (a reset, or a copy from another day) changes places with it. false: no room */
+function restoreKid(i){
+  const bin = binList(), x = bin[i]; if(!x) return false;
+  let p = {}; try{ p = JSON.parse(JSON.stringify(x.p), noProto); }catch(e){}
+  p = loadProfile(p); try{ migrateCards(p); }catch(e){}
+  const was = STORE.profiles, had = S, at = was.findIndex(q=>q.id===p.id), rest = bin.filter(y=>y!==x);
+  STORE.profiles = at < 0 ? was.concat(p) : was.map((q, j)=>j===at ? p : q); if(S===was[at] && at >= 0) S = p;
+  if(at >= 0) rest.unshift({at:Date.now(), how:'swap', n:was.length, p:was[at]});
+  const ok = save(true) && (at < 0 ? (binSave(rest), true) : binSave(rest) > 0);
+  if(!ok){ STORE.profiles = was; S = had; save(true); binSave(bin); }
+  return ok;
+}
+const care = () => { const c = readBeside(CARE_KEY); return isObj(c) ? c : {}; };
+const careSet = o => keepBeside(CARE_KEY, JSON.stringify(Object.assign(care(), o)));
+/* an iPhone or iPad in the browser; in Safari itself (the other browsers there name themselves); and the game opened from the home screen */
+const IOS = !NATIVE && (/iP(hone|ad|od)/.test(navigator.platform) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+const IOS_SAFARI = IOS && /Safari\//.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA|DuckDuckGo|YaBrowser|Instagram|FBA[NV]/.test(navigator.userAgent);
+const STANDALONE = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+/* the browser is asked to keep the game's data when it cleans up (it decides by itself; Safari agrees for a game on the home screen). Asked
+   once a visit, and only when there is a child to keep */
+let keepAsked = false;
+function askToKeep(){
+  if(NATIVE || keepAsked || !STORE.profiles.length) return; keepAsked = true;
+  try{ const m = navigator.storage; if(m && m.persist) (m.persisted ? m.persisted() : Promise.resolve(false)).then(is=>is || m.persist()).catch(()=>{}); }catch(e){}
 }
 /* ---------- drawn icons for the interface (content pictures stay emoji) ---------- */
 const ICON = {
@@ -336,6 +414,11 @@ addEventListener('visibilitychange', ()=>{ if(document.hidden){ actTick(); ACT =
 /* =========================================================
    SPEECH & SOUND
    ========================================================= */
+/* the app in the background (the home button, another app, a locked screen): the voice and the sounds stop, and the audio rests. A line asked for
+   while nobody is there waits for the return, and only the last one is said (deviceSpeak and ac() start nothing either) */
+function goQuiet(){ hush(); if(AC && AC.state==='running'){ try{ AC.suspend().catch(()=>{}); }catch(e){} } }
+addEventListener('visibilitychange', ()=>{ if(document.hidden) goQuiet(); });
+const backAgain = ()=>new Promise(res=>{ const f = ()=>{ if(!document.hidden){ removeEventListener('visibilitychange', f); res(); } }; addEventListener('visibilitychange', f); });
 let voice=null, heVoice=null, heTag='he-IL';
 function pickVoices(){
   if(!('speechSynthesis' in window)) return;
@@ -349,6 +432,7 @@ function pickVoices(){
 }
 if('speechSynthesis' in window){ pickVoices(); speechSynthesis.onvoiceschanged = pickVoices; }
 function deviceSpeak(text, lang, rate){
+  if(document.hidden) return Promise.resolve();
   if(NATIVE && CP.TextToSpeech){
     const tts = CP.TextToSpeech;
     const opts = { text, lang: lang==='he'?heTag:'en-US', rate: lang==='he' ? 1.0 : (rate || (S?S.settings.rate:0.8)), pitch: lang==='he'?1.0:1.08, volume:1.0, category:'ambient', queueStrategy:0 };
@@ -451,6 +535,7 @@ async function playVoice(text, rate, he, quick){
 }
 /* Hebrew resolves true when Robi said it (or a newer line cut it), false when there was no voice to say it */
 function speak(text, lang, rate, quick){
+  if(document.hidden){ voiceStop(); const my = VOICE.seq; return backAgain().then(()=>my === VOICE.seq ? speak(text, lang, rate, quick) : lang === 'he' || undefined); }
   if(lang === 'he'){
     const dv = heDev(heWords(text));      // the device voice reads π and a unit's abbreviation in words (core.js heDev); the recordings keep their keys
     if(!heRec(text)){ voiceStop(); return deviceSpeak(dv, lang, rate).then(()=>true); }
@@ -482,9 +567,10 @@ addEventListener('load', ()=>setTimeout(()=>{
 function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
 const cleanHe = t => String(t).replace(/<span class="n"[^>]*>([^<]*)<\/span>/g,'$1').replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/[\u200e\u200f\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();      // bidi marks are for the screen only (ltrRuns, english-levels.js)
 /* the recorded Hebrew sentences of a line (the keys of voice/he.js; tools/voice/he collects them with this very function): no tags or emoji,
-   no vowel marks (the maqaf stays), no space before a sign, split after . ! ? … and after ':' when a space follows ("נושא חדש:", "התשובה:") */
+   no vowel marks (the maqaf stays), no space before a sign, split after . ! ? … and after ':' when a space follows ("נושא חדש:", "התשובה:").
+   No lookbehind here: Safari before 16.4 refuses the whole file over one. (tests/lib/engine.js reads these lines: nothing after the last ;) */
 const heParts = t => cleanHe(t).replace(/[֑-ֽֿ-ׇ]/g,'').replace(/\s+([.,!?:;…])/g,'$1').replace(/\s+/g,' ').trim()
-  .split(/(?<=[.!?…:])\s+/).map(s=>s.trim()).filter(Boolean);
+  .replace(/([.!?…:])\s+/g,'$1\u0001').split('\u0001').map(s=>s.trim()).filter(Boolean);
 /* the phone's Hebrew voice. Asked at start the speech engine may not be ready yet (it says "no Hebrew"), so a phone asks again before a
    Hebrew line until it finds one; the engine may also know Hebrew by its old code "iw" */
 let heAsk = null;
@@ -959,6 +1045,7 @@ if(!NATIVE && 'speechSynthesis' in window && (/iP(hone|ad|od)/.test(navigator.pl
   addEventListener('touchend', unlock, true); addEventListener('click', unlock, true);
 }
 function ac(){
+  if(document.hidden) return null;      // in the background: no sound, and nothing wakes the audio (goQuiet)
   if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; }
     try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){} }   // iPad: sound plays like a video app, also with the silent switch on
   if(AC.state!=='running'){ try{ const r = AC.resume(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }   // iPad: also 'interrupted' (a call, Siri, another app)
@@ -1766,25 +1853,69 @@ function checkProgress(o){
   if(!seen.has(o.cur)) o.cur = o.profiles[0].id;
   return o;
 }
-/* players from the code are added (up to 12 at a time); a player here with the same id, or else the same name, is replaced by the one
-   from the code. Each player here is replaced at most once, so two players in one code never replace each other.
+/* one child on two devices: a code or a backup of a child who is here is joined to them, field by field. Nothing goes down and nothing is
+   lost: the higher number, both lists, every finished stage. What can only be one thing (the settings, the grade, the look, the slime on the
+   table) comes from the copy that played more */
+function joinVal(a, b){
+  if(b === undefined || b === null) return a; if(a === undefined || a === null) return b;
+  if(typeof a === 'number' && typeof b === 'number') return Math.max(a, b);
+  if(typeof a === 'boolean' && typeof b === 'boolean') return a || b;
+  if(Array.isArray(a) && Array.isArray(b)) return a.concat(b).every(x=>typeof x === 'number') ? (a.length < b.length ? b : a).map((x, i)=>Math.max(+a[i]||0, +b[i]||0))
+    : a.concat(b.filter(x=>{ const s = JSON.stringify(x); return !a.some(y=>JSON.stringify(y) === s); }));
+  if(isObj(a) && isObj(b)){ const o = {}; Object.keys(a).concat(Object.keys(b)).forEach(k=>{ if(k !== '__proto__' && !hasKey(o, k)) o[k] = joinVal(hasKey(a, k) ? a[k] : undefined, hasKey(b, k) ? b[k] : undefined); }); return o; }
+  return a;
+}
+function joinKid(here, inc){
+  const last = p=>Object.keys(p.days||{}).sort().pop() || '', more = here.total > inc.total || (here.total === inc.total && last(here) > last(inc)), a = more ? here : inc, b = more ? inc : here;
+  const p = joinVal(a, b), one = (o, x, y, ks)=>ks.forEach(k=>{ if(isObj(x) && hasKey(x, k)) o[k] = x[k]; else if(isObj(y) && hasKey(y, k)) o[k] = y[k]; });
+  one(p, a, b, ['name','gender','grade','settings','color','hat','face','view','fav','lastSubj','pet','rawSave']);
+  p.id = inc.id; p.created = Math.min(here.created, inc.created);
+  if(a.matchDay && b.matchDay) p.matchDay = a.matchDay > b.matchDay ? a.matchDay : b.matchDay;
+  // a word or a skill: the record that got further, whole (its next review goes with it)
+  const rec = (o, x, y)=>Object.keys(o).forEach(k=>{ const u = x[k], v = y[k]; if(isObj(u) && isObj(v)) o[k] = Object.assign({}, v.s > u.s || (v.s === u.s && v.up > u.up) ? v : u, 'n' in u ? { n:Math.max(u.n, v.n), ok:Math.max(u.ok, v.ok) } : {}); });
+  rec(p.words, a.words, b.words); rec(p.math.skills, a.math.skills, b.math.skills);
+  // the creatures at home: one of each kind, with the most growth; the one beside Robi stays
+  const pets = {}; [a.pet].concat(b.pet, a.pets, b.pets).forEach(x=>{ if(isObj(x)) pets[x.type] = Object.assign({}, x, { xp:Math.max(+x.xp||0, pets[x.type] ? pets[x.type].xp : 0) }); });
+  p.pet = a.pet || b.pet ? pets[(a.pet || b.pet).type] : null; p.pets = Object.values(pets).filter(x=>x !== p.pet);
+  // the English level is one record: the further one. When a gold stage was first finished: the earlier day
+  const far = e=>isObj(e) ? e.lv*100 + e.sk*2 + (e.pl === 1 ? 1 : 0) : -1; if(a.eng || b.eng) p.eng = far(b.eng) > far(a.eng) ? b.eng : a.eng;
+  if(a.gold && b.gold) Object.keys(p.gold.at).forEach(k=>{ if(a.gold.at[k] && b.gold.at[k]) p.gold.at[k] = Math.min(a.gold.at[k], b.gold.at[k]); });
+  if(isObj(a.slime) && isObj(b.slime)) p.slime.cur = a.slime.cur;
+  return fixProfile(JSON.parse(JSON.stringify(p), noProto));
+}
+const nameOf = x => (x.name||'').trim();
+/* players from the code are added (up to 12 at a time); a player here with the same id, or else the same name, is joined with the one from
+   the code (joinKid), so an import never lowers or deletes anyone. When only the name is the same it may be another child: the player as it
+   was goes to the bin too. Each player here is joined once, so two players in one code never join each other.
    Nothing changes when the device has no room for them (throws 'no room'). */
 function mergeProgress(o, ids){
   checkProgress(o);
   const incoming = o.profiles.filter(p=>!ids || ids.includes(p.id)).slice(0, XFER_MAX).map(fixProfile);
   incoming.forEach(p=>{ try{ migrateCards(p); }catch(e){} });
-  const was = STORE.profiles, list = was.slice(), used = new Set(), nm = x => (x.name||'').trim();
-  incoming.forEach(p=>{ const x = was.find(x=>!used.has(x) && x.id===p.id) || was.find(x=>!used.has(x) && nm(x) && nm(x)===nm(p));
-    if(x){ used.add(x); list[list.indexOf(x)] = p; } else list.push(p); });
-  const before = [STORE.profiles, STORE.cur, S], cur = incoming.find(p=>p.id===o.cur) || incoming[0];
+  const was = STORE.profiles, list = was.slice(), used = new Set(), other = [], now = [];
+  incoming.forEach(p=>{ const x = was.find(x=>!used.has(x) && x.id===p.id) || was.find(x=>!used.has(x) && nameOf(x) && nameOf(x)===nameOf(p));
+    if(x){ used.add(x); if(x.id !== p.id) other.push(x); const j = joinKid(x, p); list[list.indexOf(x)] = j; now.push(j); } else { list.push(p); now.push(p); } });
+  const before = [STORE.profiles, STORE.cur, S], cur = now.find(p=>p.id===o.cur) || now[0];
   STORE.profiles = list; STORE.cur = cur.id; S = cur;
   if(!save(true)){ [STORE.profiles, STORE.cur, S] = before; save(true); throw new Error('no room'); }
-  return incoming;
+  other.forEach(x=>toBin(x, 'join'));
+  return now;
 }
-/* the copy / paste box; withCopy=false shows only the paste part (on the first screen of a new device) */
-function transferBox(el, withCopy){
+/* the code, copied inside the tap: Safari refuses a copy that comes after a wait, so there it gets the promise of the text at once. out: a text
+   box with the code, for a copy by hand when this fails (false) */
+async function copyCode(out){
+  const code = progressCode(); let ok = false;
+  if(IOS && window.ClipboardItem) try{ await navigator.clipboard.write([new ClipboardItem({ 'text/plain':code.then(c=>new Blob([c], {type:'text/plain'})) })]); ok = true; }catch(e){}
+  out.value = await code; out.hidden = false; if(ok) return true;
+  out.focus(); out.select();
+  try{ await navigator.clipboard.writeText(out.value); return true; }catch(e){ try{ return document.execCommand('copy'); }catch(e2){ return false; } }
+}
+/* the copy / paste box; withCopy=false shows only the paste part (on the first screen of a new device). home: the game has just been opened from
+   the home screen of an iPhone or iPad, where it does not see what was played in Safari */
+function transferBox(el, withCopy, home){
   const pasteBox = `<p class="note">הדביקו רק קוד שהעתקתם בעצמכם.</p><textarea class="xcode" data-x="in" placeholder="כאן מדביקים את הקוד" aria-label="הדבקת קוד התקדמות"></textarea>
-    <div class="row"><button class="btn btn-ghost" type="button" data-x="paste">הדבקה</button><button class="btn btn-go" type="button" data-x="get">קבלת ההתקדמות</button></div><div data-x="m2" aria-live="polite"></div>`;
+    <div class="row"><button class="btn btn-ghost" type="button" data-x="paste">הדבקה</button><button class="btn btn-go" type="button" data-x="get">קבלת ההתקדמות</button></div>
+    ${withCopy ? '' : '<button class="linkbtn" type="button" data-x="file">יש לי קובץ גיבוי</button>'}<div data-x="m2" aria-live="polite"></div>`;
   el.innerHTML = withCopy ? `<p class="xlead">מעבירים את כל השחקנים, הכוכבים, הקלפים והשלבים למכשיר אחר, בלי להתחיל מאפס. השחקנים כאן לא נמחקים.</p>
     <section class="xpart"><h4 class="xh">במכשיר הזה (הישן)</h4><ol class="xsteps">
       <li><b>מעתיקים את הקוד:</b><button class="btn btn-sun" type="button" data-x="copy">העתקת קוד</button>
@@ -1801,48 +1932,54 @@ function transferBox(el, withCopy){
       <li>מסמנים את מי להעביר ולוחצים <b>"להעביר"</b>. זהו!</li>
     </ol></section>
     <h4 class="xh">קבלת התקדמות לכאן, ממכשיר אחר</h4>${pasteBox}`
+  : home ? `<p class="xlead">כאן המשחק מתחיל ריק, גם אם כבר שיחקתם בספארי. מדביקים את הקוד, וכל השחקנים עוברים לכאן עם הכוכבים, הקלפים והשלבים.</p>
+    <ol class="xsteps">
+      <li><b>עוד לא העתקתם?</b> פותחים את רובי בספארי ונכנסים לשחקן. לוחצים למעלה על <b>"הורים"</b>, ואז <b>"גיבוי ומעבר"</b> ו<b>"העתקת קוד"</b>.</li>
+      <li><b>כאן:</b> לוחצים <b>"הדבקה"</b> ואז <b>"קבלת ההתקדמות"</b>.</li>
+    </ol>${pasteBox}`
   : `<p class="xlead">מעבירים לכאן את השחקנים מהמכשיר הקודם, עם כל הכוכבים, הקלפים והשלבים.</p>
     <ol class="xsteps">
-      <li><b>במכשיר הקודם:</b> פותחים את רובי ונכנסים לשחקן. לוחצים למעלה על <b>"הורים"</b>, ואז <b>"עוברים מכשיר"</b> ו<b>"העתקת קוד"</b>.</li>
+      <li><b>במכשיר הקודם:</b> פותחים את רובי ונכנסים לשחקן. לוחצים למעלה על <b>"הורים"</b>, ואז <b>"גיבוי ומעבר"</b> (בגרסה ישנה: "עוברים מכשיר") ו<b>"העתקת קוד"</b>.</li>
       <li><b>אם זה מכשיר אחר:</b> שולחים לעצמכם את הקוד בכפתור "שליחה בוואטסאפ" או "שליחה במייל". כאן פותחים את ההודעה, לחיצה ארוכה עליה, ובוחרים <b>"העתק"</b>.</li>
       <li><b>כאן:</b> לוחצים <b>"הדבקה"</b> ואז <b>"קבלת ההתקדמות"</b>, ובוחרים את מי להעביר.</li>
     </ol>${pasteBox}`;
   const q = k => el.querySelector(`[data-x="${k}"]`);
   if(withCopy) q('copy').onclick = async ()=>{
-    SFX.tap(); const out = q('out'), m = q('m1');
-    out.value = await progressCode(); out.hidden = false; out.focus(); out.select();
-    let ok = false; try{ await navigator.clipboard.writeText(out.value); ok = true; }catch(e){ try{ ok = document.execCommand('copy'); }catch(e2){} }
+    SFX.tap(); const out = q('out'), m = q('m1'), ok = await copyCode(out);
     m.textContent = ok ? 'הקוד הועתק ✓' : 'לא הצלחתי להעתיק לבד. לחיצה ארוכה על הקוד בתיבה, "בחר הכול", ואז "העתק".';
     q('wa').href = 'https://wa.me/?text=' + encodeURIComponent('הקוד להעברת ההתקדמות ברובי מלמד:\n' + out.value);
     q('mail').href = 'mailto:?subject=' + encodeURIComponent('קוד העברה לרובי מלמד') + '&body=' + encodeURIComponent(out.value);
-    q('share').hidden = false;
+    q('share').hidden = false; [q('wa'), q('mail')].forEach(a=>a.onclick = ()=>careSet({at:Date.now()}));      // the code outside the device is a backup too
   };
+  const fb = q('file'); if(fb) fb.onclick = ()=>openBackup(q('m2'));
   q('paste').onclick = async ()=>{
     try{ const t = await navigator.clipboard.readText(); if(t && t.trim()){ q('in').value = t; SFX.pop(); return; } }catch(e){}
     q('in').focus(); toastLite('לחיצה ארוכה בתיבה, ואז "הדבק"');
   };
-  q('get').onclick = async ()=>{
-    const m = q('m2'); let o;
-    try{ o = await readProgressCode(q('in').value); }catch(e){ SFX.soft();
-      m.innerHTML = `<p class="note">${e.message==='too big' ? 'הקוד הזה גדול מדי, ואי אפשר להעביר אותו כאן. כתבו לנו ונעזור: <span class="en">robiteachesenglish@gmail.com</span>'
-        : e.message==='too many' ? `בקוד הזה יש יותר מ־${XFER_ALL} שחקנים, ואי אפשר להעביר אותו כאן. כתבו לנו ונעזור: <span class="en">robiteachesenglish@gmail.com</span>`
-        : 'זה לא נראה כמו קוד התקדמות. כדאי להעתיק אותו שוב, את כל הקוד.'}</p>`; return; }
-    const here = n => STORE.profiles.some(x=>(x.name||'').trim()===(n||'').trim()), many = o.profiles.length > XFER_MAX;
-    m.innerHTML = `<p class="note">את מי להעביר לכאן? אפשר להוריד את הסימון ממי שלא צריך.${many ? ` מעבירים עד ${XFER_MAX} שחקנים בכל פעם. את השאר מעבירים אחר כך עם אותו קוד.` : ''}</p>
-      <div class="xpick">${o.profiles.map((p,i)=>`<label class="setrow"><span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[(p.grade||1)-1]||''} · ⭐ ${+p.stars||0}${here(p.name)?' · יחליף את מי שכבר כאן בשם הזה':''}</small></span><input type="checkbox" data-pid="${esc(p.id)}" ${i<XFER_MAX?'checked':''}></label>`).join('')}</div>
-      <div class="row"><button class="btn btn-go" type="button" data-x="yes">להעביר</button><button class="btn btn-ghost" type="button" data-x="no">ביטול</button></div>`;
-    q('no').onclick = ()=>{ m.innerHTML = ''; };
-    q('yes').onclick = ()=>{
-      const ids = [...m.querySelectorAll('[data-pid]')].filter(c=>c.checked).map(c=>c.dataset.pid);
-      if(!ids.length){ SFX.soft(); toastLite('לא סימנתם אף שחקן'); return; }
-      if(ids.length > XFER_MAX){ SFX.soft(); toastLite(`אפשר לסמן עד ${XFER_MAX} שחקנים בכל פעם`); return; }
-      /* the free part's room counts new children only: a code that only brings children already here (they replace themselves) always goes in,
-         also on a device that has more children than the free part (added in the closed test, or before the free part existed) */
-      const adds = o.profiles.filter(p=>ids.includes(p.id) && !here(p.name)).length;
-      if(!isFull() && adds > 0 && STORE.profiles.length + adds > FREE_KIDS){ SFX.soft(); toastLite(`במשחק החינמי יש מקום ל${FREE_KIDS===1 ? 'ילד אחד' : heCount(FREE_KIDS, 'ילד', 'ילדים')}. במשחק המלא אפשר להעביר את כולם.`); return; }
-      try{ mergeProgress(o, ids); }catch(e){ SFX.soft(); toastLite(e.message==='no room' ? 'אין מספיק מקום במכשיר בשביל השחקנים האלה' : 'משהו השתבש. כדאי להעתיק את הקוד שוב.'); return; }
-      SFX.win(); confetti(40); toastLite('ההתקדמות הועברה!'); setTimeout(splash, 900); };
-  };
+  q('get').onclick = ()=>xferPick(q('m2'), q('in').value);
+}
+/* a code (or a backup file, its text) is read into m: who is in it, a tick for each, and "להעביר" */
+async function xferPick(m, text, file){
+  const q = k => m.querySelector(`[data-x="${k}"]`); let o;
+  try{ o = await readProgressCode(text); }catch(e){ SFX.soft();
+    m.innerHTML = `<p class="note">${e.message==='too big' ? 'הקוד הזה גדול מדי, ואי אפשר להעביר אותו כאן. כתבו לנו ונעזור: <span class="en">robiteachesenglish@gmail.com</span>'
+      : e.message==='too many' ? `בקוד הזה יש יותר מ־${XFER_ALL} שחקנים, ואי אפשר להעביר אותו כאן. כתבו לנו ונעזור: <span class="en">robiteachesenglish@gmail.com</span>`
+      : file ? 'זה לא נראה כמו קובץ גיבוי של רובי. כדאי לבחור קובץ אחר.' : 'זה לא נראה כמו קוד התקדמות. כדאי להעתיק אותו שוב, את כל הקוד.'}</p>`; return; }
+  const here = p => STORE.profiles.some(x=>x.id===p.id || nameOf(x)===nameOf(p)), many = o.profiles.length > XFER_MAX;
+  m.innerHTML = `<p class="note">את מי להעביר לכאן? אפשר להוריד את הסימון ממי שלא צריך.${many ? ` מעבירים עד ${XFER_MAX} שחקנים בכל פעם. את השאר מעבירים אחר כך עם אותו קוד.` : ''}</p>
+    <div class="xpick">${o.profiles.map((p,i)=>`<label class="setrow"><span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[(p.grade||1)-1]||''} · ⭐ ${+p.stars||0}${here(p)?' · כבר כאן: ההתקדמות תצטרף, ושום דבר לא יורד':''}</small></span><input type="checkbox" data-pid="${esc(p.id)}" ${i<XFER_MAX?'checked':''}></label>`).join('')}</div>
+    <div class="row"><button class="btn btn-go" type="button" data-x="yes">להעביר</button><button class="btn btn-ghost" type="button" data-x="no">ביטול</button></div>`;
+  q('no').onclick = ()=>{ m.innerHTML = ''; };
+  q('yes').onclick = ()=>{
+    const ids = [...m.querySelectorAll('[data-pid]')].filter(c=>c.checked).map(c=>c.dataset.pid);
+    if(!ids.length){ SFX.soft(); toastLite('לא סימנתם אף שחקן'); return; }
+    if(ids.length > XFER_MAX){ SFX.soft(); toastLite(`אפשר לסמן עד ${XFER_MAX} שחקנים בכל פעם`); return; }
+    /* the free part's room counts new children only: a code that only brings children already here always goes in,
+       also on a device that has more children than the free part (added in the closed test, or before the free part existed) */
+    const adds = o.profiles.filter(p=>ids.includes(p.id) && !here(p)).length;
+    if(!isFull() && adds > 0 && STORE.profiles.length + adds > FREE_KIDS){ SFX.soft(); toastLite(`במשחק החינמי יש מקום ל${FREE_KIDS===1 ? 'ילד אחד' : heCount(FREE_KIDS, 'ילד', 'ילדים')}. במשחק המלא אפשר להעביר את כולם.`); return; }
+    try{ mergeProgress(o, ids); }catch(e){ SFX.soft(); toastLite(e.message==='no room' ? 'אין מספיק מקום במכשיר בשביל השחקנים האלה' : 'משהו השתבש. כדאי להעתיק את הקוד שוב.'); return; }
+    SFX.win(); confetti(40); toastLite('ההתקדמות הועברה!'); setTimeout(splash, 900); };
 }
 function splash(){
   clearFx(); L=null;
@@ -1861,16 +1998,19 @@ function splash(){
   });
   const add = h('button','btn '+(ps.length?'btn-ghost':'btn-go'), ps.length ? '➕ ילד/ה חדש/ה' : 'יאללה, מתחילים! 🚀');
   add.onclick = ()=>{ ac(); SFX.tap(); profileForm(); };
-  const imp = h('button','linkbtn','עוברים ממכשיר אחר?');
-  imp.onclick = ()=>{ SFX.tap(); const o = h('div','overlay pad', '<h2>עוברים מכשיר</h2><div class="xbox"></div><button class="btn btn-ghost" type="button" id="x-close">סגירה</button>');
-    app.appendChild(o); transferBox(o.querySelector('.xbox'), false); o.querySelector('#x-close').onclick = ()=>o.remove(); };
-  list.appendChild(add);
-  list.appendChild(imp);
+  // opened from the home screen of an iPhone or iPad with nobody here: the players of Safari stay in Safari, so the way in is a big button
+  const home = IOS && STANDALONE && !ps.length;
+  const imp = home ? h('button','btn btn-sun','שיחקתם כבר בספארי?<small>מדביקים פה את הקוד</small>') : h('button','linkbtn','עוברים ממכשיר אחר?');
+  imp.onclick = ()=>{ SFX.tap(); const o = h('div','overlay pad', '<h2>עוברים '+(home ? 'מספארי' : 'מכשיר')+'</h2><div class="xbox"></div><button class="btn btn-ghost" type="button" id="x-close">סגירה</button>');
+    app.appendChild(o); transferBox(o.querySelector('.xbox'), false, home); o.querySelector('#x-close').onclick = ()=>o.remove(); };
+  list.append(...(home ? [imp, add] : [add, imp]));
+  if(!ps.length && typeof binSheet==='function' && binList().length){ const back = h('button','linkbtn','נמחק פרופיל בטעות? אפשר לשחזר'); back.onclick = ()=>{ SFX.tap(); binSheet(); }; list.appendChild(back); }
+  openNewer();
 }
 function enterProfile(p){
   ac(); SFX.tap();
   actTick(); ACT = null;      // the last child's time ends here
-  S = p; STORE.cur = p.id; const owed = owedStars(); save(); clockTo(p.id);
+  S = p; STORE.cur = p.id; const owed = owedStars(); save(); clockTo(p.id); askToKeep();
   // start loading this child's voice, one file after another as the game opens (they would share a slow connection): the tour's Hebrew
   // if it is still due, then the rest of the Hebrew, then the English at the child's speed
   const tour = heTourDue(p) && Promise.race([heFetch('t'), wait(20000)]);      // a stuck download doesn't hold up the next
@@ -2112,15 +2252,30 @@ function favChooser(){
 /* =========================================================
    PARENTS
    ========================================================= */
+/* the way into the parents' zone: two numbers of 13 to 19, never a table the game teaches (the children practise up to 10 × 10, and a two-digit
+   number by one digit). An adult works it out in a few seconds, on paper if it helps; a child of grade 6 does not have it at once. Every mistake
+   brings another exercise, and after three the gate rests half a minute, so guessing leads nowhere. A child who does get in finds that deleting
+   asks for the child's name and keeps a copy (the bin). The pause goes on when the gate is opened again */
+const GATE = { nums:[13,14,16,17,18,19], rest:30000, bad:0, till:0, last:'' };
 function parentGate(){
   clearFx();
-  const a = 3+Math.floor(Math.random()*7), b = 3+Math.floor(Math.random()*6);
   app.innerHTML = ''; app.appendChild(topbar('אזור הורים', hub));
-  app.insertAdjacentHTML('beforeend', `<form class="gate pad" id="gf"><p>כדי להיכנס, פתרו את התרגיל:</p><p style="font-size:30px;font-family:var(--display)" dir="ltr">${a} × ${b} = ?</p>
-    <input id="ga" type="number" inputmode="numeric" autocomplete="off" aria-label="תשובה"><button class="btn btn-sun" type="submit">כניסה</button><p class="note" id="gm"></p></form>`);
-  document.getElementById('gf').onsubmit = e=>{ e.preventDefault(); if(+document.getElementById('ga').value===a*b) parents(S.id); else document.getElementById('gm').textContent='לא נכון, נסו שוב.'; };
+  app.insertAdjacentHTML('beforeend', `<form class="gate pad" id="gf" autocomplete="off"><p>האזור הזה למבוגרים.<br>כדי להיכנס, פתרו את התרגיל:</p><p class="gx" dir="ltr"></p>
+    <input id="ga" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" enterkeyhint="go" aria-label="תשובה"><button class="btn btn-sun" type="submit">כניסה</button>
+    <p class="note" id="gm" aria-live="polite"></p><p class="note">אפשר לחשב בצד, על דף.</p></form>`);
+  const f = document.getElementById('gf'), inp = f.querySelector('#ga'), btn = f.querySelector('button'), m = f.querySelector('#gm'); let ans = 0;
+  const ask = ()=>{ let a, b; do { a = pick(GATE.nums); b = pick(GATE.nums); } while(a===b || a+'×'+b===GATE.last); GATE.last = a+'×'+b; ans = a*b; f.querySelector('.gx').textContent = `${a} × ${b} = ?`; inp.value = ''; };
+  const rest = ()=>{ if(!f.isConnected) return; const left = Math.ceil((GATE.till - performance.now())/1000), on = left > 0;
+    f.classList.toggle('rest', on); inp.disabled = btn.disabled = on;
+    if(on){ inp.value = ''; m.textContent = `שלוש טעויות. אפשר לנסות שוב בעוד ${left===1 ? 'שנייה' : left + ' שניות'}.`; setTimeout(rest, 300); } else { m.textContent = ''; ask(); } };
+  ask(); if(GATE.till > performance.now()) rest();
+  f.onsubmit = e=>{ e.preventDefault(); const v = inp.value.replace(/\D/g,''); if(btn.disabled) return; if(!v){ inp.focus(); return; }
+    if(+v===ans){ GATE.bad = 0; parents(S.id); return; }
+    SFX.soft();
+    if(++GATE.bad >= 3){ GATE.bad = 0; GATE.till = performance.now() + GATE.rest; rest(); return; }
+    ask(); m.textContent = 'לא נכון. הנה תרגיל חדש.'; inp.focus(); };
 }
-const PSECS = [['prog','התקדמות'],['set','הגדרות'],['move','עוברים מכשיר'],['more','עוד']];
+const PSECS = [['prog','התקדמות'],['set','הגדרות'],['move','גיבוי ומעבר'],['more','עוד']];
 /* the store build: the one-time unlock of the full game, bought by a parent here only. BILL talks to Google Play (wired in the app shell);
    with no shop to talk to, the buttons say so and nothing changes */
 const FREE_KIDS = 1;
@@ -2205,6 +2360,7 @@ function parents(pid){
     <div class="tabs">${STORE.profiles.map(p=>`<button data-p="${esc(p.id)}" class="${p.id===P.id?'on':''}">${esc(p.name)}</button>`).join('')}</div>
     <div class="psec" role="tablist" aria-label="אזור הורים">${PSECS.concat(fullTab()).map(([k,l])=>`<button type="button" role="tab" data-sec="${k}" aria-selected="${k===PSEC?'true':'false'}">${l}</button>`).join('')}</div>
     ${window.ROBI_STORE ? `<div data-s="full">${unlockHTML()}</div>` : ''}
+    ${typeof careTop==='function' ? careTop(P) : ''}
     <div data-s="prog"><section class="pd" id="pdash" aria-label="התקדמות"></section>
     ${mathReport(P)}</div>
     <div data-s="set"><h3 class="psh">הגדרות של ${PN}</h3><p class="note">לכל ילד הגדרות משלו. כדי לשנות לילד אחר, לוחצים על השם שלו למעלה.</p>
@@ -2222,8 +2378,8 @@ function parents(pid){
       <button class="btn btn-ghost" type="button" id="test">🔊 בדיקת קול</button>
       ${typeof tourRun==='function' ? `<div class="setrow tour-row"><label for="tour-again">🧭 הסיור של רובי<small>רובי מראה שוב מה יש במשחק ומה קונים בכוכבים, ומסביר שוב כל סוג תרגיל בפעם הראשונה. הסיור מתחיל בכניסה הבאה למסך הבית.</small></label><button class="btn btn-ghost" type="button" id="tour-again">להראות שוב ל${PN}</button></div>` : ''}
     </form>
-    <div id="rz" class="row"><button class="btn danger" type="button" id="reset">איפוס ההתקדמות של ${PN}</button></div></div>
-    <div data-s="move"><div id="xfer"><div class="xbox"></div></div></div>
+    <div id="rz" class="row"><button class="btn danger" type="button" id="reset">איפוס ההתקדמות של ${PN}</button></div><div id="bin"></div></div>
+    <div data-s="move"><div id="backup"></div><div id="xfer"><div class="xbox"></div></div></div>
     <div data-s="more">
     <div class="tips"><h3>💡 מה אומר המחקר</h3><ul>
       <li><b>10–15 דקות ביום</b> עדיף על שעה פעם בשבוע. זה בערך 3 שיעורים. הסוללה בראש מסך הבית מתמלאת בפס אחד על כל שיעור שהילד סיים היום, וכשיש 3 פסים ירוקים, עשה את המומלץ להיום.</li>
@@ -2239,8 +2395,8 @@ function parents(pid){
       <p class="note">נשמרים רק במכשיר, לכל ילד: הכינוי, בן או בת, הכיתה, מה הכי אוהבים (לסדר הקלפים), ההתקדמות, הכוכבים, הפרסים, ההגדרות, וזמן הלמידה, הזמן באפליקציה ותוצאות התרגול בכל יום. ${NATIVE
         ? 'אם הגיבוי של Google מופעל בטלפון, Android עשויה לגבות את המידע לחשבון Google שלכם ולשחזר אותו בהתקנה מחדש או בהעברה לטלפון חדש. אין לנו גישה לגיבוי הזה.'
         : 'באתר, המידע נשמר בדפדפן, וניקוי נתוני האתר מוחק אותו. שירות האחסון של האתר עשוי לרשום פרטים טכניים רגילים כמו כתובת IP, כמו בכל אתר.'}</p>
-      <p class="note">איפוס או מחיקת פרופיל בהגדרות מוחקים מהמכשיר מיד. ${NATIVE ? 'מחיקת האפליקציה מוחקת מהטלפון, אבל עותק עשוי להישאר בגיבוי של Android.' : ''}</p>
-      <p class="note">קוד ההעברה ב"עוברים מכשיר" מכיל את כל המידע שנשמר על כל ילד. הוא לא מוצפן, אז שומרים אותו כמו את המידע עצמו. האפליקציה לא שולחת אותו לשום מקום: הוא נמצא רק איפה שאתם מדביקים או שולחים אותו.</p>
+      <p class="note">אחרי איפוס או מחיקת פרופיל בהגדרות, עותק נשמר במכשיר הזה ל-${BIN_DAYS} יום, כדי שאפשר יהיה לשחזר, ואז הוא נמחק. אפשר למחוק אותו גם מיד, ב"למחוק לתמיד". ${NATIVE ? 'מחיקת האפליקציה מוחקת מהטלפון, אבל עותק עשוי להישאר בגיבוי של Android.' : ''}</p>
+      <p class="note">קוד ההעברה${NATIVE ? '' : ' וקובץ הגיבוי'} ב"גיבוי ומעבר" ${NATIVE ? 'מכיל' : 'מכילים'} את כל המידע שנשמר על כל ילד. ${NATIVE ? 'הוא לא מוצפן, אז שומרים אותו' : 'הם לא מוצפנים, אז שומרים אותם'} כמו את המידע עצמו. האפליקציה לא שולחת ${NATIVE ? 'אותו לשום מקום: הוא נמצא רק איפה שאתם מדביקים או שולחים אותו' : 'אותם לשום מקום: הם נמצאים רק איפה שאתם שומרים, מדביקים או שולחים אותם'}.</p>
       <p class="note">${NATIVE
         ? 'האנגלית מוקלטת מראש בתוך האפליקציה, ומשפט שלא הוקלט מוקרא במנוע ההקראה של המכשיר. הוראות בעברית מוקראות בקול כשהן מופעלות בהגדרות (בכל פרופיל חדש הן מופעלות מראש, ואפשר לכבות), או כשהילד לוחץ על בועת ההוראה. בכל הכיתות, הסיור של רובי, הטיפים שלו וההסברים שלו בפעם הראשונה (לכל סוג תרגיל, לסוף השיעור ולחבילת הקלפים) מוקראים בקול במנוע ההקראה של המכשיר. מנוע ההקראה מקבל רק את הטקסט, ואף פעם לא את שם הילד.'
         : 'ההקלטות של האנגלית נטענות מהאתר. ההקראה בקול (הוראות בעברית כשהן מופעלות בהגדרות, מראש בכל פרופיל חדש, או כשהילד לוחץ על בועת ההוראה; הסיור של רובי, הטיפים שלו וההסברים שלו בפעם הראשונה, בכל הכיתות; ומשפט באנגלית שעוד לא נטען או לא הוקלט) משתמשת בקולות של הדפדפן. בחלק מהדפדפנים (למשל Chrome ו-Edge) אלה קולות מקוונים, והטקסט שמוקרא, בלי שם הילד, נשלח לשרתים של יצרן הדפדפן.'}</p>
@@ -2252,13 +2408,14 @@ function parents(pid){
     <p class="note" id="appver"></p></div>
   </div>`);
   // one part of the parents' zone at a time: progress, settings, moving devices, more
-  const showSec = k => { PSEC = k; app.querySelectorAll('[data-s]').forEach(x=>{ x.hidden = x.dataset.s !== k; }); app.querySelectorAll('[data-sec]').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===k ? 'true' : 'false')); };
+  const showSec = k => { PSEC = k; app.querySelectorAll('[data-s]').forEach(x=>{ x.hidden = !x.dataset.s.split(' ').includes(k); }); app.querySelectorAll('[data-sec]').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===k ? 'true' : 'false')); };
   app.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{ SFX.tap(); showSec(b.dataset.sec); });
   if(PSEC==='full' && !window.ROBI_STORE) PSEC = 'prog';
   showSec(PSEC);
   bindUnlock(()=>parents(P.id));
   app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>parents(b.dataset.p));
   transferBox(document.querySelector('#xfer .xbox'), true);
+  try{ careBind(P, showSec); }catch(e){ console.warn(e); }      // the backup, the home screen card, the bin (keep.js)
   // which version is this? (the app shows its number; the web version updates by itself)
   const ver = document.getElementById('appver');
   if(NATIVE && CP.App && CP.App.getInfo) CP.App.getInfo().then(i=>{ ver.textContent = `רובי מלמד, גרסה ${i.version}`; }).catch(()=>{});
@@ -2302,14 +2459,7 @@ function parents(pid){
   lvPaint();
   document.getElementById('edit').onclick = ()=>profileForm(P);
   document.getElementById('addp').onclick = ()=>profileForm();
-  document.getElementById('reset').onclick = ()=>{
-    const rz = document.getElementById('rz');
-    rz.innerHTML = `<div class="setrow" style="width:100%"><label>בטוחים? המילים, הכוכבים, הקלפים והחללית של ${PN} יימחקו.</label></div>
-      <button class="btn danger" type="button" id="yes">כן, לאפס</button><button class="btn danger" type="button" id="del">למחוק את הפרופיל</button><button class="btn btn-ghost" type="button" id="no">ביטול</button>`;
-    document.getElementById('yes').onclick = ()=>{ const i=STORE.profiles.indexOf(P); const np=newProfile({id:P.id,name:P.name,grade:P.grade,gender:P.gender,color:P.color,tips:P.tips,settings:Object.assign(newProfile().settings,P.settings),owned:{color:[P.color,'blue'],hat:['none'],face:['none'],ship:[],view:['earth']},...(P.eng ? {eng:{...P.eng}} : {})}); STORE.profiles[i]=np; if(S===P) S=np; save(); parents(np.id); };      // progress goes; the parent's settings (Hebrew instructions too) stay
-    document.getElementById('del').onclick = ()=>{ STORE.profiles = STORE.profiles.filter(x=>x!==P); if(S===P){ S=null; STORE.cur=null; } save(); if(S) parents(S.id); else splash(); };
-    document.getElementById('no').onclick = ()=>parents(P.id);
-  };
+  document.getElementById('reset').onclick = ()=>askRemove(document.getElementById('rz'), P);
 }
 
 /* =========================================================
@@ -2347,9 +2497,10 @@ async function boot(){
     try{ if(CP.Preferences){ const r = await CP.Preferences.get({key:KEY}); if(r && r.value && !localStorage.getItem(KEY)){ localStorage.setItem(KEY, r.value); STORE = loadStore(); S = STORE.profiles.find(p=>p.id===STORE.cur) || null; } } }catch(e){}
     try{ if(CP.Preferences && !ENT){ const r = await CP.Preferences.get({key:ENT_KEY}); if(r && (r.value === 'full' || r.value === 'code')) setFull(r.value); } }catch(e){}
     try{ billingInit(); }catch(e){ console.warn(e); }
+    for(const k of [BIN_KEY, CARE_KEY]) try{ if(CP.Preferences && !localStorage.getItem(k)){ const r = await CP.Preferences.get({key:k}); if(r && r.value) localStorage.setItem(k, r.value); } }catch(e){}
     try{ if(CP.TextToSpeech){ await heCheck(); [1000, 3000, 7000].forEach(ms=>setTimeout(heCheck, ms)); } }catch(e){}      // the speech engine may still be starting
-    if(CP.App) CP.App.addListener('backButton', androidBack);
+    if(CP.App){ CP.App.addListener('backButton', androidBack); CP.App.addListener('pause', goQuiet); }
   }
-  splash();
+  binPurge(); splash(); askToKeep();
 }
 window.addEventListener('DOMContentLoaded', boot);

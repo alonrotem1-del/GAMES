@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Robi in one colour: the icon of a phone that tints its icons to match its wallpaper (Android 13 and up) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#ffffff" android:fillType="evenOdd" android:pathData="M46.5,35h15a9,9 0 0 1 9,9v7a9,9 0 0 1 -9,9h-15a9,9 0 0 1 -9,-9v-7a9,9 0 0 1 9,-9zM47.5,39h13a6,6 0 0 1 6,6v5a6,6 0 0 1 -6,6h-13a6,6 0 0 1 -6,-6v-5a6,6 0 0 1 6,-6z"/>
+    <path android:fillColor="#ffffff" android:pathData="M45.5,47.5a3,3 0 1 0 6,0a3,3 0 1 0 -6,0zM56.5,47.5a3,3 0 1 0 6,0a3,3 0 1 0 -6,0zM48.5,61.5h11a5,5 0 0 1 5,5v5a5,5 0 0 1 -5,5h-11a5,5 0 0 1 -5,-5v-5a5,5 0 0 1 5,-5zM51.3,29.5a2.7,2.7 0 1 0 5.4,0a2.7,2.7 0 1 0 -5.4,0zM53.7,32.2h0.6a0.5,0.5 0 0 1 0.5,0.5v2.8a0.5,0.5 0 0 1 -0.5,0.5h-0.6a0.5,0.5 0 0 1 -0.5,-0.5v-2.8a0.5,0.5 0 0 1 0.5,-0.5zM35.4,43h0.2a1,1 0 0 1 1,1v6a1,1 0 0 1 -1,1h-0.2a1,1 0 0 1 -1,-1v-6a1,1 0 0 1 1,-1zM72.4,43h0.2a1,1 0 0 1 1,1v6a1,1 0 0 1 -1,1h-0.2a1,1 0 0 1 -1,-1v-6a1,1 0 0 1 1,-1zM39,62.5h0a3,3 0 0 1 3,3v5.5a3,3 0 0 1 -3,3h0a3,3 0 0 1 -3,-3v-5.5a3,3 0 0 1 3,-3zM69,62.5h0a3,3 0 0 1 3,3v5.5a3,3 0 0 1 -3,3h0a3,3 0 0 1 -3,-3v-5.5a3,3 0 0 1 3,-3zM48,77.5h2.5a1.5,1.5 0 0 1 1.5,1.5v0.5a1.5,1.5 0 0 1 -1.5,1.5h-2.5a1.5,1.5 0 0 1 -1.5,-1.5v-0.5a1.5,1.5 0 0 1 1.5,-1.5zM57.5,77.5h2.5a1.5,1.5 0 0 1 1.5,1.5v0.5a1.5,1.5 0 0 1 -1.5,1.5h-2.5a1.5,1.5 0 0 1 -1.5,-1.5v-0.5a1.5,1.5 0 0 1 1.5,-1.5z"/>
+</vector>

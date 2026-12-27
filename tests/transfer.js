@@ -1,6 +1,6 @@
 const { chromium } = require('playwright');
 require('fs').mkdirSync(require('path').join(__dirname, 'out'), {recursive:true});
-// Moving players to another device: copy the code on one, paste on a fresh one, leave one player behind.
+// Moving players to another device: copy the code on one, paste on a fresh one, leave one player behind; a player who is there already is joined.
 (async () => {
   const b = await chromium.launch(); const errs = [];
   const mk = async (o) => { const ctx = await b.newContext({ viewport:{width:405,height:760}, isMobile:true, hasTouch:true, ...o });
@@ -220,6 +220,37 @@ require('fs').mkdirSync(require('path').join(__dirname, 'out'), {recursive:true}
     Object.keys(localStorage).filter(k=>k.startsWith('fill')).forEach(k=>localStorage.removeItem(k)); return r; });
   if(room.err !== 'no room' || !room.mem || !room.disk) errs.push('a full device lost or half-imported players: ' + JSON.stringify(room));
   }catch(e){ errs.push('odd code check stopped: ' + e.message.split('\n')[0]); }
+
+  // ---------- a player who is here already is joined with the one in the code: nobody goes down, nothing is lost, and twice is the same as once ----------
+  try{
+  const J = await mk();
+  const r = await J.evaluate(async ()=>{ localStorage.clear(); const e = [], err = m => e.push(m), copy = o => JSON.parse(JSON.stringify(o));
+    const kid = o => { const p = newProfile({ fav:'ball' }); Object.keys(o).forEach(k=>{ p[k] = isObj(o[k]) && isObj(p[k]) ? Object.assign(p[k], o[k]) : o[k]; }); return fixProfile(copy(p)); };
+    const imp = async (here, code) => { STORE = { profiles:[], cur:null }; S = null; mergeProgress(await (async()=>{ STORE = { profiles:code, cur:code[0].id }; const c = await progressCode(); STORE = { profiles:here, cur:here[0].id }; S = here[0]; save(); return readProgressCode(c); })()); return JSON.parse(localStorage.getItem(KEY)).profiles; };
+    // the tablet: more English. The phone: more maths and another creature
+    const tab = { id:'psame0001', name:'נועה', gender:'f', grade:2, created:1700000000000, stars:120, total:900, done:{'hello-0':true, 'hello-1':true}, rate:{'hello-0':2}, words:{ hello:{s:4, due:9e12, up:'2026-12-20'}, cat:{s:1, due:5, up:'2026-12-01'} },
+      cards:{c10:3, c11:1}, owned:{color:['blue','red']}, color:'red', pet:{type:'cat', xp:9, name:'מיצי'}, pets:[{type:'fox', xp:2, name:'שועלי'}], power:{hint:4, half:0, double:1}, days:{'2026-12-20':{lessons:3, ms:9e5}}, eng:{lv:2, sk:3, pl:1, by:'test', at:1700000000000, f:[3,3,1]}, tips:{tour:true},
+      settings:{breakMin:20, rate:0.9} };
+    const pho = { id:'psame0001', name:'נועה', gender:'f', grade:2, created:1690000000000, stars:300, total:400, done:{'hello-0':true}, rate:{'hello-0':3}, words:{ hello:{s:2, due:3, up:'2026-12-22'}, cat:{s:3, due:8e12, up:'2026-12-22'}, dog:{s:1, due:7, up:'2026-12-22'} },
+      cards:{c10:1, c12:2}, owned:{color:['blue','mint'], hat:['none','cap']}, color:'mint', pet:{type:'fox', xp:7, name:'שועלי'}, pets:[{type:'cat', xp:1, name:'מיצי'}], power:{hint:1, half:3, double:0}, days:{'2026-12-20':{lessons:1, ms:1e5}, '2026-12-22':{lessons:2, ms:3e5}},
+      math:{ v:2, done:{'m-g2.add':true}, skills:{'g2.add':{s:3, n:20, ok:18}}, stickers:{} }, eng:{lv:1, sk:0, by:'new'}, tips:{gift:true}, settings:{breakMin:30, rate:0.7} };
+    const geq = (j, x, path) => { for(const k of Object.keys(x)){ const v = x[k], w = j[k]; if(['id','name','settings','created','due','up','color','hat','face','view','eng','pet','pets','fav','lastSubj','matchDay'].includes(k)) continue;
+      if(isObj(v)){ if(!isObj(w)) err('lost ' + path + k); else geq(w, v, path + k + '.'); } else if(Array.isArray(v)){ if(v.some(q=>typeof q === 'string' && !w.includes(q))) err('lost in ' + path + k); } else if(typeof v === 'number' ? !(w >= v) : typeof v === 'boolean' && v && !w) err(`${path + k} went from ${v} to ${w}`); } };
+    for(const [what, h, c] of [['tablet here', tab, pho], ['phone here', pho, tab]]){ const H = kid(h), C = kid(c), out = await imp([H], [C]), j = out[0]; if(out.length !== 1) err(what + ': ' + out.length + ' players');
+      geq(j, kid(h), what + ': '); geq(j, kid(c), what + ': ');
+      const all = [j.stars, j.total, j.words.hello.s, j.words.hello.due, j.words.cat.s, j.words.cat.due, j.rate['hello-0'], j.eng.lv, j.eng.by, j.pet.type, j.pet.xp, j.pets.map(q=>q.type + q.xp).join(), j.settings.breakMin, j.color, j.created, j.days['2026-12-20'].lessons, Object.keys(j.days).length].join();
+      if(all !== '300,900,4,9000000000000,3,8000000000000,3,2,test,cat,9,fox7,20,red,1690000000000,3,2') err(what + ' joined: ' + all);
+      const again = (await imp([loadProfile(copy(j))], [kid(c)]))[0], flat = o => JSON.stringify(o, (k, v) => isObj(v) ? Object.fromEntries(Object.keys(v).sort().map(q=>[q, v[q]])) : v); if(flat(again) !== flat(j)) err(what + ': the same code twice changed something');
+      if(binList().length) err(what + ': the same player went to the bin'); }
+    // the same name with another id may be another child: joined, and the player as it was waits in the bin
+    const was = kid(Object.assign({}, tab, { id:'pother0001' })), out = await imp([was], [kid(pho)]), b = binList();
+    if(out.length !== 1 || out[0].id !== 'psame0001' || b.length !== 1 || b[0].how !== 'join' || JSON.stringify(b[0].p) !== JSON.stringify(kid(Object.assign({}, tab, { id:'pother0001' })))) err('a player with the same name: ' + JSON.stringify([out.length, out[0].id, b.map(x=>x.how)]));
+    // two in the code with one name: one joins, one is added; a player the code does not have stays
+    binSave([]); const two = await imp([kid({ name:'גל', total:7 }), kid({ name:'טל', total:9 })], [kid({ name:'גל', total:50 }), kid({ name:'גל', total:60 })]); if(two.map(q=>q.name + q.total).join() !== 'גל50,טל9,גל60') err('two with one name: ' + two.map(q=>q.name + q.total));
+    return e; });
+  if(r.length) errs.push('joining a player: ' + r.join(' | '));
+  await J.context().close();
+  }catch(e){ errs.push('joining check stopped: ' + e.message.split('\n')[0]); }
 
   // ---------- the maths version (math.v) and the day's learning and app minutes move; an old code (no math.v) gets the new warm-up ----------
   try{
