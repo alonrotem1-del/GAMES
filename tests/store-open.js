@@ -163,14 +163,14 @@ const probe = () => {
     /* a new child through the form (the first one), and the tour closed */
     const firstChild = async (p, name) => {
       await p.click('.splash .btn'); await p.waitForSelector('#pf'); await p.fill('#pname', name);
-      await p.click('#pgr [data-v="2"]'); await p.click('#pf button[type=submit]'); await p.waitForSelector('.hub');
+      await p.click('#pg [data-v="m"]'); await p.click('#pgr [data-v="2"]'); await p.click('#pf button[type=submit]'); await p.waitForSelector('.hub');
       await p.evaluate(() => { if(typeof tourClose==='function') tourClose(); }); await p.waitForTimeout(150);
     };
     /* a second child from the players' list: the form, or the full game's sheet */
     const secondChild = async (p, name = 'שני') => {
       await p.evaluate(() => splash()); await p.click('#plist .btn-ghost'); await p.waitForTimeout(200);
       const r = { form:!!await p.$('#pf'), sheet:!!await p.$('.paidsheet') };
-      if(r.form){ await p.fill('#pname', name); await p.click('#pf button[type=submit]'); await p.waitForSelector('.hub');
+      if(r.form){ await p.fill('#pname', name); await p.click('#pg [data-v="m"]'); await p.click('#pgr [data-v="2"]'); await p.click('#pf button[type=submit]'); await p.waitForSelector('.hub');
         await p.evaluate(() => { if(typeof tourClose==='function') tourClose(); }); }
       else await p.evaluate(() => document.querySelectorAll('.overlay').forEach(x => x.remove()));
       r.kids = await p.evaluate(() => STORE.profiles.length);

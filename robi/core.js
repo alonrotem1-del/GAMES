@@ -1759,15 +1759,22 @@ function profileForm(edit){
       <label>בן או בת?</label><div class="seg" id="pg"><button type="button" data-v="m">בן</button><button type="button" data-v="f">בת</button></div>
       <label>כיתה</label><div class="seg" id="pgr">${GRADES.map((g,i)=>`<button type="button" data-v="${i+1}">${g}</button>`).join('')}</div>
       <label>מה הכי אוהבים?</label><div class="seg wrap" id="pfav">${FAVS.map(f=>`<button type="button" data-v="${f.id}">${f.e} ${f.name}</button>`).join('')}</div>
+      <p class="note" id="pmiss" role="alert" hidden></p>
       <div class="row"><button class="btn btn-go" type="submit">${p?'שמירה':'יאללה! 🚀'}</button><button class="btn btn-ghost" type="button" id="pcancel">ביטול</button></div>
     </form>`);
   app.appendChild(o);
-  let gender = p?p.gender:'m', grade = p?p.grade:2, fav = p&&p.fav || 'ball';
-  const segs = (id, val, set) => { const el=o.querySelector(id); const upd=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v==String(val()))); el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ set(b.dataset.v); SFX.tap(); upd(); }); upd(); };
-  segs('#pg', ()=>gender, v=>gender=v); segs('#pgr', ()=>grade, v=>grade=+v); segs('#pfav', ()=>fav, v=>fav=v);
+  // a new child: boy or girl, and the grade, are not chosen in advance. They decide how Robi speaks to the child and what the maths is
+  let gender = p?p.gender:'', grade = p?p.grade:0, fav = p&&p.fav || 'ball';
+  const go = o.querySelector('[type=submit]'), miss = o.querySelector('#pmiss'), ready = () => { go.classList.toggle('wait', !gender || !grade); if(gender && grade) miss.hidden = true; };
+  const segs = (id, val, set) => { const el=o.querySelector(id); const upd=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v==String(val()))); el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ set(b.dataset.v); SFX.tap(); upd(); ready(); }); upd(); };
+  ready(); segs('#pg', ()=>gender, v=>gender=v); segs('#pgr', ()=>grade, v=>grade=+v); segs('#pfav', ()=>fav, v=>fav=v);
   o.querySelector('#pcancel').onclick = ()=>o.remove();
   o.querySelector('#pf').onsubmit = e=>{
     e.preventDefault();
+    if(!gender || !grade){      // what is missing is said and shaken
+      SFX.soft(); miss.textContent = !gender && !grade ? 'עוד רגע: בוחרים בן או בת, ואיזו כיתה' : !gender ? 'עוד רגע: בוחרים בן או בת' : 'עוד רגע: בוחרים כיתה'; miss.hidden = false;
+      [['#pg', gender], ['#pgr', grade]].forEach(([id, v])=>{ const r = o.querySelector(id); r.classList.remove('miss'); if(!v){ void r.offsetWidth; r.classList.add('miss'); } });
+      o.querySelector('.seg.miss').scrollIntoView({ block:'nearest' }); return; }
     const name = cleanText(o.querySelector('#pname').value, NAME_MAX) || (gender==='f'?'שחקנית':'שחקן');   // same rule as a loaded name (typing stops at 16)
     if(p){ p.name=name; p.gender=gender; p.grade=grade; p.fav=fav;
       // a grade corrected before any English was played: the level the form gave follows it (none below grade 3). Anything else stays as it is

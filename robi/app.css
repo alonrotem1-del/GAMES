@@ -439,6 +439,11 @@ button.readme{border:none;font-family:inherit}
 .seg{display:flex;gap:8px;flex-wrap:wrap}
 .seg button{flex:1;min-width:44px;border:none;border-radius:var(--r-s);padding:10px 8px;font-size:19px;font-family:var(--display);font-weight:600;background:var(--sky-lift);color:var(--fg)}
 .seg button.on{background:var(--sun);color:var(--on-sun)}
+.pform #pg button,.pform #pgr button{min-height:52px}
+.pform #pgr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px} .pform #pgr button{min-width:0;padding-inline:2px}      /* six grades, one row, on a 320 px phone too */
+.seg.miss{animation:shake .45s ease} .seg.miss button:not(.on){box-shadow:inset 0 0 0 3px var(--sun)}      /* the new child's form: still to choose */
+.pform .btn.wait{opacity:.6} .pform #pmiss{color:var(--sun);font-weight:600;margin:0}
+@media (max-height:600px){ .pform{gap:7px} .overlay:has(>.pform){gap:8px;padding-top:10px} .pform input{padding-block:8px} .pform #pg button,.pform #pgr button{min-height:46px} .pform .seg.wrap button{padding-block:7px} .pform .btn{padding-block:12px} }
 
 /* hub */
 

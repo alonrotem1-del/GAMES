@@ -987,7 +987,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     const forms = [];
     for(const g of [1, 2, 3, 5, 6]){
       await p.evaluate(() => { document.querySelectorAll('.overlay, .tour').forEach(x => x.remove()); profileForm(); });
-      await p.fill('#pname', 'ילד' + g); await p.click(`#pgr [data-v="${g}"]`); await p.click('#pf button[type=submit]'); await p.waitForSelector('.hub');
+      await p.fill('#pname', 'ילד' + g); await p.click('#pg [data-v="m"]'); await p.click(`#pgr [data-v="${g}"]`); await p.click('#pf button[type=submit]'); await p.waitForSelector('.hub');
       forms.push(await p.evaluate(() => { if(typeof tourClose === 'function') tourClose(); const q = S; S.lastSubj = 'en';
         const o = { g:q.grade, has:'eng' in q, eng:q.eng ? JSON.stringify(q.eng) : null, nx:nextStep().node.id }; hub('tour'); document.getElementById('go-en').click();
         o.open = L && L.node.id === 'place' ? 'tower' : document.getElementById('map') ? 'map' : '?'; L = null; hub('tour'); return o; }));
