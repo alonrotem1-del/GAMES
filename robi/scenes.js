@@ -324,7 +324,7 @@ function matPlan(a, b, sub){
 }
 function matNode(a, b, sub){
   const M = MAT, P = matPlan(a, b, sub), cell = M.z + M.g, txt = (x, t, c) => `<text x="${x}" y="26" text-anchor="middle" font-size="19" fill="${c}">${t}</text>`;
-  const chip = (x, n) => n ? `<rect x="${x-19}" y="8" width="38" height="25" rx="12.5" fill="#d4513f"/><text x="${x}" y="26.5" text-anchor="middle" font-size="18" fill="#fff" direction="ltr">−${n}</text>` : '';
+  const chip = (x, n) => n ? `<rect x="${x-19}" y="8" width="38" height="25" rx="12.5" fill="#c23f31"/><text x="${x}" y="26.5" text-anchor="middle" font-size="18" fill="#fff" direction="ltr">−${n}</text>` : '';
   const x1 = P.minus ? 48 : 70, x2 = P.minus ? 220 : 246;
   let o = `<rect width="${M.tw}" height="${M.h}" rx="20" fill="#ece8ff"/><rect x="${M.tw+6}" width="${M.w-M.tw-6}" height="${M.h}" rx="20" fill="#fff0c9"/><g class="mt">${txt(x1, 'עשרות', '#4a3fa8')}${txt(x2, 'אחדות', '#7a5600')}${P.minus ? chip(x1 + 56, P.minus[0]) + chip(x2 + 56, P.minus[1]) : ''}</g>
     <rect x="${M.fx-6}" y="${M.fy-6}" width="${5*cell-M.g+12}" height="${2*cell-M.g+12}" rx="14" fill="#fff" stroke="#e2bd5a" stroke-width="2.5"/>`;

@@ -171,7 +171,7 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
       for(const l of [2, 3]){ one(mnode(2, 'g2b', 'g2.as100'), { t:'math', skill:'g2.as100', lvl:l, key:'k', lo:1 }); look('sum'); document.querySelector('.key').click(); look('typed'); }
       one(mnode(2, 'g2b', 'g2.as100'), { t:'mexample', skill:'g2.as100', lo:1 }); look('example');
       // the mat's own words and signs, in the drawing
-      const mt = matNode(52, 27, true); for(const [c, bg] of [['#4a3fa8', '#ece8ff'], ['#7a5600', '#fff0c9'], ['#ffffff', '#d4513f'], ['#8a5f00', '#fff3cd'], ['#4a120b', '#ff9a8d'], ['#1f1650', '#a18df7']]) if(ratio(px(c, bg), px(bg, bg)) < 4) out.push('the mat ' + c + ' on ' + bg);
+      const mt = matNode(52, 27, true); for(const [c, bg] of [['#4a3fa8', '#ece8ff'], ['#7a5600', '#fff0c9'], ['#ffffff', (mt.innerHTML.match(/rx="12.5" fill="(#\w+)"/) || [])[1]], ['#8a5f00', '#fff3cd'], ['#4a120b', '#ff9a8d'], ['#1f1650', '#a18df7']]) if(!bg || ratio(px(c, bg), px(bg, bg)) < 4.5) out.push('the mat ' + c + ' on ' + bg);
       if(!/עשרות/.test(mt.textContent)) out.push('no words on the mat');
       return [...new Set(out)]; });
     low.forEach(m => fail('contrast: ' + m));
