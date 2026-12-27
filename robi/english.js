@@ -316,15 +316,28 @@ function englishFinish(L){
     if(my===VOICE.seq && document.querySelector('.celebrate .lvup') && !app.querySelector('.overlay:not(.celebrate)')) sayHe(LV_NEWS); });
 }
 const LV_NEWS = 'עולמות חדשים נפתחו!';      // the level-up (the owner's words): shown under the celebration's title and said
-function album(tab){
-  clearFx();
-  app.innerHTML = ''; app.appendChild(topbar('האלבום שלי', englishMap));
-  app.insertAdjacentHTML('beforeend', `<div class="tabs pad"><button id="t1" class="${tab==='stickers'?'on':''}">📒 מדבקות</button><button id="t2" class="${tab==='words'?'on':''}">🔤 המילים שלי</button></div>
+/* the album: the English stickers, the maths ones, and the words. back: the map it was opened from (English when not said) */
+function album(tab, back){
+  clearFx(); back = back || englishMap;
+  app.innerHTML = ''; app.appendChild(topbar('האלבום שלי', back));
+  app.insertAdjacentHTML('beforeend', `<div class="tabs pad"><button id="t1" class="${tab==='stickers'?'on':''}">📒 אנגלית</button><button id="t3" class="${tab==='math'?'on':''}">📒 חשבון</button><button id="t2" class="${tab==='words'?'on':''}">🔤 המילים שלי</button></div>
     <div class="panel pad" id="pn"></div>`);
-  document.getElementById('t1').onclick = ()=>album('stickers');
-  document.getElementById('t2').onclick = ()=>album('words');
+  document.getElementById('t1').onclick = ()=>album('stickers', back);
+  document.getElementById('t2').onclick = ()=>album('words', back);
+  document.getElementById('t3').onclick = ()=>album('math', back);
   const pn = document.getElementById('pn');
-  if(tab==='stickers'){
+  if(tab==='math'){
+    /* maths: a slot for every world of the child's grade that has a challenge, then the stickers held from other grades. The mark is
+       S.math.stickers[world id], which challenges won before this page existed left too */
+    const worlds = g => mathPath(g).filter(n=>n.kind==='mchal').map(n=>n.unit), mine = worlds(S.grade), st = S.math.stickers || {};
+    const more = GRADES.map((_,i)=>i+1).filter(g=>g!==S.grade).flatMap(g=>worlds(g).filter(u=>st[u.id] && !mine.includes(u)).map(u=>({u, g})));
+    const slot = (g, u, gr) => { const got = st[u.id], b = h('button','slot '+(got?'got':'miss'), `<span class="e">${u.icon}</span><span class="n">${got?u.name:'???'}</span>`);
+      b.onclick = ()=>{ if(got){ SFX.good(); toastLite(`${u.icon} ${u.name}${gr ? ' · כיתה '+GRADES[gr-1] : ''}`); } else toastLite(`🏆 מנצחים באתגר של "${u.name}" ומקבלים את המדבקה`); }; g.appendChild(b); };
+    const n = mine.filter(u=>st[u.id]).length + more.length;
+    pn.appendChild(h('p','note', `אספת ${n} מתוך ${mine.length+more.length} מדבקות בחשבון. ${G('לחץ','לחצי')} על מדבקה כדי לראות מאיפה היא.`));
+    const g1 = h('div','album'); mine.forEach(u=>slot(g1, u)); pn.appendChild(g1);
+    if(more.length){ pn.appendChild(h('h3','','מכיתות אחרות')); const g2 = h('div','album'); more.forEach(x=>slot(g2, x.u, x.g)); pn.appendChild(g2); }
+  } else if(tab==='stickers'){
     /* the road's stickers in its order (no level number): level 1's worlds and letters, then level 2's worlds and sounds once the child is
        there or holds one of them */
     const two = LEVELS[2] && (roadLevels().includes(2) || UNITS2.some(u=>S.stickers[u.id]) || SND.some((_,i)=>S.stickers['snd-'+i]));

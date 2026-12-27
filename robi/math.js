@@ -1096,7 +1096,8 @@ function mathMap(g){
   const tab = MTAB[key] || (nx && nx.track!=='warm' ? nx.track : 'num');
   // one current stage: the warm-up's while it holds the tracks or "continue" picks the review; else the tab's next stage (none when it is done)
   const warmDone = st.warm.every(st.done), here = st.gate || (nx && nx.track==='warm') ? st.next.warm : st.next[tab];
-  app.innerHTML=''; app.appendChild(topbar('חשבון', hub));
+  app.innerHTML=''; app.appendChild(topbar('חשבון', hub, `<button class="iconbtn" id="b-album" aria-label="אלבום">${ICON.book}</button>`));
+  document.getElementById('b-album').onclick = ()=>{ SFX.tap(); album('math', ()=>mathMap(g)); };
   const tabs = ['num','geo'].map(t=>{ const n=st.T[t], d=n.filter(st.done).length;
     return `<button data-t="${t}" class="${t===tab?'on':''}">${TRACKS[t].icon} ${TRACKS[t].kid}<small>${d}/${n.length}</small></button>`; }).join('');
   app.insertAdjacentHTML('beforeend', `<div class="gchips pad">${GRADES.map((x,i)=>`<button data-g="${i+1}" class="${i+1===g?'on':''}">${x}</button>`).join('')}</div><div class="tabs pad mtabs">${tabs}</div><div class="map wmap" id="map"></div>`);
