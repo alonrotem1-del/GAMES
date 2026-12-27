@@ -27,7 +27,7 @@ const noLook = (list, n) => { const out = []; for(const w of list){ if(out.lengt
    ========================================================= */
 const UNITS2 = [
  { id:'school', name:'בית הספר', en:'School', icon:'🏫', color:'#53d3f5', fly:'✏️', look:'family', q:'this', tpr:1,
-   home:'לפני בית הספר, שחקו "מה בתיק?": הוא שולף חפץ ואומר <b>This is my pencil.</b>',
+   home:'לפני בית הספר, שחקו "מה בתיק?": הילדים שולפים חפץ ואומרים <b>This is my pencil.</b>',
    fr:'This is my {w}.', frHe:'זה ה{h} שלי.',
    words:[ W('book','📖','ספר','בּוּק',{cmd:'Open your book!'}), W('pencil','✏️','עיפרון','פֶּנְסִיל',{cmd:'Pick up your pencil!'}),
      W('pen','🖊️','עט','פֶּן',{cmd:'Show me your pen!'}), W('bag','🎒','תיק','בֶּג',{cmd:'Open your bag!'}),
@@ -43,21 +43,21 @@ const UNITS2 = [
      W('jeans','👖','ג׳ינס','ג׳ִינְז',{pl:1, frHe:'רובי לובש ג׳ינס.'}), W('scarf','🧣','צעיף','סְקַארְף',{frHe:'רובי עוטה צעיף.'}),
      W('boots','👢','מגפיים','בּוּטְס',{pl:1, frHe:'רובי נועל מגפיים.'}), W('glasses','👓','משקפיים','גְלֶסֶז',{pl:1, frHe:'רובי מרכיב משקפיים.'}) ] },
  { id:'weather', name:'מזג אוויר', en:'Weather', icon:'🌦️', color:'#7fd3ff', fly:'💧', look:'feelings', q:'none',
-   home:'כל בוקר, הסתכלו מהחלון ושאלו: <b>Is it sunny?</b> והוא עונה: <b>It is cloudy today.</b>',
+   home:'כל בוקר, הסתכלו מהחלון ושאלו: <b>Is it sunny?</b> והילדים עונים: <b>It is cloudy today.</b>',
    fr:'It is {w} today.', frHe:'היום {ith}.',
    words:[ W('sunny','🌞','שמשי','סַאנִי',{ith:'יש שמש'}), W('rainy','🌧️','גשום','רֵיינִי',{ith:'יורד גשם'}),
      W('cloudy','☁️','מעונן','קְלַאוּדִי',{ith:'מעונן'}), W('windy','🌬️','יש רוח','וִינְדִי',{ith:'יש רוח'}),
      W('snowy','❄️','מושלג','סְנוֹאִי',{ith:'יורד שלג'}), W('stormy','⛈️','סוער','סְטוֹרְמִי',{ith:'יש סערה'}),
      W('foggy','🌫️','ערפילי','פוֹגִי',{ith:'יש ערפל'}) ] },
  { id:'days', name:'ימי השבוע', en:'Days of the Week', icon:'📅', color:'#a99bff', fly:'⭐', look:'numbers', q:'none',
-   home:'כל ערב, שאלו <b>What day is it today?</b> והוא עונה <b>Today is Monday.</b>',
+   home:'כל ערב, שאלו <b>What day is it today?</b> והילדים עונים <b>Today is Monday.</b>',
    fr:'Today is {w}.', frHe:'היום {h}.',
    words:[ W('Sunday','א׳','יום ראשון','סַאנְדֵיי',{day:1}), W('Monday','ב׳','יום שני','מַאנְדֵיי',{day:1}),
      W('Tuesday','ג׳','יום שלישי','טוּזְדֵיי',{day:1}), W('Wednesday','ד׳','יום רביעי','וֶנְזְדֵיי',{day:1}),
      W('Thursday','ה׳','יום חמישי','תֶ׳רְזְדֵיי',{day:1}), W('Friday','ו׳','יום שישי','פְרַיידֵיי',{day:1}),
      W('Saturday','ש׳','שבת','סֶטֶרְדֵיי',{day:1}) ] },
  { id:'house', name:'הבית שלי', en:'My Home', icon:'🏡', color:'#ffc93c', fly:'⭐', look:'hello', q:'a',
-   home:'מחבואים: מחביאים מפתח ושואלים <b>Where is the key?</b> והוא מחפש ועונה.',
+   home:'מחבואים: מחביאים מפתח, שואלים <b>Where is the key?</b> ומחפשים יחד.',
    fr:'Where is the {w}?', frHe:'איפה ה{h}?',
    words:[ W('bed','🛏️','מיטה','בֶּד'), W('door','🚪','דלת','דוֹר'), W('sofa','🛋️','ספה','סוֹפָה'), W('bath','🛁','אמבטיה','בֶּת׳'),
      W('shower','🚿','מקלחת','שָׁאוּאֶר'), W('lamp','💡','מנורה','לֶמְפּ'), W('clock','🕰️','שעון','קְלוֹק'), W('key','🔑','מפתח','קִי') ] },
@@ -72,21 +72,21 @@ const UNITS2 = [
      W('carrot','🥕','גזר','קֶרוֹט',{fr:'I like carrots.', frHe:['אני אוהב גזר.','אני אוהבת גזר.']}),
      W('cookie','🍪','עוגייה','קוּקִי',{fr:'I like cookies.', frHe:['אני אוהב עוגיות.','אני אוהבת עוגיות.']}) ] },
  { id:'jobs', name:'מקצועות', en:'Jobs', icon:'👷', color:'#ff6f61', fly:'⭐', look:'go', q:'job',
-   home:'שאלו אותו <b>What do you want to be?</b> והוא עונה <b>I want to be a pilot.</b> ואז הוא שואל אתכם.',
+   home:'שאלו <b>What do you want to be?</b> והילדים עונים <b>I want to be a pilot.</b> ואז הם שואלים אתכם.',
    fr:'I want to be {a}.', frHe:['אני רוצה להיות {hm}.','אני רוצה להיות {hf}.'],
-   words:[ W('doctor','👩‍⚕️','רופאה','דוֹקְטוֹר',{who:'she', hm:'רופא', hf:'רופאה'}),
+   words:[ W('doctor','👩‍⚕️','רופאה','דָקְטֶר',{who:'she', hm:'רופא', hf:'רופאה'}),
      W('teacher','👨‍🏫','מורה','טִיצ׳ֶר',{who:'he', hm:'מורה', hf:'מורה'}),
      W('farmer','👩‍🌾','חקלאית','פַארְמֶר',{who:'she', hm:'חקלאי', hf:'חקלאית'}),
-     W('pilot','👨‍✈️','טייס','פַּיילוֹט',{who:'he', hm:'טייס', hf:'טייסת'}),
+     W('pilot','👨‍✈️','טייס','פַּיילֶט',{who:'he', hm:'טייס', hf:'טייסת'}),
      W('firefighter','👩‍🚒','כבאית','פַייֶרפַייטֶר',{who:'she', hm:'כבאי', hf:'כבאית'}),
      W('cook','👨‍🍳','טבח','קוּק',{who:'he', hm:'טבח', hf:'טבחית'}),
      W('singer','👩‍🎤','זמרת','סִינְגֶר',{who:'she', hm:'זמר', hf:'זמרת'}),
      W('artist','👨‍🎨','צייר','אַרְטִיסְט',{who:'he', hm:'צייר', hf:'ציירת'}) ] },
  { id:'farm', name:'בחווה', en:'On the Farm', icon:'🌾', color:'#46c97a', fly:'🌾', look:'animals', q:'a',
-   home:'שחקו "קולות בחווה": משמיעים קול של חיה והוא אומר את שמה באנגלית: <b>pig</b>, <b>sheep</b>, <b>hen</b>!',
+   home:'שחקו "קולות בחווה": משמיעים קול של חיה, והילדים אומרים את שמה באנגלית: <b>pig</b>, <b>sheep</b>, <b>hen</b>!',
    fr:'I have {a}.', frHe:'יש לי {h}.',
    words:[ W('pig','🐷','חזיר','פִּיג'), W('sheep','🐑','כבשה','שִׁיפּ'), W('hen','🐔','תרנגולת','הֶן'), W('rabbit','🐰','ארנב','רֶבִּיט'),
-     W('mouse','🐭','עכבר','מַאוּס'), W('goat','🐐','עז','גוֹאוּט'), W('turkey','🦃','תרנגול הודו','טֶרְקִי'), W('tractor','🚜','טרקטור','טְרֶקְטוֹר') ] } ];
+     W('mouse','🐭','עכבר','מַאוּס'), W('goat','🐐','עז','גוֹאוּט'), W('turkey','🦃','תרנגול הודו','טֶרְקִי'), W('tractor','🚜','טרקטור','טְרֶקְטֶר') ] } ];
 
 /* ---------- the sounds strand of level 2: 16 new words and 7 groups. snd-g sits after level-2 world g+1.
    A group's words are English keys (level 1, level 2 or SND_WORDS); hi: the letters its intro cards light up; tip: its first card's line ---------- */
@@ -112,9 +112,9 @@ const SND = [
    pairs:[['ship','sheep'],['bear','pear'],['hat','hot'],['bag','bug']], words:['ship','sheep','bear','pear','hat','hot','bag','bug'] } ];
 /* the written wrong options of EX.sound: spellings only, never said and never stored */
 const FOILS = {
-  cat:['cut','cot'], hat:['hot','hit'], bag:['big','bug'], map:['mop','mud'], van:['fan','vet'], bat:['bit','but'],
-  bed:['bad','bid'], pen:['pin','pan'], hen:['hit','hut'], six:['sax','sit'], pig:['peg','pug'], web:['wet','wig'],
-  dog:['dig','dug'], box:['bag','buzz'], fox:['fix','fax'], sun:['sin','sat'], bus:['boss','bees'], bug:['big','bag'],
+  cat:['cut','cot'], hat:['hot','hit'], bag:['big','bug'], map:['mop','mat'], van:['fan','vet'], bat:['bit','but'],
+  bed:['bad','bid'], pen:['pin','pan'], hen:['hand','hem'], six:['sax','sit'], pig:['peg','pug'], web:['wed','wig'],
+  dog:['dig','dug'], box:['bag','buzz'], fox:['fix','fax'], sun:['sin','soon'], bus:['boss','bees'], bug:['big','bag'],
   ship:['chip','sip'], shell:['sell','bell'], fish:['fist','dish'], sheep:['cheap','seep'], chips:['ships','sips'], cheese:['chess','choose'], bath:['bat','path'], teeth:['tea','teach'],
   cake:['cap','coke'], bike:['bit','bake'], five:['fin','fire'], nose:['nod','noise'], kite:['kit','cat'], bone:['bun','bin'], rose:['rod','rise'], plane:['plan','plant'],
   tree:['three','try'], green:['grin','grain'], moon:['man','mean'], boots:['boats','beets'], train:['tray','tree'], boat:['bat','beat'], coat:['cat','cot'], goat:['get','gate'] };
@@ -142,7 +142,7 @@ const UNITS3 = [
      S3('iam-6','We are a family.','👨‍👩‍👧‍👦','אנחנו משפחה.','are',['is','am']),
      S3('iam-7','You are my friend.','🤗',['אתה החבר שלי.','את החברה שלי.'],'are',['is','am']) ] },
  { id:'where', name:'איפה זה?', en:'In, on, under', icon:'📦', color:'#ff8fcf', fly:'⭐', look:'body', spell:['box','bed','door','duck'],
-   home:'מחביאים צעצוע ושואלים <b>Where is the ball?</b> והוא עונה: <b>It is under the bed.</b> אחר כך מתחלפים.',
+   home:'מחביאים כדור ושואלים <b>Where is the ball?</b> והילדים עונים: <b>It is under the bed.</b> אחר כך מתחלפים.',
    words:[ S3('where-0','The cat is on the box.',null,'החתול על הקופסה.','on',['in','under'],{sc:['🐱','on','📦']}),
      S3('where-1','The ball is under the bed.',null,'הכדור מתחת למיטה.','under',['on','in'],{sc:['⚽','under','🛏️']}),
      S3('where-2','The duck is in the bath.',null,'הברווז באמבטיה.','in',['on','under'],{sc:['🦆','in','🛁']}),
@@ -194,7 +194,7 @@ const UNITS3 = [
      S3('myday-6','My cat sleeps a lot.','🐈','החתול שלי ישן הרבה.','sleeps',['sleep','sleeping']),
      S3('myday-7','I go to bed at nine.','🛌',['אני הולך לישון בתשע.','אני הולכת לישון בתשע.'],'at',['in','on']) ] },
  { id:'wh', name:'שאלות', en:'Questions', icon:'❓', color:'#7fd3ff', fly:'❓', look:'feelings', spell:['blue','pizza','robot','sun'],
-   home:'שחקו "ראיון": הוא שואל אתכם <b>What is your name?</b> <b>How old are you?</b> ואתם עונים, ואז מתחלפים.',
+   home:'שחקו "ראיון": הילדים שואלים אתכם <b>What is your name?</b> <b>How old are you?</b> ואתם עונים, ואז מתחלפים.',
    // the questions are asked to Robi, and the answers are his (EX.chat): never a fact about the child, so the Hebrew speaks to Robi
    words:[ S3('wh-0','What is your name?','🏷️','מה שמך?','What',['Where','Who'],{a:'My name is Robi.'}),
      S3('wh-1','How old are you?','🎂','בן כמה אתה?','How',['What','Who'],{a:'I am ten.'}),

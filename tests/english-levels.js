@@ -1,10 +1,13 @@
 /* English levels (docs/english-levels-plan.md, section 16). Levels 2 and 3 are in (their worlds, the sounds and the stories, the new kinds
    of exercise) and Robi's tower (section 8); a player with no English level plays exactly as before, except that a child of grade 3 and
    up gets the tower once (the owner's decisions):
-   A. level 1 is frozen: its worlds, path and words equal the snapshot taken before the work (english-l1.snapshot.json), level 2's 78
-      words come after them, and every world lookup goes through unitOf
+   A. level 1 is frozen: its worlds, path and words equal the snapshot (english-l1.snapshot.json, changed only on purpose: last for the
+      home tips, four spellings, the rocket and the cup in Hebrew, and "Is this Mom?"), level 2's 78 words come after them, and every world
+      lookup goes through unitOf
    B. level 2's data: words and pictures unique, the sounds groups and their foils, the road's 31 stages, the sentence frames (English and
-      Hebrew, boy and girl), the new question forms, and level 1's questions unchanged; look-alike pictures never side by side
+      Hebrew, boy and girl), the new question forms, and level 1's questions unchanged (but a family member is "this", never "it");
+      look-alike pictures never side by side; "זאת" and "אלה" where the Hebrew needs them (every line against a list written apart);
+      the home tips speak of children, never of one boy; how a word is said in Hebrew letters shows for level 1's words only
    B3. level 3's data: 64 sentences (a gap once as a whole word, two other words, the Hebrew for a boy and a girl, a picture or a scene or
       a count), their three pictures (never two alike, a scene's others the same two things elsewhere), the 7 stories and their questions,
       the road's 31 stages (a story after worlds 2..8), every lesson built (keys s.<id> and st.<g>.<i>, never a word), the voice list
@@ -149,8 +152,19 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       // level 1's questions are as they were (phase 1's code)
       const old = { q: w => { const u = unitOf(w); if(w.pl) return `Are they ${w.en}?`; if(u.q==='feel') return `Is he ${w.en}?`; if(u.q==='none' || w.a===0) return `Is it ${w.en}?`; if(w.the) return `Is it the ${w.en}?`; return `Is it ${/^[aeiou]/.test(w.en)?'an':'a'} ${w.en}?`; },
         it: w => { const u = unitOf(w); if(w.pl) return `They are ${w.en}.`; if(u.q==='feel') return `He is ${w.en}.`; if(u.q==='none' || w.a===0) return `It is ${w.en}.`; if(w.the) return `It is the ${w.en}.`; return `It is ${/^[aeiou]/.test(w.en)?'an':'a'} ${w.en}.`; },
-        he: w => { const u = unitOf(w); return FEEL_HE[w.en] || (u.q==='feel'?'הוא ':w.pl?'אלה ':'זה ')+w.he; } };
-      ALLWORDS.slice(0, 104).forEach(w => { if(qText(w) !== old.q(w) || itText(w) !== old.it(w) || itHe(w) !== old.he(w)) bad('a level-1 question changed: ' + w.en); });
+        he: w => { const u = unitOf(w); return FEEL_HE[w.en] || (u.q==='feel'?'הוא ':w.pl?'אלה ':'(זה|זאת|אלה) ')+w.he.split(' (')[0]; } };
+      const FAM = { mom:'Mom', dad:'Dad', grandma:'Grandma', grandpa:'Grandpa' };      // a person is introduced, by name
+      ALLWORDS.slice(0, 104).forEach(w => { const f = FAM[w.en];
+        if(qText(w) !== (f ? `Is this ${f}?` : old.q(w)) || itText(w) !== (f ? `This is ${f}.` : old.it(w)) || !new RegExp('^' + old.he(w) + '$').test(itHe(w))) bad('a level-1 question changed: ' + w.en + ' ' + itHe(w)); });
+      // the Hebrew under "Yes! It is a cow.": זאת for a feminine noun, אלה for a plural one, זה for the rest (the lists are written here, apart from the game's)
+      const FEMH = 'פרה ציפור צפרדע נעל חולצה אוזן יד רגל שמש רקטה ביצה בננה פיצה עוגה אמא סבתא משפחה אהבה ג׳ירפה זברה מכונית רכבת סירה משאית מחברת שמלה מיטה דלת ספה אמבטיה מקלחת מנורה עוגייה גבינה תרנגולת עז כבשה שבת'.split(' ').concat('כף רגל'),
+        PLH = 'כפפות עיניים מים אופניים מספריים גרביים ג׳ינס מגפיים משקפיים'.split(' '), seenH = new Set();
+      ALLWORDS.filter(w => unitOf(w).q && !['feel', 'job'].includes(unitOf(w).q) && !w.ith).forEach(w => { const h = itHe(w), [, d, noun] = h.match(/^(זה|זאת|אלה) (.+)$/) || []; seenH.add(noun);
+        if(!d || d !== (PLH.includes(noun) ? 'אלה' : FEMH.includes(noun) ? 'זאת' : 'זה')) bad('זה, זאת or אלה: ' + w.en + ' ' + h); if(/[()]/.test(h)) bad('a bracket in an answer: ' + h); });
+      if([...FEMH, ...PLH].some(x => !seenH.has(x))) bad('a Hebrew noun no question has: ' + [...FEMH, ...PLH].filter(x => !seenH.has(x)));
+      // the home tips are for any family: children, never "he" (English parts apart)
+      [1, 2, 3].forEach(k => LEVELS[k].units.forEach(u => { const t = u.home.replace(/<b>.*?<\/b>/g, ' ');
+        if(/(^|[^א-ת])ו?(הוא|היא|לו|לה|אותו|אותה|ממנו|ממנה|שיגיד|שתגיד|הילד|הילדה|הבן|הבת)(?![א-ת])/.test(t)) bad('a home tip about one boy or girl: ' + u.id + ' ' + t); }));
       // the sounds: 7 groups of words the game has, pictures apart, every new word in a group, letters to light in each word, two foils each
       if(SND.length !== 7 || SND_WORDS.length !== 16) bad(`${SND.length} sounds groups, ${SND_WORDS.length} sounds words`);
       SND.forEach((g, i) => { const ws = g.words.map(en => WORDMAP.get(en));
@@ -1690,10 +1704,21 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
 
     // 13. the content: the sounds' oo group has only the long oo, the scarf is worn, and the Hebrew spellings of the sounds follow the US voice
     const ct = await p.evaluate(() => ({ oo: SND.find(s => /ee/.test(s.face)).words, scarf: frameHe(WORDMAP.get('scarf')),
-      tr: ['bath', 'glasses', 'Tuesday'].map(en => WORDMAP.get(en).tr) }));
+      tr: ['bath', 'glasses', 'Tuesday', 'doctor', 'pilot', 'tractor', 'banana', 'lion', 'boat'].map(en => WORDMAP.get(en).tr) }));
     if(ct.oo.some(en => ['book', 'cook', 'foot', 'good', 'look'].includes(en))) fail('F13: the long-oo group has a short oo word: ' + ct.oo.join(', '));
     if(ct.scarf !== 'רובי עוטה צעיף.') fail('F13: the scarf\'s sentence: ' + ct.scarf);
-    if(JSON.stringify(ct.tr) !== JSON.stringify(['בֶּת׳', 'גְלֶסֶז', 'טוּזְדֵיי'])) fail('F13: the transliterations of bath, glasses, Tuesday: ' + ct.tr.join(', '));
+    if(JSON.stringify(ct.tr) !== JSON.stringify(['בֶּת׳', 'גְלֶסֶז', 'טוּזְדֵיי', 'דָקְטֶר', 'פַּיילֶט', 'טְרֶקְטֶר', 'בֶּנֶנָה', 'לַייֶן', 'בּוֹאוּט'])) fail('F13: the transliterations: ' + ct.tr.join(', '));
+
+    // 14. the Hebrew-letter pronunciation (a parent's setting) shows on a new word of level 1 only: never in a sounds stage (cat and bed would both read as
+    // one vowel) nor in levels 2 and 3; and no foil of a sounds word is another word that sounds the same (sun and son)
+    const tr = await p.evaluate(() => { const keepS = S, o = {}; S = newProfile({ name:'ת', grade:4 }); S.settings.tr = true; S.settings.heAudio = false;
+      const show = (node, w) => { runLesson(node, [{ t:'intro', words:[w], noStar:true }], { finish:()=>{}, back:()=>{} }); const t = document.querySelector('#stage .tr'); CUE++; hush(); L = null; return t ? t.textContent : null; };
+      o.l1 = show(PATH[0], UNITS[2].words[1]); o.l2 = show(PATH2[0], UNITS2[0].words[0]);
+      o.snd = SND.flatMap((g, i) => { const it = buildItems(PATH2.find(n => n.kind === 'snd' && n.group === i))[0]; runLesson(PATH2.find(n => n.kind === 'snd' && n.group === i), [it], { finish:()=>{}, back:()=>{} }); const t = document.querySelector('#stage .tr'); CUE++; hush(); L = null; return t ? [g.name] : []; });
+      S = keepS; o.same = (FOILS.sun || []).filter(f => f === 'son');
+      o.vowel = ['sun', 'map', 'hen', 'web'].map(en => en + ':' + FOILS[en].join()); return o; });
+    if(tr.l1 !== 'אומרים: קֶט' || tr.l2 !== null || tr.snd.length) fail('F14: how a word is said in Hebrew letters: ' + JSON.stringify(tr));
+    if(tr.same.length || tr.vowel.join(' ') !== 'sun:sin,soon map:mop,mat hen:hand,hem web:wed,wig') fail('F14: the foils: ' + JSON.stringify([tr.same, tr.vowel]));
   });
 
   await browser.close();
