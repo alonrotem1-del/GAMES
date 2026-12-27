@@ -27,7 +27,7 @@ const noLook = (list, n) => { const out = []; for(const w of list){ if(out.lengt
    ========================================================= */
 const UNITS2 = [
  { id:'school', name:'בית הספר', en:'School', icon:'🏫', color:'#53d3f5', fly:'✏️', look:'family', q:'this', tpr:1,
-   home:'לפני בית הספר, שחקו "מה בתיק?": הוא שולף חפץ ואומר <b>This is my pencil.</b>',
+   home:'לפני בית הספר, שחקו "מה בתיק?": הילדים שולפים חפץ ואומרים <b>This is my pencil.</b>',
    fr:'This is my {w}.', frHe:'זה ה{h} שלי.',
    words:[ W('book','📖','ספר','בּוּק',{cmd:'Open your book!'}), W('pencil','✏️','עיפרון','פֶּנְסִיל',{cmd:'Pick up your pencil!'}),
      W('pen','🖊️','עט','פֶּן',{cmd:'Show me your pen!'}), W('bag','🎒','תיק','בֶּג',{cmd:'Open your bag!'}),
@@ -43,21 +43,21 @@ const UNITS2 = [
      W('jeans','👖','ג׳ינס','ג׳ִינְז',{pl:1, frHe:'רובי לובש ג׳ינס.'}), W('scarf','🧣','צעיף','סְקַארְף',{frHe:'רובי עוטה צעיף.'}),
      W('boots','👢','מגפיים','בּוּטְס',{pl:1, frHe:'רובי נועל מגפיים.'}), W('glasses','👓','משקפיים','גְלֶסֶז',{pl:1, frHe:'רובי מרכיב משקפיים.'}) ] },
  { id:'weather', name:'מזג אוויר', en:'Weather', icon:'🌦️', color:'#7fd3ff', fly:'💧', look:'feelings', q:'none',
-   home:'כל בוקר, הסתכלו מהחלון ושאלו: <b>Is it sunny?</b> והוא עונה: <b>It is cloudy today.</b>',
+   home:'כל בוקר, הסתכלו מהחלון ושאלו: <b>Is it sunny?</b> והילדים עונים: <b>It is cloudy today.</b>',
    fr:'It is {w} today.', frHe:'היום {ith}.',
    words:[ W('sunny','🌞','שמשי','סַאנִי',{ith:'יש שמש'}), W('rainy','🌧️','גשום','רֵיינִי',{ith:'יורד גשם'}),
      W('cloudy','☁️','מעונן','קְלַאוּדִי',{ith:'מעונן'}), W('windy','🌬️','יש רוח','וִינְדִי',{ith:'יש רוח'}),
      W('snowy','❄️','מושלג','סְנוֹאִי',{ith:'יורד שלג'}), W('stormy','⛈️','סוער','סְטוֹרְמִי',{ith:'יש סערה'}),
      W('foggy','🌫️','ערפילי','פוֹגִי',{ith:'יש ערפל'}) ] },
  { id:'days', name:'ימי השבוע', en:'Days of the Week', icon:'📅', color:'#a99bff', fly:'⭐', look:'numbers', q:'none',
-   home:'כל ערב, שאלו <b>What day is it today?</b> והוא עונה <b>Today is Monday.</b>',
+   home:'כל ערב, שאלו <b>What day is it today?</b> והילדים עונים <b>Today is Monday.</b>',
    fr:'Today is {w}.', frHe:'היום {h}.',
    words:[ W('Sunday','א׳','יום ראשון','סַאנְדֵיי',{day:1}), W('Monday','ב׳','יום שני','מַאנְדֵיי',{day:1}),
      W('Tuesday','ג׳','יום שלישי','טוּזְדֵיי',{day:1}), W('Wednesday','ד׳','יום רביעי','וֶנְזְדֵיי',{day:1}),
      W('Thursday','ה׳','יום חמישי','תֶ׳רְזְדֵיי',{day:1}), W('Friday','ו׳','יום שישי','פְרַיידֵיי',{day:1}),
      W('Saturday','ש׳','שבת','סֶטֶרְדֵיי',{day:1}) ] },
  { id:'house', name:'הבית שלי', en:'My Home', icon:'🏡', color:'#ffc93c', fly:'⭐', look:'hello', q:'a',
-   home:'מחבואים: מחביאים מפתח ושואלים <b>Where is the key?</b> והוא מחפש ועונה.',
+   home:'מחבואים: מחביאים מפתח, שואלים <b>Where is the key?</b> ומחפשים יחד.',
    fr:'Where is the {w}?', frHe:'איפה ה{h}?',
    words:[ W('bed','🛏️','מיטה','בֶּד'), W('door','🚪','דלת','דוֹר'), W('sofa','🛋️','ספה','סוֹפָה'), W('bath','🛁','אמבטיה','בֶּת׳'),
      W('shower','🚿','מקלחת','שָׁאוּאֶר'), W('lamp','💡','מנורה','לֶמְפּ'), W('clock','🕰️','שעון','קְלוֹק'), W('key','🔑','מפתח','קִי') ] },
@@ -72,21 +72,21 @@ const UNITS2 = [
      W('carrot','🥕','גזר','קֶרוֹט',{fr:'I like carrots.', frHe:['אני אוהב גזר.','אני אוהבת גזר.']}),
      W('cookie','🍪','עוגייה','קוּקִי',{fr:'I like cookies.', frHe:['אני אוהב עוגיות.','אני אוהבת עוגיות.']}) ] },
  { id:'jobs', name:'מקצועות', en:'Jobs', icon:'👷', color:'#ff6f61', fly:'⭐', look:'go', q:'job',
-   home:'שאלו אותו <b>What do you want to be?</b> והוא עונה <b>I want to be a pilot.</b> ואז הוא שואל אתכם.',
+   home:'שאלו <b>What do you want to be?</b> והילדים עונים <b>I want to be a pilot.</b> ואז הם שואלים אתכם.',
    fr:'I want to be {a}.', frHe:['אני רוצה להיות {hm}.','אני רוצה להיות {hf}.'],
-   words:[ W('doctor','👩‍⚕️','רופאה','דוֹקְטוֹר',{who:'she', hm:'רופא', hf:'רופאה'}),
+   words:[ W('doctor','👩‍⚕️','רופאה','דָקְטֶר',{who:'she', hm:'רופא', hf:'רופאה'}),
      W('teacher','👨‍🏫','מורה','טִיצ׳ֶר',{who:'he', hm:'מורה', hf:'מורה'}),
      W('farmer','👩‍🌾','חקלאית','פַארְמֶר',{who:'she', hm:'חקלאי', hf:'חקלאית'}),
-     W('pilot','👨‍✈️','טייס','פַּיילוֹט',{who:'he', hm:'טייס', hf:'טייסת'}),
+     W('pilot','👨‍✈️','טייס','פַּיילֶט',{who:'he', hm:'טייס', hf:'טייסת'}),
      W('firefighter','👩‍🚒','כבאית','פַייֶרפַייטֶר',{who:'she', hm:'כבאי', hf:'כבאית'}),
      W('cook','👨‍🍳','טבח','קוּק',{who:'he', hm:'טבח', hf:'טבחית'}),
      W('singer','👩‍🎤','זמרת','סִינְגֶר',{who:'she', hm:'זמר', hf:'זמרת'}),
      W('artist','👨‍🎨','צייר','אַרְטִיסְט',{who:'he', hm:'צייר', hf:'ציירת'}) ] },
  { id:'farm', name:'בחווה', en:'On the Farm', icon:'🌾', color:'#46c97a', fly:'🌾', look:'animals', q:'a',
-   home:'שחקו "קולות בחווה": משמיעים קול של חיה והוא אומר את שמה באנגלית: <b>pig</b>, <b>sheep</b>, <b>hen</b>!',
+   home:'שחקו "קולות בחווה": משמיעים קול של חיה, והילדים אומרים את שמה באנגלית: <b>pig</b>, <b>sheep</b>, <b>hen</b>!',
    fr:'I have {a}.', frHe:'יש לי {h}.',
    words:[ W('pig','🐷','חזיר','פִּיג'), W('sheep','🐑','כבשה','שִׁיפּ'), W('hen','🐔','תרנגולת','הֶן'), W('rabbit','🐰','ארנב','רֶבִּיט'),
-     W('mouse','🐭','עכבר','מַאוּס'), W('goat','🐐','עז','גוֹאוּט'), W('turkey','🦃','תרנגול הודו','טֶרְקִי'), W('tractor','🚜','טרקטור','טְרֶקְטוֹר') ] } ];
+     W('mouse','🐭','עכבר','מַאוּס'), W('goat','🐐','עז','גוֹאוּט'), W('turkey','🦃','תרנגול הודו','טֶרְקִי'), W('tractor','🚜','טרקטור','טְרֶקְטֶר') ] } ];
 
 /* ---------- the sounds strand of level 2: 16 new words and 7 groups. snd-g sits after level-2 world g+1.
    A group's words are English keys (level 1, level 2 or SND_WORDS); hi: the letters its intro cards light up; tip: its first card's line ---------- */
@@ -112,9 +112,9 @@ const SND = [
    pairs:[['ship','sheep'],['bear','pear'],['hat','hot'],['bag','bug']], words:['ship','sheep','bear','pear','hat','hot','bag','bug'] } ];
 /* the written wrong options of EX.sound: spellings only, never said and never stored */
 const FOILS = {
-  cat:['cut','cot'], hat:['hot','hit'], bag:['big','bug'], map:['mop','mud'], van:['fan','vet'], bat:['bit','but'],
-  bed:['bad','bid'], pen:['pin','pan'], hen:['hit','hut'], six:['sax','sit'], pig:['peg','pug'], web:['wet','wig'],
-  dog:['dig','dug'], box:['bag','buzz'], fox:['fix','fax'], sun:['sin','sat'], bus:['boss','bees'], bug:['big','bag'],
+  cat:['cut','cot'], hat:['hot','hit'], bag:['big','bug'], map:['mop','mat'], van:['fan','vet'], bat:['bit','but'],
+  bed:['bad','bid'], pen:['pin','pan'], hen:['hand','hem'], six:['sax','sit'], pig:['peg','pug'], web:['wed','wig'],
+  dog:['dig','dug'], box:['bag','buzz'], fox:['fix','fax'], sun:['sin','soon'], bus:['boss','bees'], bug:['big','bag'],
   ship:['chip','sip'], shell:['sell','bell'], fish:['fist','dish'], sheep:['cheap','seep'], chips:['ships','sips'], cheese:['chess','choose'], bath:['bat','path'], teeth:['tea','teach'],
   cake:['cap','coke'], bike:['bit','bake'], five:['fin','fire'], nose:['nod','noise'], kite:['kit','cat'], bone:['bun','bin'], rose:['rod','rise'], plane:['plan','plant'],
   tree:['three','try'], green:['grin','grain'], moon:['man','mean'], boots:['boats','beets'], train:['tray','tree'], boat:['bat','beat'], coat:['cat','cot'], goat:['get','gate'] };
@@ -125,7 +125,7 @@ const FOILS = {
    picture; he: a string, or [m,f] (resolved by heOf when shown). The picture is an emoji (e), a scene (sc: [thing, on|in|under|next, place],
    drawn by SC) or a count (cnt: [emoji, 1..5], drawn by CNT). alt: a scene's relations that may be offered as the wrong pictures (default:
    every other one). a: a question's answer (the wh world). spell: words of the game (already recorded) spelt in the world's lessons.
-   Sentences are never in ALLWORDS or S.words: their results are keyed 's.<id>', a story's 'st.<g>.<i>'
+   Sentences are never in ALLWORDS or S.words: their results are keyed 's.<id>' (their records: S.sent), a story's 'st.<g>.<i>' (none)
    ========================================================= */
 const SC  = (a, rel, b) => `<span class="scn ${rel}"><i class="a">${a}</i><i class="b">${b}</i></span>`;      // rel: on in under next
 const CNT = (x, n) => `<span class="scount n${n}">${`<i>${x}</i>`.repeat(n)}</span>`;
@@ -142,7 +142,7 @@ const UNITS3 = [
      S3('iam-6','We are a family.','👨‍👩‍👧‍👦','אנחנו משפחה.','are',['is','am']),
      S3('iam-7','You are my friend.','🤗',['אתה החבר שלי.','את החברה שלי.'],'are',['is','am']) ] },
  { id:'where', name:'איפה זה?', en:'In, on, under', icon:'📦', color:'#ff8fcf', fly:'⭐', look:'body', spell:['box','bed','door','duck'],
-   home:'מחביאים צעצוע ושואלים <b>Where is the ball?</b> והוא עונה: <b>It is under the bed.</b> אחר כך מתחלפים.',
+   home:'מחביאים כדור ושואלים <b>Where is the ball?</b> והילדים עונים: <b>It is under the bed.</b> אחר כך מתחלפים.',
    words:[ S3('where-0','The cat is on the box.',null,'החתול על הקופסה.','on',['in','under'],{sc:['🐱','on','📦']}),
      S3('where-1','The ball is under the bed.',null,'הכדור מתחת למיטה.','under',['on','in'],{sc:['⚽','under','🛏️']}),
      S3('where-2','The duck is in the bath.',null,'הברווז באמבטיה.','in',['on','under'],{sc:['🦆','in','🛁']}),
@@ -194,7 +194,7 @@ const UNITS3 = [
      S3('myday-6','My cat sleeps a lot.','🐈','החתול שלי ישן הרבה.','sleeps',['sleep','sleeping']),
      S3('myday-7','I go to bed at nine.','🛌',['אני הולך לישון בתשע.','אני הולכת לישון בתשע.'],'at',['in','on']) ] },
  { id:'wh', name:'שאלות', en:'Questions', icon:'❓', color:'#7fd3ff', fly:'❓', look:'feelings', spell:['blue','pizza','robot','sun'],
-   home:'שחקו "ראיון": הוא שואל אתכם <b>What is your name?</b> <b>How old are you?</b> ואתם עונים, ואז מתחלפים.',
+   home:'שחקו "ראיון": הילדים שואלים אתכם <b>What is your name?</b> <b>How old are you?</b> ואתם עונים, ואז מתחלפים.',
    // the questions are asked to Robi, and the answers are his (EX.chat): never a fact about the child, so the Hebrew speaks to Robi
    words:[ S3('wh-0','What is your name?','🏷️','מה שמך?','What',['Where','Who'],{a:'My name is Robi.'}),
      S3('wh-1','How old are you?','🎂','בן כמה אתה?','How',['What','Who'],{a:'I am ten.'}),
@@ -372,8 +372,7 @@ function buildItems2(node){
     if(u.tpr) items.push({t:'robot', w:pick(W)});
     shuffle(W.filter(spellable)).slice(0,2).forEach(w=>items.push({t:'spell', w}));
     const o = pick(W); items.push({t:'order', w:o, text:frameOf(o)});
-    items.push(...reviewItems(1, W));
-    return items;
+    return mixIn(items, reviewItems(1, W, LEARN_REV-1), 1+W.length);
   }
   // challenge: the whole world
   const W = u.words, items = [{t:'memory', words:noLook(shuffle(W.filter(w=>w.en.length<=8)), 4)}];
@@ -384,8 +383,7 @@ function buildItems2(node){
   items.push({t:'listen', w:f, n:3, say:frameOf(f)}, {t:'order', w:o, text:frameOf(o)});
   if(u.tpr) shuffle(W).slice(0,2).forEach(w=>items.push({t:'robot', w}));
   if(micOK()) shuffle(W).slice(0,2).forEach(w=>items.push({t:'speak', w}));
-  items.push(...reviewItems(2, W));
-  return items;
+  return mixIn(items, reviewItems(2, W, LEARN_REV), 1);
 }
 /* a sounds stage: its intro (the new words first), then each word heard and its spelling picked, some read, two built from letters.
    The pairs group (ship / sheep): each pair heard and read with its two pictures only */
@@ -397,21 +395,20 @@ function buildSnd(node){
     shuffle(grp.pairs).forEach(pr=>{ const [a,b] = shuffle(pr.map(en=>WORDMAP.get(en)));
       items.push({t:'listen', w:a, opts:[a,b], pair:1}, {t:'read', w:pick([a,b]), opts:[a,b]}); });
     items.push({t:'memory', words:noLook(shuffle(W), 4)});
-    items.push(...reviewItems(2, W));
-    return items;
+    return mixIn(items, reviewItems(2, W, LEARN_REV-1), 3);
   }
   const snd = shuffle(W).map(w=>({t:'sound', w})), rd = shuffle(W).slice(0,3).map(w=>({t:'read', w, prefer:W}));
   items.push(...snd.slice(0,2), ...shuffle(snd.slice(2).concat(rd)));
   items.push({t:'memory', words:noLook(shuffle(W), 4)});
   shuffle(W.filter(spellable)).slice(0,2).forEach(w=>items.push({t:'spell', w}));
-  items.push(...reviewItems(1, W));
-  return items;
+  return mixIn(items, reviewItems(1, W, LEARN_REV-1), 3);
 }
 
 /* =========================================================
-   LEVEL 3 LESSONS (plan section 7). A sentence's items are keyed 's.<id>' and a story's 'st.<g>.<i>': none goes into S.words (only the
-   words spelt and the review's words do). The wh world asks and answers (chat) where the others hear a sentence and pick its picture
+   LEVEL 3 LESSONS (plan section 7). A sentence's items are keyed 's.<id>' (kept in S.sent, with the words' own schedule) and a story's
+   'st.<g>.<i>' (not kept): none goes into S.words (only the words spelt and the review's words do). The wh world asks and answers (chat) where the others hear a sentence and pick its picture
    ========================================================= */
+const sentRev = (n, u) => dueSents().filter(s=>s.u!==u).slice(0, n).map(sentItem);      // due sentences of other worlds: a sentence learnt comes back in every later lesson
 const orderable = s => s.en.split(/\s+/).length <= 7;      // a sentence to build from its words: at most 7 tiles
 function buildItems3(node){
   if(node.kind==='story') return buildStory(node);
@@ -426,24 +423,26 @@ function buildItems3(node){
     if(!wh){ shuffle(W).slice(0,3).forEach(s=>mid.push(Object.assign({t:'read', opts:picOpts(s)}, K(s)))); mid.push(tf(pick(W))); }
     items.push(...shuffle(mid));
     const o = shuffle(W.filter(orderable))[0]; if(o) items.push(order(o));
-    items.push(...spell(1), ...reviewItems(1, []));
-    return items;
+    items.push(...spell(1));
+    return mixIn(items, sentRev(2, u).concat(reviewItems(1, [], 2)), 1+W.length);
   }
   // challenge: every sentence of the world heard (or asked), four gaps, two true-or-false, two built from words, two words spelt
   const W = u.words, items = W.map(heard);
   shuffle(W).slice(0,4).forEach(s=>items.push(gap(s)));
   if(!wh) shuffle(W).slice(0,2).forEach(s=>items.push(tf(s)));
   shuffle(W.filter(orderable)).slice(0,2).forEach(s=>items.push(order(s)));
-  return shuffle(items).concat(spell(2), reviewItems(2, []));
+  return mixIn(shuffle(items).concat(spell(2)), sentRev(2, u).concat(reviewItems(1, [], 2)), 2);
 }
-/* a story stage: the story, then its three questions (each with the 📜 button that opens the story again), then two review words */
+/* a story stage: the story is first heard, with no text, and its picture question asked (hear); then the story to read, its other two questions (each
+   with the 📜 button that opens the story again), and the review (due sentences, then words) */
 function buildStory(node){
-  const g = node.group, T = STORIES[g], items = [{t:'story', story:g, noStar:true}];
+  const g = node.group, T = STORIES[g], items = [];
+  T.qs.forEach((q, i)=>{ if(q.pic){ const right = {e:q.a}; items.push({t:'hear', story:g, key:`st.${g}.${i}`, w:right, ask:q.pic, opts:[right, ...q.no.map(e=>({e}))], ans:right}); } });
+  items.push({t:'story', story:g, noStar:true});
   T.qs.forEach((q, i)=>{ const base = { ctx:g, key:`st.${g}.${i}` };
     if('tf' in q) items.push(Object.assign({t:'yesno', tf:1, story:1, w:{en:q.tf}, shown:{e:T.icon}, yes:q.yes}, base));
-    else if(q.q) items.push(Object.assign({t:'chat', w:{en:q.q, a:q.a}, foils:q.no}, base));
-    else if(q.pic){ const right = {e:q.a}; items.push(Object.assign({t:'read', w:right, ask:q.pic, opts:[right, ...q.no.map(e=>({e}))], ans:right}, base)); } });
-  return items.concat(reviewItems(2, []));
+    else if(q.q) items.push(Object.assign({t:'chat', w:{en:q.q, a:q.a}, foils:q.no}, base)); });
+  return items.concat(sentRev(2), reviewItems(1, [], 2));
 }
 
 /* =========================================================
@@ -457,7 +456,7 @@ const hiHTML = (en, re) => esc(en).replace(new RegExp(re.source, 'g'), m=>`<span
 const ltrRuns = s => String(s).replace(/[A-Za-z]+/g, m=>'\u2066' + m + '\u2069');
 
 /* read: a word (or a sentence, it.text, or a level-3 sentence) to read, then its picture. Nothing is said before the answer.
-   it.ask: a story's question (level 3), said as it opens (a tap on it says it again), its answer a picture (it.ans); a right pick is praised */
+   it.ask: a question (level 3), said as it opens (a tap on it says it again), its answer a picture (it.ans); a right pick is praised */
 EX.read = (st, it, done) => {
   const w = it.w, ask = it.ask || null, text = ask || it.text || w.en, sent = !!(ask || it.text) || w.kind==='s', right = it.ans || w;
   const opts = shuffle(it.opts ? it.opts.slice() : [w, ...distractors(w, (it.n||3)-1, it.prefer)]);
@@ -576,22 +575,42 @@ EX.chat = (st, it, done) => {
   grid.querySelectorAll('.choice').forEach(b=>b.classList.add('word'));
   cue(q.en);
 };
-/* a story's card: its picture and title (a tap says the title), its lines (a tap says the line; its Hebrew under it when the parents show the
-   Hebrew), and a speaker that reads the whole story */
-function storyCard(T){
+/* a story's card: its picture and title (a tap says the title), its lines (a tap says the line) and a speaker that reads the whole story. English only:
+   he (the parents show the Hebrew, and it is not a question's 📜): each line has a small button of its own that opens the line's Hebrew under it and closes
+   the others, and one button opens or closes them all */
+function storyCard(T, he){
   const c = h('div', 'story' + (T.mail ? ' mail' : ''));
   const hd = h('button', 'shead', `<span class="sicon">${T.icon}</span><span class="stitle en">${esc(T.title)}</span>`); hd.type = 'button';
   hd.onclick = ()=>{ SFX.tap(); say(T.title); }; c.appendChild(hd);
-  T.lines.forEach(([en, he])=>{ const b = h('button', 'sl', `<span class="en">${esc(en)}</span>${S.settings.he ? `<span class="he">${esc(he)}</span>` : ''}`); b.type = 'button';
-    b.onclick = ()=>{ SFX.tap(); c.querySelectorAll('.sl.on').forEach(x=>x.classList.remove('on')); b.classList.add('on'); say(en); }; c.appendChild(b); });
+  const rows = T.lines.map(([en, heT])=>{ const b = h('button', 'sl', `<span class="en">${esc(en)}</span>`); b.type = 'button';
+    b.onclick = ()=>{ SFX.tap(); c.querySelectorAll('.sl.on').forEach(x=>x.classList.remove('on')); b.classList.add('on'); say(en); };
+    if(!he){ c.appendChild(b); return null; }
+    const row = h('div','slrow'), x = h('button','slhe','<i>א</i>'), t = h('div','he', esc(heT)); x.type = 'button'; x.setAttribute('aria-label','המשפט בעברית');
+    row.append(b, x, t); c.appendChild(row); return { x, t }; }).filter(Boolean);
   const all = sayButton(T.lines.map(l=>l[0]).join(' ')); all.classList.add('mid'); c.appendChild(all);
+  if(rows.length){ const ab = h('button','sheall'), open = r => !r.t.hidden; ab.type = 'button'; c.appendChild(ab);
+    const set = f => { rows.forEach(r=>{ const on = f(r); r.t.hidden = !on; r.x.setAttribute('aria-expanded', on); r.x.classList.toggle('on', on); }); ab.textContent = rows.every(open) ? 'להסתיר את העברית' : 'כל הסיפור בעברית'; };
+    rows.forEach(r=>{ r.x.onclick = ()=>{ SFX.tap(); const was = open(r); set(q => was ? q!==r && open(q) : q===r); }; });
+    ab.onclick = ()=>{ SFX.tap(); const was = rows.every(open); set(()=>!was); }; set(()=>false); }
   return c;
 }
+/* hear: a story told before it is read: its picture and title, a speaker that tells all of it and then asks its question (written under it; a tap says
+   it), and three pictures. The story's words are not on the screen */
+EX.hear = (st, it, done) => {
+  const T = STORIES[it.story], all = T.lines.map(l=>l[0]).join(' ') + ' ' + it.ask;
+  st.appendChild(prompt(G('הקשב 👂 ובחר את התמונה הנכונה','הקשיבי 👂 ובחרי את התמונה הנכונה')));
+  const c = h('div','story hearcard' + (T.mail ? ' mail' : ''), `<div class="shead"><span class="sicon">${T.icon}</span><span class="stitle en">${esc(T.title)}</span></div>`), sb = sayButton(all);
+  sb.classList.add('mid'); c.appendChild(sb); st.appendChild(c);
+  const rm = h('button','readme en sent', esc(it.ask)); rm.type = 'button'; rm.onclick = ()=>{ SFX.tap(); say(it.ask); }; st.appendChild(rm);
+  const grid = h('div','choices hear'); st.appendChild(grid);
+  choices(grid, shuffle(it.opts.slice()), it.ans, o=>o.e, null, b=>success(b, null, {fly:flyE()}), ()=>tryAgain(), done);
+  cue(all);
+};
 /* story: read it (no star), then on to its questions */
 EX.story = (st, it, done) => {
   const T = STORIES[it.story];
   st.appendChild(prompt(G('קרא את הסיפור, ולחץ על משפט כדי לשמוע אותו','קראי את הסיפור, ולחצי על משפט כדי לשמוע אותו'), '', coach('story')));
-  st.appendChild(storyCard(T));
+  st.appendChild(storyCard(T, S.settings.he));
   const go = h('button','btn btn-go btn-wide','קראתי! ⬅'); go.onclick = ()=>{ SFX.tap(); go.disabled = true; done(true); }; st.appendChild(go);
   cue(T.title);
 };
@@ -600,7 +619,7 @@ function storyCtx(st, g){
   const T = STORIES[g]; if(!T) return;
   const b = h('button','ctxbtn','📜 <span>הסיפור</span>'); b.type = 'button'; b.setAttribute('aria-label','לקרוא שוב את הסיפור');
   b.onclick = ()=>{ SFX.tap(); if(app.querySelector('.storyov')) return;
-    const o = h('div','overlay pad storyov'); o.appendChild(storyCard(T));
+    const o = h('div','overlay pad storyov'); o.appendChild(storyCard(T, false));      // in English only: the questions are about what the child reads
     const x = h('button','btn btn-go btn-wide','חזרה לשאלה'); x.type = 'button'; x.onclick = ()=>{ SFX.tap(); o.remove(); }; o.appendChild(x);
     app.appendChild(o); };
   const p = st.querySelector('.prompt');

@@ -221,13 +221,25 @@ const sideways = () => { const W = innerWidth, out = [], de = document.documentE
           if(subj === 'en' && lv === 1 && n.kind === 'learn' && !out.learn) out.learn = { ...o, world:unitOf(n).name, nth:levelPath(1).filter(p => p.unit === n.unit && p.kind === 'learn').indexOf(n) + 1 };
         }
       } finally { Object.assign(window, R); S.lastSubj = last; }
-      return { n:seen.size, bad, ...out };
+      // the other things the card offers: a review of words, a mix of topics, a gold stage, next year's maths, a stage again. The same lines, and Robi's own words
+      const keep = S, past = Date.now() - 9e8, more = [], all = g => { S.flow = { n:0, k:'new', d:'', r:{} }; [1, 2, 3].forEach(k => levelPath(k).forEach(n => S.done[n.id] = true)); mathPath(g).forEach(n => S.math.done[n.id] = true); [...PATH, ...PATH2, ...PATH3, ...mathPath(g)].forEach(n => goldRec().at[n.id] = Date.now()); };
+      const kid = (g, f) => { S = newProfile({ name:'נועה', gender:'f', grade:g, fav:'ball', tips:keep.tips }); if(g >= 3) S.eng = { lv:gradeLevel(g), sk:0, pl:1, by:'test' }; S.lastSubj = 'en'; f(); };
+      try{ for(const [want, g, f] of [['מרעננים את מה שכבר למדת · אנגלית', 2, () => ALLWORDS.slice(0, 6).forEach(w => S.words[w.en] = { s:1, due:past, up:'' })],
+          ['מרעננים את מה שכבר למדת · חשבון', 6, () => MUNITS[6].flatMap(u => u.skills).slice(0, 5).forEach(x => S.math.skills[x] = { s:1, due:past, up:'', n:8, ok:7 })],
+          ['אתגר זהב · אנגלית', 6, () => { all(6); PATH3.forEach(n => goldRec().at[n.id] = 1); }], ['אתגר זהב · חשבון', 6, () => { all(6); S.lastSubj = 'ma'; mathPath(6).forEach(n => goldRec().at[n.id] = 1); }],
+          ['רוצה להציץ לכיתה ד׳? · חשבון', 3, () => { all(3); S.lastSubj = 'ma'; }], ['משחקים שוב · אנגלית', 6, () => all(6)], ['משחקים שוב · חשבון', 6, () => { all(6); S.lastSubj = 'ma'; }]]){
+        kid(g, f); const nx = nextStep(); hub('tour'); const go = document.getElementById('h-go'); if(!go || !nx){ bad.push(`no card: ${want}`); continue; }
+        const b = go.querySelector('b'), sm = go.querySelector('small'), r = go.getBoundingClientRect(), t = b.getBoundingClientRect(), st = sm.getBoundingClientRect(), hb = document.querySelector('.hub');
+        const o = { want, small:sm.textContent, title:b.textContent, lines:lines(b), smallLines:lines(sm), out:Math.round(Math.max(r.top - st.top, t.bottom - r.bottom, r.left - t.left, t.right - r.right, 0)), scroll:hb.scrollHeight - hb.clientHeight };
+        if(o.small !== want || o.lines > 2 || o.smallLines > 1 || o.out > 0 || o.scroll > 1 || !b.textContent || /undefined/.test(go.textContent)) bad.push(JSON.stringify(o)); more.push(want); }
+      } finally { S = keep; }
+      return { n:seen.size, bad, more:more.length, ...out };
     };
     for(const vp of [{ width:320, height:568 }, { width:360, height:800 }, { width:375, height:812 }, { width:393, height:852 }, { width:412, height:915 }, { width:820, height:1180 }, IPAD]){
       ({ ctx, p } = await open(vp, 'ball', false));
       await p.evaluate(() => document.fonts.ready);
       const c = await p.evaluate(CARDS), sz = `${vp.width}x${vp.height}`;
-      if(c.n < 150) fail(`(i) ${sz}: only ${c.n} continue cards drawn`);
+      if(c.n < 150) fail(`(i) ${sz}: only ${c.n} continue cards drawn`); if(c.more !== 7) fail(`(i) ${sz}: ${c.more} of the 7 other cards drawn (reviews, gold stages, next year, a stage again)`);
       c.bad.slice(0, 5).forEach(x => fail(`(i) ${sz}: the continue card ${x}`)); if(c.bad.length > 5) fail(`(i) ${sz}: ${c.bad.length - 5} more continue cards`);
       if(!c.sh || c.sh.title !== 'sh · ch · th' || c.sh.small !== 'ממשיכים במסע · אנגלית · צלילים') fail(`(i) ${sz}: the sh · ch · th card ` + JSON.stringify(c.sh));
       if(!c.tower || c.tower.title !== 'המגדל של רובי' || c.tower.small !== 'ממשיכים במסע · אנגלית') fail(`(i) ${sz}: Robi's tower's card ` + JSON.stringify(c.tower));

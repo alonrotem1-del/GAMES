@@ -1,10 +1,13 @@
 /* English levels (docs/english-levels-plan.md, section 16). Levels 2 and 3 are in (their worlds, the sounds and the stories, the new kinds
    of exercise) and Robi's tower (section 8); a player with no English level plays exactly as before, except that a child of grade 3 and
    up gets the tower once (the owner's decisions):
-   A. level 1 is frozen: its worlds, path and words equal the snapshot taken before the work (english-l1.snapshot.json), level 2's 78
-      words come after them, and every world lookup goes through unitOf
+   A. level 1 is frozen: its worlds, path and words equal the snapshot (english-l1.snapshot.json, changed only on purpose: last for the
+      home tips, four spellings, the rocket and the cup in Hebrew, and "Is this Mom?"), level 2's 78 words come after them, and every world
+      lookup goes through unitOf
    B. level 2's data: words and pictures unique, the sounds groups and their foils, the road's 31 stages, the sentence frames (English and
-      Hebrew, boy and girl), the new question forms, and level 1's questions unchanged; look-alike pictures never side by side
+      Hebrew, boy and girl), the new question forms, and level 1's questions unchanged (but a family member is "this", never "it");
+      look-alike pictures never side by side; "זאת" and "אלה" where the Hebrew needs them (every line against a list written apart);
+      the home tips speak of children, never of one boy; how a word is said in Hebrew letters shows for level 1's words only
    B3. level 3's data: 64 sentences (a gap once as a whole word, two other words, the Hebrew for a boy and a girl, a picture or a scene or
       a count), their three pictures (never two alike, a scene's others the same two things elsewhere), the 7 stories and their questions,
       the road's 31 stages (a story after worlds 2..8), every lesson built (keys s.<id> and st.<g>.<i>, never a word), the voice list
@@ -31,7 +34,8 @@
       then every level-2 stage played to its end through runEnglish (a fake clock), what it stores, and every line it says (English and
       Hebrew) is one the voice collectors list (tools/voice/phrases.js, tools/voice/he/collect-he.js), so the recordings can cover it
    H3. level 3's exercises (a scene and a count heard, a sentence read, the gap, Robi asks, true or false, a sentence built, the sentence
-      cards, a story and its 📜 button, a story's questions): right, wrong then right, one try; a finished lesson stores only words
+      cards, a story heard with no text, then read with each line's Hebrew behind its own button, its questions and their 📜 button, which shows
+      no Hebrew): right, wrong then right, one try; a finished lesson keeps words, and sentences apart from them
    L. the spoken lines of levels 2 and 3: every level-3 stage played to its end (a girl, a fake clock); every line said is listed by the
       voice collectors, level 2's are all recorded, level 3's not recorded yet are counted (a note), and one of them goes to the device voice;
       Robi's tower climbed by a boy of grade 3 (no test words, the boy's forms, every line listed, the unrecorded ones counted)
@@ -149,8 +153,19 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       // level 1's questions are as they were (phase 1's code)
       const old = { q: w => { const u = unitOf(w); if(w.pl) return `Are they ${w.en}?`; if(u.q==='feel') return `Is he ${w.en}?`; if(u.q==='none' || w.a===0) return `Is it ${w.en}?`; if(w.the) return `Is it the ${w.en}?`; return `Is it ${/^[aeiou]/.test(w.en)?'an':'a'} ${w.en}?`; },
         it: w => { const u = unitOf(w); if(w.pl) return `They are ${w.en}.`; if(u.q==='feel') return `He is ${w.en}.`; if(u.q==='none' || w.a===0) return `It is ${w.en}.`; if(w.the) return `It is the ${w.en}.`; return `It is ${/^[aeiou]/.test(w.en)?'an':'a'} ${w.en}.`; },
-        he: w => { const u = unitOf(w); return FEEL_HE[w.en] || (u.q==='feel'?'הוא ':w.pl?'אלה ':'זה ')+w.he; } };
-      ALLWORDS.slice(0, 104).forEach(w => { if(qText(w) !== old.q(w) || itText(w) !== old.it(w) || itHe(w) !== old.he(w)) bad('a level-1 question changed: ' + w.en); });
+        he: w => { const u = unitOf(w); return FEEL_HE[w.en] || (u.q==='feel'?'הוא ':w.pl?'אלה ':'(זה|זאת|אלה) ')+w.he.split(' (')[0]; } };
+      const FAM = { mom:'Mom', dad:'Dad', grandma:'Grandma', grandpa:'Grandpa' };      // a person is introduced, by name
+      ALLWORDS.slice(0, 104).forEach(w => { const f = FAM[w.en];
+        if(qText(w) !== (f ? `Is this ${f}?` : old.q(w)) || itText(w) !== (f ? `This is ${f}.` : old.it(w)) || !new RegExp('^' + old.he(w) + '$').test(itHe(w))) bad('a level-1 question changed: ' + w.en + ' ' + itHe(w)); });
+      // the Hebrew under "Yes! It is a cow.": זאת for a feminine noun, אלה for a plural one, זה for the rest (the lists are written here, apart from the game's)
+      const FEMH = 'פרה ציפור צפרדע נעל חולצה אוזן יד רגל שמש רקטה ביצה בננה פיצה עוגה אמא סבתא משפחה אהבה ג׳ירפה זברה מכונית רכבת סירה משאית מחברת שמלה מיטה דלת ספה אמבטיה מקלחת מנורה עוגייה גבינה תרנגולת עז כבשה שבת'.split(' ').concat('כף רגל'),
+        PLH = 'כפפות עיניים מים אופניים מספריים גרביים ג׳ינס מגפיים משקפיים'.split(' '), seenH = new Set();
+      ALLWORDS.filter(w => unitOf(w).q && !['feel', 'job'].includes(unitOf(w).q) && !w.ith).forEach(w => { const h = itHe(w), [, d, noun] = h.match(/^(זה|זאת|אלה) (.+)$/) || []; seenH.add(noun);
+        if(!d || d !== (PLH.includes(noun) ? 'אלה' : FEMH.includes(noun) ? 'זאת' : 'זה')) bad('זה, זאת or אלה: ' + w.en + ' ' + h); if(/[()]/.test(h)) bad('a bracket in an answer: ' + h); });
+      if([...FEMH, ...PLH].some(x => !seenH.has(x))) bad('a Hebrew noun no question has: ' + [...FEMH, ...PLH].filter(x => !seenH.has(x)));
+      // the home tips are for any family: children, never "he" (English parts apart)
+      [1, 2, 3].forEach(k => LEVELS[k].units.forEach(u => { const t = u.home.replace(/<b>.*?<\/b>/g, ' ');
+        if(/(^|[^א-ת])ו?(הוא|היא|לו|לה|אותו|אותה|ממנו|ממנה|שיגיד|שתגיד|הילד|הילדה|הבן|הבת)(?![א-ת])/.test(t)) bad('a home tip about one boy or girl: ' + u.id + ' ' + t); }));
       // the sounds: 7 groups of words the game has, pictures apart, every new word in a group, letters to light in each word, two foils each
       if(SND.length !== 7 || SND_WORDS.length !== 16) bad(`${SND.length} sounds groups, ${SND_WORDS.length} sounds words`);
       SND.forEach((g, i) => { const ws = g.words.map(en => WORDMAP.get(en));
@@ -266,13 +281,14 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       S = newProfile({ name:'x', grade:5 }); S.settings.mic = false;
       try{ for(let k = 0; k < 15; k++) PATH3.forEach(n => { const its = buildItems(n);
         if(!its.length) bad('an empty lesson: ' + n.id);
-        if(n.kind === 'story' && (its[0].t !== 'story' || its[0].story !== n.group)) bad(`${n.id}: it does not start with its story`);
+        // a story is heard first, with one picture question and no text; then read, then its two other questions, then the review
+        if(n.kind === 'story' && (its.slice(0, 4).map(it => it.t).sort((a, b) => a < b ? -1 : 1).join() !== 'chat,hear,story,yesno' || its[0].t !== 'hear' || its[0].story !== n.group || !its[0].ask || its[0].ctx !== undefined || its[1].t !== 'story' || its[1].story !== n.group)) bad(`${n.id}: it is not heard, then read, then asked about: ${its.map(it => it.t)}`);
         its.forEach((it, i) => { if(!EX[it.t]) bad(`${n.id}: no exercise ${it.t}`);
-          if(it.review){ if(!WORDMAP.has(it.w.en)) bad(`${n.id}: a review of ${it.w.en}`); return; }
+          if(it.review){ if(it.w.kind === 's' ? it.key !== 's.' + it.w.id || S3MAP.get(it.w.id) !== it.w || it.w.u === n.u && n.kind !== 'story' : !WORDMAP.has(it.w.en)) bad(`${n.id}: a review of ${it.w.en}`); return; }
           if(it.t === 'spell'){ if(!spellable(it.w) || WORDMAP.get(it.w.en) !== it.w || !n.u.spell.includes(it.w.en)) bad(`${n.id}: spells ${it.w.en}`); return; }
           if(it.t === 'intro'){ if(it.words.some(s => s.u !== n.u)) bad(`${n.id}: an intro of another world`); return; }
           if(it.t === 'story') return;
-          if(n.kind === 'story'){ if(it.ctx !== n.group || !/^st\.\d\.\d$/.test(it.key)) bad(`${n.id}: a story question keyed ${it.key}, ctx ${it.ctx}`); }
+          if(n.kind === 'story'){ if(it.ctx !== (it.t === 'hear' ? undefined : n.group) || !/^st\.\d\.\d$/.test(it.key)) bad(`${n.id}: a story question keyed ${it.key}, ctx ${it.ctx}`); }
           else if(it.key !== 's.' + it.w.id || S3MAP.get(it.w.id) !== it.w) bad(`${n.id}: an item keyed ${it.key} for ${it.w && it.w.id}`);
           if(it.opts && !it.opts.includes(it.ans || it.w)) bad(`${n.id}: options without the answer`);
           if(it.t === 'order' && !orderable(it.w)) bad(`${n.id}: builds "${it.w.en}"`);
@@ -564,18 +580,26 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       // the sentence intro cards: their own bubbles and font
       await run('intro', { t:'intro', words:[cat, dog], noStar:true }, async o => { o.sent = $$('.card .word.en.sent').length; o.he1 = txt('.card .he'); document.querySelector('#stage .btn-go').click(); await wait(100);
         o.b2 = txt('.prompt .bubble'); document.querySelector('#stage .btn-go').click(); });
-      // a story: its lines (each said when tapped, its Hebrew under it), the speaker reads it all, "קראתי!" goes on
-      await run('story', { t:'story', story:0, noStar:true }, async o => { const T = STORIES[0]; o.lines = $$('.story .sl').length; o.hes = $$('.story .sl .he').length; o.title = txt('.story .stitle');
+      // a story heard first: its title and picture, no line of it on the screen; the speaker tells all of it, then the question (a tap on it says it); three pictures
+      const H0 = buildStory(PATH3.find(n => n.kind === 'story' && n.group === 0))[0], H3s = buildStory(PATH3.find(n => n.kind === 'story' && n.group === 3))[0];
+      await run('hear', H0, async (o, it) => { const T = STORIES[0], all = document.getElementById('stage').textContent; o.title = txt('.stitle'); o.text = T.lines.filter(l => all.includes(l[0]) || all.includes(l[1])).length; o.want = T.lines.map(l => l[0]).join(' ') + ' Where is Pepper?'; o.ctx = !!document.querySelector('#stage .ctxbtn, #stage .slhe, #stage .he');
+        const tops = $$('.choice').map(b => Math.round(b.getBoundingClientRect().top)); o.row = new Set(tops).size; o.fit = Math.max(...$$('.choice').map(b => b.getBoundingClientRect().bottom)) <= innerHeight;
+        said.length = 0; document.querySelector('#stage .saybig').click(); await wait(50); o.again = said.slice(); said.length = 0; document.querySelector('#stage .readme').click(); await wait(50); o.ask = said.slice(); said.length = 0; pickC(it.ans, true); });
+      await run('hearMiss', H3s, async (o, it) => { pickC(it.ans, false); await wait(700); pickC(it.ans, true); });
+      // the story to read: English only. Each line said when tapped; its Hebrew opens from the line's own small button (and closes the others), all of it from one
+      // button; the speaker reads it all; "קראתי!" goes on. With the Hebrew off in the parents' settings there are no such buttons
+      const heb = () => $$('.story .he').map(x => x.offsetHeight > 0 ? 1 : 0).join('');
+      await run('story', { t:'story', story:0, noStar:true }, async o => { const T = STORIES[0], A = $$('.slhe'), all = document.querySelector('#stage .sheall'); o.lines = $$('.story .sl').length; o.title = txt('.story .stitle'); o.big = A.every(b => { const r = b.getBoundingClientRect(); return r.width >= 44 && r.height >= 44; });
+        o.he = [heb()]; const tap = b => { b.click(); o.he.push(heb()); }; said.length = 0; tap(A[1]); o.exp = A[1].getAttribute('aria-expanded'); o.line1 = $$('.story .he')[1].textContent === T.lines[1][1]; tap(A[4]); tap(A[4]); tap(all); o.all4 = all.textContent; tap(A[0]); tap(all); tap(all); o.hsaid = said.length;
         said.length = 0; $$('.story .sl')[1].click(); await wait(50); o.tap = said.slice(); o.on = $$('.story .sl.on').length;
         said.length = 0; document.querySelector('#stage .story .saybig').click(); await wait(50); o.all = said.slice(); o.want = T.lines.map(l => l[0]).join(' ');
         said.length = 0; document.querySelector('#stage .btn-go').click(); });
+      S.settings.he = false; await run('storyOff', { t:'story', story:0, noStar:true }, async o => { o.bare = !document.querySelector('#stage .slhe, #stage .he, #stage .sheall') && $$('.story .sl').length === 6; document.querySelector('#stage .btn-go').click(); }); S.settings.he = true;
       // a story's questions: the 📜 button opens the story again, and goes back to the question
-      const qs = buildStory(PATH3.find(n => n.kind === 'story' && n.group === 3)), pic = qs.find(it => it.t === 'read'), ch = qs.find(it => it.t === 'chat'), tf = qs.find(it => it.t === 'yesno');
-      await run('stPic', pic, async (o, it) => { o.ctx = !!document.querySelector('#stage .ctxbtn'); document.querySelector('#stage .ctxbtn').click(); await wait(50);
-        o.ov = !!document.querySelector('.storyov .story'); o.ovLines = document.querySelectorAll('.storyov .sl').length;
-        [...document.querySelectorAll('.storyov .btn')].pop().click(); await wait(50); o.ovGone = !document.querySelector('.storyov');
-        said.length = 0; document.querySelector('#stage .readme').click(); await wait(50); o.ask = said.slice(); said.length = 0; pickC(it.ans, true); });
-      await run('stChat', ch, (o, it) => { o.foils = it.foils; pickC(it.ans, true); });
+      const qs = buildStory(PATH3.find(n => n.kind === 'story' && n.group === 3)), ch = qs.find(it => it.t === 'chat'), tf = qs.find(it => it.t === 'yesno');
+      await run('stChat', ch, async (o, it) => { o.foils = it.foils; o.ctx = !!document.querySelector('#stage .ctxbtn'); document.querySelector('#stage .ctxbtn').click(); await wait(50);
+        const ov = document.querySelector('.storyov'); o.ov = !!ov.querySelector('.story'); o.ovLines = ov.querySelectorAll('.sl').length; o.ovHe = !!ov.querySelector('.he, .slhe, .sheall') || /[א-ת]/.test(ov.querySelector('.story').textContent);
+        [...document.querySelectorAll('.storyov .btn')].pop().click(); await wait(50); o.ovGone = !document.querySelector('.storyov'); said.length = 0; pickC(it.ans, true); });
       await run('stTf', tf, async (o, it) => { o.yes = it.isYes; document.querySelector('#stage .yn ' + (it.isYes ? '.no' : '.yes')).click(); await wait(500); document.querySelector('#stage .yn ' + (it.isYes ? '.yes' : '.no')).click(); });
       // one try (the tower's seam): the pick is final and silent
       for(const [nm, it] of [['gapOnce', { t:'gap', w:dog, key:'s.where-3', pl:1 }], ['chatOnce', { t:'chat', w:name, key:'s.wh-0', pl:1 }]])
@@ -584,7 +608,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       const keep2 = JSON.stringify(S.words); let fin = null; said.length = 0;
       runLesson(PATH3[0], [{ t:'gap', w:happy, key:'s.iam-0' }, Object.assign({}, ch), { t:'spell', w:WORDMAP.get('happy') }], { finish: L => { fin = Object.keys(L.res); englishFinish(L); }, back: () => {} });
       for(let k = 0; k < 3; k++){ await wait(800); const it = L.items[L.i]; if(it.t === 'spell') tiles(); else pickC(it.ans, true); await wait(1700); }
-      out.fin = { res: fin, words: Object.keys(S.words), was: keep2 }; document.querySelectorAll('.overlay').forEach(o => o.remove()); L = null;
+      out.fin = { res: fin, words: Object.keys(S.words), sent: Object.keys(S.sent || {}), was: keep2 }; document.querySelectorAll('.overlay').forEach(o => o.remove()); L = null;
       speak = keep; return out; });
     const want = (name, cond, what) => { if(!cond) fail(`H3: ${name}: ${what}: ` + JSON.stringify(r[name])); };
     const has = (name, line) => r[name].said.includes(line);
@@ -603,14 +627,19 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     want('tfNo', r.tfNo.ok === false && r.tfNo.isYes === false && /class="scn (in|under|next)"/.test(r.tfNo.pic) && has('tfNo', 'Try again!') && has('tfNo', 'No!'), 'false, a scene elsewhere');
     want('order', r.order.ok === true && r.order.built === 'Yesterday I went to the beach.' && r.order.tiles.includes('yesterday') && !r.order.tiles.some(t => /[.?!]$/.test(t)) && r.order.he === 'אתמול הלכתי לחוף הים.' && has('order', 'Yesterday I went to the beach.'), 'a sentence built');
     want('intro', r.intro.ok === true && r.intro.sent === 1 && r.intro.he1 === 'החתול על הקופסה.' && /^משפטים חדשים!/.test(r.intro.bubble) && /^עוד משפט!/.test(r.intro.b2) && r.intro.start.join() === 'The cat is on the box.', 'the sentence cards');
-    want('story', r.story.ok === true && r.story.start.join() === "Maya's Cat" && r.story.lines === 6 && r.story.hes === 6 && r.story.tap.join() === 'She is ten.' && r.story.on === 1 && r.story.all.join() === r.story.want && r.story.title === "Maya's Cat", 'the story');
-    want('stPic', r.stPic.ok === true && r.stPic.ctx && r.stPic.ov && r.stPic.ovLines === 6 && r.stPic.ovGone && r.stPic.start.join() === 'How many birds are there?' && r.stPic.ask.join() === 'How many birds are there?' && r.stPic.n === 3, "a story's picture question and the 📜 button");
+    want('story', r.story.ok === true && r.story.start.join() === "Maya's Cat" && r.story.lines === 6 && r.story.tap.join() === 'She is ten.' && r.story.on === 1 && r.story.all.join() === r.story.want && r.story.title === "Maya's Cat", 'the story');
+    want('story', r.story.he.join() === '000000,010000,000010,000000,111111,011111,111111,000000' && r.story.line1 && r.story.exp === 'true' && !r.story.hsaid && r.story.all4 === 'להסתיר את העברית' && r.story.big, "the lines' Hebrew opens only from its own button, and all of it from one");
+    want('storyOff', r.storyOff.bare, 'the Hebrew off in the settings');
+    want('hear', r.hear.ok === true && r.hear.start.join() === r.hear.want && r.hear.again.join() === r.hear.want && r.hear.title === "Maya's Cat" && r.hear.text === 0 && !r.hear.ctx && r.hear.readme === 'Where is Pepper?' && r.hear.ask.join() === 'Where is Pepper?' && r.hear.n === 3 && r.hear.row === 1 && r.hear.fit
+      && r.hear.bubble === 'הקשיבי 👂 ובחרי את התמונה הנכונה' && r.hear.keys.join() === 'st.0.2', 'a story heard before it is read');
+    want('hearMiss', r.hearMiss.ok === false && has('hearMiss', 'Try again!'), 'a miss');
+    want('stChat', r.stChat.ctx && r.stChat.ov && r.stChat.ovLines === 6 && !r.stChat.ovHe && r.stChat.ovGone, "a story's question and the 📜 button: the story in English only");
     want('stChat', r.stChat.ok === true && r.stChat.opts.slice().sort().join() === ['He is riding his bike.', 'He is sleeping.', 'He is eating.'].sort().join() && has('stChat', 'He is riding his bike.')
       && r.stChat.bubble === 'רובי שואל באנגלית. מה התשובה הנכונה?', "a story's question");
     want('stTf', r.stTf.ok === false && r.stTf.bubble === 'לפי הסיפור: זה נכון?' && has('stTf', 'Try again!'), "a story's true or false");
     ['gapOnce', 'chatOnce'].forEach(n => want(n, r[n].ok === false && r[n].picked && !r[n].shown && !r[n].said.some(t => /Try again|Great|\./i.test(t)), 'one try'));
     const odd = r.fin.words.filter(k => /^(s|st)\./.test(k));
-    if(!r.fin.res || r.fin.res.sort().join() !== 'happy,s.iam-0,st.3.1' || odd.length || r.fin.words.join() !== 'happy') fail('H3: a finished level-3 lesson stored ' + JSON.stringify(r.fin));
+    if(!r.fin.res || r.fin.res.sort().join() !== 'happy,s.iam-0,st.3.1' || odd.length || r.fin.words.join() !== 'happy' || r.fin.sent.join() !== 'iam-0') fail('H3: a finished level-3 lesson stored ' + JSON.stringify(r.fin));
   });
 
   /* every level-2 stage played to its end through runEnglish, with a fake clock (a child of grade 4, Hebrew instructions on, a Hebrew voice
@@ -747,7 +776,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     if(r.odd.length) fail('L: results stored for keys that are not words: ' + r.odd.join(', '));
     if(r.stickers.length) fail('L: stickers not given (a world\'s challenge, a story): ' + r.stickers.join(', '));
     if(r.eng !== '{"lv":3,"sk":0,"pl":1,"by":"test"}' || r.lvup.length) fail('L: level 3 done changed the level, or said new worlds opened: ' + r.eng + ' ' + r.lvup);
-    const kinds = ['intro', 'listen', 'read', 'gap', 'yesno.tf', 'order', 'spell', 'chat', 'story', 'yesno.tf.story', 'chat.story', 'read.story'].filter(k => !r.kinds[k]);
+    const kinds = ['intro', 'listen', 'read', 'gap', 'yesno.tf', 'order', 'spell', 'chat', 'story', 'yesno.tf.story', 'chat.story', 'hear'].filter(k => !r.kinds[k]);
     if(kinds.length) fail('L: kinds of exercise the road never gave: ' + kinds.join(', ') + ' ' + JSON.stringify(r.kinds));
     if(r.coach.length) fail('L: first-time lines not said: ' + r.coach.join(', '));
     if(r.boyish.length) fail('L: a girl heard a boy\'s instruction: ' + r.boyish.join(' | '));
@@ -1185,7 +1214,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     if(free3.some(t => /🔒/.test(t)) || rd.a.prog.slice(3, 13).concat(rd.a.prog.slice(16)).some(t => t !== '🔒 במשחק המלא')) fail('J road: the worlds of the full game: ' + rd.a.prog.join(' | '));
     if(rd.a.cur !== 'שיעור בית הספר' || rd.nx !== 'school-0') fail(`J road: the start is ${rd.a.cur} (next step ${rd.nx})`);
     if(rd.a.open !== 12 || rd.a.paid !== 56) fail(`J road: ${rd.a.open} stages open (level 1's 11 and level 2's first), ${rd.a.paid} of the full game (36 of level 1, 20 of level 2)`);
-    if(rd.nx2 !== 'hello-0') fail('J road: with the free part of level 2 done, the next step is ' + rd.nx2);
+    if(rd.nx2 !== 'colors-0') fail('J road: with the free part of level 2 done, the next step is ' + rd.nx2 + ' (a child of grade 4: level 1 without its first world)');
     if(rd.nx3 || !rd.hfree) fail('J road: with all the free stages done, the next step is ' + JSON.stringify(rd.nx3) + (rd.hfree ? '' : ', and no "free part done" button'));
     if(!/כל 29 העולמות באנגלית, בשלוש רמות/.test(rd.unlock) || !/ברמה 1, ועוד שלושה עולמות ראשונים ברמה של הילד/.test(rd.unlock)) fail("J road: the parents' unlock text: " + rd.unlock.replace(/\s+/g, ' ').slice(0, 300));
   });
@@ -1384,7 +1413,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       // 5. the parents' home activity: the level-3 world the child is on, its name in quotes, the level for the parents
       a.words.cat = { s:2, due:Date.now() + 864e5 }; save(); parents(a.id); o.home = ((document.getElementById('pdash') || {}).textContent || '').match(/מה לתרגל יחד בבית:[^.]*?באנגלית( · רמה \d)?/); o.home = o.home && o.home[0]; S = a;
       // 6. all of level 3 done: the journey's end, and no level after it
-      PATH3.forEach(n => a.done[n.id] = true); save(); o.e = look(); o.eng2 = JSON.stringify(a.eng); o.enx = nextStep(); o.enx = o.enx && o.enx.subj;
+      PATH3.forEach(n => a.done[n.id] = true); save(); o.e = look(); o.eng2 = JSON.stringify(a.eng); o.enx = nextStep().node.id; S.flow = { n:0, k:'new', d:'', r:{} }; o.enx += nextStep().gold ? ' gold' : ' ?';
       o.eh = hubLook();
       return o; });
     const no = (t, where) => { if(/רמה|ה׳–ו׳|ד׳–|א׳–ג׳/.test(t)) fail(`K3: a level is named to the child (${where})`); };
@@ -1422,7 +1451,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     // 5
     if(r.home !== 'מה לתרגל יחד בבית: "מה אפשר לעשות?" באנגלית · רמה 3') fail("K3: the parents' home activity: " + r.home);
     // 6
-    if(r.e.end !== 'סיימת את כל המסע! אפשר לחזור לכל שלב ולשחק שוב.' || r.e.worlds !== 29 || r.eng2 !== JSON.stringify({ lv:3, sk:0, pl:1, by:'up' }) || r.enx === 'en') fail('K3: level 3 finished: ' + JSON.stringify([r.e.end, r.e.worlds, r.eng2, r.enx]));
+    if(r.e.end !== 'סיימת את כל המסע! אפשר לחזור לכל שלב ולשחק שוב.' || r.e.worlds !== 29 || r.eng2 !== JSON.stringify({ lv:3, sk:0, pl:1, by:'up' }) || r.enx !== 'review gold') fail('K3: level 3 finished: ' + JSON.stringify([r.e.end, r.e.worlds, r.eng2, r.enx]));
     if(r.eh.door !== 'אנגלית: 109 מתוך 109 שלבים') fail('K3: the English door at the end: ' + r.eh.door);
   });
 
@@ -1443,7 +1472,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
         o.a = look(); o.nx = nextStep().node.id;
         runEnglish(PATH3[11]); o.paidSheet = !!document.querySelector('.paidsheet') && !L; document.querySelectorAll('.overlay').forEach(x => x.remove());
         runEnglish(PATH3[10]); o.freeOpen = !!L && L.node === PATH3[10]; L = null; document.querySelectorAll('.overlay').forEach(x => x.remove());
-        PATH3.filter(n => freeStage(n)).forEach(n => S.done[n.id] = true); o.nx2 = nextStep(); o.nx2 = o.nx2 && o.nx2.node.id;
+        PATH3.filter(n => freeStage(n)).forEach(n => S.done[n.id] = true); o.rev = (nextStep() || { node:{} }).node.id; S.flow = { n:0, k:'rev', d:'', r:{} }; o.nx2 = nextStep(); o.nx2 = o.nx2 && o.nx2.node.id;
         PATH.filter(n => freeStage(n)).forEach(n => S.done[n.id] = true); S.lastSubj = 'en';
         const mn = mathNext; mathNext = () => null; o.nx3 = nextStep(); hub('tour'); o.hfree = !!document.getElementById('h-free'); mathNext = mn;
       } finally{ [window.ROBI_STORE, ENT] = keep; }
@@ -1472,7 +1501,8 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     if(r.a.cur !== 'שיעור מי אני?' || r.nx !== 'iam-0') fail(`J3 road: the start is ${r.a.cur} (next step ${r.nx})`);
     if(r.a.open !== 12 || r.a.paid !== 36 + 31 + 20) fail(`J3 road: ${r.a.open} stages open (level 1's 11 and level 3's first), ${r.a.paid} of the full game (36 of level 1, 31 of level 2, 20 of level 3)`);
     if(!r.paidSheet || !r.freeOpen) fail('J3 road: the 12th stage of level 3 opened a lesson, or the 11th (the second story) did not: ' + JSON.stringify([r.paidSheet, r.freeOpen]));
-    if(r.nx2 !== 'hello-0') fail('J3 road: with the free part of level 3 done, the next step is ' + r.nx2);
+    if(r.rev !== 'review') fail('J3 road: the sentences of the finished worlds are due, and the next step is ' + r.rev);
+    if(r.nx2 !== 'colors-0') fail('J3 road: with the free part of level 3 done, the next step is ' + r.nx2);
     if(r.nx3 || !r.hfree) fail('J3 road: with all the free stages done, the next step is ' + JSON.stringify(r.nx3) + (r.hfree ? '' : ', and no "free part done" button'));
     // I3
     if(r.eng !== JSON.stringify({ lv:3, sk:0, by:'parent', pl:1 }) || !r.set || !r.tower) fail('I3: level 3 chosen: ' + r.eng + (r.set ? '' : ', the settings changed') + (r.tower ? '' : ', no "tower again" button in grade 4'));
@@ -1690,10 +1720,21 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
 
     // 13. the content: the sounds' oo group has only the long oo, the scarf is worn, and the Hebrew spellings of the sounds follow the US voice
     const ct = await p.evaluate(() => ({ oo: SND.find(s => /ee/.test(s.face)).words, scarf: frameHe(WORDMAP.get('scarf')),
-      tr: ['bath', 'glasses', 'Tuesday'].map(en => WORDMAP.get(en).tr) }));
+      tr: ['bath', 'glasses', 'Tuesday', 'doctor', 'pilot', 'tractor', 'banana', 'lion', 'boat'].map(en => WORDMAP.get(en).tr) }));
     if(ct.oo.some(en => ['book', 'cook', 'foot', 'good', 'look'].includes(en))) fail('F13: the long-oo group has a short oo word: ' + ct.oo.join(', '));
     if(ct.scarf !== 'רובי עוטה צעיף.') fail('F13: the scarf\'s sentence: ' + ct.scarf);
-    if(JSON.stringify(ct.tr) !== JSON.stringify(['בֶּת׳', 'גְלֶסֶז', 'טוּזְדֵיי'])) fail('F13: the transliterations of bath, glasses, Tuesday: ' + ct.tr.join(', '));
+    if(JSON.stringify(ct.tr) !== JSON.stringify(['בֶּת׳', 'גְלֶסֶז', 'טוּזְדֵיי', 'דָקְטֶר', 'פַּיילֶט', 'טְרֶקְטֶר', 'בֶּנֶנָה', 'לַייֶן', 'בּוֹאוּט'])) fail('F13: the transliterations: ' + ct.tr.join(', '));
+
+    // 14. the Hebrew-letter pronunciation (a parent's setting) shows on a new word of level 1 only: never in a sounds stage (cat and bed would both read as
+    // one vowel) nor in levels 2 and 3; and no foil of a sounds word is another word that sounds the same (sun and son)
+    const tr = await p.evaluate(() => { const keepS = S, o = {}; S = newProfile({ name:'ת', grade:4 }); S.settings.tr = true; S.settings.heAudio = false;
+      const show = (node, w) => { runLesson(node, [{ t:'intro', words:[w], noStar:true }], { finish:()=>{}, back:()=>{} }); const t = document.querySelector('#stage .tr'); CUE++; hush(); L = null; return t ? t.textContent : null; };
+      o.l1 = show(PATH[0], UNITS[2].words[1]); o.l2 = show(PATH2[0], UNITS2[0].words[0]);
+      o.snd = SND.flatMap((g, i) => { const it = buildItems(PATH2.find(n => n.kind === 'snd' && n.group === i))[0]; runLesson(PATH2.find(n => n.kind === 'snd' && n.group === i), [it], { finish:()=>{}, back:()=>{} }); const t = document.querySelector('#stage .tr'); CUE++; hush(); L = null; return t ? [g.name] : []; });
+      S = keepS; o.same = (FOILS.sun || []).filter(f => f === 'son');
+      o.vowel = ['sun', 'map', 'hen', 'web'].map(en => en + ':' + FOILS[en].join()); return o; });
+    if(tr.l1 !== 'אומרים: קֶט' || tr.l2 !== null || tr.snd.length) fail('F14: how a word is said in Hebrew letters: ' + JSON.stringify(tr));
+    if(tr.same.length || tr.vowel.join(' ') !== 'sun:sin,soon map:mop,mat hen:hand,hem web:wed,wig') fail('F14: the foils: ' + JSON.stringify([tr.same, tr.vowel]));
   });
 
   await browser.close();

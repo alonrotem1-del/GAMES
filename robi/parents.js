@@ -100,7 +100,23 @@ function pdTopics(P, D){
   if(!fromLog) rows = Object.entries(P.math.skills).filter(([id, r]) => hasKey(SK, id) && isObj(r) && pdNum(r.n) > 0).map(([id, r]) => ({ id, q: pdNum(r.n), now: Math.round(100 * pdNum(r.ok) / pdNum(r.n)), prev: null }));
   rows = rows.sort((a, b) => b.q - a.q).slice(0, 7).sort((a, b) => b.now - a.now || b.q - a.q);
   const cand = rows.filter(r => r.q >= 4), low = cand.length ? cand.reduce((a, b) => b.now < a.now ? b : a) : null;
-  return { rows, fromLog, weak: low && low.now < 80 ? low : null, low };
+  return { rows, fromLog, weak: low && low.now < 80 ? low : null, low, weakAll: cand.filter(r => r.now < 80).sort((a, b) => a.now - b.now) };
+}
+/* what is hard now, by name, at most five: up to two maths topics under 80%, then the English words and sentences missed most (m, english.js) that are
+   still new (s ≤ 2); with fewer, ones seen once whose review is due (a save from before misses were counted has only these) */
+function pdHard(P, T){
+  const now = Date.now(), v = x => Array.isArray(x) ? x[P.gender === 'f' ? 1 : 0] : x, ma = T.weakAll.slice(0, 2);
+  const all = Object.entries(P.words).map(([k, r]) => ({ r, w:WORDMAP.get(k) })).concat(Object.entries(P.sent || {}).map(([k, r]) => ({ r, w:S3MAP.get(k) }))).filter(x => x.w && x.r.s >= 1);
+  const missed = all.filter(x => x.r.m && x.r.s <= 2).sort((a, b) => b.r.m - a.r.m || a.r.due - b.r.due), once = all.filter(x => !x.r.m && x.r.s === 1 && x.r.due <= now).sort((a, b) => a.r.due - b.r.due);
+  return { ma, en: missed.concat(once).slice(0, 5 - ma.length).map(x => ({ en:x.w.en, he:v(x.w.he) })) };
+}
+/* the top card, "הערב, 5 דקות": the hard ones by name (an English one with its Hebrew and a button that says it) and one thing to do tonight */
+function pdTonight(hard, act){
+  const li = hard.ma.map(r => `<li><span class="em" aria-hidden="true">${SK[r.id].icon}</span><p><b>${pdEsc(SK[r.id].name)}</b><small>${r.now}% הצלחה</small></p></li>`)
+    .concat(hard.en.map(x => `<li><button type="button" class="pd-say" data-say="${pdEsc(x.en)}" aria-label="להשמיע: ${pdEsc(x.en)}">${ICON.speaker}</button><p><b class="en">${pdEsc(x.en)}</b><small>${pdEsc(x.he)}</small></p></li>`));
+  return `<section class="pd-card pd-now"><h3>הערב, 5 דקות</h3>
+    ${li.length ? `<p class="sub">מה קשה עכשיו</p><ul class="pd-hard">${li.join('')}</ul>` : ''}
+    <div class="pd-act"><h4>${pdEsc(act[0])}</h4><p>${act[3] ? act[1] : pdEsc(act[1])}</p><span class="t">${pdEsc(act[2])}</span></div></section>`;
 }
 
 function parentsDash(el, P){
@@ -220,10 +236,15 @@ function parentsDash(el, P){
     acts = [[`${u.name} (${u.en})`, u.home, '5 דקות, בבית', true], ...PD_ACTS.en];
   }
 
+  // tonight's one thing (the top card): a game with the hard words when it is the English that is hard, else the first activity; the home section keeps the others
+  const hard = pdHard(P, T), wordsAct = !hard.ma.length && hard.en.length >= 3, tonight = !acts ? null
+    : wordsAct ? ['המילים הקשות של השבוע', 'משמיעים מילה מהרשימה, והילדים מראים אותה, מציירים או אומרים מה היא בעברית. אחר כך מתחלפים.', '5 דקות, בבית'] : acts[0];
+  if(acts && !wordsAct) acts = acts.slice(1);
   const two = mathCard && enCard;
   el.innerHTML = `
     <p class="pd-range">תקופה: ${pdFmt(D28[0].dt)}–${pdFmt(D28[27].dt)} · כיתה ${GRADES[P.grade-1]}</p>
     <h2 class="pd-title">${title}</h2>
+    ${tonight ? pdTonight(hard, tonight) : ''}
     <div class="pd-tiles">${tiles.map(([l, val, d]) => `<div class="pd-tile"><div class="l">${l}</div><div class="v">${val}</div>${d}</div>`).join('')}</div>
     <div class="pd-grid two">
       <section class="pd-card"><h3>זמן תרגול ביום</h3>
@@ -248,7 +269,7 @@ function parentsDash(el, P){
 
   // one readout per card instead of floating tooltips (works with touch and keyboard)
   const read = e => { const m = e.target.closest && e.target.closest('[data-v]'); if(!m || !el.contains(m)) return; const r = m.closest('.pd-card') && m.closest('.pd-card').querySelector('.pd-read'); if(r) r.textContent = `${m.dataset.l}: ${m.dataset.v}`; };
-  el.onclick = read; el.onpointerover = read; el.onfocusin = read;
+  el.onclick = e => { const b = e.target.closest && e.target.closest('.pd-say'); if(b){ say(b.dataset.say); return; } read(e); }; el.onpointerover = read; el.onfocusin = read;
 
   const fig = el.querySelector('#pd-words');
   if(fig){

@@ -838,8 +838,8 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
         for(const name of ['נועה', 'עמנואלה אלכסנדרה', 'א'.repeat(64)]) for(const g of ['m', 'f']){
           const q = newProfile({ name, gender:g, grade:2, fav:'ball', visits:5, tips:{ tour:true, gift:true, team:true, match5:true, slime:true, pet:true, crea:true, v143:true } });
           STORE = { profiles:[q], cur:q.id }; S = q; hub();
-          const nx = nextStep(), nm = esc(S.name), talk = nx ? (nx.subj === 'en' && nx.node.kind === 'learn' ? `נמשיך עם ${unitOf(nx.node).name}?` : 'נמשיך במסע?') : 'מה נשחק היום?';
-          for(const greet of [`נעים להכיר, ${nm}! אני רובי`, `היי ${nm}! ${talk}`, `${G('מוכן', 'מוכנה')} למסע, ${nm}?`, `איזה כיף שחזרת! ${talk}`]){
+          const nx = nextStep(), nm = esc(S.name), talk = nx ? nx.talk || (nx.subj === 'en' && nx.node.kind === 'learn' ? `נמשיך עם ${unitOf(nx.node).name}?` : 'נמשיך במסע?') : 'מה נשחק היום?';
+          for(const greet of [`נעים להכיר, ${nm}! אני רובי`, `היי ${nm}! ${talk}`, `${G('מוכן', 'מוכנה')} למסע, ${nm}?`, `איזה כיף שחזרת! ${talk}`, `היי ${nm}! נרענן את מה שכבר למדנו?`, `איזה כיף שחזרת! נרענן את מה שכבר למדנו?`]){
             const say = document.querySelector('.scene .say'); say.innerHTML = greet;
             const a = say.getBoundingClientRect(), b = document.getElementById('h-tour').getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(say);
             if(a.bottom > b.top && a.top < b.bottom && a.right > b.left && a.left < b.right) out.push(`the "?" is on the greeting (${name.length} letters): ${greet}`);

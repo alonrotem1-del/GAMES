@@ -109,8 +109,9 @@ const pictures = () => { const out = [], box = e => e.getBoundingClientRect(), n
   delete SK['t.pic']; L = null; hub(); return [...new Set(out)]; };
 /* English level 3 (english-levels.js) at 320, 360 and 412 px (plan 16's 26-scenes and 27-story, numbered after level 2's shots): a girl of
    grade 5 on level 3 with the Hebrew under the English shown (the longest case), its first two worlds done so a story is next. The road with
-   a story stage; a scene heard (where-0) and a count; a sentence read; the gap; Robi asks; true or false; a sentence built; a story, with and
-   without Robi's first-time line; a story's question with its 📜 button and the story opened again; the story's celebration; the album */
+   a story stage; a scene heard (where-0) and a count; a sentence read; the gap; Robi asks; true or false; a sentence built; a story heard
+   first (three pictures, no text), then to read, plain, with a line's Hebrew and with all of it open, with and without Robi's first-time
+   line; a story's question with its 📜 button and the story opened again; the story's celebration; the album */
 const L3_SIZES = MATH_SIZES;
 const l3item = it => async p => { await p.evaluate(it=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); if(!L || L.node.lvl!==3) runEnglish(PATH3[7]);
   const S3 = id => S3MAP.get(id), w = it.w && S3(it.w); L.items=[Object.assign({}, it, w ? { w, key:'s.'+w.id } : {}, it.pics ? { opts:picOpts(w) } : {})]; L.i=0; nextItem(); }, it); };
@@ -125,10 +126,13 @@ const L3_SCREENS = {
   'l3-tf':         l3item({ t:'yesno', tf:1, w:'iam-3', yes:true }),
   'l3-tf-long':    l3item({ t:'yesno', tf:1, w:'doing-3', yes:true }),      // a sentence in two lines
   'l3-order':      l3item({ t:'order', w:'past-1' }),
-  'l3-27-story':   async p => { await p.evaluate(()=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); L=null; runEnglish(PATH3[6]); }); },
+  'l3-27-hear':    async p => { await p.evaluate(()=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); L=null; runEnglish(PATH3[6]); }); },
+  'l3-27-story':   async p => { await p.evaluate(()=>{ L.i=1; nextItem(); }); },
+  'l3-27a-he-story': async p => { await p.evaluate(()=>{ document.querySelectorAll('#stage .slhe')[1].click(); }); },
+  'l3-27a-all-story': async p => { await p.evaluate(()=>{ document.querySelector('#stage .sheall').click(); }); },
   'l3-27b-story-mail': async p => { await p.evaluate(()=>{ L.items=[{ t:'story', story:5, noStar:true }]; L.i=0; nextItem(); }); },
   'l3-27c-story-coach': async p => { await p.evaluate(()=>{ delete S.tips['c.story']; L.items=[{ t:'story', story:2, noStar:true }]; L.i=0; nextItem(); }); },
-  'l3-story-q':    async p => { await p.evaluate(()=>{ S.tips['c.story'] = true; const qs = buildStory(PATH3.find(n=>n.kind==='story' && n.group===3)); L.items=[qs.find(it=>it.t==='read')]; L.i=0; nextItem(); }); },
+  'l3-story-q':    async p => { await p.evaluate(()=>{ S.tips['c.story'] = true; const qs = buildStory(PATH3.find(n=>n.kind==='story' && n.group===3)); L.items=[qs.find(it=>it.t==='chat')]; L.i=0; nextItem(); }); },
   'l3-story-again': async p => { await p.click('#stage .ctxbtn'); },
   'l3-story-tf':   async p => { await p.evaluate(()=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); const qs = buildStory(PATH3.find(n=>n.kind==='story' && n.group===4)); L.items=[qs.find(it=>it.t==='yesno')]; L.i=0; nextItem(); }); },
   'l3-story-cele': async p => { await p.evaluate(()=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); L=null; runEnglish(PATH3[6]); L.items=L.items.slice(0,1); englishFinish(L); }); },
@@ -287,6 +291,9 @@ const fullCheck = () => { const out = [], w = s => { const e = document.querySel
       // the story's speaker is a round button, in the stage and in the 📜 overlay (which is not in the stage: its tall-screen sizes need their own --g)
       if(/story$|story-again|story-mail|story-coach/.test(name)){ const sb = await page.evaluate(()=>{ const b = document.querySelector('.storyov .story .saybig') || document.querySelector('#stage .story .saybig'); if(!b) return null; const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
         if(!sb || sb[0] < 60 || Math.abs(sb[0] - sb[1]) > 2) issues.push(`${sz} ${name}: the story's speaker is ${JSON.stringify(sb)}`); }
+      // a story heard first: its three pictures in one row, all in view
+      if(name === 'l3-27-hear'){ const hp = await page.evaluate(()=>[...document.querySelectorAll('#stage .choices.hear .choice')].map(e=>e.getBoundingClientRect()).map(r=>[Math.round(r.top), Math.round(r.bottom), innerHeight]));
+        if(hp.length !== 3 || new Set(hp.map(x=>x[0])).size !== 1 || hp.some(x=>x[1] > x[2])) issues.push(`${sz} ${name}: the pictures ${JSON.stringify(hp)}`); }
       // true or false: the Yes and No words in view with no scroll (a two-line sentence, a story's 📜 button)
       if(/-tf/.test(name)){ const yn = await page.evaluate(()=>[...document.querySelectorAll('#stage .yn .en')].map(e=>Math.round(e.getBoundingClientRect().bottom)).concat(innerHeight));
         if(yn.length !== 3 || yn.slice(0, 2).some(b => b > yn[2])) issues.push(`${sz} ${name}: Yes / No below the screen ${JSON.stringify(yn)}`); }
