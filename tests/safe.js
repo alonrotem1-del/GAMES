@@ -4,8 +4,9 @@
    (c) the way into the parents' zone: numbers of 13 to 19, another exercise after every mistake, a pause after three that Back does not end
    (d) deleting and starting over: the child's name is asked for, a copy waits in the bin for 30 days and comes back whole; the bin never travels in
        a code, gives way when the device is full, and the last child deleted comes back from the first screen
-   (e) the backup: a file with every child, "גובה לאחרונה", the note after two weeks, a file opened again (nobody goes down), a wrong file
-   (f) an iPad in Safari: the home screen card (3 steps, closed once), the big way in on a new icon, the browser asked to keep the data
+   (e) the backup: a file with every child, "גובה לאחרונה", the note after two weeks, a file opened again (nobody goes down, and who it
+       changed waits in the bin as before), a wrong file
+   (f) an iPad in Safari: the home screen card (3 steps, closed once, back at the top of the report), the ways in on a new icon, the browser asked to keep the data
    Usage: node safe.js   ("safe ok" at the end) */
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
@@ -162,8 +163,12 @@ const errs = [], fail = m => errs.push(m);
     const pickFile = async (sel, f) => { const [ch] = await Promise.all([p.waitForEvent('filechooser'), p.click(sel)]); await ch.setFiles(f); await p.waitForTimeout(300); };
     await zone('move'); fs.writeFileSync(path.join(OUT, 'other.txt'), 'שלום'); await pickFile('[data-b="open"]', path.join(OUT, 'other.txt')); if(!/קובץ גיבוי של רובי/.test(await p.textContent('[data-b="m"]'))) fail('(e) a wrong file: ' + await p.textContent('[data-b="m"]'));
     await pickFile('[data-b="open"]', file); if(await p.locator('[data-b="m"] [data-pid]').count() !== 2 || !/תצטרף/.test(await p.textContent('[data-b="m"]'))) fail('(e) the list in the file: ' + await p.textContent('[data-b="m"]'));
-    await p.click('[data-b="m"] [data-x="yes"]'); await p.waitForSelector('.splash');
+    const asWas = await byName(p, 'גל'); await p.click('[data-b="m"] [data-x="yes"]'); await p.waitForSelector('.splash');
     const n = JSON.parse(await byName(p, 'נועה')), g = JSON.parse(await byName(p, 'גל')); if(n.stars !== 400 || n.total !== 900 || !n.done['hello-1'] || !n.done['hello-0'] || n.words.cat.s !== 3 || g.stars !== 35 || g.total !== 90 || await p.evaluate(() => STORE.profiles.length) !== 2) fail('(e) after opening the backup: ' + JSON.stringify([n.stars, n.total, n.done, g.stars, g.total]));
+    // the one it changed waits in the bin as before it, and comes back from there; to the other it brought nothing new
+    if(await bin(p) !== 'join גל 0') fail('(e) the bin after opening the backup: ' + await bin(p));
+    await kid(p, 'נועה'); await zone('set'); if(!/שצורף להם קוד/.test(await p.textContent('.binbox .note'))) fail('(e) the bin does not say what its copies are: ' + await p.textContent('.binbox .note'));
+    await p.click('.binrow [data-back]'); await p.waitForTimeout(150); if(await byName(p, 'גל') !== asWas || await bin(p) !== 'swap גל 35') fail('(e) back to before the backup: ' + await bin(p));
     // a new device: from the first screen
     await p.evaluate(() => { localStorage.clear(); STORE = { profiles:[], cur:null }; S = null; save(); splash(); }); await p.click('.linkbtn'); await pickFile('.overlay [data-x="file"]', file); await p.click('.overlay [data-x="yes"]'); await p.waitForSelector('.pbtn');
     if((await p.evaluate(() => STORE.profiles.map(x => x.name + x.stars).join())) !== 'נועה310,גל35') fail('(e) the backup on a new device');
@@ -184,10 +189,12 @@ const errs = [], fail = m => errs.push(m);
     await zone('prog'); if(await card() !== 'true,true,3,0') fail('(f) the home screen card: ' + await card()); await p.screenshot({ path:path.join(OUT, 'home-card.png') });
     if(!/נפתח ריק/.test(await p.textContent('.hwarn'))) fail('(f) no word that the new icon opens empty');
     await p.click('[data-h="copy"]'); await p.waitForTimeout(300); const code = await p.$eval('[data-h="out"]', t => t.value); if(!/^ROBI1z?\./.test(code) || !(await p.textContent('[data-h="m"]'))) fail('(f) the code of the card');
-    await p.click('[data-h="shut"]'); if(!await p.isHidden('.hcard')) fail('(f) the card did not close'); await zone('prog'); if(!await p.isHidden('.hcard')) fail('(f) the closed card came back'); await zone('move'); if(await card() !== 'false,true,3,1') fail('(f) the closed card does not wait in "גיבוי ומעבר": ' + await card());
+    await p.evaluate(() => { document.querySelector('.parents').scrollTop = 1e5; }); const low = await p.evaluate(() => document.querySelector('.parents').scrollTop); await p.click('[data-h="shut"]'); const top = await p.evaluate(() => document.querySelector('.parents').scrollTop); if(low < 100 || top) fail(`(f) after closing the card the report is not at its top: ${low} -> ${top}`); if(!await p.isHidden('.hcard')) fail('(f) the card did not close'); await zone('prog'); if(!await p.isHidden('.hcard')) fail('(f) the closed card came back'); await zone('move'); if(await card() !== 'false,true,3,1') fail('(f) the closed card does not wait in "גיבוי ומעבר": ' + await card());
     await p.context().close();
     // the new icon: nobody here, a big way in, and the code brings everyone; with a child here it is the small link again
     const q = await mk(IPAD, ios, true), b = q.locator('.plist .btn-sun'); if(!/שיחקתם כבר בספארי\?/.test(await b.textContent()) || await q.evaluate(() => document.querySelector('.plist .btn') !== document.querySelector('.plist .btn-sun'))) fail('(f) no way in on the new icon'); await q.screenshot({ path:path.join(OUT, 'home-first.png') });
+    // a parent who comes from another phone or tablet finds the words the instructions there name, under it, and a box that does not speak of Safari
+    if(await q.locator('.plist .linkbtn').count() !== 1 || await q.textContent('.plist .linkbtn') !== 'עוברים ממכשיר אחר?') fail('(f) the new icon has no "עוברים ממכשיר אחר?"'); else { await q.click('.plist .linkbtn'); const o = await q.textContent('.overlay'); if(!/עוברים מכשיר/.test(o) || /ספארי/.test(o) || !await q.$('.overlay [data-x="in"]')) fail('(f) the box of another device: ' + o.slice(0, 80)); await q.click('#x-close'); }
     await b.click(); await q.fill('.overlay [data-x="in"]', code); await q.click('.overlay [data-x="get"]'); await q.waitForTimeout(200); await q.click('.overlay [data-x="yes"]'); await q.waitForSelector('.pbtn'); if(!await byName(q, 'נועה') || await q.locator('.plist .btn-sun').count()) fail('(f) the code on the new icon');
     await kid(q, 'נועה'); await q.evaluate(() => { PSEC = 'prog'; parents(S.id); }); if(await q.$('.hcard')) fail('(f) the card shows in the game of the home screen'); await q.context().close();
     // other browsers on an iPad, and a computer, get no card

@@ -7,9 +7,10 @@
    3. the yellow card (nextStep): a review once 5 words or 3 maths topics are due, never two in a row and one lesson in three at most (two
       weeks played by the card, at 1-3 lessons a day); it does not change the subject; Robi's tower first; a finished level goes on to a gold
       stage, the level below from its first unknown word (never hello or the letters in grade 3 and up), the other subject, next year's
-      maths; in the full game there is always a card, in the free part it never leads to a stage of the full game
+      maths; in the full game there is always a card, in the free part it never leads to a stage of the full game, and after its last stage
+      a review that is needed is offered once a day
    4. the stars: a review that was needed pays like a new stage, and more than an easy stage again; the third replay of a stage on one day
-      pays only its right answers
+      pays only its right answers. The line of a review says what got stronger only when most of it was right
    5. the parents' report opens with what is hard now, by name (at most five: maths topics under 80%, then the words and sentences missed most),
       a button that says each English one, and one thing to do tonight, which is not repeated below
    6. the saved fields: S.sent, S.flow and the misses are checked, travel in the transfer code, and a broken one never drops a player
@@ -149,6 +150,7 @@ const errs = [], fail = m => errs.push(m);
   await p.evaluate(() => { window.__kid = (grade, f) => { S = newProfile({ name:'גל', grade, fav:'ball', tips:Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks()) }); if(grade >= 3) S.eng = { lv:gradeLevel(grade), sk:0, pl:1, by:'test' }; S.lastSubj = 'en'; if(f) f(S); return S; };
     window.__due = n => ALLWORDS.slice(0, n).forEach((w, i) => S.words[w.en] = { s:1, due:Date.now() - 864e5*(i + 1), up:'' });
     window.__dueMa = (g, n) => [...new Set(MUNITS[g].flatMap(u => u.skills))].slice(0, n).forEach((x, i) => S.math.skills[x] = { s:1, due:Date.now() - 864e5*(i + 1), up:'', n:8, ok:7 });
+    window.__sentsOk = () => knownSents().forEach(s => { (S.sent || (S.sent = {}))[s.id] = { s:2, due:Date.now() + 9e8, up:'' }; });      // the sentences learnt so far, not due yet
     window.__all = (...lv) => lv.forEach(k => levelPath(k).forEach(n => { S.done[n.id] = true; goldRec().at[n.id] = Date.now(); }));      // done today: no gold stage yet
     window.__allMa = g => mathPath(g).forEach(n => { S.math.done[n.id] = true; goldRec().at[n.id] = Date.now(); });
     window.__nx = () => { const x = nextStep(); return x ? x.node.kind + ':' + x.node.id + (x.gold ? ' gold' : '') : null; }; });
@@ -206,9 +208,13 @@ const errs = [], fail = m => errs.push(m);
       // every child who only taps the card: each stage it offers is free, a review or the tower; at its end the other card is there
       for(const g of [1, 2, 3, 4, 5, 6]) for(const last of ['en', 'ma']){ __kid(g, () => { S.lastSubj = last; }); let n = 0, x; const seen = [];
         while((x = nextStep()) && n++ < 200){ const nd = x.node; if(!freeStage(nd) || x.gold) out.push(`grade ${g}: ${nd.id} is not free`); if(seen.includes(nd.id) && nd.kind !== 'review' && nd.kind !== 'mmix') { out.push(`grade ${g}: ${nd.id} twice`); break; } seen.push(nd.id);
-          if(x.subj) S.lastSubj = x.subj; if(nd.kind === 'review') Object.values(S.words).forEach(w => w.due = Date.now() + 9e8); else if(nd.kind === 'mmix') Object.values(S.math.skills).forEach(w => w.due = Date.now() + 9e8); else nd.grade ? (S.math.done[nd.id] = true, S.math.skills[nd.skill || 'x'] = { s:1, due:1, up:'', n:1, ok:1 }) : (S.done[nd.id] = true, (nd.idx || []).forEach(i => { const w = unitOf(nd).words[i]; if(w.kind !== 's') S.words[w.en] = { s:1, due:1, up:'' }; })); S.flow = { n:nd.kind === 'review' || nd.kind === 'mmix' ? 0 : ((S.flow || {}).n || 0) + 1, k:'new', d:'', r:{} }; }
+          if(x.subj) S.lastSubj = x.subj; if(nd.kind === 'review'){ Object.values(S.words).forEach(w => w.due = Date.now() + 9e8); __sentsOk(); } else if(nd.kind === 'mmix') Object.values(S.math.skills).forEach(w => w.due = Date.now() + 9e8); else nd.grade ? (S.math.done[nd.id] = true, S.math.skills[nd.skill || 'x'] = { s:1, due:1, up:'', n:1, ok:1 }) : (S.done[nd.id] = true, (nd.idx || []).forEach(i => { const w = unitOf(nd).words[i]; if(w.kind !== 's') S.words[w.en] = { s:1, due:1, up:'' }; })); S.flow = { n:nd.kind === 'review' || nd.kind === 'mmix' ? 0 : ((S.flow || {}).n || 0) + 1, k:'new', d:'', r:{} }; }
         hub('tour'); const left = PATH.concat(PATH2, PATH3).filter(q => freeStage(q) && !S.done[q.id]).map(q => q.id);
         if(x || !document.getElementById('h-free') || document.getElementById('h-go')) out.push(`grade ${g}: the end of the free part has no crowns card (${n})`);
+        // from here on the card is there whenever a review is needed, one a day, and with nothing to review the crowns card is back
+        { const card = (d, f) => { S.words = {}; __sentsOk(); S.math.skills = {}; f(); S.flow = { n:0, k:'rev', d, r:{} }; const y = nextStep(); hub('tour'); return (y ? y.node.kind : '-') + (document.getElementById('h-go') ? ' go' : '') + (document.getElementById('h-free') ? ' free' : ''); };
+          const got = [card('2026-01-01', () => __due(9)), card(today(), () => __due(9)), card('2026-01-01', () => __due(4)), card('2026-01-01', () => __dueMa(g, 3)), card('2026-01-01', () => {})].join();
+          if(got !== 'review go,- free,- free,mmix go,- free') out.push(`grade ${g}: the card after the free part: ${got}`); }
         if(left.some(id => g < 3 || !/^(hello|abc)-/.test(id))) out.push(`grade ${g}: free stages never offered: ${left}`);
         if(!seen.includes('review') || !seen.some(id => /^mix-/.test(id))) out.push(`grade ${g}: no review on the way: ${seen}`); }
       } finally { S = keep; if(flag === undefined) delete window.ROBI_STORE; else window.ROBI_STORE = flag; } return out; });
@@ -233,16 +239,20 @@ const errs = [], fail = m => errs.push(m);
 
   await check('the stars', async () => {
     const r = await p.evaluate(() => { const keep = S, cel = celebrate, o = {}; let opts = null; try{ __kid(2);
-      const fin = (node, right, q) => { celebrate = x => { opts = x; return false; }; const st = S.stars; L = { node, items:[], i:0, stars:right, scored:q, firstOk:right, res:{}, mstat:{}, missed:[], start:Date.now(), gold:false }; node.grade ? mathFinish(L) : englishFinish(L); const l = L, got = S.stars - st;
+      const fin = (node, right, q, res) => { celebrate = x => { opts = x; return false; }; const st = S.stars; L = { node, items:[], i:0, stars:right, scored:q, firstOk:right, res:res || {}, mstat:{}, missed:[], start:Date.now(), gold:false }; node.grade ? mathFinish(L) : englishFinish(L); const l = L, got = S.stars - st;
         celebrate = cel; document.querySelectorAll('.overlay').forEach(x => x.remove()); L = l; celebrate({ stars:got, title:'x', back:() => {} }); const t = document.querySelector('.celebrate').textContent; document.querySelectorAll('.overlay').forEach(x => x.remove()); L = null; return { got, t, k:S.flow.k, n:S.flow.n }; };
       const ms = mathPath(2)[0], rev = d => ({ id:'review', kind:'review', due:d }), mix = n => ({ id:'mix-2', kind:'mmix', grade:2, skills:MUNITS[2].flatMap(u => u.skills).slice(0, n), due:n });
       o.fresh = fin(PATH[0], 12, 12); o.again = [1, 2, 3, 4].map(() => fin(PATH[0], 12, 12)); o.other = fin(PATH[1], 12, 12); o.real = [1, 2, 3].map(() => fin(rev(6), 12, 12)); o.early = [1, 2, 3].map(() => fin(rev(2), 12, 12));
+      o.hard = fin(rev(6), 3, 12, { cat:false }); o.sents = fin(rev(6), 9, 12, { 's.where-1':true, 's.where-2':false }); o.both = fin(rev(6), 9, 12, { 's.where-1':true, cat:true }); o.mixHard = fin(mix(3), 0, 8);
       S.done[PATH[2].id] = true; o.chal = [1, 2, 3].map(() => fin(PATH[2], 12, 12).got); o.maFresh = fin(ms, 8, 8); o.mix = [1, 2, 3].map(() => fin(mix(3), 8, 8)); o.mix2 = fin(mix(2), 8, 8); o.maAgain = [1, 2, 3].map(() => fin(ms, 8, 8).got);
       S.flow.d = '2020-01-01'; o.nextDay = fin(PATH[0], 12, 12).got; } finally { celebrate = cel; S = keep; L = null; } return o; });
     const g = x => x.map(y => y.got).join();
     if(r.fresh.got !== 25 || r.fresh.k !== 'new' || r.fresh.n !== 1) fail('a new stage: ' + JSON.stringify(r.fresh));
     if(g(r.again) !== '20,20,12,12' || r.again[2].t.includes('בונוס') || !r.again[2].t.includes('כבר תרגלנו את זה היום') || r.again[1].t.includes('כבר תרגלנו')) fail('one stage again and again: ' + JSON.stringify(r.again));
     if(g(r.real) !== '25,25,25' || !r.real[0].t.includes('המילים התחזקו! בונוס +5') || r.real[0].k !== 'rev' || r.real[0].n !== 0) fail('a review that was needed: ' + JSON.stringify(r.real));
+    // what got stronger is said only when most of it was right, and by its own name; after a hard one the review itself is praised (and pays the same bonus)
+    const line = x => (x.t.match(/🔁 (.*?!)/) || [])[1], lines = [r.hard, r.sents, r.both, r.mixHard].map(line).join('|'); if(lines !== 'עשית חזרה חשובה!|המשפטים התחזקו!|המילים התחזקו!|עשית חזרה חשובה!') fail('the line of a review: ' + lines);
+    if(r.hard.got !== 12 || !r.hard.t.includes('עשית חזרה חשובה! בונוס +5')) fail('a hard review: ' + JSON.stringify(r.hard));
     if(!(r.real[0].got > r.again[0].got)) fail('a review pays less than an easy stage again');
     if(g(r.early) !== '20,20,12' || r.early[0].t.includes('התחזקו')) fail('a review with little due: ' + JSON.stringify(r.early));
     if(r.chal.join() !== '28,28,12') fail('a finished challenge again: ' + r.chal);

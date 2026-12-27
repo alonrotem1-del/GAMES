@@ -88,7 +88,7 @@ function careBind(P, showSec){
   const q = k => hc.querySelector(`[data-h="${k}"]`), shut = q('shut');
   q('copy').onclick = async ()=>{ SFX.tap(); const ok = await copyCode(q('out')); q('out').hidden = ok;
     q('m').textContent = ok ? 'הקוד הועתק ✓ עכשיו לשלב הבא.' : 'לא הצלחתי להעתיק לבד. לחיצה ארוכה על הקוד בתיבה, "בחר הכול", ואז "העתק".'; };
-  if(shut) shut.onclick = ()=>{ SFX.tap(); careSet({shut:1}); hc.open = false; hc.dataset.s = 'move'; shut.remove(); showSec(PSEC); };
+  if(shut) shut.onclick = ()=>{ SFX.tap(); careSet({shut:1}); hc.open = false; hc.dataset.s = 'move'; shut.remove(); showSec(PSEC); document.querySelector('.parents').scrollTop = 0; };      // (the card was a screen high: from here the report starts at its top)
 }
 
 /* ---------- deleting, starting over, and the way back ----------
@@ -117,7 +117,7 @@ const BIN_WHY = { del:'נמחק', reset:'לפני איפוס', swap:'לפני ש
 /* the copies that can come back. gone: may a copy also be deleted for good (the parents' zone only) */
 function binBox(el, after, noGone){
   const a = binList(); if(!el) return; if(!a.length){ el.innerHTML = ''; return; }
-  el.innerHTML = `<section class="xpart binbox"><h3 class="psh">אפשר לשחזר</h3><p class="note">עותקים של ילדים שנמחקו או אופסו. כל עותק נשמר ${BIN_DAYS} יום במכשיר הזה, ואז נמחק לתמיד.</p>
+  el.innerHTML = `<section class="xpart binbox"><h3 class="psh">אפשר לשחזר</h3><p class="note">עותקים של ילדים שנמחקו, אופסו או שצורף להם קוד. כל עותק נשמר ${BIN_DAYS} יום במכשיר הזה, ואז נמחק לתמיד.</p>
     ${a.map((x, i)=>{ const p = x.p, left = Math.max(1, BIN_DAYS - keepAge(x.at)); return `<div class="binrow" data-i="${i}"><span><b>${esc(cleanText(p.name, NAME_MAX) || 'שחקן')}</b><small>כיתה ${GRADES[(+p.grade||1)-1]||''} · ⭐ ${cleanNum(p.stars)}</small><small>${BIN_WHY[x.how]||BIN_WHY.del} ב-${keepDate(x.at)} · ${left === 1 ? 'יום אחרון' : 'עוד ' + keepDays(left)}</small></span>
       <span class="binbtns"><button class="btn btn-go" type="button" data-back>שחזור</button>${noGone ? '' : '<button class="linkbtn" type="button" data-gone>למחוק לתמיד</button>'}</span></div>`; }).join('')}</section>`;
   el.querySelectorAll('.binrow').forEach(r=>{ const i = +r.dataset.i, x = a[i], gone = r.querySelector('[data-gone]');

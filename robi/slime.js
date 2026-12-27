@@ -4,7 +4,7 @@
    { own:{colors,addins,charms}, cur:{color, mix, rot, addins, charms, seed}, shelf:[{name, ...cur}] }
    Colours 20⭐, add-ins 15⭐, charms 25⭐; bought once, then free forever. Mint is free. */
 const SLIME = (() => {
-  const TAU = Math.PI * 2, N = 48, MAX_SHELF = 6;
+  const TAU = Math.PI * 2, N = 48, MAX_SHELF = 6, SHELF_KEEP = 60;      // MAX_SHELF: a new slime is saved up to here. SHELF_KEEP: two devices joined (core.js joinKid) may have more, and all of them stay
   const REST = {slow:4000, stop:20000};      // ms with no touch: fewer pictures a second, then none (frame)
   const COLORS = [
     {id:'mint',  n:'מנטה',  c:'#4fe0a0', p:0},  {id:'pink',  n:'ורוד',  c:'#ff8fcf', p:20},
@@ -51,9 +51,9 @@ const SLIME = (() => {
     if(c.mix && (!hasKey(COL, c.mix) || c.mix === c.color)) c.mix = null;
     if(typeof c.seed !== 'number') c.seed = (Math.random() * 1e6) | 0;
     c.rot = +c.rot || 0;
-    // the shelf: up to MAX_SHELF slimes; a name not from NAMES (or "סליים 3") gets a new one, as when saving
+    // the shelf: MAX_SHELF slimes, or more after two devices were joined; a name not from NAMES (or "סליים 3") gets a new one, as when saving
     if(!Array.isArray(s.shelf)) s.shelf = [];
-    if(s.shelf.length > MAX_SHELF || !s.shelf.every(isObj)) s.shelf = s.shelf.filter(isObj).slice(0, MAX_SHELF);
+    if(s.shelf.length > SHELF_KEEP || !s.shelf.every(isObj)) s.shelf = s.shelf.filter(isObj).slice(0, SHELF_KEEP);
     s.shelf.forEach((x, i) => { trim(x, LOOK);
       if(!okName(x.name)){ const used = new Set(s.shelf.map(y => y.name)); x.name = NAMES.find(n => !used.has(n)) || `סליים ${i + 1}`; }
       if(!hasKey(COL, x.color)) x.color = 'mint';
@@ -63,7 +63,7 @@ const SLIME = (() => {
     });
     // the workshop: how full each creature's jar is (lessons), and the creatures' shelf (what they made, newest first)
     const jar = {}; CRC.forEach(x => { const v = isObj(s.jar) && hasKey(s.jar, x.id) ? Math.floor(+s.jar[x.id]) : 0; if(v > 0) jar[x.id] = Math.min(3, v); }); s.jar = jar;
-    s.made = (Array.isArray(s.made) ? s.made : []).filter(x => isObj(x) && typeof x.cr === 'string' && CRC.some(y => y.id === x.cr)).slice(0, MADE_MAX)
+    s.made = (Array.isArray(s.made) ? s.made : []).filter(x => isObj(x) && typeof x.cr === 'string' && CRC.some(y => y.id === x.cr)).slice(0, SHELF_KEEP)
       .map(x => ({cr:x.cr, magic:[...new Set(known(x.magic, MAGIC))], seed: typeof x.seed === 'number' ? x.seed : 1, rot: +x.rot || 0}));
     return s;
   }
@@ -335,7 +335,7 @@ const SLIME = (() => {
     s.jar[id] = 0;
     if(!s.own.colors.includes(id)) s.own.colors.push(id);
     if(magic && !s.own.magic.includes(magic)) s.own.magic.push(magic);
-    s.made.unshift(m); if(s.made.length > MADE_MAX) s.made.length = MADE_MAX;
+    s.made.unshift(m); if(s.made.length > MADE_MAX) s.made.pop();      // the newest ones; a longer shelf (two devices joined) only stays as long
     save(); return m;
   }
   function workshop(id, back){

@@ -215,7 +215,7 @@ const TIPS = { tour:true, gift:true, team:true, match5:true, slime:true, pet:tru
     for(const [k, id, sub] of [['en', 'review', 'אנגלית'], ['ma', 'mix-2', 'חשבון']]){ const r = j[k];
       eq(`(j) ${id}: the card, before and after leaving`, [r.card0, r.card1], [[id, 'מרעננים את מה שכבר למדת · ' + sub], [id, 'ממשיכים מאיפה שעצרנו · ' + sub]]);
       eq(`(j) ${id}: the place and what was due`, [r.i, r.due, r.mid[2]], [4, r.mid[2], id === 'review' ? 8 : 4]); eq(`(j) ${id}: left and finished, against in one go`, [r.end, r.bonus, r.left], [r.whole, true, false]);
-      if(!/^4 כוכבים שאספת נשמרים\. השיעור מחכה/.test(r.dialog) || r.mid[0] !== 104) fail(`(j) ${id}: leaving: ` + JSON.stringify([r.dialog, r.mid]));
+      if(r.dialog !== '4 כוכבים שאספת נשמרים. בפעם הבאה ממשיכים מאותו המקום.' || r.mid[0] !== 104) fail(`(j) ${id}: leaving: ` + JSON.stringify([r.dialog, r.mid]));
       eq(`(j) ${id}: a day later`, [r.next[1].startsWith('ממשיכים'), r.fresh], [false, [0, 0, 104]]); }
 
     // ---------- (k) ----------

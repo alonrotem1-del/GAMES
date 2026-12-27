@@ -132,7 +132,7 @@ const okKeys = r => { Object.keys(r).forEach(k=>{ if(!KEY_OK.test(k) || k==='__p
 const NAME_MAX = 64;
 const cleanText = (s, n) => Array.from(String(typeof s==='string' || typeof s==='number' ? s : '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim()).slice(0, n).join('').trim();
 const cleanNum = (v, max) => Math.max(0, Math.min(max || 1e7, Math.floor(+v || 0)));
-const numVals = o => { Object.keys(o).forEach(k=>{ o[k] = cleanNum(o[k]); }); return o; };
+const numVals = (o, max) => { Object.keys(o).forEach(k=>{ o[k] = cleanNum(o[k], max); }); return o; };
 function fixProfile(o){
   if(!isObj(o)) o = {};
   const p = newProfile(), own0 = newProfile().owned;
@@ -187,11 +187,10 @@ function fixProfile(o){
       const at = cleanNum(num(e.at), 9e15); if(at) q.at = at;
       if(Array.isArray(e.f) && e.f.length===3) q.f = e.f.map(x=>Math.max(-1, Math.min(3, Math.floor(+num(x))||0)));
       p.eng = q; } }
-  if('gold' in p){      // gold stages: when each stage was first finished, its crown, the shiny creatures won (creatures.js checks their ids)
-    const g = isObj(p.gold) ? p.gold : {}, rec = r => isObj(r) ? numVals(okKeys(Object.assign({}, r))) : {};
-    p.gold = { at: rec(g.at), crown: rec(g.crown), shiny: Array.isArray(g.shiny) ? [...new Set(g.shiny.filter(x => typeof x==='string' && KEY_OK.test(x)))].slice(0, 50) : [],
+  if('gold' in p){      // gold stages: when each stage was first finished (a date; versions up to 1.5 cut it to 1e7, which only means "long ago"), its crown, the shiny creatures won (creatures.js checks their ids)
+    const g = isObj(p.gold) ? p.gold : {}, rec = (r, max) => isObj(r) ? numVals(okKeys(Object.assign({}, r)), max) : {};
+    p.gold = { at: rec(g.at, 1e14), crown: rec(g.crown), shiny: Array.isArray(g.shiny) ? [...new Set(g.shiny.filter(x => typeof x==='string' && KEY_OK.test(x)))].slice(0, 50) : [],
       rare: Array.isArray(g.rare) ? [...new Set(g.rare.filter(x => typeof x==='string' && KEY_OK.test(x)))].slice(0, 50) : [] };
-    Object.keys(p.gold.at).forEach(k=>{ p.gold.at[k] = Math.min(p.gold.at[k], 1e14); });
     Object.keys(p.gold.crown).forEach(k=>{ if(p.gold.crown[k]) p.gold.crown[k] = 1; else delete p.gold.crown[k]; });
   }
   if('pause' in p) p.pause = fixPause(p.pause);      // lessons left in the middle
@@ -311,7 +310,10 @@ function binList(){ const a = readBeside(BIN_KEY); return (Array.isArray(a) ? a 
 function binPurge(){ const raw = readBeside(BIN_KEY), a = binList(); if(Array.isArray(raw) && raw.length > a.length) binSave(a); }
 /* with no room for all, the oldest copies give way. Returns how many were kept */
 function binSave(a){ for(a = a.slice(0, BIN_MAX); a.length; a.pop()) if(keepBeside(BIN_KEY, JSON.stringify(a))) return a.length; keepBeside(BIN_KEY, '[]'); return 0; }
-const toBin = (p, how) => binSave([{at:Date.now(), how, n:STORE.profiles.length, p}].concat(binList())) > 0;
+/* a child as they were before a code was joined to them. BIN_JOIN such copies of one child at most: a family that moves codes every day never
+   pushes a deleted child out of the bin with them */
+const BIN_JOIN = 3;
+function toBin(p, how){ let n = 1; return binSave([{at:Date.now(), how, n:STORE.profiles.length, p}].concat(binList().filter(x=>x.how!==how || x.p.id!==p.id || ++n <= BIN_JOIN))) > 0; }
 /* a child leaves the list (np: comes back from the start, a reset), and a copy goes to the bin. false: there is no room for the copy, and
    nothing has changed (any: without a copy then) */
 function removeKid(P, np, any){
@@ -1320,7 +1322,7 @@ function confirmExit(){
   CUE++; hush();      // Robi stops talking while the child reads
   const tower = L.node.place, n = Math.max(0, L.stars - (L.paid||0)), kept = !tower && pauseLesson() && !!pausedAt(L.node.id, L.gold);      // Robi's tower: leaving it goes home, and it starts again on the next visit to English
   const o = h('div','overlay pad exitov', `${robiSVG('')}<h2>${tower ? 'לצאת מהמגדל?' : 'לצאת מהשיעור?'}</h2><p>${tower ? 'אפשר לחזור ולטפס מההתחלה מתי שרוצים.'
-      : (n ? `${n===1 ? 'הכוכב שאספת נשמר' : `${heStars(n)} שאספת נשמרים`}. ` : '') + (kept && !isRev(L.node.id) ? 'בפעם הבאה ממשיכים מאותו המקום.' : 'השיעור מחכה במפה, מתי שרוצים.')}</p>
+      : (n ? `${n===1 ? 'הכוכב שאספת נשמר' : `${heStars(n)} שאספת נשמרים`}. ` : '') + (kept ? 'בפעם הבאה ממשיכים מאותו המקום.' : 'השיעור מחכה במפה, מתי שרוצים.')}</p>
     <div class="row"><button class="btn btn-go" id="stay">${ICON.play} להמשיך לשחק</button><button class="btn btn-ghost" id="leave">${ICON.exit} לצאת</button></div>`);
   app.appendChild(o);
   o.querySelector('#stay').onclick = ()=>{ o.remove(); if(L && L.ask) L.ask(); };      // the question is asked again
@@ -1746,10 +1748,12 @@ function goldSheet(go){
   o.querySelector('#gNo').onclick = ()=>run(false);
   o.addEventListener('click', e=>{ if(e.target===o){ hush(); o.remove(); } });
 }
-/* opts: {stars, title (html), sticker, stickerSmall, chips (html), coplay, pack, onBind(o), back, effort (the line under the stars, in place of
+/* opts: {stars, title (html), opened (html: what this lesson has just opened, right under the stars), sticker, stickerSmall, chips (html), coplay, pack, onBind(o), back, effort (the line under the stars, in place of
    one about practising), noGift (no first-lesson gift here: Robi's tower, which is not a lesson)}
    What the child won comes first; the optional parts (teaching a creature, playing together with a parent) come after the words. The buttons are
    in a foot that stays in view (.celefoot), so "ממשיכים" needs no scrolling on any screen; a gift pack is the big button there, "ממשיכים" beside it */
+/* a review that was needed: what got stronger is named only when most of it was right at the first try. After a hard one it is the review itself that is praised */
+const revWords = l => { const ks = Object.keys(l.res); return l.rating < 2 ? 'עשית חזרה חשובה!' : (l.node.kind==='mmix' ? 'הנושאים' : ks.length && ks.every(k=>k.startsWith('s.')) ? 'המשפטים' : 'המילים') + ' התחזקו!'; };
 function celebrate(opts){
   CUE++; SFX.win(); confetti(60);      // CUE: a cue still waiting from the last exercise says nothing over the celebration
   const safe = (f, d) => { try{ return f(); }catch(e){ console.warn(e); return d; } };      // an error in tour.js never takes the celebration away
@@ -1765,11 +1769,12 @@ function celebrate(opts){
     <h2>${opts.title}</h2>
     ${opts.news ? `<div class="lvup">${opts.news}</div>` : ''}
     <div class="stars">${gain(opts.stars)}${L&&L.double?' <small>(כפול!)</small>':''}</div>
+    ${opts.opened ? `<p class="note opened">${opts.opened}</p>` : ''}
     ${L&&L.paid ? `<p class="note kept">ועוד ${heStars(L.paid)} מהפעם הקודמת, שכבר נשמרו</p>` : ''}
     ${L&&L.rating ? `<div class="rating">${[1,2,3].map(i=>`<i class="${i<=L.rating?'on':''}">★</i>`).join('')}</div><div class="perfect">${L.firstOk} מתוך ${L.scored} נכונות כבר בפעם הראשונה${L.rating===3 && !L.tired?` · בונוס ${gain(THREE_STAR_BONUS)}`:''}</div>` : ''}
     ${L&&L.gold ? goldCeleHTML(L) : ''}
     ${L&&L.fresh ? `<div class="newstep">🌟 שלב חדש! בונוס ${gain(NEW_STEP_BONUS, true)}${L.double?' (כפול!)':''}</div>` : ''}
-    ${L&&L.real ? `<div class="newstep rev">🔁 ${L.node.kind==='mmix' ? 'הנושאים' : 'המילים'} התחזקו! בונוס ${gain(NEW_STEP_BONUS, true)}${L.double?' (כפול!)':''}</div>` : ''}
+    ${L&&L.real ? `<div class="newstep rev">🔁 ${revWords(L)} בונוס ${gain(NEW_STEP_BONUS, true)}${L.double?' (כפול!)':''}</div>` : ''}
     ${L&&L.tired ? '<p class="note tired">כבר תרגלנו את זה היום, אז הפעם הכוכבים הם על התשובות הנכונות. בשלב חדש מחכים יותר ⭐</p>' : ''}
     ${cele ? `<p class="note cele-tip">${esc(cele.t)}</p>` : ''}
     ${st ? `<div class="sticker ${opts.stickerSmall?'en small':''}">${st}</div><p>מדבקה חדשה לאלבום! 📒</p>` : ''}
@@ -1856,7 +1861,8 @@ function checkProgress(o){
 }
 /* one child on two devices: a code or a backup of a child who is here is joined to them, field by field. Nothing goes down and nothing is
    lost: the higher number, both lists, every finished stage. What can only be one thing (the settings, the grade, the look, the slime on the
-   table) comes from the copy that played more */
+   table) comes from the copy that played more. What was spent comes back only from another copy: an earlier copy of the child as they are here
+   (their own old code) gives nothing that was spent since */
 function joinVal(a, b){
   if(b === undefined || b === null) return a; if(a === undefined || a === null) return b;
   if(typeof a === 'number' && typeof b === 'number') return Math.max(a, b);
@@ -1866,6 +1872,9 @@ function joinVal(a, b){
   if(isObj(a) && isObj(b)){ const o = {}; Object.keys(a).concat(Object.keys(b)).forEach(k=>{ if(k !== '__proto__' && !hasKey(o, k)) o[k] = joinVal(hasKey(a, k) ? a[k] : undefined, hasKey(b, k) ? b[k] : undefined); }); return o; }
   return a;
 }
+/* is x an earlier copy of y? All that was played in it (the stars ever won, the lessons and minutes of every day, the finished stages) is in y too */
+const within = (x, y) => typeof x === 'number' ? x <= (+y||0) : x && typeof x === 'object' ? Object.keys(x).every(k=>within(x[k], y && typeof y === 'object' && hasKey(y, k) ? y[k] : undefined)) : !x || x === y;
+const playedIn = p => [p.total, p.lessonCount||0, p.done, p.math.done, Object.fromEntries(Object.entries(p.days).map(([k, d])=>[k, [d.lessons, d.ms, d.lm||0, d.app||0]]))];
 function joinKid(here, inc){
   // the stars a lesson closed with the page still owes are given in both copies first: joined later, or twice, they would be given again
   [here, inc] = [here, inc].map(x=>{ x = Object.assign({}, x); if(x.pause) x.pause = x.pause.map(l=>Object.assign({}, l)); owedStars(x); return x; });
@@ -1887,25 +1896,43 @@ function joinKid(here, inc){
   // the English level is one record: the further one. When a gold stage was first finished: the earlier day
   const far = e=>isObj(e) ? e.lv*100 + e.sk*2 + (e.pl === 1 ? 1 : 0) : -1; if(a.eng || b.eng) p.eng = far(b.eng) > far(a.eng) ? b.eng : a.eng;
   if(a.gold && b.gold) Object.keys(p.gold.at).forEach(k=>{ if(a.gold.at[k] && b.gold.at[k]) p.gold.at[k] = Math.min(a.gold.at[k], b.gold.at[k]); });
-  if(isObj(a.slime) && isObj(b.slime)) p.slime.cur = a.slime.cur;
+  if(isObj(a.slime) && isObj(b.slime)){ p.slime.cur = a.slime.cur;
+    ['shelf','made'].forEach(k=>{ p.slime[k] = joinVal(here.slime[k], inc.slime[k]); }); }      // the shelves: what is on this device's stays first (an older version keeps the first 6)
+  // a creature grows with the lessons since it joined, and crea keeps the lesson it joined at (a lower number is an older creature): the older of the two
+  const age = (x, id)=>isObj(x.crea) && hasKey(x.crea, id) ? (x.lessonCount||0) - x.crea[id] : 0;
+  if(p.crea) Object.keys(p.crea).forEach(id=>{ p.crea[id] = Math.max(0, (p.lessonCount||0) - Math.max(age(a, id), age(b, id))); });
+  if(within(playedIn(inc), playedIn(here))){ ['stars','power','doubleLeft'].forEach(k=>{ if(hasKey(here, k)) p[k] = here[k]; else delete p[k]; });
+    if(p.slime && isObj(here.slime)) p.slime.jar = here.slime.jar; }
   return fixProfile(JSON.parse(JSON.stringify(p), noProto));
 }
 const nameOf = x => (x.name||'').trim();
-/* players from the code are added (up to 12 at a time); a player here with the same id, or else the same name, is joined with the one from
-   the code (joinKid), so an import never lowers or deletes anyone. When only the name is the same it may be another child: the player as it
-   was goes to the bin too. Each player here is joined once, so two players in one code never join each other.
+/* which player here is each player of a code? The same id, for all of them first. Then the same name: only for one who is not here by id, and
+   only with a player here whose id is not in the code (all of it, ticked or not), who is somebody else there. A name nobody typed says nothing
+   about who the child is, so there the grade must be the same too. Each player here once, so two players in one code never join each other.
+   Gives a Map: the id in the code -> the player here */
+const NO_NAME = /^(שחקן( 1)?|שחקנית)$/;
+function samePlayers(ps, all){
+  const m = new Map(), left = STORE.profiles.filter(x=>!all.some(p=>p.id===x.id));
+  ps.forEach(p=>{ const x = STORE.profiles.find(x=>x.id===p.id); if(x) m.set(p.id, x); });
+  ps.forEach(p=>{ if(m.has(p.id)) return; const n = nameOf(p), i = left.findIndex(x=>n && nameOf(x)===n && (!NO_NAME.test(n) || x.grade===(p.grade|0 || 2))); if(i >= 0) m.set(p.id, left.splice(i, 1)[0]); });
+  return m;
+}
+const sameKid = (a, b) => { const flat = o => JSON.stringify(o, (k, v)=>isObj(v) ? Object.fromEntries(Object.keys(v).sort().map(q=>[q, v[q]])) : v); return flat(a) === flat(b); };
+/* players from the code are added (up to 12 at a time); a player who is here already (samePlayers) is joined with the one from the code (joinKid),
+   so an import never lowers or deletes anyone. The player as they were before goes to the bin, unless the code brought nothing new.
    Nothing changes when the device has no room for them (throws 'no room'). */
 function mergeProgress(o, ids){
   checkProgress(o);
   const incoming = o.profiles.filter(p=>!ids || ids.includes(p.id)).slice(0, XFER_MAX).map(fixProfile);
   incoming.forEach(p=>{ try{ migrateCards(p); }catch(e){} });
-  const was = STORE.profiles, list = was.slice(), used = new Set(), other = [], now = [];
-  incoming.forEach(p=>{ const x = was.find(x=>!used.has(x) && x.id===p.id) || was.find(x=>!used.has(x) && nameOf(x) && nameOf(x)===nameOf(p));
-    if(x){ used.add(x); if(x.id !== p.id) other.push(x); const j = joinKid(x, p); list[list.indexOf(x)] = j; now.push(j); } else { list.push(p); now.push(p); } });
-  const before = [STORE.profiles, STORE.cur, S], cur = now.find(p=>p.id===o.cur) || now[0];
+  const list = STORE.profiles.slice(), same = samePlayers(incoming, o.profiles), before = [STORE.profiles, STORE.cur, S], copies = [], now = [];
+  incoming.forEach(p=>{ const x = same.get(p.id); if(!x){ list.push(p); now.push(p); return; }
+    const j = joinKid(x, p); if(x.id !== p.id || !sameKid(j, fixProfile(JSON.parse(JSON.stringify(x), noProto)))) copies.push(x);
+    list[list.indexOf(x)] = j; now.push(j); });
+  const cur = now.find(p=>p.id===o.cur) || now[0];
   STORE.profiles = list; STORE.cur = cur.id; S = cur;
   if(!save(true)){ [STORE.profiles, STORE.cur, S] = before; save(true); throw new Error('no room'); }
-  other.forEach(x=>toBin(x, 'join'));
+  copies.forEach(x=>toBin(x, 'join'));
   return now;
 }
 /* the code, copied inside the tap: Safari refuses a copy that comes after a wait, so there it gets the promise of the text at once. out: a text
@@ -1972,7 +1999,7 @@ async function xferPick(m, text, file){
     m.innerHTML = `<p class="note">${e.message==='too big' ? 'הקוד הזה גדול מדי, ואי אפשר להעביר אותו כאן. כתבו לנו ונעזור: <span class="en">robiteachesenglish@gmail.com</span>'
       : e.message==='too many' ? `בקוד הזה יש יותר מ־${XFER_ALL} שחקנים, ואי אפשר להעביר אותו כאן. כתבו לנו ונעזור: <span class="en">robiteachesenglish@gmail.com</span>`
       : file ? 'זה לא נראה כמו קובץ גיבוי של רובי. כדאי לבחור קובץ אחר.' : 'זה לא נראה כמו קוד התקדמות. כדאי להעתיק אותו שוב, את כל הקוד.'}</p>`; return; }
-  const here = p => STORE.profiles.some(x=>x.id===p.id || nameOf(x)===nameOf(p)), many = o.profiles.length > XFER_MAX;
+  const all = samePlayers(o.profiles, o.profiles), here = p => all.has(p.id), many = o.profiles.length > XFER_MAX;
   m.innerHTML = `<p class="note">את מי להעביר לכאן? אפשר להוריד את הסימון ממי שלא צריך.${many ? ` מעבירים עד ${XFER_MAX} שחקנים בכל פעם. את השאר מעבירים אחר כך עם אותו קוד.` : ''}</p>
     <div class="xpick">${o.profiles.map((p,i)=>`<label class="setrow"><span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[(p.grade||1)-1]||''} · ⭐ ${+p.stars||0}${here(p)?' · כבר כאן: ההתקדמות תצטרף, ושום דבר לא יורד':''}</small></span><input type="checkbox" data-pid="${esc(p.id)}" ${i<XFER_MAX?'checked':''}></label>`).join('')}</div>
     <div class="row"><button class="btn btn-go" type="button" data-x="yes">להעביר</button><button class="btn btn-ghost" type="button" data-x="no">ביטול</button></div>`;
@@ -1983,7 +2010,7 @@ async function xferPick(m, text, file){
     if(ids.length > XFER_MAX){ SFX.soft(); toastLite(`אפשר לסמן עד ${XFER_MAX} שחקנים בכל פעם`); return; }
     /* the free part's room counts new children only: a code that only brings children already here always goes in,
        also on a device that has more children than the free part (added in the closed test, or before the free part existed) */
-    const adds = o.profiles.filter(p=>ids.includes(p.id) && !here(p)).length;
+    const adds = ids.length - samePlayers(o.profiles.filter(p=>ids.includes(p.id)), o.profiles).size;
     if(!isFull() && adds > 0 && STORE.profiles.length + adds > FREE_KIDS){ SFX.soft(); toastLite(`במשחק החינמי יש מקום ל${FREE_KIDS===1 ? 'ילד אחד' : heCount(FREE_KIDS, 'ילד', 'ילדים')}. במשחק המלא אפשר להעביר את כולם.`); return; }
     try{ mergeProgress(o, ids); }catch(e){ SFX.soft(); toastLite(e.message==='no room' ? 'אין מספיק מקום במכשיר בשביל השחקנים האלה' : 'משהו השתבש. כדאי להעתיק את הקוד שוב.'); return; }
     SFX.win(); confetti(40); toastLite('ההתקדמות הועברה!'); setTimeout(splash, 900); };
@@ -2007,10 +2034,10 @@ function splash(){
   add.onclick = ()=>{ ac(); SFX.tap(); profileForm(); };
   // opened from the home screen of an iPhone or iPad with nobody here: the players of Safari stay in Safari, so the way in is a big button
   const home = IOS && STANDALONE && !ps.length;
-  const imp = home ? h('button','btn btn-sun','שיחקתם כבר בספארי?<small>מדביקים פה את הקוד</small>') : h('button','linkbtn','עוברים ממכשיר אחר?');
-  imp.onclick = ()=>{ SFX.tap(); const o = h('div','overlay pad', '<h2>עוברים '+(home ? 'מספארי' : 'מכשיר')+'</h2><div class="xbox"></div><button class="btn btn-ghost" type="button" id="x-close">סגירה</button>');
-    app.appendChild(o); transferBox(o.querySelector('.xbox'), false, home); o.querySelector('#x-close').onclick = ()=>o.remove(); };
-  list.append(...(home ? [imp, add] : [add, imp]));
+  const imp = saf => { const b = saf ? h('button','btn btn-sun','שיחקתם כבר בספארי?<small>מדביקים פה את הקוד</small>') : h('button','linkbtn','עוברים ממכשיר אחר?');
+    b.onclick = ()=>{ SFX.tap(); const o = h('div','overlay pad', '<h2>עוברים '+(saf ? 'מספארי' : 'מכשיר')+'</h2><div class="xbox"></div><button class="btn btn-ghost" type="button" id="x-close">סגירה</button>');
+      app.appendChild(o); transferBox(o.querySelector('.xbox'), false, saf); o.querySelector('#x-close').onclick = ()=>o.remove(); }; return b; };
+  list.append(...(home ? [imp(true)] : []), add, imp(false));      // (the link too: the instructions on another phone or tablet, transferBox, name it)
   if(!ps.length && typeof binSheet==='function' && binList().length){ const back = h('button','linkbtn','נמחק פרופיל בטעות? אפשר לשחזר'); back.onclick = ()=>{ SFX.tap(); binSheet(); }; list.appendChild(back); }
   openNewer();
 }
@@ -2096,8 +2123,9 @@ function hud(){
    2. the next new stage of the subject the child played last (Robi's tower first, while it is due);
    3. that subject's level finished: a gold stage that is ready (unless the last lesson was one too), a stage behind the child's English level that
       still has unknown words (enBelow), the other subject, next year's maths, any gold stage, and at the very end a review or the weakest stage again.
-   In the full game there is always a card. In the free part 3 leads to free stages only, and with none left there is none: the home screen shows the
-   card that leads to the gold crowns (#h-free) */
+   In the full game there is always a card. In the free part 3 leads to free stages only, and with none left the card is a review that is needed, one
+   after another day by day (no new lessons are left to come between them, but never two in a row on one day). With nothing to review there is no
+   card: the home screen shows the one that leads to the gold crowns (#h-free) */
 function nextStep(){
   const lv = roadLv(), P = levelPath(lv), ci = currentIndex(lv), g = S.grade, f = isObj(S.flow) ? S.flow : {}, maths = S.lastSubj==='ma', tower = placeDue();
   const words = () => tower ? 0 : dueWords().length + dueSents().length, plays = y => y<=6 && mathPath(y).some(n=>S.math.done[n.id]);
@@ -2113,7 +2141,7 @@ function nextStep(){
     const n = ns.find(n=>gm[n.id]==='open' && !replays(n.id)); return n ? stepCard(n, 'gold') : null; };
   const crown = isFull() && f.k!=='gold' && f.k!=='again' && gold(maths ? 'ma' : 'en'); if(crown) return crown;
   const next = maths ? plays(g+1) && year() || en || enBelow() : enBelow() || ma; if(next) return stepCard(next);
-  if(!isFull()) return null;
+  if(!isFull()) return f.n===0 && f.d===today() ? null : halfDone(maths, tower, true) || (maths ? mix() || review(REAL_WORDS) : review(REAL_WORDS) || mix());      // (n 0: the last lesson was a review, on the day d)
   const y = year(); if(y) return stepCard(y);
   const more = gold('en') || gold('ma') || rested && known().length + knownSents().length>=3 && !tower && review(0); if(more) return more;
   // everything is done: again, the stage played least today, then the one with the fewest stars, then the most advanced one (of the subject played last)

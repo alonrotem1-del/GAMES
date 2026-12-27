@@ -247,13 +247,43 @@ require('fs').mkdirSync(require('path').join(__dirname, 'out'), {recursive:true}
       if(all !== '302,903,4,9000000000000,3,8000000000000,3,2,test,cat,9,fox7,20,red,1690000000000,3,2') err(what + ' joined: ' + all);
       const more = [j.words.cat.m, j.math.skills['g2.add'], j.sent, j.flow, j.pause.map(x=>[x.id, x.i, x.stars - x.paid].join(' '))], wantMore = [4, {s:3, due:0, up:'', n:20, ok:18, lv:2}, {'where-1':{s:3, due:6e12, up:'2026-12-22', m:3}, 'where-2':{s:1, due:7, up:''}}, tab.flow, ['review 4 0', 'colors-0 5 0']];
       if(JSON.stringify(more, (k, v) => isObj(v) ? Object.fromEntries(Object.keys(v).sort().map(q=>[q, v[q]])) : v) !== JSON.stringify(wantMore, (k, v) => isObj(v) ? Object.fromEntries(Object.keys(v).sort().map(q=>[q, v[q]])) : v)) err(what + ' joined: misses, levels, sentences, the card, lessons left in the middle: ' + JSON.stringify(more));
+      // the player as they were waits in the bin (once: the same code again brings nothing new, and leaves no second copy)
+      const b = binList(); if(b.length !== 1 || b[0].how !== 'join' || JSON.stringify(b[0].p) !== JSON.stringify(H)) err(what + ': the player as it was is not in the bin: ' + JSON.stringify(b.map(x=>x.how)));
       const again = (await imp([loadProfile(copy(j))], [kid(c)]))[0], flat = o => JSON.stringify(o, (k, v) => isObj(v) ? Object.fromEntries(Object.keys(v).sort().map(q=>[q, v[q]])) : v); if(flat(again) !== flat(j)) err(what + ': the same code twice changed something');
-      if(binList().length) err(what + ': the same player went to the bin'); }
+      if(binList().length !== 1) err(what + ': the same code twice: ' + binList().length + ' in the bin');
+      binSave([]); }
     // the same name with another id may be another child: joined, and the player as it was waits in the bin
     const was = kid(Object.assign({}, tab, { id:'pother0001' })), out = await imp([was], [kid(pho)]), b = binList();
     if(out.length !== 1 || out[0].id !== 'psame0001' || b.length !== 1 || b[0].how !== 'join' || JSON.stringify(b[0].p) !== JSON.stringify(kid(Object.assign({}, tab, { id:'pother0001' })))) err('a player with the same name: ' + JSON.stringify([out.length, out[0].id, b.map(x=>x.how)]));
     // two in the code with one name: one joins, one is added; a player the code does not have stays
     binSave([]); const two = await imp([kid({ name:'גל', total:7 }), kid({ name:'טל', total:9 })], [kid({ name:'גל', total:50 }), kid({ name:'גל', total:60 })]); if(two.map(q=>q.name + q.total).join() !== 'גל50,טל9,גל60') err('two with one name: ' + two.map(q=>q.name + q.total));
+    // a player is found by its id before any name: another child in the code with the same name never takes its place, ticked alone or with it
+    const A = { id:'paaaa0001', name:'גל', grade:1, total:10, done:{'hello-0':true} }, B = { id:'pbbbb0002', name:'גל', grade:4, total:500, done:{'colors-0':true} }, see = l => l.map(q=>[q.id, q.grade, q.total, Object.keys(q.done).join('+')].join(' ')).join();
+    let l = await imp([kid(B)], [kid(A), kid(B)]); if(see(l) !== 'pbbbb0002 4 500 colors-0,paaaa0001 1 10 hello-0') err('two with one name, one of them here: ' + see(l));
+    STORE = { profiles:[kid(B)], cur:B.id }; S = STORE.profiles[0]; mergeProgress(checkProgress({ profiles:[kid(A), kid(B)] }), [A.id]); if(see(STORE.profiles) !== 'pbbbb0002 4 500 colors-0,paaaa0001 1 10 hello-0') err('... only the other one ticked: ' + see(STORE.profiles));
+    // a name nobody typed ("שחקן") says nothing about who it is: joined only in the same grade
+    l = await imp([kid({ id:'pcccc0003', name:'שחקן', grade:4, total:5 })], [kid({ id:'pdddd0004', name:'שחקן', grade:1, total:7 })]); if(see(l) !== 'pcccc0003 4 5 ,pdddd0004 1 7 ') err('two called שחקן in two grades: ' + see(l));
+    l = await imp([kid({ id:'pcccc0003', name:'שחקן', grade:1, total:5 })], [kid({ id:'pdddd0004', name:'שחקן', grade:1, total:7 })]); if(see(l) !== 'pdddd0004 1 7 ') err('two called שחקן in one grade: ' + see(l));
+    // the slimes on the shelves of both, this device's first, also after the workshop has read them; a new one is saved again when there are less than six
+    const slimes = (id, n, total) => { STORE = { profiles:[kid({ id:'pslim0001', name:'מאיה', total })], cur:'pslim0001' }; S = STORE.profiles[0]; const st = SLIME.state(S); for(let i=0;i<n;i++) st.shelf.push({ name:'סליים '+(i+1), color:'mint', mix:null, rot:0, addins:[], charms:[], magic:[], seed:id + i });
+      const cr = CARDS.find(c=>c.cr).id; for(let i=0;i<8;i++) st.made.push({ cr, magic:[], seed:id + i, rot:0 }); SLIME.state(S); return copy(S); };
+    for(const [ta, tb] of [[10, 500], [500, 10]]){ const h = slimes(100, 5, ta), c = slimes(200, 5, tb), j = loadProfile((await imp([loadProfile(copy(h))], [c]))[0]), st = SLIME.state(j), seeds = a => a.map(x=>x.seed).join();
+      if(seeds(st.shelf) !== '100,101,102,103,104,200,201,202,203,204') err('the shelves of both: ' + seeds(st.shelf)); if(seeds(st.made) !== '100,101,102,103,104,105,106,107,200,201,202,203,204,205,206,207') err('the creatures\' shelves of both: ' + seeds(st.made)); }
+    // a creature keeps its age: grown up in one copy, just won in the other
+    const cr = CARDS.find(c=>c.cr).id, grown = { id:'pcrea0001', name:'עדי', total:300, lessonCount:40, cards:{[cr]:1}, crea:{[cr]:10} }, baby = { id:'pcrea0001', name:'עדי', total:400, lessonCount:40, cards:{[cr]:1}, crea:{[cr]:39} };
+    for(const [h, c] of [[grown, baby], [baby, grown]]){ const j = (await imp([kid(h)], [kid(c)]))[0]; if(j.lessonCount - j.crea[cr] !== 30) err('a grown creature shrank to ' + (j.lessonCount - j.crea[cr]) + ' lessons'); }
+    // the child's own old code: what was bought since is paid for, and the powers used since are used
+    const old = kid({ id:'powne0001', name:'רוני', stars:800, total:900, lessonCount:5, done:{'hello-0':true}, days:{'2026-12-20':{lessons:5, ms:9e5}}, power:{hint:4, half:2, double:1} }), later = kid(Object.assign(copy(old), { stars:512, total:912, lessonCount:6, done:{'hello-0':true, 'hello-1':true}, days:{'2026-12-20':{lessons:6, ms:1e6}}, owned:{color:['blue','red']}, power:{hint:1, half:2, double:0} }));
+    const ready = o => { o = loadProfile(copy(o)); fixLater(o); migrateCards(o); return o; };      // as the game has it once it has opened
+    let j = (await imp([ready(later)], [copy(old)]))[0]; if([j.stars, j.total, j.power.hint, j.power.double, j.owned.color.join('+')].join() !== '512,912,1,0,blue+red') err('the own old code: ' + JSON.stringify([j.stars, j.total, j.power]));
+    if(binList().some(x=>x.p.id==='powne0001')) err('... it brought nothing, and still left a copy in the bin');
+    j = (await imp([copy(old)], [copy(later)]))[0]; if(j.stars < 800 || j.total !== 912) err('a newer code took stars away: ' + j.stars);
+    // the date a stage was first finished stays a date: read again, and joined (the earlier of the two)
+    const t0 = Date.now(); let g = kid({ id:'pgold0001', name:'נוי', gold:{ at:{'hello-0':t0, 'hello-1':1e7}, crown:{'hello-0':1}, shiny:[] } }); g = loadProfile(copy(loadProfile(copy(g)))); if(g.gold.at['hello-0'] !== t0 || g.gold.at['hello-1'] !== 1e7 || g.gold.crown['hello-0'] !== 1) err('the dates of finished stages: ' + JSON.stringify(g.gold));
+    g = (await imp([g], [kid({ id:'pgold0001', name:'נוי', gold:{ at:{'hello-0':t0 - 9e7}, crown:{}, shiny:[] } })]))[0]; if(g.gold.at['hello-0'] !== t0 - 9e7) err('... joined: ' + JSON.stringify(g.gold));
+    // codes that move every day: three copies of one player at most, and a deleted child stays in the bin
+    binSave([]); toBin(kid({ id:'pgone0001', name:'אור' }), 'del'); for(let i=1;i<=6;i++) await imp([kid({ id:'pbina0001', name:'שני', total:i })], [kid({ id:'pbina0001', name:'שני', total:i + 1 })]);
+    if(binList().map(x=>x.how + x.p.total).join() !== 'join6,join5,join4,del0') err('the bin after six codes: ' + binList().map(x=>x.how + x.p.total));
     return e; });
   if(r.length) errs.push('joining a player: ' + r.join(' | '));
   await J.context().close();

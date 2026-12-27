@@ -1474,7 +1474,8 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
         runEnglish(PATH3[10]); o.freeOpen = !!L && L.node === PATH3[10]; L = null; document.querySelectorAll('.overlay').forEach(x => x.remove());
         PATH3.filter(n => freeStage(n)).forEach(n => S.done[n.id] = true); o.rev = (nextStep() || { node:{} }).node.id; S.flow = { n:0, k:'rev', d:'', r:{} }; o.nx2 = nextStep(); o.nx2 = o.nx2 && o.nx2.node.id;
         PATH.filter(n => freeStage(n)).forEach(n => S.done[n.id] = true); S.lastSubj = 'en';
-        const mn = mathNext; mathNext = () => null; o.nx3 = nextStep(); hub('tour'); o.hfree = !!document.getElementById('h-free'); mathNext = mn;
+        // all the free stages done: the due sentences come back on the card (once a day), and after that review the "free part done" button is there
+        const mn = mathNext; mathNext = () => null; o.nx3 = (nextStep() || { node:{} }).node.id; S.flow = { n:0, k:'rev', d:today(), r:{} }; o.nx4 = nextStep(); hub('tour'); o.hfree = !!document.getElementById('h-free'); mathNext = mn;
       } finally{ [window.ROBI_STORE, ENT] = keep; }
       // the parents choose level 3 for a grade-4 child: saved, the map opens at level 3's start with levels 1 and 2 open, settings untouched
       const tips = Object.assign({ tour:true, gift:true, cele:true, v143:true }, coachMarks());
@@ -1503,7 +1504,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     if(!r.paidSheet || !r.freeOpen) fail('J3 road: the 12th stage of level 3 opened a lesson, or the 11th (the second story) did not: ' + JSON.stringify([r.paidSheet, r.freeOpen]));
     if(r.rev !== 'review') fail('J3 road: the sentences of the finished worlds are due, and the next step is ' + r.rev);
     if(r.nx2 !== 'colors-0') fail('J3 road: with the free part of level 3 done, the next step is ' + r.nx2);
-    if(r.nx3 || !r.hfree) fail('J3 road: with all the free stages done, the next step is ' + JSON.stringify(r.nx3) + (r.hfree ? '' : ', and no "free part done" button'));
+    if(r.nx3 !== 'review' || r.nx4 || !r.hfree) fail('J3 road: with all the free stages done, the next step is ' + r.nx3 + ', and after that day\'s review ' + JSON.stringify(r.nx4) + (r.hfree ? '' : ', and no "free part done" button'));
     // I3
     if(r.eng !== JSON.stringify({ lv:3, sk:0, by:'parent', pl:1 }) || !r.set || !r.tower) fail('I3: level 3 chosen: ' + r.eng + (r.set ? '' : ', the settings changed') + (r.tower ? '' : ', no "tower again" button in grade 4'));
     if(JSON.stringify(r.seg) !== JSON.stringify(['רמה 1 · א׳–ג׳', 'רמה 2 · ד׳', 'רמה 3 · ה׳–ו׳*']) || r.note !== 'עכשיו: רמה 3 · ה׳–ו׳ (נבחרה כאן)') fail('I3: after choosing level 3: ' + JSON.stringify([r.seg, r.note]));
