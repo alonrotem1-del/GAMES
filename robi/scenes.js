@@ -156,7 +156,7 @@ function scenePic(w, bare){
   const emo = html ? '' : `<text x="100" y="106" font-size="124" text-anchor="middle" dominant-baseline="central">${w.e}</text>`;
   if(bare) return own ? `<svg class="pcb" viewBox="8 14 184 178" aria-hidden="true">${WORD_ART[w.en]()}</svg>` : w.e;
   const back = own ? PIC_ON[w.en] || 'table' : 'plain';
-  return `<span class="pc"><svg class="pbg" viewBox="0 0 200 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${PIC_BACK[back](scId('p'))}</svg>` +
+  return `<span class="spc"><svg class="pbg" viewBox="0 0 200 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${PIC_BACK[back](scId('p'))}</svg>` +
     (html ? `<span class="pce">${w.e}</span>` : `<svg class="pfg" viewBox="8 14 184 178" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${own && back!=='sea' ? `<ellipse cx="100" cy="183" rx="${back==='air' ? 58 : 62}" ry="7" fill="${back==='air' ? '#3d7d3a' : '#b0604a'}" opacity=".26"/>` : ''}${own ? WORD_ART[w.en]() : emo}</svg>`) + '</span>';
 }
 

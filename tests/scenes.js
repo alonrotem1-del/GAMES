@@ -39,8 +39,12 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
   };
 
   // ---------- (a) where the scene is ----------
+  // the scene's stylesheet is on every screen: a rule that is not under the scene must not touch a class the rest of the game uses
+  { const css = f => fs.readFileSync(path.join(ROBI, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), rest = fs.readdirSync(ROBI).filter(f => /\.(css|js)$/.test(f) && !/^scenes/.test(f)).map(css).join('\n');
+    for(const m of css('scenes.css').matchAll(/([^{}]+)\{/g)) for(const s of m[1].split(/,(?![^()]*\))/).map(x => x.trim())){ if(!s || /^(@|from|to\b|[\d.]+%)/.test(s) || /^(\.(lscene|k-|sc-)|#app:has\(> (\.lscene|#stage > \.insum)\))/.test(s)) continue;
+      const c = (s.match(/^\.([\w-]+)/) || [])[1]; if(!c || new RegExp('(\\.|(class(Name)?=|h\\(\'\\w+\', *)["\'`][^"\'`<>]*(?<![\\w-]))' + c + '(?![\\w-])').test(rest)) fail('scenes.css reaches the rest of the game: ' + s); } }
   { const p = await open(393, 851, 393, 851);
-    const r = await p.evaluate(() => { const out = [], look = () => ({ s:!!document.querySelector('#app > .lscene'), r:!!document.querySelector('.srobi'), pc:!!document.querySelector('.pc') });
+    const r = await p.evaluate(() => { const out = [], look = () => ({ s:!!document.querySelector('#app > .lscene'), r:!!document.querySelector('.srobi'), pc:!!document.querySelector('.spc') });
       const seen = {};
       for(const n of [...PATH, ...PATH2, ...PATH3]){ const u = n.lvl > 1 ? null : UNITS[n.unit], id = u && u.id; L = null; runLesson(n, buildItems(n), { finish:()=>{}, back:()=>{}, restart:()=>{} });
         const want = id === 'animals' || id === 'food', g = look(); if(g.s !== want || g.r !== want || (!want && g.pc)) out.push(n.id + ' ' + JSON.stringify(g)); if(want) seen[id] = (seen[id] || 0) + 1; }
@@ -54,7 +58,7 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
     const art = await p.evaluate(() => { const bad = []; for(const id of ['animals', 'food']) for(const w of UNITS.find(u => u.id === id).words){ if(!hasKey(WORD_ART, w.en)){ bad.push('no drawing: ' + w.en); continue; }
         const d = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${WORD_ART[w.en]()}</svg>`, 'image/svg+xml'); if(d.querySelector('parsererror')) bad.push('broken drawing: ' + w.en); }
       const n = PATH.find(x => x.id === 'animals-0'), rv = UNITS[0].words; one(n, { t:'listen4', w:rv[0], prefer:rv });
-      const c = [...document.querySelectorAll('.choice')]; if(c.length !== 4 || !c.every(b => b.querySelector('.pc text') && b.querySelector('.pc text').textContent === b._o.e)) bad.push('a review word without its emoji in the frame');
+      const c = [...document.querySelectorAll('.choice')]; if(c.length !== 4 || !c.every(b => b.querySelector('.spc text') && b.querySelector('.spc text').textContent === b._o.e)) bad.push('a review word without its emoji in the frame');
       return bad; });
     art.forEach(fail); await p.context().close(); }
   { const p = await open(393, 851, 393, 851, { old:true });
