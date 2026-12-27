@@ -5,6 +5,7 @@
    Colours 20⭐, add-ins 15⭐, charms 25⭐; bought once, then free forever. Mint is free. */
 const SLIME = (() => {
   const TAU = Math.PI * 2, N = 48, MAX_SHELF = 6;
+  const REST = {slow:4000, stop:20000};      // ms with no touch: fewer pictures a second, then none (frame)
   const COLORS = [
     {id:'mint',  n:'מנטה',  c:'#4fe0a0', p:0},  {id:'pink',  n:'ורוד',  c:'#ff8fcf', p:20},
     {id:'sky',   n:'תכלת',  c:'#5fd0f5', p:20}, {id:'lilac', n:'סגול',  c:'#a99bff', p:20},
@@ -432,7 +433,7 @@ const SLIME = (() => {
       const r = cv.getBoundingClientRect(); if(!r.width) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      body = makeBody(W / 2, H * .5, Math.min(W * .29, H * .34), 11, 0);
+      body = makeBody(W / 2, H * .5, Math.min(W * .29, H * .34), 11, 0); start();
     }
     const roMat = new ResizeObserver(fit); roMat.observe(cv);
     const loc = e => { const r = cv.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top}; };
@@ -495,14 +496,19 @@ const SLIME = (() => {
         if(now >= look.hopAt){ look.hopAt = now + 1700 + Math.random() * 900; for(const P of body.p) P.y -= body.R * .035; body.snap = 1; }
       }
       if(body){ step(body, drag, t, W, H); updateMeter(); ctx.clearRect(0, 0, W, H); drawSlime(ctx, body, look, t, true); }
-      raf = requestAnimationFrame(frame);
+      // nobody touches: after a few seconds the slime breathes at a lower rate, and then it rests until the next touch (a phone on the table keeps its battery)
+      const idle = drag ? 0 : now - touched;
+      if(idle < REST.slow) raf = requestAnimationFrame(frame);
+      else if(idle < REST.stop) nap = setTimeout(() => { nap = 0; if(!stopped) raf = requestAnimationFrame(frame); }, 45);
     }
-    function start(){ if(!raf && !stopped) raf = requestAnimationFrame(frame); }
-    const onVis = () => { if(!document.hidden && cv.isConnected) start(); };
+    let nap = 0, touched = performance.now();
+    function start(){ touched = performance.now(); if(nap){ clearTimeout(nap); nap = 0; } if(!raf && !stopped) raf = requestAnimationFrame(frame); }
+    const onVis = () => { if(!document.hidden && cv.isConnected) start(); }, WAKE = ['pointerdown', 'click', 'keydown'];
     document.addEventListener('visibilitychange', onVis);
+    WAKE.forEach(k => document.addEventListener(k, start, true));      // any touch in the lab: the colours and the buttons change the slime too
     function stop(){
-      stopped = true; if(raf) cancelAnimationFrame(raf); raf = 0;
-      roMat.disconnect(); roShelf.disconnect(); document.removeEventListener('visibilitychange', onVis);
+      stopped = true; if(raf) cancelAnimationFrame(raf); raf = 0; clearTimeout(nap); nap = 0;
+      roMat.disconnect(); roShelf.disconnect(); document.removeEventListener('visibilitychange', onVis); WAKE.forEach(k => document.removeEventListener(k, start, true));
       if(live && live.stop === stop) live = null;
     }
 
@@ -623,7 +629,7 @@ const SLIME = (() => {
     if(row) shopTabsShow(row);
     start();
   }
-  return {open, state, COLORS, ADDS, CHARMS, MAGIC, jar, jarSVG, workshop, SNACK};
+  return {open, state, COLORS, ADDS, CHARMS, MAGIC, jar, jarSVG, workshop, SNACK, REST};
 })();
 function slimeLab(back){ SLIME.open(back); if(typeof tourAt==='function') tourAt('slime'); }
 STORE.profiles.forEach((p,i)=>{ try{ if(p.slime !== undefined) SLIME.state(p); }catch(e){ STORE.profiles[i] = recheckProfile(p); } });     // first load: check the saved shelves, each player on its own

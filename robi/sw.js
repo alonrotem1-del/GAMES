@@ -1,41 +1,109 @@
 /* Offline support for the web version (for example an iPad with "Add to Home Screen").
-   Always tries the network first, so updates arrive by themselves; with no internet it uses the saved copy. */
-const CACHE = 'robi-web-v11';
+   The game opens from a whole set of its files saved on the device, never from the network: a weak or stuck connection cannot leave an empty
+   screen, and one visit never mixes files of two versions. After the page has loaded it says so ('ready'), and only then is the site asked for
+   something newer. A newer set is downloaded whole, next to the one in use, and opens the next time (or at once, while the list of children
+   shows: openNewer in core.js). There are two ways to a newer set: a new version of this file (its CACHE), and changed files with the same sw.js (NEXT).
+   The recordings are kept apart (VOICES), from version to version: their names change with their content */
+const CACHE = 'robi-web-v12', VOICES = 'robi-web-voice', NEXT = CACHE + '-next';
+const DONE = 'whole-set';      // written last into NEXT: without it the set was cut in the middle
 const FONTS = [500, 600, 700].flatMap(w => [`fredoka-hebrew-${w}`, `fredoka-latin-${w}`]).concat('varela-round-hebrew-400', 'varela-round-latin-400')
   .map(f => `fonts/${f}-normal.woff2`).concat('fonts/OFL-Fredoka.txt', 'fonts/OFL-VarelaRound.txt');
 const CORE = ['./', 'index.html', 'fonts.css', 'app.css', 'creatures.css', 'slime.css', 'parents.css', 'tour.css', 'check.js', 'core.js', 'rewards.js', 'creatures.js',
   'english.js', 'english-levels.js', 'math.js', 'slime.js', 'tour.js', 'parents.js', 'privacy.html', 'licenses.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'voice/index.js', 'voice/he.js'].concat(FONTS);
 /* the recorded Hebrew index is saved when there is one: without it the game uses the device's Hebrew voice, so it never stops the install */
 const OPTIONAL = ['voice/he.js'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.filter(f => !OPTIONAL.includes(f)))
-  .then(() => Promise.all(OPTIONAL.map(f => c.add(f).catch(() => {}))))).then(() => self.skipWaiting())); });
-/* only this version's old copies are deleted: the store web version (../play) lives on the same site with its own copies */
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k.startsWith('robi-web-')).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-const keep = (req, res) => { if(res.ok){ const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; };
+const NET_WAIT = 2500;         // ms a page waits for the network before the saved game opens instead
+const VOICE_FILE = /\/voice\/((?:[ns]|h[a-z0-9]+)-[0-9a-f]+\.mp3)$/;      // English n-, s-; Hebrew ht-, hc-, hm1-..., the number clips hd1-, hd2-
+const asked = f => new Request(f, {cache:'no-cache'});      // never an old copy from the browser's own cache: it would mix versions inside a new set
+const windows = () => self.clients.matchAll({type:'window', includeUncontrolled:true}).then(ws => ws.filter(w => w.url.startsWith(self.registration.scope)));
+/* one file of the set, or an error (null for an optional one the site does not have). Something else in its place, like a login page, is an error */
+async function get(f){
+  const r = await fetch(asked(f));
+  if(r.ok && new URL(r.url).origin === location.origin && (!/\.js$/.test(f) || /script/.test(r.headers.get('content-type') || ''))) return [f, r];
+  if(OPTIONAL.includes(f)) return null;
+  throw new Error('no ' + f);
+}
+/* a whole set into a store: with whole, the mark that it is all there comes last */
+async function keep(name, set, whole){
+  const c = await caches.open(name); if(whole) await c.delete(DONE);
+  for(const x of set) if(x) await c.put(x[0], x[1]);
+  if(whole) await c.put(DONE, new Response(''));
+}
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const set = await Promise.all(CORE.map(f => OPTIONAL.includes(f) ? get(f).catch(() => null) : get(f)));
+  // a changed sw.js with the same CACHE name does not write over the set in use
+  const beside = !!self.registration.active && await caches.has(CACHE);
+  await keep(beside ? NEXT : CACHE, set, beside);
+})()));
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+/* messages of the page (core.js). 'switch': it has all its files, so a new version waiting may take over (its next opening is then the new one).
+   Another window may still be loading: then the new version waits until they are closed. 'ready': after every opening */
+self.addEventListener('message', e => {
+  if(e.data === 'switch') e.waitUntil(windows().then(ws => ws.length < 2 ? self.skipWaiting() : null));
+  if(e.data === 'ready') e.waitUntil(tidy().then(fresh).catch(() => {}));
+});
 /* a saved copy that came through a redirect (hosts with "pretty URLs" send index.html to ./) is given as a plain answer:
    browsers refuse a redirected answer for a page */
-const plain = m => m && m.redirected ? new Response(m.body, { status:m.status, statusText:m.statusText, headers:m.headers }) : m;
+const plain = m => m && m.redirected ? new Response(m.body, {status:m.status, statusText:m.statusText, headers:m.headers}) : m;
 self.addEventListener('fetch', e => {
   const req = e.request; if(req.method !== 'GET') return;
   const url = new URL(req.url); if(url.origin !== location.origin) return;
-  // a bad answer (404, 500) or no internet never replaces the saved copy: use the saved copy, or the game for a page
-  const saved = res => caches.match(req, {ignoreSearch:true}).then(m => m || (req.mode === 'navigate' ? caches.match('./').then(m => m || caches.match('index.html')) : null))
-    .then(m => plain(m) || res || Response.error());
-  if(/\/voice\/([ns]|h[a-z0-9]+)-[0-9a-f]+\.mp3$/.test(url.pathname))   // recorded voice (English n-, s-; Hebrew ht-, hc-, hm1-..., the number clips hd1-, hd2-): the name changes with the content
-    e.respondWith(caches.match(req).then(m => m || fetch(req).then(res => keep(req, res))));
-  else
-    e.respondWith(fetch(req).then(res => {
-      const ix = url.pathname.match(/\/voice\/(index|he)\.js$/);
-      if(res.ok && ix) e.waitUntil(prune(res.clone(), ix[1] === 'he'));
-      return res.ok ? keep(req, res) : res.type === 'opaqueredirect' ? res : saved(res);   // a redirect is followed, not replaced by the game
-    }, () => saved()));
+  e.respondWith(VOICE_FILE.test(url.pathname) ? sound(e, req) : file(req));
 });
-/* a new voice pack (a new voice/index.js, or voice/he.js for Hebrew): the saved sound files it no longer names are deleted.
-   Each index prunes only its own files: English n-/s-, Hebrew h...- */
-const prune = (res, he) => res.text().then(t => {
-  const m = t.match(/["']?files["']?\s*:\s*\{([^}]*)\}/), names = m && m[1].match(/[a-z0-9]+-[0-9a-f]+\.mp3/g) || [];
-  if(!names.length) return;
-  const mine = he ? /\/voice\/(h[a-z0-9]+-[0-9a-f]+\.mp3)$/ : /\/voice\/([ns]-[0-9a-f]+\.mp3)$/;
-  return caches.open(CACHE).then(c => c.keys().then(ks => Promise.all(ks.filter(r => {
-    const f = new URL(r.url).pathname.match(mine); return f && !names.includes(f[1]); }).map(r => c.delete(r)))));
-}).catch(() => {});
+/* a recording: from any copy on the device (an older version's store too, until tidy moves it), else from the site, and saved */
+async function sound(e, req){
+  const m = await caches.match(req); if(m) return m;
+  const res = await fetch(req);
+  if(res.ok){ const copy = res.clone(); e.waitUntil(caches.open(VOICES).then(c => c.put(req, copy)).catch(() => {})); }
+  return res;
+}
+async function file(req){
+  const page = req.mode === 'navigate';
+  if(page) await swap().catch(() => {});
+  const c = await caches.open(CACHE), m = await c.match(req, {ignoreSearch:true});
+  if(m) return plain(m);
+  const net = fetch(req).catch(() => null); if(!page) return (await net) || Response.error();
+  // a page that is not one of the saved files: from the site (a redirect is followed by the browser). With no answer, a bad one or a slow one, the game
+  const game = plain(await c.match('./') || await c.match('index.html')), res = await (game ? Promise.race([net, new Promise(r => setTimeout(r, NET_WAIT))]) : net);
+  return res && (res.ok || res.type === 'opaqueredirect') ? res : game || res || Response.error();
+}
+/* a newer set that is whole takes the place of the saved one as the game opens, before any of its files is given: no page of ours is open then
+   (or only the one that is being reloaded) */
+async function swap(){
+  if(!await caches.has(NEXT)) return;
+  const n = await caches.open(NEXT); if(!await n.match(DONE) || (await windows()).length > 1) return;
+  const c = await caches.open(CACHE);
+  for(const f of CORE){ const m = await n.match(f); if(m) await c.put(f, m); }
+  await caches.delete(NEXT);
+}
+/* changed files on the site with the same sw.js: the whole set is compared with the saved one, and when anything differs it is saved as NEXT.
+   A missing file or a cut connection leaves everything as it was */
+async function fresh(){
+  await self.registration.update();
+  if(self.registration.installing || self.registration.waiting) return;      // a new version brings its own set
+  const c = await caches.open(CACHE); let differs = false;
+  const set = await Promise.all(CORE.map(async f => {
+    const x = await get(f); if(!x) return null;
+    const a = new Uint8Array(await x[1].clone().arrayBuffer()), had = await c.match(f), b = had && new Uint8Array(await had.arrayBuffer());
+    if(!b || a.length !== b.length || a.some((n, i) => n !== b[i])) differs = true;
+    return x;
+  }));
+  if(!differs) return caches.delete(NEXT);
+  await keep(NEXT, set, true);
+  (await windows()).forEach(w => w.postMessage('new'));
+}
+/* as a page of this version opens: the recordings an older version saved move to VOICES one by one (never two copies at once), its other
+   files go, and recordings that this version's lists no longer name are deleted. Each list speaks for its own files only: English n-/s-, Hebrew h-.
+   Only this app's stores: the store web version (../play) lives on the same site with its own */
+async function tidy(){
+  const c = await caches.open(CACHE), v = await caches.open(VOICES);
+  const names = async f => { const r = await c.match(f), m = r && (await r.text()).match(/["']?files["']?\s*:\s*\{([^}]*)\}/); return m && m[1].match(/[a-z0-9]+-[0-9a-f]+\.mp3/g) || []; };
+  const en = await names('voice/index.js'), he = await names('voice/he.js');
+  const sf = r => (new URL(r.url).pathname.match(VOICE_FILE) || [])[1], wanted = f => { const l = f[0] === 'h' ? he : en; return !l.length || l.includes(f); };
+  for(const k of (await caches.keys()).filter(k => ![CACHE, VOICES, NEXT].includes(k) && k.startsWith('robi-web-'))){
+    const old = await caches.open(k);
+    for(const r of await old.keys()){ const f = sf(r); if(f && wanted(f) && !await v.match(r)) await v.put(r, await old.match(r)).catch(() => {}); await old.delete(r); }
+    await caches.delete(k);
+  }
+  for(const r of await v.keys()) if(!wanted(sf(r) || '')) await v.delete(r);
+}

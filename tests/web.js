@@ -1,13 +1,16 @@
 /* The web version, served over http as on the site: the CSP blocks nothing, nothing is fetched from outside the site,
-   the fonts load, a lesson plays, and the service worker keeps the saved copy when the server answers 404 or is offline.
+   the fonts load, a lesson plays, and the service worker opens the game from the saved copy when the server answers 404, is offline or never
+   answers. An update (a new sw.js, or changed files with the same sw.js) is saved whole beside the copy in use: one visit never mixes files of
+   two versions, the next opening is the new one (at once when only the list of children is on the screen), and the recordings that did not change
+   are kept, from the version before too (robi-web-v11). When a file cannot run or did not arrive, a plain message shows (check.js).
    The recorded Hebrew packs are saved on first use; the maths map loads its grade's packs, and with recorded numbers (he.js parts) the
    number clips d1 (d2 from grade 3) and the lower grades' maths, all saved for offline.
    Usage: node web.js [folder]   (default ../robi) */
 const path = require('path'), http = require('http'), fs = require('fs');
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'); fs.mkdirSync(path.join(__dirname, 'out'), { recursive:true });
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..', 'robi'));
 // the offline copies' name comes from sw.js too (robi-web-v9; robi-play-v9 in the store web version), so a new name needs no change here
-const [CORE, OPTIONAL, CACHE] = new Function('self', fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8') + ';return [CORE, OPTIONAL, CACHE]')({ addEventListener(){} });
+const SW = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), [CORE, OPTIONAL, CACHE, VOICES, NEXT] = new Function('self', SW + ';return [CORE, OPTIONAL, CACHE, VOICES, NEXT]')({ addEventListener(){} });
 // the recorded Hebrew index (voice/he.js) may not be made yet: the game then uses the device voice, and the service worker installs without it
 const ABSENT = OPTIONAL.filter(f => !fs.existsSync(path.join(ROOT, f)));
 
@@ -16,15 +19,79 @@ const broken = new Set();   // paths the server answers with 404
 const extra = new Map();    // paths the server answers with this text instead (a stand-in voice/he.js, Hebrew sound files)
 let pretty = false;         // like hosts with "pretty URLs": /index.html is sent to /
 let slowSw = 0;             // ms the answer for sw.js waits (the offline copy takes over the page late, as on a real network)
+let stuck = false;          // the connection hangs: no request is ever answered
+let hits = [];              // every path asked for
 const server = http.createServer((req, res) => slowSw && req.url.startsWith('/sw.js') ? setTimeout(() => answer(req, res), slowSw) : answer(req, res));
 function answer(req, res){
-  const raw = decodeURIComponent(req.url.split('?')[0]);
+  const raw = decodeURIComponent(req.url.split('?')[0]); hits.push(raw); if(stuck) return;
   if(pretty && raw.endsWith('/index.html')) { res.writeHead(301, { Location: raw.slice(0, -10) }); return res.end(); }
   const u = raw.replace(/^\/$/, '/index.html'), f = path.join(ROOT, u);
   if(extra.has(u) && !broken.has(u)) { res.writeHead(200, { 'Content-Type': TYPES[path.extname(u)] || 'application/octet-stream' }); return res.end(extra.get(u)); }
   if(!broken.has(u) && f.startsWith(ROOT) && fs.existsSync(f) && fs.statSync(f).isDirectory() && !u.endsWith('/')) { res.writeHead(301, { Location: u + '/' }); return res.end(); }   // a folder without its slash
   if(broken.has(u) || !f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+}
+/* updates, as the family's devices meet them. Each version of the site here says its number in core.js and in app.css (window.__ver, --ver) */
+const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), LIVE = ['index.html', 'core.js', 'app.css', 'sw.js'];
+function site(v, sw){ const core = read('core.js') + `\nwindow.__ver = '${v}';\n`, css = read('app.css') + `\n:root{--ver:${v}}\n`;
+  extra.set('/core.js', core); extra.set('/app.css', css); extra.set('/sw.js', sw || SW); }
+async function updates(browser, base, { fail, names, until, VF }){
+  const mk = async () => { const ctx = await browser.newContext({ viewport:{ width:405, height:760 }, hasTouch:true }), p = await ctx.newPage(); p.on('pageerror', e => { if(!/decode audio/.test(e.message)) fail('updates: pageerror: ' + e.message); }); return p; };      // (the recordings here are only words)
+  const ver = p => p.evaluate(() => [window.__ver, getComputedStyle(document.documentElement).getPropertyValue('--ver').trim()].join('/')).catch(() => '');
+  const ready = p => p.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise(r => setTimeout(() => r(false), 8000))]));
+  const open = async p => { await p.reload({ waitUntil:'load' }); await p.waitForSelector('#app *'); };
+  const newer = p => p.evaluate(() => sessionStorage.removeItem('robi-newer'));
+  const kid = p => p.evaluate(() => { STORE.profiles = [newProfile({ name:'נועה', gender:'f', grade:2, tips:{ tour:true, gift:true, v143:true } })]; save(); enterProfile(STORE.profiles[0]); });
+
+  // 1. changed files, the same sw.js: in the middle of a lesson nothing changes; the next opening is all of the new version
+  let p = await mk(); site(1); await p.goto(base); if(!await ready(p)) return fail('updates: the service worker did not install');
+  await open(p); if(await ver(p) !== '1/1') fail('updates: the first version is ' + await ver(p));
+  await kid(p); await p.evaluate(() => { runMath(mathPath(2)[0]); }); const was = await p.evaluate(() => performance.timeOrigin);
+  site(2); await p.evaluate(() => navigator.serviceWorker.controller.postMessage('ready'));
+  if(!await until(async () => (await p.evaluate(n => caches.has(n), NEXT)) && (await names(p, NEXT)).some(f => f.includes('whole-set')))) fail('updates: the changed files were not saved beside the ones in use');
+  await new Promise(r => setTimeout(r, 300));
+  if(await p.evaluate(() => performance.timeOrigin) !== was || !await p.evaluate(() => !!L)) fail('updates: a newer version opened in the middle of a lesson');
+  // half of the site's files are of a third version by the time of the next opening: what opens is the whole second one
+  extra.set('/core.js', read('core.js') + `\nwindow.__ver = '3';\n`); await open(p); if(await ver(p) !== '2/2') fail('updates: the next opening is not the whole new version but ' + await ver(p));
+  // with the list of children on the screen a newer version opens by itself, once
+  site(4); await open(p);
+  if(!await until(async () => { if(await ver(p) === '4/4') return true; await newer(p); await p.evaluate(() => openNewer()); return false; })) fail('updates: the newer version did not open by itself on the list of children: ' + await ver(p));
+  await p.evaluate(() => sessionStorage.setItem('robi-newer', Date.now()));
+  site(5); await open(p); await until(async () => (await names(p, NEXT)).some(f => f.includes('whole-set'))); await new Promise(r => setTimeout(r, 500));
+  if(await ver(p) !== '4/4') fail('updates: the page opened itself twice within ten minutes');
+  // a file of the newer version is missing on the site: nothing is taken from it
+  await open(p); site(6); broken.add('/tour.js'); await open(p); await new Promise(r => setTimeout(r, 1200)); await open(p);
+  if(await ver(p) !== '5/5') fail('updates: a half uploaded version was taken: ' + await ver(p)); broken.clear();
+  await p.context().close();
+
+  // 2. a new sw.js (another cache name): the recordings stay, the old files go
+  p = await mk(); site(1); await p.goto(base); await ready(p); await open(p);
+  await p.evaluate(async ([V, a, b]) => { const c = await caches.open(V); await c.put(a, new Response('english')); await c.put(b, new Response('hebrew')); }, [VOICES, VF('n'), VF('t')]);
+  await kid(p); const V13 = CACHE.replace(/\d+$/, n => +n + 1);
+  site(2, SW.replaceAll(CACHE, V13)); await p.evaluate(() => navigator.serviceWorker.controller.postMessage('ready'));
+  if(!await until(async () => (await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => r.active && !r.waiting && !r.installing))) && await p.evaluate(n => caches.has(n), V13))) fail('updates: the new sw.js did not take over');
+  if(await ver(p) !== '1/1') fail('updates: a new sw.js opened the page again under a child');
+  await p.evaluate(() => splash());      // the list of children: the new version opens now
+  if(!await until(async () => await ver(p) === '2/2')) fail('updates: after a new sw.js: ' + await ver(p));
+  if(!await until(async () => !(await p.evaluate(n => caches.has(n), CACHE)))) fail('updates: the old files were not deleted');
+  hits = []; const sound = await p.evaluate(async ([a, b]) => [await (await fetch(a.slice(1))).text(), await (await fetch(b.slice(1))).text()].join(), [VF('n'), VF('t')]);
+  if(sound !== 'english,hebrew' || hits.some(f => f.endsWith('.mp3'))) fail('updates: a new sw.js lost recordings that did not change');
+  await p.context().close();
+
+  // 3. from the version before (robi-web-v11, everything in one store, network first): its recordings move over, and only then does it go
+  p = await mk(); site(1, `const CACHE = '${CACHE.replace(/\d+$/, '11')}';
+    self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'index.html', 'core.js', 'app.css']))); });
+    self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+    self.addEventListener('fetch', e => { if(e.request.method === 'GET') e.respondWith(/mp3$/.test(e.request.url) ? caches.match(e.request).then(m => m || fetch(e.request)) : fetch(e.request).then(r => { if(r.ok){ const c = r.clone(); caches.open(CACHE).then(k => k.put(e.request, c)); } return r; }, () => caches.match(e.request))); });`);
+  await p.goto(base); await ready(p); await open(p);
+  await p.evaluate(async ([a, b]) => { const c = await caches.open((await caches.keys()).find(k => k.endsWith('v11'))); await c.put(a, new Response('english')); await c.put(b, new Response('hebrew')); await c.put('/voice/hc-00000000.mp3', new Response('old')); }, [VF('n'), VF('t')]);
+  site(2); await open(p);
+  if(!await until(async () => !(await p.evaluate(() => caches.keys())).some(k => k.endsWith('v11')))){ await open(p); await until(async () => !(await p.evaluate(() => caches.keys())).some(k => k.endsWith('v11'))); }
+  const left = (await p.evaluate(() => caches.keys())).join(), v = await names(p, VOICES);
+  if(left.includes('v11')) fail('updates: the store of the version before stayed: ' + left);
+  if(![VF('n'), VF('t')].every(f => v.includes(f)) || v.includes('/voice/hc-00000000.mp3')) fail('updates: the recordings of the version before: ' + v.join(', '));
+  if(await p.evaluate(f => fetch(f.slice(1)).then(r => r.text()), VF('t')) !== 'hebrew' || await ver(p) !== '2/2') fail('updates: from the version before: ' + await ver(p));
+  await p.context().close(); extra.clear();
 }
 server.listen(0, async () => {
   const base = `http://localhost:${server.address().port}/`;
@@ -97,41 +164,22 @@ server.listen(0, async () => {
     // a redirect is followed, not answered with the game at the old address
     const p2 = await ctx.newPage(); await p2.goto(base + 'icons');   // its own tab: the folder itself is a 404
     if(!p2.url().endsWith('/icons/')) fail(`a redirect was not followed (at ${p2.url()})`); await p2.close();
-    // a new voice pack: the saved sound files of the old one are deleted, the current ones stay
-    const voice = await page.evaluate(async C => { const c = await caches.open(C);
-      await c.put('/voice/n-00000000.mp3', new Response('old')); await c.put('/voice/s-00000000.mp3', new Response('old'));
-      await fetch('voice/index.js', { cache:'no-store' }); await new Promise(r => setTimeout(r, 500));
-      return (await c.keys()).map(r => new URL(r.url).pathname).filter(p => p.startsWith('/voice/')); }, CACHE);
-    if(voice.some(p => p.includes('00000000'))) fail('old voice files were kept: ' + voice.join(', '));
-    if(!voice.includes('/voice/index.js')) fail('voice/index.js was not kept: ' + voice.join(', '));
-    // the recorded Hebrew: its sound files are saved on first use and then come from the saved copy; a new voice/he.js deletes only
-    // the Hebrew files it no longer names, and a new voice/index.js never deletes a Hebrew one (each index prunes its own)
-    const HE_JS = '/voice/he.js', realHe = !ABSENT.includes('voice/he.js');
+    // the recordings have a store of their own: saved on first use, then they come from the saved copy, and as the game opens the ones that the
+    // saved lists no longer name are deleted (each list speaks for its own language)
+    const HE_JS = '/voice/he.js', VF = (ls => id => '/voice/' + (id === 'n' || id === 's' ? ls[0] : ls[1]).match(new RegExp(`"${id}"\\s*:\\s*"([^"]+)"`))[1])(['voice/index.js', 'voice/he.js'].map(f => fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), 'utf8') : ''));
+    const names = (p, C) => p.evaluate(async C => (await (await caches.open(C)).keys()).map(r => new URL(r.url).pathname), C);
+    const until = async (f, ms) => { const t0 = Date.now(); while(Date.now() - t0 < (ms || 8000)){ if(await f().catch(() => false)) return true; await new Promise(r => setTimeout(r, 100)); } return false; };
     extra.set('/voice/hc-22222222.mp3', 'new hebrew');
-    const hv = await page.evaluate(async C => { const c = await caches.open(C);
-      const first = await (await fetch('voice/hc-22222222.mp3')).text(); await new Promise(r => setTimeout(r, 300));
-      await c.put('/voice/ht-00000000.mp3', new Response('old')); await c.put('/voice/n-00000000.mp3', new Response('old'));
-      await fetch('voice/index.js', { cache:'no-store' }); await new Promise(r => setTimeout(r, 500));
-      const afterEn = (await c.keys()).map(r => new URL(r.url).pathname);
-      return { first, afterEn }; }, CACHE);
-    broken.add('/voice/hc-22222222.mp3');
-    const again = await page.evaluate(() => fetch('voice/hc-22222222.mp3').then(r => r.status === 200 ? r.text() : 'status ' + r.status));
-    broken.delete('/voice/hc-22222222.mp3');
-    if(hv.first !== 'new hebrew' || again !== 'new hebrew') fail(`a Hebrew sound file was not saved and reused (${hv.first} / ${again})`);
-    if(hv.afterEn.includes('/voice/n-00000000.mp3')) fail('the English index did not delete an old English file');
-    if(!hv.afterEn.includes('/voice/ht-00000000.mp3') || !hv.afterEn.includes('/voice/hc-22222222.mp3')) fail('a new English index deleted Hebrew files: ' + hv.afterEn.filter(p => p.startsWith('/voice/')).join(', '));
-    const enName = '/voice/' + fs.readFileSync(path.join(ROOT, 'voice', 'index.js'), 'utf8').match(/\bn-[0-9a-f]+\.mp3/)[0];
-    extra.set(HE_JS, "window.VOICE_HE = {\"v\":\"test\",\"files\":{\"c\":\"hc-22222222.mp3\"},\"lines\":{}};\n");
-    const hp = await page.evaluate(async ([en, C]) => { const c = await caches.open(C);
-      await c.put(en, new Response('english'));
-      await fetch('voice/he.js', { cache:'no-store' }); await new Promise(r => setTimeout(r, 500));
-      return (await c.keys()).map(r => new URL(r.url).pathname); }, [enName, CACHE]);
-    if(hp.includes('/voice/ht-00000000.mp3')) fail('a new voice/he.js kept an old Hebrew file: ' + hp.filter(p => p.startsWith('/voice/')).join(', '));
-    if(!hp.includes('/voice/hc-22222222.mp3')) fail('a new voice/he.js deleted the Hebrew file it names');
-    if(!hp.includes(enName)) fail('a new voice/he.js deleted an English file');
+    const first = await page.evaluate(async V => { const t = await (await fetch('voice/hc-22222222.mp3')).text(); await new Promise(r => setTimeout(r, 300));
+      const c = await caches.open(V); for(const f of ['n-00000000', 's-00000000', 'ht-00000000']) await c.put('/voice/' + f + '.mp3', new Response('old')); return t; }, VOICES);
     extra.clear();
-    if(realHe) await page.evaluate(() => fetch('voice/he.js', { cache:'no-store' }));      // the real one back in the saved copy
-    else await page.evaluate(async C => (await caches.open(C)).delete('/voice/he.js'), CACHE);
+    const again = await page.evaluate(() => fetch('voice/hc-22222222.mp3').then(r => r.status === 200 ? r.text() : 'status ' + r.status));
+    if(first !== 'new hebrew' || again !== 'new hebrew') fail(`a Hebrew sound file was not saved and reused (${first} / ${again})`);
+    await page.evaluate(async ([V, f]) => (await caches.open(V)).put(f, new Response('english')), [VOICES, VF('n')]);
+    await page.reload(); await page.waitForSelector('#app *');
+    if(!await until(async () => !(await names(page, VOICES)).some(f => /00000000|22222222/.test(f)))) fail('recordings no list names were kept: ' + (await names(page, VOICES)).join(', '));
+    if(!(await names(page, VOICES)).includes(VF('n'))) fail('the recording in use was deleted');
+    if((await names(page, CACHE)).some(f => f.endsWith('.mp3'))) fail('a recording was saved among the game files');
     const nope = await page.evaluate(() => fetch('no-such-file.js').then(r => r.status));
     if(nope !== 404) fail(`a file that was never saved should stay 404 (got ${nope})`);
     await ctx.setOffline(true); await page.reload(); await page.waitForTimeout(400);
@@ -139,6 +187,13 @@ server.listen(0, async () => {
     const lost = await page.evaluate(() => fetch('no-such-file.js').then(r => r.headers.get('content-type'), () => 'network error'));
     if(lost !== 'network error') fail(`offline, a file that was never saved should fail, not come back as ${lost}`);
     await ctx.setOffline(false);
+    // a connection that hangs (nothing is ever answered): the game opens at once from the saved copy, and a page that is not one of the saved
+    // files gives way to the game after a short wait
+    stuck = true; let t0 = Date.now();
+    await page.goto(base, { waitUntil:'commit' }); await page.waitForSelector('#app .plist', { timeout:6000 }).catch(() => fail('a stuck connection: the game did not open'));
+    if(Date.now() - t0 > 2500) fail(`a stuck connection held the game up for ${Date.now() - t0} ms`);
+    t0 = Date.now(); await page.goto(base + 'somewhere', { waitUntil:'commit' }); await page.waitForSelector('#app .plist', { timeout:8000 }).catch(() => fail('a stuck connection: an unknown page did not give way to the game'));
+    stuck = false;
     // a host with "pretty URLs" (index.html is sent to ./): a missing page still shows the saved game, and so does an offline page
     pretty = true;
     const ctx2 = await browser.newContext({ viewport:{ width:405, height:760 } }), p3 = await ctx2.newPage();
@@ -158,7 +213,7 @@ server.listen(0, async () => {
       while(Date.now() - t0 < 15000){ await new Promise(r => setTimeout(r, 300));
         w = want(); have = (await caches.keys()).includes(C) ? (await (await caches.open(C)).keys()).map(r => new URL(r.url).pathname) : [];
         if(navigator.serviceWorker.controller && w.length && w.every(f => have.includes(f))) break; }
-      return { controlled:!!navigator.serviceWorker.controller, want:w, missing:w.filter(f => !have.includes(f)) }; }, CACHE);
+      return { controlled:!!navigator.serviceWorker.controller, want:w, missing:w.filter(f => !have.includes(f)) }; }, VOICES);
     if(!fv.controlled) fail('first visit with a slow service worker: the page was never taken over');
     else if(!fv.want.length) fail('first visit: no voice file was loaded');
     else if(fv.missing.length) fail('first visit: voice files loaded before the service worker took over were not saved for offline: ' + fv.missing.join(', '));
@@ -178,7 +233,7 @@ server.listen(0, async () => {
     await p5.evaluate(() => { if(typeof tourClose === 'function' && document.querySelector('.tour')) tourClose(); });
     const cached = want => p5.evaluate(async ([C, want]) => { const t0 = Date.now(); let have = [];
       while(Date.now() - t0 < 8000){ have = (await (await caches.open(C)).keys()).map(r => new URL(r.url).pathname.split('/').pop()); if(want.every(f => have.includes(f))) break; await new Promise(r => setTimeout(r, 200)); }
-      return want.filter(f => !have.includes(f)); }, [CACHE, want]);
+      return want.filter(f => !have.includes(f)); }, [VOICES, want]);
     if(asked.includes(HD.d1) || asked.includes(HD.m1)) fail('number packs: d1 or m1 was loaded before any maths: ' + asked.join(', '));
     await p5.evaluate(() => mathMap(1));
     let miss = await cached([HD.m1, HD.d1, HD.c]);
@@ -187,11 +242,21 @@ server.listen(0, async () => {
     await p5.evaluate(() => mathMap(3));
     miss = await cached([HD.d2, HD.m2, HD.m3]);
     if(miss.length) fail('number packs: the grade-3 maths map did not load and save ' + miss.join(', '));
-    const pr = await p5.evaluate(async C => { const c = await caches.open(C); await c.put('/voice/hd1-00000000.mp3', new Response('old'));
-      await fetch('voice/he.js', { cache:'no-store' }); await new Promise(r => setTimeout(r, 500));
-      return (await c.keys()).map(r => new URL(r.url).pathname); }, CACHE);
-    if(pr.includes('/voice/hd1-00000000.mp3') || !pr.includes('/voice/' + HD.d1)) fail('number packs: a new voice/he.js kept an old d1 file or deleted the one it names');
+    await p5.evaluate(async V => (await caches.open(V)).put('/voice/hd1-00000000.mp3', new Response('old')), VOICES);
+    await p5.reload(); await p5.waitForSelector('#app *');
+    if(!await until(async () => !(await names(p5, VOICES)).includes('/voice/hd1-00000000.mp3'))) fail('number packs: an old d1 file was kept');
+    if(!(await names(p5, VOICES)).includes('/voice/' + HD.d1)) fail('number packs: the d1 file in use was deleted');
     await ctx5.close(); extra.clear();
+    // a browser that is too old for one of the files (it refuses the whole file), or a file that did not arrive: a plain message, never an empty
+    // screen; with only the voice lists missing the game opens
+    for(const [what, set, want] of [['an old browser', () => extra.set('/math.js', 'const x = a ?!? b;'), 'צריך לעדכן את המכשיר'], ['a missing file', () => broken.add('/slime.js'), 'המשחק לא נטען עד הסוף'],
+      ['a page in place of a file', () => extra.set('/tour.js', '<!DOCTYPE html><html></html>'), 'המשחק לא נטען עד הסוף'], ['no voice lists', () => { broken.add('/voice/he.js'); broken.add('/voice/index.js'); }, '']]){
+      set(); const c = await browser.newContext({ viewport:{ width:393, height:851 }, serviceWorkers:'block' }), q = await c.newPage(); await q.goto(base); await q.waitForTimeout(what === 'an old browser' ? 1300 : 200);
+      const m = await q.evaluate(() => [(document.querySelector('#cantrun h1') || {}).textContent || '', !!document.querySelector('.plist .btn'), document.querySelectorAll('#again').length].join('|'));
+      if(m !== (want ? `${want}|false|1` : '|true|0')) fail(`${what}: ${m}`);
+      if(want) await q.screenshot({ path:path.join(__dirname, 'out', `cantrun-${want.length}.png`) });
+      await c.close(); extra.clear(); broken.clear(); }
+    await updates(browser, base, { fail, names, until, VF });
   } catch(e) { fail(e.message.split('\n')[0]); }
   if(csp.length) fail('CSP violations: ' + csp.join(', '));
   if(outside.length) fail('requests outside the site: ' + [...new Set(outside)].join(', '));

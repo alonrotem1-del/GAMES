@@ -24,11 +24,32 @@ function fitScreen(){
 fitScreen(); addEventListener('orientationchange', ()=>setTimeout(fitScreen, 250));
 /* web version on a real site (not the Android app, not a preview frame): keep a copy for playing without internet */
 if('serviceWorker' in navigator && !window.Capacitor && window.top === window && (location.protocol === 'https:' || location.hostname === 'localhost')){
-  addEventListener('load', ()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-  // the first visit: the voice files asked for before the offline copy took over the page did not pass through it, so they are asked
-  // again through it (it saves them; the browser usually still has them)
-  if(!navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', ()=>Object.keys(VOICE.packs)
-    .forEach(id=>VOICE.packs[id].then(()=>{ const f = voiceFile(id); if(f) fetch('voice/' + f).catch(()=>{}); }, ()=>{})), {once:true});
+  const sw = navigator.serviceWorker, tell = (w, m)=>{ if(w && sw.controller) w.postMessage(m); }; let first = !sw.controller, asked = 0;
+  /* the game opens from the saved copy (sw.js), and only once this page has all its files does it ask the site for a newer version ('ready').
+     A new sw.js that is saved and waiting may then take over ('switch'): the next opening is the new version */
+  const ready = ()=>{ asked = Date.now(); tell(sw.controller, 'ready'); };
+  addEventListener('load', ()=>sw.register('sw.js').then(reg=>{
+    const on = w=>{ if(!w) return; if(w.state==='installed') tell(w, 'switch'); else w.addEventListener('statechange', ()=>{ if(w.state==='installed') tell(w, 'switch'); }); };
+    on(reg.waiting || reg.installing); reg.addEventListener('updatefound', ()=>on(reg.installing)); ready();
+  }).catch(()=>{}));
+  // a game left open for hours (an iPad's home screen keeps it): asked again when the child comes back to it
+  addEventListener('visibilitychange', ()=>{ if(!document.hidden && asked && Date.now() - asked > 6*3600e3) ready(); });
+  sw.addEventListener('message', e=>{ if(e.data==='new') openNewer(true); });
+  sw.addEventListener('controllerchange', ()=>{
+    if(!first){ openNewer(true); return; } first = false;
+    // the first visit: the voice files asked for before the offline copy took over the page did not pass through it, so they are asked
+    // again through it (it saves them; the browser usually still has them)
+    Object.keys(VOICE.packs).forEach(id=>VOICE.packs[id].then(()=>{ const f = voiceFile(id); if(f) fetch('voice/' + f).catch(()=>{}); }, ()=>{}));
+  });
+}
+/* a newer version is saved on the device: opened at once while only the list of children is on the screen, or the next time it shows, never in
+   the middle of something. At most once in ten minutes, so a site that keeps changing its answer cannot make the page open again and again */
+let NEWER = false;
+function openNewer(is){
+  if(is) NEWER = true;
+  if(!NEWER || !document.querySelector('#plist') || document.querySelector('.overlay')) return;
+  try{ if(Date.now() - (+sessionStorage.getItem('robi-newer') || 0) < 6e5) return; sessionStorage.setItem('robi-newer', Date.now()); }catch(e){ return; }
+  location.reload();
 }
 const clone = o => JSON.parse(JSON.stringify(o));
 function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -295,6 +316,11 @@ addEventListener('visibilitychange', ()=>{ if(document.hidden){ actTick(); ACT =
 /* =========================================================
    SPEECH & SOUND
    ========================================================= */
+/* the app in the background (the home button, another app, a locked screen): the voice and the sounds stop, and the audio rests. A line asked for
+   while nobody is there waits for the return, and only the last one is said (deviceSpeak and ac() start nothing either) */
+function goQuiet(){ hush(); if(AC && AC.state==='running'){ try{ AC.suspend().catch(()=>{}); }catch(e){} } }
+addEventListener('visibilitychange', ()=>{ if(document.hidden) goQuiet(); });
+const backAgain = ()=>new Promise(res=>{ const f = ()=>{ if(!document.hidden){ removeEventListener('visibilitychange', f); res(); } }; addEventListener('visibilitychange', f); });
 let voice=null, heVoice=null, heTag='he-IL';
 function pickVoices(){
   if(!('speechSynthesis' in window)) return;
@@ -308,6 +334,7 @@ function pickVoices(){
 }
 if('speechSynthesis' in window){ pickVoices(); speechSynthesis.onvoiceschanged = pickVoices; }
 function deviceSpeak(text, lang, rate){
+  if(document.hidden) return Promise.resolve();
   if(NATIVE && CP.TextToSpeech){
     const tts = CP.TextToSpeech;
     const opts = { text, lang: lang==='he'?heTag:'en-US', rate: lang==='he' ? 1.0 : (rate || (S?S.settings.rate:0.8)), pitch: lang==='he'?1.0:1.08, volume:1.0, category:'ambient', queueStrategy:0 };
@@ -410,6 +437,7 @@ async function playVoice(text, rate, he, quick){
 }
 /* Hebrew resolves true when Robi said it (or a newer line cut it), false when there was no voice to say it */
 function speak(text, lang, rate, quick){
+  if(document.hidden){ voiceStop(); const my = VOICE.seq; return backAgain().then(()=>my === VOICE.seq ? speak(text, lang, rate, quick) : lang === 'he' || undefined); }
   if(lang === 'he'){
     const dv = heDev(heWords(text));      // the device voice reads π and a unit's abbreviation in words (core.js heDev); the recordings keep their keys
     if(!heRec(text)){ voiceStop(); return deviceSpeak(dv, lang, rate).then(()=>true); }
@@ -916,6 +944,7 @@ if(!NATIVE && 'speechSynthesis' in window && (/iP(hone|ad|od)/.test(navigator.pl
   addEventListener('touchend', unlock, true); addEventListener('click', unlock, true);
 }
 function ac(){
+  if(document.hidden) return null;      // in the background: no sound, and nothing wakes the audio (goQuiet)
   if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; }
     try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){} }   // iPad: sound plays like a video app, also with the silent switch on
   if(AC.state!=='running'){ try{ const r = AC.resume(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }   // iPad: also 'interrupted' (a call, Siri, another app)
@@ -1712,6 +1741,7 @@ function splash(){
     app.appendChild(o); transferBox(o.querySelector('.xbox'), false); o.querySelector('#x-close').onclick = ()=>o.remove(); };
   list.appendChild(add);
   list.appendChild(imp);
+  openNewer();
 }
 function enterProfile(p){
   ac(); SFX.tap();
@@ -2135,7 +2165,7 @@ async function boot(){
     try{ if(CP.Preferences && !ENT){ const r = await CP.Preferences.get({key:ENT_KEY}); if(r && (r.value === 'full' || r.value === 'code')) setFull(r.value); } }catch(e){}
     try{ billingInit(); }catch(e){ console.warn(e); }
     try{ if(CP.TextToSpeech){ await heCheck(); [1000, 3000, 7000].forEach(ms=>setTimeout(heCheck, ms)); } }catch(e){}      // the speech engine may still be starting
-    if(CP.App) CP.App.addListener('backButton', androidBack);
+    if(CP.App){ CP.App.addListener('backButton', androidBack); CP.App.addListener('pause', goQuiet); }
   }
   splash();
 }
