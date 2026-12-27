@@ -6,7 +6,7 @@
        out every kind of exercise the same as that CSS without the growth part
    Usage: node lesson-fill.js   ("lesson fill ok" at the end) */
 const path = require('path'), fs = require('fs');
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), { touch, IPAD, IPAD_SMALL } = require('./lib/device.js');
 const ROBI = process.env.ROBI_DIR || path.join(__dirname, '..', 'robi');
 const GAME = 'file://' + ROBI + '/index.html';
 const CSS = fs.readFileSync(path.join(ROBI, 'app.css'), 'utf8');
@@ -52,7 +52,7 @@ const MA = [['g1.add10', 1], ['g2.mul', 2], ['g3.table', 1], ['g5.equiv', 1], ['
 (async () => {
   const browser = await chromium.launch();
   const open = async (vp, coach) => {
-    const ctx = await browser.newContext({ viewport:vp, deviceScaleFactor:1, isMobile:vp.width < 600, hasTouch:true, reducedMotion:'reduce' });
+    const ctx = await browser.newContext(touch(vp, { reducedMotion:'reduce' }));
     await ctx.addInitScript(() => { window.SpeechSynthesisUtterance = class { constructor(t){ this.text = t; } };
       const ss = window.speechSynthesis; if(ss){ ss.getVoices = () => []; ss.speak = u => setTimeout(() => u.onend && u.onend(), 10); ss.cancel = () => {}; } });
     const p = await ctx.newPage(); p.on('pageerror', e => fail(`pageerror ${vp.width}x${vp.height}: ${e.message}`));
@@ -65,7 +65,7 @@ const MA = [['g1.add10', 1], ['g2.mul', 2], ['g3.table', 1], ['g5.equiv', 1], ['
   try {
     // (a) every maths skill with a picture: the picture above the keypad, the answers on the screen
     for(const vp of [{ width:360, height:800 }, { width:375, height:812 }, { width:390, height:844 }, { width:393, height:852 }, { width:412, height:846 },
-                     { width:412, height:915 }, { width:768, height:1024 }, { width:820, height:1180 }]){
+                     { width:412, height:915 }, { width:600, height:960 }, { width:768, height:1024 }, { width:820, height:1180 }, IPAD, IPAD_SMALL]){
       const { ctx, p } = await open(vp, false);
       const r = await p.evaluate(async () => { const bad = []; let pics = 0;
         for(const sk of Object.keys(SK)){ if(!/^g\d\./.test(sk)) continue;

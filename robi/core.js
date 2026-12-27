@@ -18,8 +18,10 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function fitScreen(){
   const m = document.querySelector('meta[name=viewport]'); if(!m) return;
   const land = matchMedia('(orientation: landscape)').matches, a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
-  const cw = land ? b : a, ch = land ? a : b, s = Math.min(cw/480, ch/740);
-  m.setAttribute('content', s > 1.15 && matchMedia('(pointer: coarse)').matches ? `width=${Math.round(cw/s)}, viewport-fit=cover` : 'width=device-width, initial-scale=1, viewport-fit=cover');
+  // 860 px high, not a phone's 740: the browser's own bars take some of it (an iPad in Safari has 790 left), and a lesson has to have the room to grow
+  // into (app.css, "tall screens"). The limit of 1.1 keeps a small tablet (600x960) scaled too
+  const cw = land ? b : a, ch = land ? a : b, s = Math.min(cw/480, ch/860);
+  m.setAttribute('content', s > 1.1 && matchMedia('(pointer: coarse)').matches ? `width=${Math.round(cw/s)}, viewport-fit=cover` : 'width=device-width, initial-scale=1, viewport-fit=cover');
 }
 fitScreen(); addEventListener('orientationchange', ()=>setTimeout(fitScreen, 250));
 /* web version on a real site (not the Android app, not a preview frame): keep a copy for playing without internet */

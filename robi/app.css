@@ -30,7 +30,10 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .en{direction:ltr;unicode-bidi:isolate;font-family:var(--display)}
 .pad{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-#app{height:100%;display:flex;flex-direction:column;max-width:520px;margin:0 auto;position:relative}
+/* --col: the width of the game's column. A tablet held upright (core.js fitScreen lays it out about 600 px wide) is filled from edge to edge */
+:root{--col:520px}
+@media (min-width:530px) and (min-height:741px) and (pointer:coarse){ :root{--col:640px} }
+#app{height:100%;display:flex;flex-direction:column;max-width:var(--col);margin:0 auto;position:relative}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
 
 /* ---------- Robi ---------- */
@@ -636,7 +639,7 @@ button.readme{border:none;font-family:inherit}
 .dock .mfields.frac .fbox.whole{height:62px}
 /* column exercises (במאונך): a digit grid solved from the ones column; the active column is lit up by the band */
 .colcard{padding:10px 8px}
-.colg{--vh:7.6vh;--cw:clamp(36px,min(calc((min(100vw,520px) - 64px) / var(--n)),var(--vh)),64px);--cg:3px;position:relative;display:grid;grid-template-columns:repeat(var(--n),var(--cw));column-gap:var(--cg);
+.colg{--vh:7.6vh;--cw:clamp(36px,min(calc((min(100vw,var(--col)) - 64px) / var(--n)),var(--vh)),64px);--cg:3px;position:relative;display:grid;grid-template-columns:repeat(var(--n),var(--cw));column-gap:var(--cg);
   justify-items:center;align-items:center;color:var(--ink);font-family:var(--display);font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
 .colg>span{position:relative;z-index:1}
 .colg .band{position:absolute;top:-6px;bottom:-6px;left:calc(var(--x,1) * (var(--cw) + var(--cg)));width:var(--cw);border-radius:var(--r-s);
@@ -657,7 +660,7 @@ button.readme{border:none;font-family:inherit}
 .colg .pop{animation:cpop .45s ease}
 @keyframes cpop{from{transform:scale(.2);opacity:0}60%{transform:scale(1.35)}to{transform:none;opacity:1}}
 .excard .colcard{background:color-mix(in srgb,var(--cyan) 15%,var(--paper))}
-.excard .colg{--cw:clamp(30px,min(calc((min(100vw,520px) - 100px) / var(--n)),var(--vh)),64px)}   /* the worked example: the card sits in a padded card */
+.excard .colg{--cw:clamp(30px,min(calc((min(100vw,var(--col)) - 100px) / var(--n)),var(--vh)),64px)}   /* the worked example: the card sits in a padded card */
 /* where the browser knows container units, the columns are sized from the card itself (nested cards and desktop scrollbars included) */
 @supports (width:1cqi){ .colcard{container-type:inline-size} .colg,.excard .colg{--cw:clamp(30px,min(calc((100cqi - (var(--n) - 1) * var(--cg)) / var(--n)),var(--vh)),64px)} }
 @media (max-height:700px){ .coldock .key{height:42px;font-size:26px} .coldock{padding-top:10px} .colcard{padding:6px} .colg{--vh:7vh} .colg .cs{height:calc(var(--cw) * .46)}
@@ -921,7 +924,7 @@ button.readme{border:none;font-family:inherit}
    height as drawn (in px), --u one of its px once grown. It grows only as far as its width lets Robi and the pet stand side by side (280 px
    wide at --u 1px), so no empty sky opens above it. Without container units (an old WebView) it stays as drawn */
 .scene{--shn:196;--u:1px;position:relative;flex:1 0 calc(var(--shn) * 1px);overflow:hidden;border-radius:var(--r-l);
-  max-height:min(calc(var(--shn) * 1.75px), calc((min(100vw, 520px) - 32px) * var(--shn) / 280))}
+  max-height:min(calc(var(--shn) * 1.75px), calc((min(100vw, var(--col)) - 32px) * var(--shn) / 280))}
 @supports (width:1cqh){ .scene{container-type:size;--u:clamp(1px, min(calc(100cqh / var(--shn)), calc(100cqw / 280)), 1.75px)} }
 .scene .planet{position:absolute;left:-12%;right:-12%;bottom:calc(-140 * var(--u));height:calc(212 * var(--u));border-radius:50%;background:radial-gradient(70% 60% at 50% 18%,var(--lilac),var(--lilac-deep));box-shadow:inset 0 6px 0 rgba(255,255,255,.18)}
 .scene .cr{position:absolute;border-radius:50%;background:rgba(34,36,94,.22)}
@@ -1025,7 +1028,16 @@ button.readme{border:none;font-family:inherit}
   .shopbtn{gap:12px}.shopbtn b{font-size:25px}
   .shopbtn .fan{width:62px;height:60px}.shopbtn .fan .fc{width:36px;height:49px;margin-left:-18px}.shopbtn .port{width:48px;height:48px}.shopbtn .goo{width:52px;height:42px}
 }
-/* a tablet: bigger again (the column stays 520 px wide, as every screen of the game) */
+/* a tablet held upright (about 598x792 in an iPad's Safari, 598x842 from the home screen: core.js fitScreen) */
+@media (min-width:530px) and (min-height:760px) and (max-height:899px){
+  .hub{gap:16px;padding-bottom:18px}
+  .go{--gb:33px;padding:18px 20px 20px 24px}.go small{font-size:19px;margin-bottom:12px}.go .gw i{width:72px;height:72px;font-size:43px}.go .gp{width:80px;height:80px}.go .gp .ic{width:36px;height:36px}
+  .doors{gap:16px}.door{padding:20px 22px 22px;row-gap:18px}.door b{font-size:31px}.door .dg{font-size:22px;padding:8px 10px 9px}.door .bar{height:20px}
+  .shopbtn{min-height:104px;padding-inline:24px 18px;gap:14px}.shopbtn b{font-size:29px}
+  .shopbtn .fan{width:70px;height:66px}.shopbtn .fan .fc{width:41px;height:55px;margin-left:-20px}.shopbtn .port{width:55px;height:55px}.shopbtn .goo{width:60px;height:48px}
+  .hub>.go{max-height:180px}.hub>.doors{max-height:150px}.hub>.shopbtn{max-height:130px}
+}
+/* a bigger window still */
 @media (min-width:600px) and (min-height:900px){
   .hub{gap:20px;padding-bottom:24px}
   .go{--gb:36px;padding:24px 24px 26px 28px;column-gap:20px}.go small{font-size:20px;margin-bottom:16px}.go .gw i{width:88px;height:88px;font-size:52px}
@@ -1055,6 +1067,7 @@ button.readme{border:none;font-family:inherit}
   .shophub .tour-dot{top:12px;inset-inline-end:12px;width:38px;height:38px;font-size:21px} }
 /* (the bigger names only where a tile is wide enough for "תלבושות לרובי" in one line: not on a 360 px phone) */
 @media (min-height:760px) and (min-width:380px){ .shophub .item b{font-size:24px} }
+@media (min-width:530px) and (min-height:760px) and (max-height:899px){ .shophub .parts{gap:16px} .shophub .art{height:132px;--k:1.6} .shophub .item b{font-size:28px} .shophub .item small{font-size:18px} }      /* a tablet held upright */
 @media (min-width:600px) and (min-height:900px){ .shophub .parts{gap:18px} .shophub .art{height:190px;--k:2.2} .shophub .item b{font-size:32px} .shophub .item small{font-size:20px}
   .shophub .tour-dot{width:48px;height:48px;font-size:28px} }
 /* the tab row of the shop's parts (shopTabs, rewards.js): all six in view on a phone, so a child sees from any part where the others are;
@@ -1183,6 +1196,7 @@ button.readme{border:none;font-family:inherit}
 .sitem{min-width:0;padding-inline:2px}
 .sitem .mini svg{width:100%;height:100%;overflow:hidden}
 .sitem.lock .mini{opacity:.55}
+@media (min-width:530px) and (min-height:741px){ .sitem .sw{width:54px;height:54px} .sitem .mini{width:86px;height:83px} .sitem .cost{font-size:19px} }      /* a tablet's tiles are wider: the pictures grow with them */
 /* gold stages (core.js) */
 .wnode.gold{background:radial-gradient(circle at 40% 35%,#fffbe6,#ffe27a 70%);box-shadow:0 6px 0 #c99700,0 0 0 4px #ffd23f,0 0 22px 6px rgba(255,210,63,.75);animation:goldglow 1.6s ease-in-out infinite alternate}
 @keyframes goldglow{to{box-shadow:0 6px 0 #c99700,0 0 0 4px #ffe680,0 0 34px 12px rgba(255,210,63,.95)}}
@@ -1308,6 +1322,8 @@ button.readme{border:none;font-family:inherit}
   /* a maths picture (dots to count, apples...) over the keypad fills even a 900px phone, so it grows only on a tablet: its last row never
      goes under the keypad (with a fraction's fields too: this comes after their rule) */
   .stage:has(> .mvis:not(.colcard)){--g:clamp(0px, var(--H) - 900px - var(--c), 300px)}
+  /* (an iPad in Safari, 790 px: a picture over the fraction's fields keeps clear of the keypad with a little less air) */
+  @media (max-height:799px){ .stage:has(> .mvis):has(.mfields.frac){gap:11px} .stage:has(> .mvis):has(.mfields.frac) .mexpr{padding-block:9px} }
   /* and these stay as they are: a long card with its own button */
   .stage:has(> .simon),.stage:has(> .excard),.stage:has(> .card > .word:first-child){--g:0px}
   .stage>.prompt{margin-bottom:auto}
@@ -1369,16 +1385,16 @@ button.readme{border:none;font-family:inherit}
   .card .pic{font-size:min(150px, 96px + var(--g)*.3)}
   .card .word{font-size:min(64px, 42px + var(--g)*.06)}
 }
-/* a tablet: the lesson takes a wider column (the other screens keep theirs), and spell and order, which use little of it, get bigger
-   pictures, slots and tiles than a phone's caps allow */
-@media (min-width:700px) and (min-height:900px){
+/* a tablet held upright (or a big window): the lesson takes the wider column everywhere, and spell and order, which use little of its height,
+   get bigger pictures, slots and tiles than a phone's caps allow (the letters may take two rows) */
+@media (min-width:530px) and (min-height:760px){
   #app:has(> #stage){max-width:640px}
-  .tilehead .tpic{width:190px;height:190px;font-size:124px}
-  .tilehead .saybig.mid{width:116px;height:116px;font-size:52px}
-  .tslots .tslot{height:84px;flex-basis:66px;font-size:42px}
-  .tslots.words .tslot{height:72px;min-width:72px;font-size:34px}
-  .tile{height:90px;min-width:76px;font-size:48px}
-  .tiles.words .tile{height:80px;font-size:34px}
+  .tilehead .tpic{width:min(190px, 120px + var(--g)*.5);height:min(190px, 120px + var(--g)*.5);font-size:min(124px, 80px + var(--g)*.3)}
+  .tilehead .saybig.mid{width:min(116px, 92px + var(--g)*.2);height:min(116px, 92px + var(--g)*.2);font-size:min(52px, 40px + var(--g)*.1)}
+  .tslots .tslot{height:min(84px, 64px + var(--g)*.12);flex-basis:min(66px, 54px + var(--g)*.08);font-size:min(42px, 34px + var(--g)*.05)}
+  .tslots.words .tslot{height:min(72px, 56px + var(--g)*.12);min-width:72px;font-size:min(34px, 28px + var(--g)*.05)}
+  .tile{height:min(90px, 68px + var(--g)*.13);min-width:min(80px, 68px + var(--g)*.1);font-size:min(48px, 38px + var(--g)*.06)}
+  .tiles.words .tile{height:min(80px, 62px + var(--g)*.12);font-size:min(34px, 28px + var(--g)*.05)}
   .tilehe{font-size:28px}
 }
 /* the goal's targets grow with the pitch (at its usual 400px they are as before) */
