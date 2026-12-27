@@ -274,15 +274,15 @@ const probe = () => {
         // a progress code from another device: one that only brings a child who is already here goes in; one with a new child does not
         const toasts = [], tl = toastLite; toastLite = t => { toasts.push(t); tl(t); };
         const xfer = async (name, stars) => {
-          const keep = STORE, kS = S, kid = Object.assign(newProfile({ name, grade:2 }), { stars });
+          const keep = STORE, kS = S, kid = Object.assign(newProfile({ name, grade:2 }), { stars, done:{ 'from-code':true } });
           STORE = { profiles:[kid], cur:kid.id }; const code = await progressCode(); STORE = keep; S = kS;
           splash(); const ov = h('div', 'overlay pad', '<div class="xbox"></div>'); app.appendChild(ov); transferBox(ov.querySelector('.xbox'), false);
           ov.querySelector('[data-x="in"]').value = code; ov.querySelector('[data-x="get"]').click(); await new Promise(res => setTimeout(res, 400));
           toasts.length = 0; const yes = ov.querySelector('[data-x="yes"]'); if(yes) yes.click(); await new Promise(res => setTimeout(res, 1200));
           document.querySelectorAll('.overlay').forEach(x => x.remove());
-          return { toast:toasts.join(' | '), kids:STORE.profiles.length, stars:(STORE.profiles.find(x => x.name === name) || {}).stars };
+          return { toast:toasts.join(' | '), kids:STORE.profiles.length, stars:(STORE.profiles.find(x => x.name === name) || {}).stars, done:!!((STORE.profiles.find(x => x.name === name) || {}).done || {})['from-code'] };
         };
-        o.update = await xfer('דני', 77); o.add = await xfer('נוי', 5);
+        o.had = STORE.profiles.find(x => x.name === 'דני').stars; o.update = await xfer('דני', 77); o.add = await xfer('נוי', 5);
         toastLite = tl;
         return o;
       });
@@ -290,7 +290,7 @@ const probe = () => {
       if(!r.owned || !r.crownOnly) fail('(f) the rare card bought in the test stays, and the rarest cards are for crowns again: ' + JSON.stringify({ owned:r.owned, crownOnly:r.crownOnly }));
       if(r.farFree || !r.replay || !r.notDoneSheet) fail('(f) a stage past the free part: finished in the test, it plays again; not finished, the full game\'s sheet: ' + JSON.stringify({ farFree:r.farFree, replay:r.replay, notDoneSheet:r.notDoneSheet }));
       if(!r.billing.includes('NativePurchases.getPurchases')) fail('(f) the locked build does not ask Google Play Billing on start: ' + r.billing.join());
-      if(r.update.kids !== 3 || r.update.stars !== 77 || !/הועברה/.test(r.update.toast)) fail('(f) a progress code for a child already on the device did not go in: ' + JSON.stringify(r.update));
+      if(r.update.kids !== 3 || !r.update.done || r.update.stars !== Math.max(r.had, 77) || !/הועברה/.test(r.update.toast)) fail('(f) a progress code for a child already on the device did not go in, or it lowered the child: ' + JSON.stringify(r.update));
       if(r.add.kids !== 3 || r.add.stars !== undefined || !/במשחק החינמי יש מקום/.test(r.add.toast)) fail('(f) a progress code with a new child went in on the free part: ' + JSON.stringify(r.add));
       await q.context().close();
     }
