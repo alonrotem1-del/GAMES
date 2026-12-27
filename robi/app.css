@@ -5,7 +5,7 @@
   --sky:#16185c; --sky-deep:#0b0c3b; --sky-lift:#272c8a; --sky-line:#3a40a8;
   --paper:#fff8ec; --paper-deep:#e6d9c3; --ink:#22245e; --ink-soft:#6a6da6;
   --sun:#ffc93c; --sun-deep:#d99a0b; --mint:#38d88f; --mint-deep:#1f9e66;
-  --coral:#ff6f61; --coral-deep:#c94236; --cyan:#53d3f5; --pink:#ff8fcf; --lilac:#a99bff; --lilac-deep:#7564e0;
+  --coral:#ff6f61; --coral-deep:#c94236; --on-coral:#4a0f0a; --cyan:#53d3f5; --pink:#ff8fcf; --lilac:#a99bff; --lilac-deep:#7564e0;
   --wrong-bg:#ffd9d3; --grass:#35b665; --grass-2:#2ea158; --line-w:#f4fff6; --fg:#f6f4ff; --fg-soft:#bfbbf2; --on-mint:#073c26; --on-sun:#4a3300;
   --display:'Fredoka','Varela Round',system-ui,sans-serif;
   --body:'Varela Round','Fredoka',system-ui,sans-serif;
@@ -218,7 +218,7 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .yn{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .yn button{font-size:30px;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .yn .yes{background:var(--mint);color:var(--on-mint);box-shadow:0 7px 0 var(--mint-deep)}
-.yn .no{background:var(--coral);color:var(--paper);box-shadow:0 7px 0 var(--coral-deep)}
+.yn .no{background:var(--coral);color:var(--on-coral);box-shadow:0 7px 0 var(--coral-deep)}
 .yn .e{font-size:34px}
 .yn button.dim{opacity:.4}
 .simon{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
@@ -289,6 +289,7 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .sitem .cost{font-size:16px;font-family:var(--display);font-weight:700;color:var(--sun)}
 .sitem.on{outline:4px solid var(--mint);outline-offset:-4px}
 .sitem.lock{opacity:.75}
+.sitem.can .cost{color:var(--on-sun);background:var(--sun);border-radius:99px;padding:1px 9px}
 .form{display:flex;flex-direction:column;gap:12px}
 .setrow{display:flex;align-items:center;gap:12px;background:var(--sky-lift);border-radius:var(--r-m);padding:12px 14px}
 .setrow label{flex:1;font-size:17px;line-height:1.3}
@@ -304,7 +305,7 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .tips li{margin-inline-start:18px;margin-bottom:6px}
 .gate{display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;padding-top:30px}
 .gate input{font-size:30px;width:140px;text-align:center;border-radius:var(--r-s);border:none;padding:10px;font-family:var(--display)}
-.danger{background:var(--coral);color:var(--paper);box-shadow:0 5px 0 var(--coral-deep);font-size:18px;padding:12px 18px}
+.danger{background:var(--coral);color:var(--on-coral);box-shadow:0 5px 0 var(--coral-deep);font-size:18px;padding:12px 18px}
 .note{font-size:15px;color:var(--fg-soft);line-height:1.5}
 
 /* English level 2 (english-levels.js): a word to read, spellings to pick, words and sentences built from tiles (left to right) */
@@ -1218,7 +1219,7 @@ button.readme{border:none;font-family:inherit}
 /* a name can be up to 64 letters with no space (NAME_MAX): it wraps inside its own box instead of pushing the page sideways */
 .pbtn b,.xpick .setrow b,.psh,#reset,#rz label,.parents .tabs button,.scene .say,.overlay h2,.gnote,.pd-title,.pd-empty h2{overflow-wrap:anywhere}
 .parents .tabs button{max-width:100%}
-[data-s]{display:flex;flex-direction:column;gap:14px}
+.parents [data-s]{display:flex;flex-direction:column;gap:14px}      /* the parents' parts only: the shop's packs carry data-s too */
 @media (max-width:389px){
   .hud{gap:5px}
   .hud .me{padding-right:10px;font-size:17px}
@@ -1269,7 +1270,7 @@ button.readme{border:none;font-family:inherit}
 .match .drill-opts .btn{font-size:26px;padding:12px 4px;min-height:64px}
 .match .drill-opts .btn.big{font-size:38px}
 .match .drill-opts .btn.right{background:var(--mint);color:var(--on-mint);box-shadow:0 4px 0 var(--mint-deep)}
-.match .drill-opts .btn.wrong{background:var(--coral);color:#fff;opacity:.85}
+.match .drill-opts .btn.wrong{background:var(--coral);color:var(--on-coral);opacity:.85}
 .match .drill-end{font-family:var(--display);font-size:24px;text-align:center}
 .match .ev.power{background:color-mix(in srgb,var(--sun) 30%,var(--sky-lift))}
 .match .ev.up{background:color-mix(in srgb,var(--cyan) 35%,var(--sky-lift));font-weight:700}

@@ -16,9 +16,11 @@
    (k) the hub's tiles: every name in one line; the pet as big on its tile whatever its stage, and inside it (a grown pet's sparkle too)
    (l) the tab row: all six tabs in view on a phone, none under 44 px; each tab's picture is its tile's (the aids' bulb, the ship's porthole)
    (m) the open part's tab does nothing: tapped, the screen and its Back stay (the slime lab opened from the creatures' home goes back there)
+   (n) the hub's six tiles are in view with no scrolling on a tablet; a pack is one low row (under 70 px), so the child's cards are near; the wardrobe
+       shows what the child has the stars for in full colour, and only the rest dimmed; a price on yellow has a dark drawn star, not the yellow emoji
    Usage: node shop-hub.js   (prints "shop hub ok" when every check passes) */
 const path = require('path');
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), { touch, IPAD, IPAD_SMALL, IPAD_SIDE } = require('./lib/device.js');
 const GAME = 'file://' + path.join(__dirname, '..', 'robi', 'index.html');
 const OUT = path.join(__dirname, 'out', 'shop-hub'); require('fs').mkdirSync(OUT, { recursive:true });
 const TIPS = { tour:true, gift:true, team:true, match5:true, slime:true, pet:true, crea:true, v143:true, cele:true, chooser:true, flip:true };
@@ -55,7 +57,7 @@ const sideways = () => { const W = innerWidth, out = [], de = document.documentE
 (async () => {
   const browser = await chromium.launch();
   const open = async (vp, fav, team) => {
-    const ctx = await browser.newContext({ viewport:vp, deviceScaleFactor:1, isMobile:vp.width < 600, hasTouch:true });
+    const ctx = await browser.newContext(touch(vp));
     await ctx.addInitScript(() => { window.SpeechSynthesisUtterance = class { constructor(t){ this.text = t; } };
       const ss = window.speechSynthesis; if(ss){ ss.getVoices = () => []; ss.speak = u => setTimeout(() => u.onend && u.onend(), 10); ss.cancel = () => {}; } });
     const p = await ctx.newPage(); p.on('pageerror', e => fail(`pageerror (${fav}): ${e.message}`));
@@ -177,7 +179,7 @@ const sideways = () => { const W = innerWidth, out = [], de = document.documentE
     await ctx.close();
 
     // (h) the home screen never scrolls, with and without a team, for both favourites
-    for(const vp of [{ width:320, height:568 }, { width:393, height:852 }, { width:820, height:1180 }]){
+    for(const vp of [{ width:320, height:568 }, { width:393, height:852 }, { width:600, height:960 }, { width:820, height:1180 }, IPAD, IPAD_SMALL]){
       for(const [fav, team] of [['ball', true], ['squish', false]]){
         ({ ctx, p } = await open(vp, fav, team));
         const s = await p.evaluate(() => { const de = document.scrollingElement, hub = document.querySelector('.hub');
@@ -221,7 +223,7 @@ const sideways = () => { const W = innerWidth, out = [], de = document.documentE
       } finally { Object.assign(window, R); S.lastSubj = last; }
       return { n:seen.size, bad, ...out };
     };
-    for(const vp of [{ width:320, height:568 }, { width:360, height:800 }, { width:375, height:812 }, { width:393, height:852 }, { width:412, height:915 }, { width:820, height:1180 }]){
+    for(const vp of [{ width:320, height:568 }, { width:360, height:800 }, { width:375, height:812 }, { width:393, height:852 }, { width:412, height:915 }, { width:820, height:1180 }, IPAD]){
       ({ ctx, p } = await open(vp, 'ball', false));
       await p.evaluate(() => document.fonts.ready);
       const c = await p.evaluate(CARDS), sz = `${vp.width}x${vp.height}`;
@@ -239,7 +241,7 @@ const sideways = () => { const W = innerWidth, out = [], de = document.documentE
 
     // (j) a door's name and its mark: the name's text is never wider than its own cell (so it never runs under the mark)
     for(const vp of [{ width:320, height:568 }, { width:360, height:640 }, { width:360, height:800 }, { width:375, height:812 }, { width:380, height:800 }, { width:390, height:844 },
-                     { width:393, height:852 }, { width:412, height:915 }, { width:428, height:926 }, { width:768, height:1024 }, { width:820, height:1180 }, { width:1180, height:820 }]){
+                     { width:393, height:852 }, { width:412, height:915 }, { width:428, height:926 }, { width:768, height:1024 }, { width:820, height:1180 }, IPAD, IPAD_SMALL, IPAD_SIDE]){
       ({ ctx, p } = await open(vp, 'ball', false));
       await p.evaluate(() => document.fonts.ready);
       const d = await p.evaluate(() => [...document.querySelectorAll('.door')].map(x => { const b = x.querySelector('b'), g = x.querySelector('.dg'), r = new Range(); r.selectNodeContents(b);
@@ -256,7 +258,7 @@ const sideways = () => { const W = innerWidth, out = [], de = document.documentE
         const r = b.getBoundingClientRect(); for(const e of b.querySelectorAll('.art *')){ const q = e.getBoundingClientRect(); if(q.width && (q.top < r.top || q.bottom > r.bottom || q.left < r.left || q.right > r.right)) { out.outside.push(b.dataset.t); break; } } }
       const pet = document.querySelector('.shophub .item[data-t="pet"] .psvg'); out.pet = pet ? Math.round(pet.getBoundingClientRect().width) : 0;
       return out; };
-    for(const vp of [{ width:320, height:568 }, { width:360, height:800 }, { width:393, height:852 }, { width:768, height:1024 }, { width:820, height:1180 }]){
+    for(const vp of [{ width:320, height:568 }, { width:360, height:800 }, { width:393, height:852 }, { width:768, height:1024 }, { width:820, height:1180 }, IPAD, IPAD_SMALL]){
       const sizes = [];
       for(const xp of [5, 30]){      // a baby fox, a grown one (with its sparkle)
         ({ ctx, p } = await open(vp, 'ball', false));
@@ -271,7 +273,7 @@ const sideways = () => { const W = innerWidth, out = [], de = document.documentE
     }
 
     // (l) the tab row on a phone: all six in view, none under 44 px; each tab's picture is its tile's
-    for(const vp of [{ width:320, height:568 }, { width:360, height:800 }, { width:393, height:852 }, { width:412, height:915 }, { width:820, height:1180 }]){
+    for(const vp of [{ width:320, height:568 }, { width:360, height:800 }, { width:393, height:852 }, { width:412, height:915 }, { width:820, height:1180 }, IPAD]){
       ({ ctx, p } = await open(vp, 'ball', false));
       await tap(p, '#h-shop');
       const tiles = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.shophub .item')].map(b => [b.dataset.t, b.querySelector('.art').innerHTML])));
@@ -286,6 +288,28 @@ const sideways = () => { const W = innerWidth, out = [], de = document.documentE
         if(vp.width === 320) await p.screenshot({ path:path.join(OUT, `320-tabs-${id}.png`) });
         await tap(p, '#back');
       }
+      await ctx.close();
+    }
+
+    // (n) a tablet's hub in view, the packs' rows, the wardrobe's three states, the star on yellow
+    for(const vp of [{ width:820, height:1180 }, IPAD, IPAD_SMALL, { width:600, height:960 }]){
+      ({ ctx, p } = await open(vp, 'ball', false)); await tap(p, '#h-shop'); await p.evaluate(() => document.fonts.ready);
+      const low = await p.evaluate(() => Math.round(Math.max(...[...document.querySelectorAll('.shophub .item')].map(b => b.getBoundingClientRect().bottom)) - innerHeight));
+      if(low > 0) fail(`(n) ${vp.width}x${vp.height}: the hub's last tiles end ${low}px under the screen`);
+      await ctx.close();
+    }
+    for(const vp of [{ width:320, height:568 }, { width:393, height:852 }, IPAD]){
+      ({ ctx, p } = await open(vp, 'ball', false)); const sz = `${vp.width}x${vp.height}`;
+      const n = await p.evaluate(async () => { const o = {}; shop('cards'); await document.fonts.ready;
+        const rows = [...document.querySelectorAll('.packbtn')]; o.rows = rows.length; o.tall = Math.round(Math.max(...rows.map(r => r.getBoundingClientRect().height)));
+        S.stars = 60; shop('robi'); const it = [...document.querySelectorAll('.sitem')].map(b => { const m = b.querySelector('.mini'); return { cls:b.className, cost:+(b.querySelector('.cost').textContent.match(/\d+/) || [0])[0],
+          op:+getComputedStyle(b).opacity * (m ? +getComputedStyle(m).opacity : 1) }; }).filter(x => x.cost);
+        o.can = it.filter(x => x.cost <= 60 && (x.op < 1 || !/ can/.test(x.cls))).length; o.not = it.filter(x => x.cost > 60 && (x.op === 1 || / can/.test(x.cls))).length; o.kinds = [it.filter(x => x.cost <= 60).length, it.filter(x => x.cost > 60).length];
+        S.stars = 900; const star = []; for(const t of ['cards', 'robi', 'power', 'ship']){ shop(t); star.push(...document.querySelectorAll('.packbtn .pc, .sitem.can .cost, .prow .btn-sun')); }
+        o.star = star.length; o.emoji = star.filter(e => /⭐/.test(e.textContent) || !e.querySelector('.price svg')).length; return o; });
+      if(n.rows !== 7 || n.tall >= 70) fail(`(n) ${sz}: ${n.rows} packs, the tallest row ${n.tall}px`);
+      if(n.can || n.not || !n.kinds[0] || !n.kinds[1]) fail(`(n) ${sz}: the wardrobe: ` + JSON.stringify(n));
+      if(!n.star || n.emoji) fail(`(n) ${sz}: ${n.emoji} of ${n.star} prices on yellow with no dark star`);
       await ctx.close();
     }
 

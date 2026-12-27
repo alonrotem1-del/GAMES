@@ -65,7 +65,7 @@ const probe = () => {
   try{ rollPack(); SERIES.forEach(s => rollPack(s.id)); } finally{ weightedPick = wp; }
   o.rareInPacks = rare.filter(c => seen.has(c.id)).length;
   showCard(rare[0], () => {}); const sh = document.querySelector('.overlay:last-of-type');
-  o.cardStarBuy = !!(sh && [...sh.querySelectorAll('button')].some(b => /⭐/.test(b.textContent) && !/👑/.test(b.textContent)));
+  o.cardStarBuy = !!(sh && [...sh.querySelectorAll('button')].some(b => (/⭐/.test(b.textContent) || b.querySelector('.price svg')) && !/👑/.test(b.textContent)));
   o.cardOnlyCrowns = !!(sh && /קונים רק בכתרי זהב/.test(sh.textContent)); document.querySelectorAll('.overlay').forEach(x => x.remove());
   // every stage: English, every level this version has; maths, every grade
   o.enStages = enLevels().map(k => levelPath(k)).flat(); o.enFree = o.enStages.filter(n => freeStage(n)).length; o.enStages = o.enStages.length;
