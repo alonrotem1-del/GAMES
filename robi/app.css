@@ -237,6 +237,7 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .overlay p{font-size:19px;color:var(--fg-soft);line-height:1.5;max-width:32ch;text-wrap:balance}
 .overlay .robi{width:150px}
 .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.exitov .btn{display:inline-flex;align-items:center;gap:10px}      /* leaving a lesson: a picture and its word on each button */
 /* the end of a lesson: its buttons stay in view at the bottom while the rest scrolls under them; in the middle when it all fits (auto margins) */
 .celebrate{justify-content:flex-start;padding-bottom:0}
 .celebrate>*{flex:none}
@@ -1158,7 +1159,7 @@ button.readme{border:none;font-family:inherit}
 @keyframes nspop{from{transform:scale(.4);opacity:0}}
 @media(prefers-reduced-motion:reduce){.newstep{animation:none}}
 .trail .here{position:absolute;width:80px;z-index:3;transform:none;top:auto}
-.trail .startbub{position:absolute;z-index:4;transform:translateX(-50%);bottom:auto}
+.trail .startbub{position:absolute;z-index:4;transform:none;bottom:auto}
 .wmap .mapend{margin:34px 16px 0}
 /* shop tabs with drawn icons; several pets */
 .tabs button{display:inline-flex;align-items:center;gap:6px}

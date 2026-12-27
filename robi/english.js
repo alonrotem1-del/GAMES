@@ -267,7 +267,7 @@ function englishMap(){
       paid = locked && !nodes.some(x=>freeStage(x.n)),      // a world of the full game, in the free part (core.js)
       here = first && first!==road[0] && nodes.includes(first) && !nodes.some(x=>S.done[x.n.id]);      // never on the road's first world: there is nothing before it
     const sec = worldSection({ look: WORLD_LOOK[u.look||u.id], icon:u.icon, title:u.name, sub:`<span class="en">${u.en}</span>`, prog: paid ? '🔒 במשחק המלא' : locked ? 'נפתח בהמשך' : here ? 'מכאן ⬇️' : d+'/'+learn.length, locked,
-      nodes: nodes.map(x => { const n = x.n; return {
+      nodes: nodes.map(x => { const n = x.n; return { id: n.id,
         face: n.kind==='learn' ? u.words[n.idx[0]].e : n.kind==='challenge' ? '🏆' : n.kind==='snd' ? `<span class="en">${SND[n.group].face}</span>` : n.kind==='story' ? '📜' : `<span class="en">${ABC_GROUPS[n.group].join('')}</span>`,
         cls: n.kind==='challenge' ? 'boss' : n.kind==='abc' ? 'abc' : n.kind==='snd' ? 'abc snd' : n.kind==='story' ? 'story' : '', done: !!S.done[n.id], cur: x.k===lv && x.i===cur && freeStage(n), lock: after(x) || !freeStage(n) && !S.done[n.id], paid: !freeStage(n) && !S.done[n.id], rate: (S.rate||{})[n.id], gold: gm[n.id],
         aria: n.kind==='abc' ? 'אותיות' : n.kind==='snd' ? 'צלילים' : n.kind==='story' ? 'סיפור' : n.kind==='challenge' ? 'אתגר '+u.name : 'שיעור '+u.name,
@@ -282,7 +282,7 @@ function englishMap(){
 }
 function englishFinish(L){
   const n = L.node;
-  applyLessonResults(L.res, n.early);
+  applyLessonResults(newResults(L), n.early);
   let bonus = 0, sticker = null, pack = false;
   const firstTime = !S.done[n.id], lvWas = roadLv();
   if(n.kind!=='review') S.done[n.id] = true;
