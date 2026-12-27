@@ -66,10 +66,10 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
     settle();
     const box = e => e.getBoundingClientRect(), vis = e => { const r = box(e); return r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden'; }, name = e => (e.className.baseVal || e.className) + ' "' + e.textContent.trim().slice(0, 12) + '"';
     if(!document.querySelector('#app > .lscene')) out.push('no scene');
-    const els = [...st.querySelectorAll('.bubble,.saybig,.choice,.mcard,.target,.btn,.key,.bigpic,.mexpr,.mat,.mhint,.misses,.fbox,.pitch,.pond,.card,.srobi')].filter(vis);
+    const els = [...st.querySelectorAll('.bubble,.saybig,.choice,.mcard,.target,.btn,.key,.bigpic,.mexpr,.mat,.mvis,.mhint,.misses,.fbox,.pitch,.pond,.card,.srobi')].filter(vis);
     for(const e of els){ const r = box(e); if(r.left < -1 || r.right > innerWidth + 1) out.push('off the side: ' + name(e)); if(!scrollOk && r.bottom > innerHeight + 1 && !e.closest('.pond')) out.push('under the screen: ' + name(e)); }
     if(!scrollOk && st.scrollHeight > st.clientHeight + 2) out.push('the exercise scrolls by ' + (st.scrollHeight - st.clientHeight));
-    const bs = els.filter(e => e.matches('.bubble,.saybig,.choice,.mcard,.btn,.key,.bigpic,.mexpr,.mat,.mhint,.misses,.pitch,.pond,.srobi') && !e.closest('.card'));
+    const bs = els.filter(e => e.matches('.bubble,.saybig,.choice,.mcard,.btn,.key,.bigpic,.mexpr,.mat,.mvis,.mhint,.misses,.pitch,.pond,.srobi') && !e.closest('.card'));
     for(let i = 0; i < bs.length; i++) for(let j = i + 1; j < bs.length; j++){ const a = box(bs[i]), b = box(bs[j]); if(bs[i].contains(bs[j]) || bs[j].contains(bs[i])) continue;
       if(Math.min(a.right, b.right) - Math.max(a.left, b.left) > 5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 5) out.push('on each other: ' + name(bs[i]) + ' and ' + name(bs[j])); }
     for(const e of st.querySelectorAll('.choice.word,.bubble,.insum,.mhint')) if(vis(e) && e.scrollWidth > e.clientWidth + 2) out.push('cut text: ' + name(e));
