@@ -256,6 +256,20 @@ const SEEN = { tour:true, gift:true, team:true, match5:true, slime:true, pet:tru
     B2.forEach(id => { const n = all.find(x => x.id === id); if(!n || !n.done || n.lock) fail(`(i) grade 2: ${id} is not done and open`); });
   });
 
+  // (j) a stage added later (g2.col, after g2.as100) closes nothing: what an old save had open or done stays so, and the new stage is there to play
+  await check('(j) an added stage', async () => {
+    const W = ['g1.cmp','g1.add20','g1.tens','g1.word'].map(x => 'm-g2w.' + x), A = ['m-g2.place','m-g2.order','m-g2.seq','m-g2.parity','m-g2.nl','m-g2a-x','m-g2.as100'];
+    const G2 = await p.evaluate(() => mathPath(2).filter(n => n.track === 'num').map(n => n.id)), to = id => G2.slice(0, G2.indexOf(id) + 1).filter(x => x !== 'm-g2.col');
+    if(G2[G2.indexOf('m-g2.as100') + 1] !== 'm-g2.col') fail('(j) g2.col does not come right after g2.as100');
+    if(A.some(x => !G2.includes(x))) fail('(j) stages of the numbers track are gone: ' + A.filter(x => !G2.includes(x)));
+    for(const last of ['m-g2.as100', 'm-g2b-x', G2[G2.length-1]]){ const done = to(last), after = G2[G2.indexOf(last) + (last === 'm-g2.as100' ? 2 : 1)];
+      await oldSave([{ name:'רון', grade:2, v:2, done:W.concat(done), tips:Object.assign({ mtabs:true }, SEEN) }]);
+      const m = await map(2, 'num'), n = id => m.nodes.find(x => x.id === id);
+      done.forEach(id => { if(!n(id) || !n(id).done || n(id).lock) fail(`(j) done up to ${last}: ${id} is not done and open`); });
+      if(!n('m-g2.col') || n('m-g2.col').lock) fail(`(j) done up to ${last}: the new stage is closed`);
+      if(after && (!n(after) || n(after).lock)) fail(`(j) done up to ${last}: ${after} was open and is closed now`); }
+  });
+
   // (k) spoken help, Hebrew instructions on: the hint after a miss, again on a tap, the answer after a second miss (in words), a locked stage's
   // message, a clock question read with its time in words. Off: none of these. A tap on the question says it in words, on or off
   await check('(k) spoken help', async () => {
