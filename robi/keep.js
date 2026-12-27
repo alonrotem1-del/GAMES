@@ -117,7 +117,7 @@ const BIN_WHY = { del:'נמחק', reset:'לפני איפוס', swap:'לפני ש
 /* the copies that can come back. gone: may a copy also be deleted for good (the parents' zone only) */
 function binBox(el, after, noGone){
   const a = binList(); if(!el) return; if(!a.length){ el.innerHTML = ''; return; }
-  el.innerHTML = `<section class="xpart binbox"><h3 class="psh">אפשר לשחזר</h3><p class="note">עותקים של ילדים שנמחקו או אופסו. כל עותק נשמר ${BIN_DAYS} יום במכשיר הזה בלבד, ואז נמחק לתמיד.</p>
+  el.innerHTML = `<section class="xpart binbox"><h3 class="psh">אפשר לשחזר</h3><p class="note">עותקים של ילדים שנמחקו או אופסו. כל עותק נשמר ${BIN_DAYS} יום במכשיר הזה, ואז נמחק לתמיד.</p>
     ${a.map((x, i)=>{ const p = x.p, left = Math.max(1, BIN_DAYS - keepAge(x.at)); return `<div class="binrow" data-i="${i}"><span><b>${esc(cleanText(p.name, NAME_MAX) || 'שחקן')}</b><small>כיתה ${GRADES[(+p.grade||1)-1]||''} · ⭐ ${cleanNum(p.stars)}</small><small>${BIN_WHY[x.how]||BIN_WHY.del} ב-${keepDate(x.at)} · ${left === 1 ? 'יום אחרון' : 'עוד ' + keepDays(left)}</small></span>
       <span class="binbtns"><button class="btn btn-go" type="button" data-back>שחזור</button>${noGone ? '' : '<button class="linkbtn" type="button" data-gone>למחוק לתמיד</button>'}</span></div>`; }).join('')}</section>`;
   el.querySelectorAll('.binrow').forEach(r=>{ const i = +r.dataset.i, x = a[i], gone = r.querySelector('[data-gone]');
