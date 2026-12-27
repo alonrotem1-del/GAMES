@@ -428,13 +428,15 @@ function buildItems3(node){
   shuffle(W.filter(orderable)).slice(0,2).forEach(s=>items.push(order(s)));
   return mixIn(shuffle(items).concat(spell(2)), sentRev(2, u).concat(reviewItems(1, [], 2)), 2);
 }
-/* a story stage: the story, then its three questions (each with the 📜 button that opens the story again), then two review words */
+/* a story stage: the story is first heard, with no text, and its picture question asked (hear); then the story to read, its other two questions (each
+   with the 📜 button that opens the story again), and the review (due sentences, then words) */
 function buildStory(node){
-  const g = node.group, T = STORIES[g], items = [{t:'story', story:g, noStar:true}];
+  const g = node.group, T = STORIES[g], items = [];
+  T.qs.forEach((q, i)=>{ if(q.pic){ const right = {e:q.a}; items.push({t:'hear', story:g, key:`st.${g}.${i}`, w:right, ask:q.pic, opts:[right, ...q.no.map(e=>({e}))], ans:right}); } });
+  items.push({t:'story', story:g, noStar:true});
   T.qs.forEach((q, i)=>{ const base = { ctx:g, key:`st.${g}.${i}` };
     if('tf' in q) items.push(Object.assign({t:'yesno', tf:1, story:1, w:{en:q.tf}, shown:{e:T.icon}, yes:q.yes}, base));
-    else if(q.q) items.push(Object.assign({t:'chat', w:{en:q.q, a:q.a}, foils:q.no}, base));
-    else if(q.pic){ const right = {e:q.a}; items.push(Object.assign({t:'read', w:right, ask:q.pic, opts:[right, ...q.no.map(e=>({e}))], ans:right}, base)); } });
+    else if(q.q) items.push(Object.assign({t:'chat', w:{en:q.q, a:q.a}, foils:q.no}, base)); });
   return items.concat(sentRev(2), reviewItems(1, [], 2));
 }
 
@@ -449,7 +451,7 @@ const hiHTML = (en, re) => esc(en).replace(new RegExp(re.source, 'g'), m=>`<span
 const ltrRuns = s => String(s).replace(/[A-Za-z]+/g, m=>'\u2066' + m + '\u2069');
 
 /* read: a word (or a sentence, it.text, or a level-3 sentence) to read, then its picture. Nothing is said before the answer.
-   it.ask: a story's question (level 3), said as it opens (a tap on it says it again), its answer a picture (it.ans); a right pick is praised */
+   it.ask: a question (level 3), said as it opens (a tap on it says it again), its answer a picture (it.ans); a right pick is praised */
 EX.read = (st, it, done) => {
   const w = it.w, ask = it.ask || null, text = ask || it.text || w.en, sent = !!(ask || it.text) || w.kind==='s', right = it.ans || w;
   const opts = shuffle(it.opts ? it.opts.slice() : [w, ...distractors(w, (it.n||3)-1, it.prefer)]);
@@ -568,22 +570,42 @@ EX.chat = (st, it, done) => {
   grid.querySelectorAll('.choice').forEach(b=>b.classList.add('word'));
   cue(q.en);
 };
-/* a story's card: its picture and title (a tap says the title), its lines (a tap says the line; its Hebrew under it when the parents show the
-   Hebrew), and a speaker that reads the whole story */
-function storyCard(T){
+/* a story's card: its picture and title (a tap says the title), its lines (a tap says the line) and a speaker that reads the whole story. English only:
+   he (the parents show the Hebrew, and it is not a question's 📜): each line has a small button of its own that opens the line's Hebrew under it and closes
+   the others, and one button opens or closes them all */
+function storyCard(T, he){
   const c = h('div', 'story' + (T.mail ? ' mail' : ''));
   const hd = h('button', 'shead', `<span class="sicon">${T.icon}</span><span class="stitle en">${esc(T.title)}</span>`); hd.type = 'button';
   hd.onclick = ()=>{ SFX.tap(); say(T.title); }; c.appendChild(hd);
-  T.lines.forEach(([en, he])=>{ const b = h('button', 'sl', `<span class="en">${esc(en)}</span>${S.settings.he ? `<span class="he">${esc(he)}</span>` : ''}`); b.type = 'button';
-    b.onclick = ()=>{ SFX.tap(); c.querySelectorAll('.sl.on').forEach(x=>x.classList.remove('on')); b.classList.add('on'); say(en); }; c.appendChild(b); });
+  const rows = T.lines.map(([en, heT])=>{ const b = h('button', 'sl', `<span class="en">${esc(en)}</span>`); b.type = 'button';
+    b.onclick = ()=>{ SFX.tap(); c.querySelectorAll('.sl.on').forEach(x=>x.classList.remove('on')); b.classList.add('on'); say(en); };
+    if(!he){ c.appendChild(b); return null; }
+    const row = h('div','slrow'), x = h('button','slhe','<i>א</i>'), t = h('div','he', esc(heT)); x.type = 'button'; x.setAttribute('aria-label','המשפט בעברית');
+    row.append(b, x, t); c.appendChild(row); return { x, t }; }).filter(Boolean);
   const all = sayButton(T.lines.map(l=>l[0]).join(' ')); all.classList.add('mid'); c.appendChild(all);
+  if(rows.length){ const ab = h('button','sheall'), open = r => !r.t.hidden; ab.type = 'button'; c.appendChild(ab);
+    const set = f => { rows.forEach(r=>{ const on = f(r); r.t.hidden = !on; r.x.setAttribute('aria-expanded', on); r.x.classList.toggle('on', on); }); ab.textContent = rows.every(open) ? 'להסתיר את העברית' : 'כל הסיפור בעברית'; };
+    rows.forEach(r=>{ r.x.onclick = ()=>{ SFX.tap(); const was = open(r); set(q => q===r && !was); }; });
+    ab.onclick = ()=>{ SFX.tap(); const was = rows.every(open); set(()=>!was); }; set(()=>false); }
   return c;
 }
+/* hear: a story told before it is read: its picture and title, a speaker that tells all of it and then asks its question (written under it; a tap says
+   it), and three pictures. The story's words are not on the screen */
+EX.hear = (st, it, done) => {
+  const T = STORIES[it.story], all = T.lines.map(l=>l[0]).join(' ') + ' ' + it.ask;
+  st.appendChild(prompt(G('הקשב 👂 ובחר את התמונה הנכונה','הקשיבי 👂 ובחרי את התמונה הנכונה')));
+  const c = h('div','story hearcard' + (T.mail ? ' mail' : ''), `<div class="shead"><span class="sicon">${T.icon}</span><span class="stitle en">${esc(T.title)}</span></div>`), sb = sayButton(all);
+  sb.classList.add('mid'); c.appendChild(sb); st.appendChild(c);
+  const rm = h('button','readme en sent', esc(it.ask)); rm.type = 'button'; rm.onclick = ()=>{ SFX.tap(); say(it.ask); }; st.appendChild(rm);
+  const grid = h('div','choices hear'); st.appendChild(grid);
+  choices(grid, shuffle(it.opts.slice()), it.ans, o=>o.e, null, b=>success(b, null, {fly:flyE()}), ()=>tryAgain(), done);
+  cue(all);
+};
 /* story: read it (no star), then on to its questions */
 EX.story = (st, it, done) => {
   const T = STORIES[it.story];
   st.appendChild(prompt(G('קרא את הסיפור, ולחץ על משפט כדי לשמוע אותו','קראי את הסיפור, ולחצי על משפט כדי לשמוע אותו'), '', coach('story')));
-  st.appendChild(storyCard(T));
+  st.appendChild(storyCard(T, S.settings.he));
   const go = h('button','btn btn-go btn-wide','קראתי! ⬅'); go.onclick = ()=>{ SFX.tap(); go.disabled = true; done(true); }; st.appendChild(go);
   cue(T.title);
 };
@@ -592,7 +614,7 @@ function storyCtx(st, g){
   const T = STORIES[g]; if(!T) return;
   const b = h('button','ctxbtn','📜 <span>הסיפור</span>'); b.type = 'button'; b.setAttribute('aria-label','לקרוא שוב את הסיפור');
   b.onclick = ()=>{ SFX.tap(); if(app.querySelector('.storyov')) return;
-    const o = h('div','overlay pad storyov'); o.appendChild(storyCard(T));
+    const o = h('div','overlay pad storyov'); o.appendChild(storyCard(T, false));      // in English only: the questions are about what the child reads
     const x = h('button','btn btn-go btn-wide','חזרה לשאלה'); x.type = 'button'; x.onclick = ()=>{ SFX.tap(); o.remove(); }; o.appendChild(x);
     app.appendChild(o); };
   const p = st.querySelector('.prompt');

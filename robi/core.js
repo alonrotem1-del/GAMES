@@ -1848,7 +1848,7 @@ function stepCard(n, how){
   return c;
 }
 function enCard(en){
-  if(en.kind==='review') return { subj:'en', node:en, sub:'אנגלית · חזרה', title:'תרגול עם רובי', name:'תרגול עם רובי', where:'אנגלית · חזרה', chips:['🔁'] };
+  if(en.kind==='review') return { subj:'en', node:en, sub:'אנגלית · חזרה', title:'תרגול עם רובי', name:'תרגול עם רובי', where:'אנגלית · חזרה', chips:[ICON.review] };
   if(en.kind==='place') return { subj:'en', node:en, sub:'אנגלית · המגדל של רובי', title:'המגדל של רובי', name:'המגדל של רובי', where:'אנגלית', chips:['🏢'] };      // no level, no test: a climb
   const u = unitOf(en), Pn = levelPath(en.lvl||1);
   if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', name:'מסע האותיות', where:'אנגלית · אותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
@@ -1860,7 +1860,7 @@ function enCard(en){
     chips: en.lvl===3 ? [u.icon,'💬'] : en.idx.slice(0,4).map(i=>u.words[i].e) };      // level 3's pictures are scenes and counts: the world's own icon
 }
 function mathCard(ma){
-  if(ma.kind==='mmix') return { subj:'ma', node:ma, sub:'חשבון · חזרה', title:'תרגול מעורב', name:'תרגול מעורב', where:'חשבון · חזרה', chips:['🔁'] };
+  if(ma.kind==='mmix') return { subj:'ma', node:ma, sub:'חשבון · חזרה', title:'תרגול מעורב', name:'תרגול מעורב', where:'חשבון · חזרה', chips:[ICON.review] };
   const sub = 'חשבון · ' + (ma.track==='warm' ? 'חימום' : TRACKS[ma.track].kid);      // the child's own grade, or next year's (stepCard says so)
   const title = ma.kind==='mchal' ? (ma.unit.warm ? 'אתגר החימום' : 'האתגר של '+ma.unit.name) : SK[ma.skill].name;
   return { subj:'ma', node:ma, sub, title, name:title, where:sub.split(' · ').filter(x=>!title.includes(x)).join(' · '),      // (no track the title says)
@@ -2068,7 +2068,7 @@ function parents(pid){
       <div class="seg" id="s-lv">${enLevels().map(k=>`<button type="button" data-v="${k}">רמה ${k} · ${LEVELS[k].grades}</button>`).join('')}</div></div>
     ${P.grade>=3 ? `<div class="setrow tower-row"><label for="tower-again">🏢 המגדל של רובי<small>משחק טיפוס קצר באנגלית, שמתחיל מעצמו בכיתה ג׳ ומעלה. לפי התשובות רובי יודע מאיזה עולם להתחיל. הוא רק פותח עוד עולמות: מה שכבר נעשה נשמר, והמסע לא חוזר אחורה.</small></label><button class="btn btn-ghost" type="button" id="tower-again">להפעיל שוב ל${PN}</button></div>` : ''}
     <form class="form" id="sf">
-      <div class="setrow"><label for="s-he">המילה בעברית, בכרטיס של מילה חדשה<small>כשמופיעה מילה חדשה, למשל dog עם תמונה של כלב, כתוב מתחתיה גם "כלב". עוזר בהתחלה. כשהמילים כבר מוכרות, אפשר לכבות ולהשאיר רק תמונה ומילה באנגלית.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
+      <div class="setrow"><label for="s-he">המילה בעברית, בכרטיס של מילה חדשה<small>כשמופיעה מילה חדשה, למשל dog עם תמונה של כלב, כתוב מתחתיה גם "כלב". עוזר בהתחלה. כשהמילים כבר מוכרות, אפשר לכבות ולהשאיר רק תמונה ומילה באנגלית. בסיפורים העברית מופיעה רק בלחיצה על כפתור א ליד השורה.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
       <div class="setrow"><label for="s-tr">איך אומרים, באותיות עבריות<small>בכרטיס של מילה חדשה כתוב "אומרים: דוֹג", לילדים שעוד לא קוראים אנגלית. מופיע רק במילים של העולמות הראשונים (כיתות א׳–ג׳): בהמשך לומדים לקרוא מהאותיות באנגלית.</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
       <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור, ואת שאלות החשבון. אחרי טעות בחשבון רובי מקריא גם את הרמז ואת התשובה, ובמפות גם למה שלב נעול. מופעל מראש בכל פרופיל חדש. את ההסבר בפעם הראשונה של כל סוג תרגיל רובי מקריא תמיד. ${heVoice?'':heRec('שלום! אני רובי.')?(heHasParts()?'ההוראות ושאלות החשבון מוקלטות, גם אלה עם מספרים.':NATIVE?'ההוראות מוקלטות. שאלות חשבון עם מספרים רובי מקריא בקול העברי של הטלפון, ולא נמצא קול כזה. אפשר להתקין: הגדרות ← "המרת טקסט לדיבור" ← מנוע של Google ← עברית.':'ההוראות מוקלטות. שאלות חשבון עם מספרים רובי מקריא בקול העברי של הדפדפן, ולא נמצא קול כזה בדפדפן הזה.'):NATIVE?'⚠️ לא נמצא קול עברי בטלפון הזה. אפשר להתקין: הגדרות ← "המרת טקסט לדיבור" ← מנוע של Google ← עברית.':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small>${!heVoice && NATIVE && CP.TextToSpeech ? '<button class="btn btn-ghost" type="button" id="heinst">התקנת קול עברי</button>' : ''}</label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
       <div class="setrow"><label for="s-rate">מהירות הדיבור באנגלית</label><select id="s-rate"><option value="0.65">איטי</option><option value="0.8">רגיל לילדים</option><option value="0.95">מהיר</option></select></div>

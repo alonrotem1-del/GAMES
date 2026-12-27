@@ -96,6 +96,19 @@
 .pd-act h4{margin:0 0 2px;font-family:var(--display);font-weight:600;font-size:17px}
 .pd-act p{margin:0;font-size:15px}
 .pd-act .t{font-size:13px;color:var(--pd-soft)}
+/* tonight (the top card): what is hard now, by name, and one thing to do */
+.pd-now{margin-bottom:12px;border:2px solid var(--pd-acc)}
+.pd-hard{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:0 16px}
+.pd-hard li{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:0 10px;padding:2px 0;min-height:48px;border-top:1px solid var(--pd-grid)}
+.pd-hard li:first-child{border-top:0}
+.pd-hard p{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
+.pd-hard b{font-weight:700;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.pd-hard b.en{font-family:var(--display);font-weight:600;font-size:19px}
+.pd-hard small{font-size:15px;color:var(--pd-soft);line-height:1.25}
+.pd-hard .em,.pd-say{width:44px;height:44px;display:grid;place-items:center;font-size:22px}
+.pd-say{border:1px solid var(--pd-edge);border-radius:50%;background:var(--pd-bg);padding:0}
+.pd-say svg{width:22px;height:22px}
+@container (min-width:600px){.pd-hard{grid-template-columns:repeat(2,minmax(0,1fr))}.pd-hard li:nth-child(2){border-top:0}}
 .pd details{margin-top:8px;font-size:14px}
 .pd summary{cursor:pointer;color:var(--pd-soft);width:max-content}
 .pd .scroll{overflow-x:auto}
