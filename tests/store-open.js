@@ -283,6 +283,10 @@ const probe = () => {
           return { toast:toasts.join(' | '), kids:STORE.profiles.length, stars:(STORE.profiles.find(x => x.name === name) || {}).stars, done:!!((STORE.profiles.find(x => x.name === name) || {}).done || {})['from-code'] };
         };
         o.had = STORE.profiles.find(x => x.name === 'דני').stars; o.update = await xfer('דני', 77); o.add = await xfer('נוי', 5);
+        // the child as they were before that code comes back from the bin, beside the joined one: they have another id since, and there is always room for them
+        { const b = h('div'); app.appendChild(b); binBox(b, () => {}); toasts.length = 0; b.querySelector('.binrow [data-back]').click(); o.undo = [STORE.profiles.filter(x => x.name === 'דני').map(x => x.stars).sort((a, b) => a - b).join(), STORE.profiles.length, toasts.join(' | ')]; b.remove(); }
+        // ... but not a child who was deleted when the device had fewer: the free part has no room for them
+        { const x = STORE.profiles.find(q => q.name === 'דני'); binSave([{ at:Date.now(), how:'del', n:1, p:Object.assign(clone(x), { id:'pgone0001', name:'רון' }) }]); const b = h('div'); app.appendChild(b); binBox(b, () => {}); toasts.length = 0; b.querySelector('.binrow [data-back]').click(); o.gone = [STORE.profiles.some(q => q.name === 'רון'), toasts.join(' | ')]; b.remove(); }
         toastLite = tl;
         return o;
       });
@@ -292,6 +296,8 @@ const probe = () => {
       if(!r.billing.includes('NativePurchases.getPurchases')) fail('(f) the locked build does not ask Google Play Billing on start: ' + r.billing.join());
       if(r.update.kids !== 3 || !r.update.done || r.update.stars !== Math.max(r.had, 77) || !/הועברה/.test(r.update.toast)) fail('(f) a progress code for a child already on the device did not go in, or it lowered the child: ' + JSON.stringify(r.update));
       if(r.add.kids !== 3 || r.add.stars !== undefined || !/במשחק החינמי יש מקום/.test(r.add.toast)) fail('(f) a progress code with a new child went in on the free part: ' + JSON.stringify(r.add));
+      if(r.undo[1] !== 4 || r.undo[0] !== [r.had, Math.max(r.had, 77)].sort((a, b) => a - b).join() || !/שוחזר/.test(r.undo[2])) fail('(f) the child as they were before a code was joined to them does not come back: ' + JSON.stringify(r.undo));
+      if(r.gone[0] || !/במשחק החינמי יש מקום/.test(r.gone[1])) fail('(f) a deleted child came back past the free part: ' + JSON.stringify(r.gone));
       await q.context().close();
     }
 

@@ -122,8 +122,9 @@ function binBox(el, after, noGone){
       <span class="binbtns"><button class="btn btn-go" type="button" data-back>שחזור</button>${noGone ? '' : '<button class="linkbtn" type="button" data-gone>למחוק לתמיד</button>'}</span></div>`; }).join('')}</section>`;
   el.querySelectorAll('.binrow').forEach(r=>{ const i = +r.dataset.i, x = a[i], gone = r.querySelector('[data-gone]');
     r.querySelector('[data-back]').onclick = ()=>{
-      const here = STORE.profiles.some(q=>q.id===x.p.id);
-      if(!here && !isFull() && STORE.profiles.length >= Math.max(FREE_KIDS, +x.n||0)){ SFX.soft(); toastLite(`במשחק החינמי יש מקום ל${FREE_KIDS===1 ? 'ילד אחד' : heCount(FREE_KIDS, 'ילד', 'ילדים')}. במשחק המלא אפשר לשחזר את כולם.`); return; }
+      // (a child as they were before a code was joined to them, who has another id since: the family added nobody, so there is always room for them)
+      const has = id => STORE.profiles.some(q=>q.id===id), here = has(x.p.id);
+      if(!here && !(x.to && has(x.to)) && !isFull() && STORE.profiles.length >= Math.max(FREE_KIDS, +x.n||0)){ SFX.soft(); toastLite(`במשחק החינמי יש מקום ל${FREE_KIDS===1 ? 'ילד אחד' : heCount(FREE_KIDS, 'ילד', 'ילדים')}. במשחק המלא אפשר לשחזר את כולם.`); return; }
       if(!restoreKid(i)){ SFX.soft(); toastLite('אין מספיק מקום במכשיר כדי לשחזר'); return; }
       SFX.win(); toastLite(here ? 'שוחזר! מה שהיה כאן עד עכשיו נשמר ברשימת השחזור.' : 'שוחזר!'); after(); };
     if(gone) gone.onclick = ()=>{ SFX.tap(); if(gone.dataset.sure){ binSave(binList().filter((y, j)=>j!==i)); after(); return; } gone.dataset.sure = 1; gone.textContent = 'בטוח? אי אפשר להחזיר אחר כך'; }; });

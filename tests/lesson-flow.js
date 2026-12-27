@@ -17,6 +17,7 @@
        is heard before the text
    (l) the yellow card: the lesson left in the middle goes on first, in the subject played last; not a finished stage, a gold challenge, a stage of
        another level or of English while Robi's tower waits, nor a review right after a review; a week later the card is as it was
+   (m) the good word at the end is true: "you tried again and again" only after a lesson with a mistake in it
    Usage: node lesson-flow.js   ("lesson flow ok" at the end) */
 const path = require('path');
 const { chromium } = require('playwright'), { touch } = require('./lib/device.js');
@@ -228,6 +229,14 @@ const TIPS = { tour:true, gift:true, team:true, match5:true, slime:true, pet:tru
     eq('(k) the sentences after leaving: those asked, one missed once', [Object.keys(k.mid), k.mid[k.missed] && k.mid[k.missed][1], Object.values(k.mid).reduce((s, x) => s + x[1], 0)], [k.asked, 1, 1]);
     eq('(k) ... and at the end', [k.i, k.want.filter(id => !k.end[id]), k.end[k.missed] && k.end[k.missed][1]], [4, [], 1]);
     eq('(k) a story goes on after its question that is heard', [k.first.startsWith('hear'), k.kept, k.story], [true, true, [1, k.first, true]]); eq('(k) the heard question comes back the same', k.hear, ['hear', 'hear', true, true, true]);
+
+    // ---------- (m) ----------
+    const word = await p.evaluate(() => { const o = {}, cele = celebrate; let opts = null; fake(); celebrate = x => { opts = x; };
+      for(const g of ['m', 'f']) for(const [what, oks] of [['perfect', () => true], ['a miss', (it, k) => k !== 2]]){ L = null; opts = null; const q = newProfile({ name:'דן', gender:g, grade:2, stars:100, total:100, fav:'ball', tips:S.tips }); STORE = { profiles:[q], cur:q.id }; S = q; save(); go('colors-0');
+          for(let i = 0; i < 60 && !opts; i++) ans(oks(L.items[L.i], i)); const seen = new Set(), all = g === 'f' ? EFFORT_F : EFFORT_M; if(!opts){ o[g + ' ' + what] = 'no end'; continue; }
+          for(let i = 0; i < 150; i++){ cele(opts); const t = document.querySelector('.celebrate').textContent; all.forEach((x, j) => { if(t.includes(x)) seen.add(j); }); document.querySelectorAll('.overlay').forEach(x => x.remove()); } o[g + ' ' + what] = [...seen].sort().join(''); }
+      celebrate = cele; L = null; hub('tour'); return o; });
+    eq('(m) the good word at the end', word, { 'm perfect':'012', 'm a miss':'01234', 'f perfect':'012', 'f a miss':'01234' });
 
     // ---------- (l) ----------
     const l = await p.evaluate(() => { const o = {}, D = 864e5, ma = mathPath(2)[0], en = PATH[0], card = () => { const x = nextStep(); return x.node.id + ' ' + (x.small || '').split(' · ')[0]; };

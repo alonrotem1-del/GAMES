@@ -1,7 +1,9 @@
 /* Quiet in the background, and what keeps the children's progress safe (core.js, parents.js).
    (a) the app in the background: the voice and the sounds stop, nothing starts there, and only the last line asked for waits for the return
    (b) the slime lab: nobody touches it, so it draws less and then rests; a touch wakes it
-   (c) the way into the parents' zone: numbers of 13 to 19, another exercise after every mistake, a pause after three that Back does not end
+   (c) the way into the parents' zone: numbers of 13 to 19, the same exercise after one mistake and another after the next, a pause after three that
+       Back does not end; ten minutes with no question after leaving, until a lesson starts; the way to the purchase always asks; a code of 4 digits
+       instead, on this device only, and the exercise for who forgot it
    (d) deleting and starting over: the child's name is asked for, a copy waits in the bin for 30 days and comes back whole; the bin never travels in
        a code, gives way when the device is full, and the last child deleted comes back from the first screen
    (e) the backup: a file with every child, "גובה לאחרונה", the note after two weeks, a file opened again (nobody goes down, and who it
@@ -76,16 +78,36 @@ const errs = [], fail = m => errs.push(m);
     const look = await p.evaluate(() => { const c = getComputedStyle(document.getElementById('ga')); return [c.backgroundColor, c.color]; }); if(look[0] === look[1] || look[0] !== 'rgb(255, 248, 236)') fail('(c) the answer box: ' + look);
     await p.screenshot({ path:path.join(OUT, 'gate.png') });
     await p.click('#gf button[type=submit]'); if(await p.textContent('#gm')) fail('(c) an empty answer counted');
-    // a script that tries the same answer again and again: the exercise changes each time, and the third mistake closes the gate for a while
-    let e0 = await ex(); await type(100); let e1 = await ex(); if(e0.join() === e1.join()) fail('(c) the same exercise after a mistake');
-    if(!/לא נכון/.test(await p.textContent('#gm'))) fail('(c) no word about the mistake'); await type(100); await type(100);
+    // one mistake may be a slip: the same exercise, what was typed is marked for writing over it. The next one brings another, and the third mistake closes the gate for a while
+    const e0 = await ex(), msg = () => p.textContent('#gm'), sel = () => p.evaluate(() => { const a = document.getElementById('ga'); return [a.value, a.selectionStart, a.selectionEnd, document.activeElement === a].join(); });
+    await type(100); if(e0.join() !== (await ex()).join() || await sel() !== '100,0,3,true' || !/לא נכון. אפשר לבדוק/.test(await msg())) fail('(c) after one mistake: ' + [await ex(), await sel(), await msg()].join(' | '));
+    await type(100); if(e0.join() === (await ex()).join() || await sel() !== ',0,0,true' || !/לא נכון. הנה תרגיל חדש/.test(await msg())) fail('(c) after two mistakes: ' + [await ex(), await sel(), await msg()].join(' | ')); await type(100);
     const shut = () => p.evaluate(() => [document.getElementById('ga').disabled, document.querySelector('#gf button').disabled, document.getElementById('gm').textContent].join('|'));
     if(!/^true\|true\|שלוש טעויות. אפשר לנסות שוב בעוד \d+ שניות\.$/.test(await shut())) fail('(c) after three mistakes: ' + await shut());
     await p.screenshot({ path:path.join(OUT, 'gate-rest.png') });
     await p.click('#back'); await p.waitForSelector('.hub'); await p.click('#b-parent'); await p.waitForSelector('#gf');
     if(!/^true\|true/.test(await shut())) fail('(c) Back and in again ended the pause');
     await p.waitForFunction(() => !document.getElementById('ga').disabled, null, { timeout:5000 }); if(await p.textContent('#gm')) fail('(c) the message stayed after the pause');
-    const [a, b] = await ex(); await type(a * b); await p.waitForSelector('.parents');
+    const enter = async () => { const [a, b] = await ex(); await type(a * b); await p.waitForSelector('.parents'); }; await enter();
+    // a slip at the first try and then the answer: in
+    const out = async () => { await p.click('#back'); await p.waitForSelector('.hub'); }, at = async () => { await p.click('#b-parent'); await p.waitForTimeout(60); return p.evaluate(() => document.querySelector('.parents') ? 'in' : document.getElementById('gf') ? 'gate' : '?'); }, later = m => p.evaluate(m => { const t = Date.now; Date.now = () => t() + m * 6e4; }, m);
+    await p.evaluate(() => { hub(); GATE.in = 0; }); await p.click('#b-parent'); const same = (await ex()).join(); await type(1); if((await ex()).join() !== same) fail('(c) another exercise after a slip'); await enter();
+    // back in within ten minutes of leaving, with no question; after them, or once a lesson has started, it asks again
+    await out(); if(await at() !== 'in') fail('(c) out and in again asks again'); await later(20); await out(); await later(9); if(await at() !== 'in') fail('(c) nine minutes after leaving it asks again'); await out(); await later(11); if(await at() !== 'gate') fail('(c) eleven minutes after leaving it is still open');
+    await enter(); await out(); await later(-60); if(await at() !== 'gate') fail('(c) a clock set back leaves it open'); await enter(); await p.evaluate(() => { hub(); runEnglish(PATH[0]); }); await p.waitForTimeout(60); await p.evaluate(() => { L = null; hub(); }); if(await at() !== 'gate') fail('(c) still open for a child after a lesson');
+    // the way to the purchase asks every time
+    await enter(); for(const [what, go] of [['a second child', () => kidsSheet()], ['the full game', () => paidSheet(PATH[0])]]){ await p.evaluate(() => hub()); await p.evaluate(go); await p.locator('#kPar, #pdPar').click(); if(!await p.locator('#gf').count()) fail('(c) no question on the way to the purchase: ' + what); }
+    // a code of the parents' own, instead of the exercise
+    const set = () => p.evaluate(() => { PSEC = 'set'; parents(S.id); }), shows = () => p.evaluate(() => ['.gx', '#gn', '#gforgot'].filter(q => { const e = document.querySelector('#gf ' + q); return e.offsetWidth > 0; }).join()), care0 = () => p.evaluate(() => care().pin || '');
+    if(await shows() !== '.gx,#gn') fail('(c) with no code the gate shows: ' + await shows()); await set(); await p.fill('#pin', '12'); await p.click('#pinok'); if(await care0()) fail('(c) a code of two digits was kept');
+    await p.fill('#pin', '4711'); await p.click('#pinok'); if(await care0() !== '4711' || await p.inputValue('#pin') || !/יש קוד/.test(await p.textContent('.pin-now'))) fail('(c) the code was not kept'); await p.locator('#pinrow').screenshot({ path:path.join(OUT, 'pin.png') });
+    if(await p.evaluate(async () => { const o = await readProgressCode(await progressCode()); return JSON.stringify(o).includes('4711') || JSON.stringify(localStorage.getItem(KEY)).includes('4711') || (await (await backupFile()).text()).includes('4711'); })) fail('(c) the code travels with the progress');
+    await p.reload(); await p.waitForTimeout(250); await kid(p, 'דני'); await p.evaluate(() => { GATE.rest = 1200; }); if(await at() !== 'gate' || await shows() !== '#gforgot') fail('(c) the gate with a code shows: ' + await shows()); await p.screenshot({ path:path.join(OUT, 'gate-pin.png') });
+    if(await p.evaluate(() => getComputedStyle(document.getElementById('ga')).webkitTextSecurity) !== 'disc') fail('(c) the code is seen while it is typed');
+    await type('0000'); await type('1111'); if(!/הקוד לא נכון/.test(await msg())) fail('(c) a wrong code: ' + await msg()); await type('2222'); if(!/^true\|true\|שלוש/.test(await shut())) fail('(c) three wrong codes: ' + await shut());
+    // (the way to the exercise does not end the pause)
+    await p.click('#gforgot'); if(!/^true\|true/.test(await shut()) || await shows() !== '.gx,#gn') fail('(c) "forgot" during the pause: ' + await shut() + ' ' + await shows()); await p.waitForFunction(() => !document.getElementById('ga').disabled, null, { timeout:5000 }); await enter();
+    await p.evaluate(() => { GATE.in = 0; hub(); }); await at(); await type('4711'); await p.waitForSelector('.parents'); await set(); await p.click('#pinno'); if(await care0() || await p.locator('#pinno').count()) fail('(c) the code was not taken away'); await p.evaluate(() => { GATE.in = 0; hub(); }); await at(); if(await shows() !== '.gx,#gn') fail('(c) with the code taken away the gate shows: ' + await shows());
     await p.context().close(); });
 
   const byName = (p, n) => p.evaluate(n => { const q = STORE.profiles.find(x => x.name === n); return q ? JSON.stringify(q) : ''; }, n);

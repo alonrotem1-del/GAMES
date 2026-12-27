@@ -294,8 +294,8 @@ function save(quiet){
   return ok;
 }
 /* ---------- beside the store: the bin and the backup's date ----------
-   The bin keeps a child who was deleted, reset or changed by a restore for 30 days: {at, how, n: the children on the device then, p: the child},
-   the newest first. The care record: at, when a backup was last sent or saved to a file, and the notes a parent closed. Neither is a part of the store, so they never travel in a
+   The bin keeps a child who was deleted, reset or changed by a restore for 30 days: {at, how, n: the children on the device then, p: the child,
+   to: the id they had after a code was joined to them, when it changed}, the newest first. The care record: at, when a backup was last sent or saved to a file, and the notes a parent closed. Neither is a part of the store, so they never travel in a
    transfer code, and an older version of the game opens the same store and leaves them alone. Their names come from KEY: the store web version
    on the same site keeps its own */
 const BIN_KEY = KEY + '-bin', CARE_KEY = KEY + '-care', BIN_DAYS = 30, BIN_MAX = 20, BIN_DAY = 864e5;
@@ -313,7 +313,7 @@ function binSave(a){ for(a = a.slice(0, BIN_MAX); a.length; a.pop()) if(keepBesi
 /* a child as they were before a code was joined to them. BIN_JOIN such copies of one child at most: a family that moves codes every day never
    pushes a deleted child out of the bin with them */
 const BIN_JOIN = 3;
-function toBin(p, how){ let n = 1; return binSave([{at:Date.now(), how, n:STORE.profiles.length, p}].concat(binList().filter(x=>x.how!==how || x.p.id!==p.id || ++n <= BIN_JOIN))) > 0; }
+function toBin(p, how, to){ let n = 1; return binSave([{at:Date.now(), how, n:STORE.profiles.length, p, ...(to && to !== p.id ? { to } : {})}].concat(binList().filter(x=>x.how!==how || x.p.id!==p.id || ++n <= BIN_JOIN))) > 0; }
 /* a child leaves the list (np: comes back from the start, a reset), and a copy goes to the bin. false: there is no room for the copy, and
    nothing has changed (any: without a copy then) */
 function removeKid(P, np, any){
@@ -1177,7 +1177,7 @@ const EX = {};
 const TAP_OPEN = 400;
 const tapTooSoon = () => !!L && Date.now() - (L.openAt||0) < TAP_OPEN;
 function runLesson(node, items, hooks){
-  clearFx();
+  clearFx(); GATE.in = 0;      // a child plays from here: the parents' zone asks again
   if(!items.length){ hooks.back(); return; }
   L = { node, items, i:0, stars:0, scored:0, firstOk:0, res:{}, missed:[], round:0, start:Date.now(), hooks, seen:new Set(), double:!node.place && (S.doubleLeft||0)>0, pw:{}, gold: node.place ? false : GOLD_NEXT };
   GOLD_NEXT = false;
@@ -1618,6 +1618,7 @@ function kickGame(st, opts){
    ========================================================= */
 const EFFORT_M = ['התאמנת ממש יפה היום! 💪','ראיתי כמה התאמצת. ככה לומדים!','כל פעם שמתאמנים, המוח מתחזק 🧠','ניסית שוב ושוב. אלוף!','גם כשהיה קשה, המשכת. כל הכבוד!'];
 const EFFORT_F = ['התאמנת ממש יפה היום! 💪','ראיתי כמה התאמצת. ככה לומדים!','כל פעם שמתאמנים, המוח מתחזק 🧠','ניסית שוב ושוב. אלופה!','גם כשהיה קשה, המשכת. כל הכבוד!'];
+const EFFORT_ANY = 3;      // the first ones fit every lesson; the others speak of trying again, so they come only after one with a mistake
 /* stars, day log, pet growth. returns stars earned */
 /* Feature hooks: other files push functions here.
    AFTER_LESSON: f(L, dayRecord) runs when a lesson is rewarded (record stats, evolve cards...).
@@ -1698,7 +1699,7 @@ function paidSheet(){
   if(S && S.settings.heAudio) sayHe(t);
   const close = () => { hush(); o.remove(); };
   o.querySelector('#pdOk').onclick = ()=>{ SFX.tap(); close(); };
-  o.querySelector('#pdPar').onclick = ()=>{ SFX.tap(); close(); PSEC = 'full'; parentGate(); };
+  o.querySelector('#pdPar').onclick = ()=>{ SFX.tap(); close(); PSEC = 'full'; parentGate(true); };
   o.addEventListener('click', e=>{ if(e.target===o) close(); });
 }
 /* crowns not yet spent on rare cards (rewards.js: RARE_COST) */
@@ -1778,7 +1779,7 @@ function celebrate(opts){
     ${L&&L.tired ? '<p class="note tired">כבר תרגלנו את זה היום, אז הפעם הכוכבים הם על התשובות הנכונות. בשלב חדש מחכים יותר ⭐</p>' : ''}
     ${cele ? `<p class="note cele-tip">${esc(cele.t)}</p>` : ''}
     ${st ? `<div class="sticker ${opts.stickerSmall?'en small':''}">${st}</div><p>מדבקה חדשה לאלבום! 📒</p>` : ''}
-    <p>${opts.effort || pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
+    <p>${opts.effort || pick((S.gender==='f'?EFFORT_F:EFFORT_M).slice(0, L && L.firstOk < L.scored ? 99 : EFFORT_ANY))}</p>
     ${extra(false)}
     ${opts.chips||''}
     ${extra(true)}
@@ -1860,9 +1861,9 @@ function checkProgress(o){
   return o;
 }
 /* one child on two devices: a code or a backup of a child who is here is joined to them, field by field. Nothing goes down and nothing is
-   lost: the higher number, both lists, every finished stage. What can only be one thing (the settings, the grade, the look, the slime on the
-   table) comes from the copy that played more. What was spent comes back only from another copy: an earlier copy of the child as they are here
-   (their own old code) gives nothing that was spent since */
+   lost: the higher number, both lists, every finished stage. What can only be one thing (the name, the grade, the settings, the look, the slime on
+   the table) comes from the copy with the later lesson, and on the same day from the one that won more stars, or from this device. An earlier copy
+   of the child as they are here (their own old code) changes none of it, and gives nothing that was spent since */
 function joinVal(a, b){
   if(b === undefined || b === null) return a; if(a === undefined || a === null) return b;
   if(typeof a === 'number' && typeof b === 'number') return Math.max(a, b);
@@ -1878,7 +1879,9 @@ const playedIn = p => [p.total, p.lessonCount||0, p.done, p.math.done, Object.fr
 function joinKid(here, inc){
   // the stars a lesson closed with the page still owes are given in both copies first: joined later, or twice, they would be given again
   [here, inc] = [here, inc].map(x=>{ x = Object.assign({}, x); if(x.pause) x.pause = x.pause.map(l=>Object.assign({}, l)); owedStars(x); return x; });
-  const last = p=>Object.keys(p.days||{}).sort().pop() || '', more = here.total > inc.total || (here.total === inc.total && last(here) > last(inc)), a = more ? here : inc, b = more ? inc : here;
+  // (the last day with a lesson: a day is written as soon as the home screen opens, and a parent opens it to copy the code)
+  const own = within(playedIn(inc), playedIn(here)), last = p=>Object.keys(p.days).filter(k=>p.days[k].lessons || p.days[k].lm).sort().pop() || '', at = last(here), to = last(inc);
+  const mine = own || at > to || (at === to && here.total >= inc.total), a = mine ? here : inc, b = mine ? inc : here;
   const p = joinVal(a, b), one = (o, x, y, ks)=>ks.forEach(k=>{ if(isObj(x) && hasKey(x, k)) o[k] = x[k]; else if(isObj(y) && hasKey(y, k)) o[k] = y[k]; });
   one(p, a, b, ['name','gender','grade','settings','color','hat','face','view','fav','lastSubj','pet','rawSave','flow']);
   p.id = inc.id; p.created = Math.min(here.created, inc.created);
@@ -1887,7 +1890,7 @@ function joinKid(here, inc){
   const rec = (o, x, y)=>Object.keys(o).forEach(k=>{ const u = x[k], v = y[k]; if(!isObj(u) || !isObj(v)) return;
     const w = v.s > u.s || (v.s === u.s && v.up > u.up) ? v : u, r = o[k] = Object.assign({ lv:w===v ? u.lv : v.lv }, w); ['n','ok','m'].forEach(f=>{ r[f] = Math.max(u[f]||0, v[f]||0); }); });
   rec(p.words, a.words, b.words); rec(p.math.skills, a.math.skills, b.math.skills); rec(p.sent||{}, a.sent||{}, b.sent||{});
-  // lessons left in the middle: the newest of each stage. Not one that the other copy has finished since; a review, only from the copy that played more
+  // lessons left in the middle: the newest of each stage. Not one that the other copy has finished since; a review, only from the later copy
   const did = (x, id)=>!!(x.done[id] || x.math.done[id]), left = x=>(x.pause||[]).filter(l=>isRev(l.id) ? x===a : did(x, l.id) || !did(p, l.id));
   if(p.pause) p.pause = left(a).concat(left(b)).sort((x, y)=>y.at - x.at);
   // the creatures at home: one of each kind, with the most growth; the one beside Robi stays
@@ -1901,38 +1904,44 @@ function joinKid(here, inc){
   // a creature grows with the lessons since it joined, and crea keeps the lesson it joined at (a lower number is an older creature): the older of the two
   const age = (x, id)=>isObj(x.crea) && hasKey(x.crea, id) ? (x.lessonCount||0) - x.crea[id] : 0;
   if(p.crea) Object.keys(p.crea).forEach(id=>{ p.crea[id] = Math.max(0, (p.lessonCount||0) - Math.max(age(a, id), age(b, id))); });
-  if(within(playedIn(inc), playedIn(here))){ ['stars','power','doubleLeft'].forEach(k=>{ if(hasKey(here, k)) p[k] = here[k]; else delete p[k]; });
+  if(own){ ['stars','power','doubleLeft'].forEach(k=>{ if(hasKey(here, k)) p[k] = here[k]; else delete p[k]; });
     if(p.slime && isObj(here.slime)) p.slime.jar = here.slime.jar; }
   return fixProfile(JSON.parse(JSON.stringify(p), noProto));
 }
 const nameOf = x => (x.name||'').trim();
-/* which player here is each player of a code? The same id, for all of them first. Then the same name: only for one who is not here by id, and
-   only with a player here whose id is not in the code (all of it, ticked or not), who is somebody else there. A name nobody typed says nothing
-   about who the child is, so there the grade must be the same too. Each player here once, so two players in one code never join each other.
-   Gives a Map: the id in the code -> the player here */
+/* which player here is each player of a code (ps: all of it, ticked or not)? The same id, for all of them first. Then the same name: only for one
+   who is not here by id, and only with a player here whose id is not in the code, who is somebody else there. Each player here once, those whose
+   grades fit first, so two players in one code never join each other. Gives a Map: the id in the code -> the player here.
+   A name alone does not say it is the same child (a cousin, a friend): the list asks (xferPick), and joinsHere keeps the pairs that do join: by the
+   answer (said: {id: true, the same child, or false}), else by the grades: the same or next to it, and for a name nobody typed only the same */
 const NO_NAME = /^(שחקן( 1)?|שחקנית)$/;
-function samePlayers(ps, all){
-  const m = new Map(), left = STORE.profiles.filter(x=>!all.some(p=>p.id===x.id));
+const gradeFits = (x, p) => Math.abs(x.grade - (p.grade|0 || 2)) <= (NO_NAME.test(nameOf(p)) ? 0 : 1);
+function samePlayers(ps){
+  const m = new Map(), left = STORE.profiles.filter(x=>!ps.some(p=>p.id===x.id));
   ps.forEach(p=>{ const x = STORE.profiles.find(x=>x.id===p.id); if(x) m.set(p.id, x); });
-  ps.forEach(p=>{ if(m.has(p.id)) return; const n = nameOf(p), i = left.findIndex(x=>n && nameOf(x)===n && (!NO_NAME.test(n) || x.grade===(p.grade|0 || 2))); if(i >= 0) m.set(p.id, left.splice(i, 1)[0]); });
+  [gradeFits, ()=>true].forEach(ok=>ps.forEach(p=>{ const n = nameOf(p); if(!n || m.has(p.id)) return; const i = left.findIndex(x=>nameOf(x)===n && ok(x, p)); if(i >= 0) m.set(p.id, left.splice(i, 1)[0]); }));
+  return m;
+}
+function joinsHere(ps, said){
+  const m = samePlayers(ps); ps.forEach(p=>{ const x = m.get(p.id); if(x && x.id !== p.id && !(said && hasKey(said, p.id) ? said[p.id] : gradeFits(x, p))) m.delete(p.id); });
   return m;
 }
 const sameKid = (a, b) => { const flat = o => JSON.stringify(o, (k, v)=>isObj(v) ? Object.fromEntries(Object.keys(v).sort().map(q=>[q, v[q]])) : v); return flat(a) === flat(b); };
-/* players from the code are added (up to 12 at a time); a player who is here already (samePlayers) is joined with the one from the code (joinKid),
+/* players from the code are added (up to 12 at a time); a player who is here already (joinsHere) is joined with the one from the code (joinKid),
    so an import never lowers or deletes anyone. The player as they were before goes to the bin, unless the code brought nothing new.
    Nothing changes when the device has no room for them (throws 'no room'). */
-function mergeProgress(o, ids){
+function mergeProgress(o, ids, said){
   checkProgress(o);
   const incoming = o.profiles.filter(p=>!ids || ids.includes(p.id)).slice(0, XFER_MAX).map(fixProfile);
   incoming.forEach(p=>{ try{ migrateCards(p); }catch(e){} });
-  const list = STORE.profiles.slice(), same = samePlayers(incoming, o.profiles), before = [STORE.profiles, STORE.cur, S], copies = [], now = [];
+  const list = STORE.profiles.slice(), same = joinsHere(o.profiles, said), before = [STORE.profiles, STORE.cur, S], copies = [], now = [];
   incoming.forEach(p=>{ const x = same.get(p.id); if(!x){ list.push(p); now.push(p); return; }
-    const j = joinKid(x, p); if(x.id !== p.id || !sameKid(j, fixProfile(JSON.parse(JSON.stringify(x), noProto)))) copies.push(x);
+    const j = joinKid(x, p); if(x.id !== p.id || !sameKid(j, fixProfile(JSON.parse(JSON.stringify(x), noProto)))) copies.push([x, p.id]);
     list[list.indexOf(x)] = j; now.push(j); });
   const cur = now.find(p=>p.id===o.cur) || now[0];
   STORE.profiles = list; STORE.cur = cur.id; S = cur;
   if(!save(true)){ [STORE.profiles, STORE.cur, S] = before; save(true); throw new Error('no room'); }
-  copies.forEach(x=>toBin(x, 'join'));
+  copies.forEach(([x, to])=>toBin(x, 'join', to));
   return now;
 }
 /* the code, copied inside the tap: Safari refuses a copy that comes after a wait, so there it gets the promise of the text at once. out: a text
@@ -1999,20 +2008,25 @@ async function xferPick(m, text, file){
     m.innerHTML = `<p class="note">${e.message==='too big' ? 'הקוד הזה גדול מדי, ואי אפשר להעביר אותו כאן. כתבו לנו ונעזור: <span class="en">robiteachesenglish@gmail.com</span>'
       : e.message==='too many' ? `בקוד הזה יש יותר מ־${XFER_ALL} שחקנים, ואי אפשר להעביר אותו כאן. כתבו לנו ונעזור: <span class="en">robiteachesenglish@gmail.com</span>`
       : file ? 'זה לא נראה כמו קובץ גיבוי של רובי. כדאי לבחור קובץ אחר.' : 'זה לא נראה כמו קוד התקדמות. כדאי להעתיק אותו שוב, את כל הקוד.'}</p>`; return; }
-  const all = samePlayers(o.profiles, o.profiles), here = p => all.has(p.id), many = o.profiles.length > XFER_MAX;
+  const all = samePlayers(o.profiles), many = o.profiles.length > XFER_MAX, said = {};
+  // the same name with another id: one child on two devices, or two children? The parent says; the first answer is by the grades
+  const who = (p, x) => { const her = p.gender==='f', b = (v, t, s)=>`<button type="button" data-v="${v ? 1 : ''}" class="${said[p.id]===v ? 'on' : ''}">${t}<small>${s}</small></button>`; said[p.id] = gradeFits(x, p);
+    return `<div class="xsame" data-same="${esc(p.id)}"><p>כבר יש כאן ${esc(x.name)}, כיתה ${GRADES[x.grade-1]||''} · ⭐ ${+x.stars||0}. ${her ? 'זו אותה ילדה?' : 'זה אותו ילד?'}</p>
+      <div class="seg">${b(true, her ? 'אותה ילדה' : 'אותו ילד', 'ההתקדמות תצטרף, ושום דבר לא יורד')}${b(false, her ? 'ילדה אחרת' : 'ילד אחר', 'פרופיל נוסף באותו שם')}</div></div>`; };
   m.innerHTML = `<p class="note">את מי להעביר לכאן? אפשר להוריד את הסימון ממי שלא צריך.${many ? ` מעבירים עד ${XFER_MAX} שחקנים בכל פעם. את השאר מעבירים אחר כך עם אותו קוד.` : ''}</p>
-    <div class="xpick">${o.profiles.map((p,i)=>`<label class="setrow"><span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[(p.grade||1)-1]||''} · ⭐ ${+p.stars||0}${here(p)?' · כבר כאן: ההתקדמות תצטרף, ושום דבר לא יורד':''}</small></span><input type="checkbox" data-pid="${esc(p.id)}" ${i<XFER_MAX?'checked':''}></label>`).join('')}</div>
+    <div class="xpick">${o.profiles.map((p,i)=>{ const x = all.get(p.id); return `<label class="setrow"><span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[(p.grade||1)-1]||''} · ⭐ ${+p.stars||0}${x && x.id===p.id?' · כבר כאן: ההתקדמות תצטרף, ושום דבר לא יורד':''}</small></span><input type="checkbox" data-pid="${esc(p.id)}" ${i<XFER_MAX?'checked':''}></label>${x && x.id!==p.id ? who(p, x) : ''}`; }).join('')}</div>
     <div class="row"><button class="btn btn-go" type="button" data-x="yes">להעביר</button><button class="btn btn-ghost" type="button" data-x="no">ביטול</button></div>`;
   q('no').onclick = ()=>{ m.innerHTML = ''; };
+  m.querySelectorAll('.xsame').forEach(e=>e.querySelectorAll('button').forEach(b=>b.onclick = ()=>{ SFX.tap(); said[e.dataset.same] = !!b.dataset.v; e.querySelectorAll('button').forEach(c=>c.classList.toggle('on', c===b)); }));
   q('yes').onclick = ()=>{
     const ids = [...m.querySelectorAll('[data-pid]')].filter(c=>c.checked).map(c=>c.dataset.pid);
     if(!ids.length){ SFX.soft(); toastLite('לא סימנתם אף שחקן'); return; }
     if(ids.length > XFER_MAX){ SFX.soft(); toastLite(`אפשר לסמן עד ${XFER_MAX} שחקנים בכל פעם`); return; }
     /* the free part's room counts new children only: a code that only brings children already here always goes in,
        also on a device that has more children than the free part (added in the closed test, or before the free part existed) */
-    const adds = ids.length - samePlayers(o.profiles.filter(p=>ids.includes(p.id)), o.profiles).size;
+    const joins = joinsHere(o.profiles, said), adds = ids.filter(id=>!joins.has(id)).length;
     if(!isFull() && adds > 0 && STORE.profiles.length + adds > FREE_KIDS){ SFX.soft(); toastLite(`במשחק החינמי יש מקום ל${FREE_KIDS===1 ? 'ילד אחד' : heCount(FREE_KIDS, 'ילד', 'ילדים')}. במשחק המלא אפשר להעביר את כולם.`); return; }
-    try{ mergeProgress(o, ids); }catch(e){ SFX.soft(); toastLite(e.message==='no room' ? 'אין מספיק מקום במכשיר בשביל השחקנים האלה' : 'משהו השתבש. כדאי להעתיק את הקוד שוב.'); return; }
+    try{ mergeProgress(o, ids, said); }catch(e){ SFX.soft(); toastLite(e.message==='no room' ? 'אין מספיק מקום במכשיר בשביל השחקנים האלה' : 'משהו השתבש. כדאי להעתיק את הקוד שוב.'); return; }
     SFX.win(); confetti(40); toastLite('ההתקדמות הועברה!'); setTimeout(splash, 900); };
 }
 function splash(){
@@ -2063,7 +2077,7 @@ function kidsSheet(){
     <div class="row"><button class="btn btn-go" id="kOk">הבנתי</button><button class="btn btn-ghost" id="kPar">לאזור ההורים</button></div></div>`);
   app.appendChild(o);
   o.querySelector('#kOk').onclick = ()=>{ SFX.tap(); o.remove(); };
-  o.querySelector('#kPar').onclick = ()=>{ SFX.tap(); o.remove(); if(S){ PSEC = 'full'; parentGate(); } };
+  o.querySelector('#kPar').onclick = ()=>{ SFX.tap(); o.remove(); if(S){ PSEC = 'full'; parentGate(true); } };
   if(!S) o.querySelector('#kPar').remove();      // no child chosen yet: the parents' zone opens from a child's home screen
 }
 function profileForm(edit){
@@ -2272,7 +2286,7 @@ function hub(quiet){
     <button class="shopbtn" id="h-shop"><b>חנות ואוספים</b><span class="peek" aria-hidden="true">${peek.join('')}</span>${ready?'<span class="tour-dot" aria-hidden="true">⚽</span>':''}</button>
   </div>`;
   document.getElementById('b-prof').onclick = ()=>{ SFX.tap(); splash(); };
-  document.getElementById('b-parent').onclick = parentGate;
+  document.getElementById('b-parent').onclick = ()=>parentGate();
   document.getElementById('b-energy').onclick = ()=>{ const n = Math.min(3, dayRec().lessons); SFX.tap(); toastLite(n>=3 ? 'הסוללה מלאה! עשית 3 שיעורים היום 💪' : `היום: ${n} מתוך 3 שיעורים. כל שיעור ממלא פס בסוללה.`); };
   document.getElementById('go-en').onclick = ()=>{ SFX.tap(); englishMap(); };
   document.getElementById('go-ma').onclick = ()=>{ SFX.tap(); mathMap(S.grade); };
@@ -2302,27 +2316,47 @@ function favChooser(){
    PARENTS
    ========================================================= */
 /* the way into the parents' zone: two numbers of 13 to 19, never a table the game teaches (the children practise up to 10 × 10, and a two-digit
-   number by one digit). An adult works it out in a few seconds, on paper if it helps; a child of grade 6 does not have it at once. Every mistake
-   brings another exercise, and after three the gate rests half a minute, so guessing leads nowhere. A child who does get in finds that deleting
-   asks for the child's name and keeps a copy (the bin). The pause goes on when the gate is opened again */
-const GATE = { nums:[13,14,16,17,18,19], rest:30000, bad:0, till:0, last:'' };
-function parentGate(){
+   number by one digit). An adult works it out in a few seconds, on paper if it helps; a child of grade 6 does not have it at once. One mistake may be
+   a slip: the same exercise stays, with what was typed. The next one brings another, and after three the gate rests half a minute, so guessing
+   leads nowhere (the pause goes on when the gate is opened again). A child who does get in finds that deleting asks for the child's name and keeps
+   a copy (the bin).
+   Who has been inside comes back in with no question for GATE.stay after leaving, until a lesson starts (runLesson) or the page is closed; the way
+   to the purchase (always) asks every time. And a parent may choose a code of 4 digits instead of the exercise (pinBox): it is kept beside the store
+   (care), so it never travels in a transfer code or a backup, and "שכחתי את הקוד" goes back to the exercise */
+const GATE = { nums:[13,14,16,17,18,19], rest:30000, stay:600000, bad:0, till:0, last:'', in:0 };
+const PIN_OK = /^\d{4}$/, gatePin = () => { const p = care().pin; return typeof p === 'string' && PIN_OK.test(p) ? p : ''; };
+const gateStays = () => { const t = Date.now() - GATE.in; return t >= 0 && t < GATE.stay; };
+function parentGate(always){
+  if(always !== true && gateStays()){ SFX.tap(); parents(S.id); return; }
   clearFx();
   app.innerHTML = ''; app.appendChild(topbar('אזור הורים', hub));
-  app.insertAdjacentHTML('beforeend', `<form class="gate pad" id="gf" autocomplete="off"><p>האזור הזה למבוגרים.<br>כדי להיכנס, פתרו את התרגיל:</p><p class="gx" dir="ltr"></p>
-    <input id="ga" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" enterkeyhint="go" aria-label="תשובה"><button class="btn btn-sun" type="submit">כניסה</button>
-    <p class="note" id="gm" aria-live="polite"></p><p class="note">אפשר לחשב בצד, על דף.</p></form>`);
-  const f = document.getElementById('gf'), inp = f.querySelector('#ga'), btn = f.querySelector('button'), m = f.querySelector('#gm'); let ans = 0;
-  const ask = ()=>{ let a, b; do { a = pick(GATE.nums); b = pick(GATE.nums); } while(a===b || a+'×'+b===GATE.last); GATE.last = a+'×'+b; ans = a*b; f.querySelector('.gx').textContent = `${a} × ${b} = ?`; inp.value = ''; };
+  app.insertAdjacentHTML('beforeend', `<form class="gate pad" id="gf" autocomplete="off"><p>האזור הזה למבוגרים.<br><span id="gq"></span></p><p class="gx" dir="ltr"></p>
+    <input id="ga" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="go"><button class="btn btn-sun" type="submit">כניסה</button>
+    <p class="note" id="gm" aria-live="polite"></p><p class="note" id="gn">אפשר לחשב בצד, על דף. בפנים, ב"הגדרות", אפשר לבחור קוד במקום התרגיל.</p><button class="linkbtn" type="button" id="gforgot">שכחתי את הקוד</button></form>`);
+  const f = document.getElementById('gf'), q = id => f.querySelector('#' + id), gx = f.querySelector('.gx'), inp = q('ga'), btn = f.querySelector('[type=submit]'), m = q('gm'); let ans = 0, slip = false, pin = gatePin();
+  const ask = ()=>{ slip = false; inp.value = ''; if(pin) return; let a, b; do { a = pick(GATE.nums); b = pick(GATE.nums); } while(a===b || a+'×'+b===GATE.last); GATE.last = a+'×'+b; ans = a*b; gx.textContent = `${a} × ${b} = ?`; };
+  const show = ()=>{ q('gq').textContent = pin ? 'כדי להיכנס, כתבו את הקוד:' : 'כדי להיכנס, פתרו את התרגיל:'; gx.hidden = q('gn').hidden = !!pin; q('gforgot').hidden = !pin;
+    inp.maxLength = pin ? 4 : 5; inp.classList.toggle('pin', !!pin); inp.setAttribute('aria-label', pin ? 'הקוד' : 'תשובה'); ask(); };
   const rest = ()=>{ if(!f.isConnected) return; const left = Math.ceil((GATE.till - performance.now())/1000), on = left > 0;
     f.classList.toggle('rest', on); inp.disabled = btn.disabled = on;
     if(on){ inp.value = ''; m.textContent = `שלוש טעויות. אפשר לנסות שוב בעוד ${left===1 ? 'שנייה' : left + ' שניות'}.`; setTimeout(rest, 300); } else { m.textContent = ''; ask(); } };
-  ask(); if(GATE.till > performance.now()) rest();
+  show(); if(GATE.till > performance.now()) rest();
+  q('gforgot').onclick = ()=>{ SFX.tap(); pin = ''; if(!btn.disabled) m.textContent = ''; show(); inp.focus(); };
   f.onsubmit = e=>{ e.preventDefault(); const v = inp.value.replace(/\D/g,''); if(btn.disabled) return; if(!v){ inp.focus(); return; }
-    if(+v===ans){ GATE.bad = 0; parents(S.id); return; }
+    if(pin ? v===pin : +v===ans){ GATE.bad = 0; GATE.in = Date.now(); parents(S.id); return; }
     SFX.soft();
     if(++GATE.bad >= 3){ GATE.bad = 0; GATE.till = performance.now() + GATE.rest; rest(); return; }
+    if(pin || !slip){ slip = true; m.textContent = pin ? 'הקוד לא נכון. אפשר לנסות שוב.' : 'לא נכון. אפשר לבדוק ולנסות שוב.'; inp.focus(); inp.select(); return; }
     ask(); m.textContent = 'לא נכון. הנה תרגיל חדש.'; inp.focus(); };
+}
+/* the code of the parents' zone: chosen, changed or taken away in the settings, one for the device */
+function pinBox(el){
+  const pin = gatePin();
+  el.innerHTML = `<label for="pin">🔑 קוד כניסה לאזור ההורים<small>במקום התרגיל: 4 ספרות, אותו קוד לכל הילדים. הוא נשמר רק במכשיר הזה, ולא עובר בקוד ההעברה או בגיבוי. שכחתם? נכנסים עם התרגיל.</small><small class="pin-now" aria-live="polite">${pin ? 'יש קוד ✓' : 'עכשיו נכנסים עם תרגיל'}</small></label>
+    <input id="pin" type="text" class="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••"><button class="btn btn-sun" type="button" id="pinok">שמירה</button>${pin ? '<button class="linkbtn" type="button" id="pinno">בלי קוד</button>' : ''}`;
+  const inp = el.querySelector('#pin'), no = el.querySelector('#pinno'), put = v => { if(!careSet({ pin:v })){ SFX.soft(); toastLite('אין מספיק מקום במכשיר'); return; } SFX.pop(); pinBox(el); toastLite(v ? 'הקוד נשמר. בפעם הבאה נכנסים איתו.' : 'הקוד בוטל. נכנסים עם התרגיל.'); };
+  el.querySelector('#pinok').onclick = ()=>{ if(!PIN_OK.test(inp.value)){ SFX.soft(); toastLite('הקוד הוא 4 ספרות'); inp.focus(); return; } put(inp.value); };
+  if(no) no.onclick = ()=>put('');
 }
 const PSECS = [['prog','התקדמות'],['set','הגדרות'],['move','גיבוי ומעבר'],['more','עוד']];
 /* the store build: the one-time unlock of the full game, bought by a parent here only. BILL talks to Google Play (wired in the app shell);
@@ -2404,7 +2438,7 @@ let PSEC = 'prog';
 function parents(pid){
   const P = STORE.profiles.find(p=>p.id===pid) || S;
   const st = P.settings, PN = esc(P.name);
-  app.innerHTML = ''; app.appendChild(topbar('אזור הורים', hub));
+  app.innerHTML = ''; app.appendChild(topbar('אזור הורים', ()=>{ GATE.in = Date.now(); hub(); }));
   app.insertAdjacentHTML('beforeend', `<div class="panel pad parents">
     <div class="tabs">${STORE.profiles.map(p=>`<button data-p="${esc(p.id)}" class="${p.id===P.id?'on':''}">${esc(p.name)}</button>`).join('')}</div>
     <div class="psec" role="tablist" aria-label="אזור הורים">${PSECS.concat(fullTab()).map(([k,l])=>`<button type="button" role="tab" data-sec="${k}" aria-selected="${k===PSEC?'true':'false'}">${l}</button>`).join('')}</div>
@@ -2427,6 +2461,7 @@ function parents(pid){
       <button class="btn btn-ghost" type="button" id="test">🔊 בדיקת קול</button>
       ${typeof tourRun==='function' ? `<div class="setrow tour-row"><label for="tour-again">🧭 הסיור של רובי<small>רובי מראה שוב מה יש במשחק ומה קונים בכוכבים, ומסביר שוב כל סוג תרגיל בפעם הראשונה. הסיור מתחיל בכניסה הבאה למסך הבית.</small></label><button class="btn btn-ghost" type="button" id="tour-again">להראות שוב ל${PN}</button></div>` : ''}
     </form>
+    <div class="setrow pinrow" id="pinrow"></div>
     <div id="rz" class="row"><button class="btn danger" type="button" id="reset">איפוס ההתקדמות של ${PN}</button></div><div id="bin"></div></div>
     <div data-s="move"><div id="backup"></div><div id="xfer"><div class="xbox"></div></div></div>
     <div data-s="more">
@@ -2505,7 +2540,7 @@ function parents(pid){
     if(v<r && lvDone(v, P)){ toastLite(`רמה ${v} כבר הושלמה, אז ממשיכים ברמה ${r}. ההתקדמות בכל הרמות נשמרת.`); return; }
     if(v!==enLvOf(P)) setEnLevel(v, 'parent', P);
     toastLite(roadLv(P)===v ? 'הרמה עודכנה. ההתקדמות בכל הרמות נשמרת.' : `רמה ${v} כבר הושלמה, אז ממשיכים ברמה ${roadLv(P)}. ההתקדמות בכל הרמות נשמרת.`); lvPaint(); });
-  lvPaint();
+  lvPaint(); pinBox(document.getElementById('pinrow'));
   document.getElementById('edit').onclick = ()=>profileForm(P);
   document.getElementById('addp').onclick = ()=>profileForm();
   document.getElementById('reset').onclick = ()=>askRemove(document.getElementById('rz'), P);

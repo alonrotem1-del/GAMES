@@ -556,7 +556,9 @@ const SLIME = (() => {
       renderAll(); SLSND.poke(look);
     });
     $('[data-act=save]').addEventListener('click', () => {
-      if(st.shelf.length >= MAX_SHELF){ SFX.soft(); toastLite(`המדף מלא! ${G('גע','געי')} בסליים במדף כדי לפנות מקום`); return; }
+      // (a shelf that a join made longer: how many places, and the way that costs one slime only)
+      const over = st.shelf.length - MAX_SHELF + 1;
+      if(over > 0){ SFX.soft(); toastLite(over===1 ? `המדף מלא! ${G('גע','געי')} בסליים במדף כדי לפנות מקום` : `המדף מלא! צריך לפנות ${heNum(over, false, true)} מקומות, או להחליף סליים אחד מהמדף`); return; }
       const used = new Set(st.shelf.map(s => s.name)), name = NAMES.find(n => !used.has(n)) || `סליים ${st.shelf.length + 1}`;
       st.shelf.push({name, ...copyCur()}); save(); SND.tinkle(); renderShelf(); toastLite(`"${name}" נשמר במדף!`);
     });

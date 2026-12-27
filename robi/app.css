@@ -311,6 +311,14 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .gate input{font-size:30px;width:170px;text-align:center;border-radius:var(--r-s);border:3px solid var(--sky-lift);background:var(--paper);color:var(--ink);padding:10px;font-family:var(--display)}
 .gate input:focus{outline:none;border-color:var(--sun)}
 .gate.rest .gx,.gate input:disabled,.gate button:disabled{opacity:.4}
+.gate .pin,.pinrow .pin{-webkit-text-security:disc;letter-spacing:.2em;direction:ltr}      /* the parents' code: dots, and no password manager */
+/* choosing the code, in the settings: the text above, the box and its buttons under it (as Robi's tower row) */
+.pinrow{flex-wrap:wrap}
+.pinrow label{flex:1 1 100%}
+.pinrow .pin-now{color:var(--fg);font-weight:700;font-size:14px;margin-top:6px}
+.pinrow .pin{width:120px;font-size:22px;text-align:center;border-radius:var(--r-s);border:3px solid var(--sky-line);background:var(--paper);color:var(--ink);padding:7px;font-family:var(--display)}
+.pinrow .btn{font-size:18px;padding:10px 16px;min-height:48px}
+.pinrow .linkbtn{margin-top:0}
 .danger{background:var(--coral);color:var(--on-coral);box-shadow:0 5px 0 var(--coral-deep);font-size:18px;padding:12px 18px}
 .note{font-size:15px;color:var(--fg-soft);line-height:1.5}
 
@@ -1238,6 +1246,13 @@ button.readme{border:none;font-family:inherit}
 .xpick{display:flex;flex-direction:column;gap:8px}
 .xpick .setrow span{display:flex;flex-direction:column;align-items:flex-start}
 .xpick input{width:26px;height:26px;flex:none}
+/* the same name with another id: is it the same child? Right under its row, as one card with it; not asked while it is not ticked */
+.xsame{background:var(--sky-lift);border-radius:0 0 var(--r-m) var(--r-m);margin-top:-22px;padding:18px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.xsame p{font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.xsame .seg button{background:var(--sky-line);font-size:17px;flex:1 1 40%;line-height:1.25}
+.xsame .seg button.on{background:var(--sun);color:var(--on-sun)}
+.xsame .seg small{display:block;font:500 13px/1.3 var(--body,inherit);opacity:.85}
+.xpick .setrow:has(input:not(:checked)) + .xsame{display:none}
 .xlead{font-size:16px;line-height:1.5}
 .xpart{background:color-mix(in srgb,var(--sky-deep) 55%,transparent);border-radius:var(--r-m);padding:12px 14px}
 .xsteps{padding-inline-start:24px;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.45;text-align:start}
