@@ -26,7 +26,6 @@
 .lscene~.pwbar .pw{background:#24267f;box-shadow:0 3px 0 rgba(11,12,60,.55)}
 .lscene~.pwbar .pw:disabled{opacity:1;color:rgba(255,255,255,.74)} .lscene~.pwbar .pw:disabled b{color:rgba(255,223,131,.85)}
 .lscene~.pwbar .pw.active{background:var(--sun)}
-.lscene~.pwbar .goldbar{background:rgba(20,22,92,.86);border-radius:99px;padding:4px 14px}
 
 /* ---------- the lesson: Robi, his line, the question, the answers ---------- */
 .lscene~#stage{--rw:min(38vw,clamp(96px,var(--H)*.19,176px));--gapy:min(16px,10px + var(--H)*.005);display:grid;grid-template-columns:var(--rw) minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:var(--gapy) 12px;padding-block:2px 16px;scrollbar-width:none}
@@ -61,9 +60,14 @@
 .lscene~#stage .yn .no{color:#3d0f0a;box-shadow:0 7px 0 var(--coral-deep),0 13px 18px rgba(9,30,60,.26)}
 .lscene~#stage .yn .e{font-size:min(56px,24px + var(--H)*.028)}
 /* a new word: its picture, its name, its sound */
-.lscene~#stage .card{background:#fffaf0;box-shadow:0 8px 0 #e4d3b4,0 14px 20px rgba(9,30,60,.26);padding:10px 10px 14px;gap:4px;align-self:stretch;justify-content:center;min-height:0;position:relative}
-.lscene~#stage .card .pic:has(.pc){width:100%;flex:1 1 150px;min-height:104px;max-height:330px;padding:0}
+.lscene~#stage .card{background:#fffaf0;box-shadow:0 8px 0 #e4d3b4,0 14px 20px rgba(9,30,60,.26);padding:10px 10px 14px;gap:4px;align-self:stretch;justify-content:center;position:relative}
+.lscene~#stage .card .pic:has(.pc){width:100%;flex:1 1 92px;min-height:92px;max-height:330px;padding:0}
 .lscene~#stage .card .saybig{position:absolute;inset-inline-end:16px;bottom:20px;width:min(84px,50px + var(--H)*.035);height:min(84px,50px + var(--H)*.035);margin:0;box-shadow:0 6px 0 var(--sun-deep)}      /* beside the word, so the picture gets the height */
+/* a letter and its pictures */
+.lscene~#stage .card>.word:first-child{font-size:min(84px,28px + var(--H)*.052)!important;line-height:1} .lscene~#stage .card>.word:first-child~.word{font-size:min(40px,22px + var(--H)*.016)!important;padding-bottom:7px} .lscene~#stage .card>.word:first-child~.he{font-size:min(24px,14px + var(--H)*.01);margin:0}
+.lscene~#stage .bigpic.letter{font-size:clamp(56px,var(--H)*.1,96px)}
+/* saying a word: the card, the microphone, and what Robi heard */
+.lscene~#stage>.mic{justify-self:center;width:min(116px,60px + var(--H)*.07);height:min(116px,60px + var(--H)*.07);font-size:min(54px,28px + var(--H)*.032)} .lscene~#stage>.heard:not(:empty),.lscene~#stage>.skip{justify-self:center;background:rgba(20,22,92,.8);color:#fff;border-radius:18px;padding:7px 16px} .lscene~#stage>.heard:empty{min-height:0}
 /* spelling: the picture and the speaker side by side beside Robi */
 @media (orientation:portrait){ .lscene~#stage:has(> .tiles){grid-template-rows:auto auto auto auto 1fr} } .lscene~#stage>.tilehead{gap:14px} .lscene~#stage .tilehead .saybig{margin:0;box-shadow:0 6px 0 var(--sun-deep);width:64px;height:64px;font-size:30px;flex:none} .lscene~#stage .tilehead .tpic{width:min(112px,24vw);height:min(112px,24vw);font-size:min(74px,16vw)}
 /* memory */
@@ -83,6 +87,7 @@
 .m-listen .head{transform:rotate(5deg)} .m-think .head{transform:rotate(-4deg)} .m-think .pup{transform:translate(-2.4px,-3px)} .m-help .head{transform:rotate(-5deg)} .m-help .pup{transform:translate(-2.6px,1px)}
 
 /* ---------- maths ---------- */
+.lscene~#stage .qb{color:#b3301f;border-color:#d4513f}
 .k-maths~#stage .bubble{align-self:start;margin-top:6px} .k-maths~#stage{--rw:min(29vw,clamp(76px,var(--H)*.14,128px));--gapy:min(12px,5px + var(--H)*.008);padding-block:0 14px}
 .k-maths~#stage:has(> .mexpr){grid-template-rows:auto auto auto minmax(104px,1fr)}
 .lscene~#stage .mexpr{align-self:center;justify-self:center;background:#fffaf0;box-shadow:0 6px 0 #e4d3b4,0 12px 16px rgba(9,20,60,.24);border-radius:24px}
@@ -112,7 +117,7 @@
 /* a sum's hint is Robi's next line: it takes the place of the question, so nothing moves and the sum and the mat stay in view */
 .lscene~#stage:has(> .insum)>.mhint:not(.sol):not([hidden]){grid-area:1/2;align-self:center;position:relative;border-radius:22px;padding:10px 14px;font:600 min(18px,14px + var(--H)*.004)/1.32 var(--display);background:#fff3cd;box-shadow:0 5px 0 #e3c877}
 .lscene~#stage:has(> .insum)>.mhint:not(.sol):not([hidden])::before{content:"";position:absolute;top:50%;inset-inline-start:-13px;margin-top:-10px;border:10px solid transparent;border-inline-end:14px solid #fff3cd;border-inline-start:0}
-.lscene~#stage:has(> .insum):has(> .mhint:not(.sol):not([hidden])) .bubble{visibility:hidden;animation:none}
+.lscene~#stage .bubble.off{visibility:hidden;animation:none}
 /* another question's hint can be longer than the screen: its keypad stays pinned over a plain band */
 .k-maths~#stage:not(:has(> .insum)):has(> .mhint:not([hidden])) .dock:not([hidden]){position:sticky;bottom:-10px;margin-inline:-16px;padding:10px 16px;background:#37319a}
 
@@ -128,10 +133,11 @@
 @media (max-height:640px){
   .lscene~.ltop{padding-block:6px 4px} .lscene~.ltop .iconbtn{width:42px;height:42px} .lscene~.pwbar{min-height:32px;padding-bottom:2px}
   .lscene~#stage .bubble{padding:8px 12px;border-radius:18px;font-size:16px} .lscene~#stage .choice,.lscene~#stage .bigpic{border-radius:24px} .lscene~#stage .pc{border-radius:18px}
+  .lscene~#stage .card>.word:first-child~.pic{min-height:64px;flex-basis:64px} .lscene~#stage .card>.word:first-child~.tr,.lscene~#stage .card>.word:first-child~.he{font-size:16px;line-height:1.2} .lscene~#stage .card .word::after{height:4px}
   .lscene~#stage .card{padding:8px 12px 10px} .lscene~#stage .card .word{font-size:34px;padding-bottom:6px} .lscene~#stage .card .he{font-size:20px;margin:0} .lscene~#stage .card .saybig{font-size:28px;bottom:14px} .lscene~#stage .btn-wide{padding-block:12px;font-size:21px}
 }
 
-@media (max-height:700px){ .lscene~#stage:has(.prompt .coach){--rw:min(26vw,92px)} .lscene~#stage .bubble.coach,.lscene~#stage .bubble .coach{font-size:15px;line-height:1.28} }      /* Robi's first-time line is long: he makes room for it */
+@media (max-height:700px){ .lscene~#stage:has(> .card>.word:first-child){--gapy:7px;padding-bottom:8px} .lscene~#stage .card:has(> .word:first-child){gap:1px;padding-block:6px 8px} .lscene~#stage:has(> .mic) .pic{max-height:104px} .lscene~#stage:has(.prompt .coach){--rw:min(26vw,92px)} .lscene~#stage .bubble.coach,.lscene~#stage .bubble .coach{font-size:15px;line-height:1.28} }      /* Robi's first-time line is long: he makes room for it */
 @media (max-height:600px){
   .lscene~#stage .bubble.coach,.lscene~#stage .bubble .coach{font-size:14.5px} .lscene~#stage:has(.prompt .coach) .bubble{font-size:15px;padding:7px 11px} .lscene~#stage:has(.prompt .coach) .saybig{margin:4px 12px} .lscene~#stage .choice:has(.pc){min-height:92px}
   @media (orientation:portrait){ .k-maths~#stage:has(.prompt .coach){--gapy:6px;grid-template-rows:auto auto auto minmax(76px,1fr)} }
@@ -156,6 +162,7 @@
   .lscene~#stage>.choices .choice:has(.pc){max-height:none}
   .lscene~#stage>.choices.words{align-content:center;grid-auto-rows:min(128px,var(--H)*.17)} .lscene~#stage .choice.word{font-size:min(50px,var(--H)*.066);max-height:none}
   .lscene~#stage>.yn{align-self:center} .lscene~#stage>.yn button{min-height:min(330px,var(--H)*.42);font-size:min(56px,var(--H)*.07)} .lscene~#stage .yn .e{font-size:min(92px,var(--H)*.12)}
+  .lscene~#stage .choice.letter{font-size:min(110px,var(--H)*.15)}
   .lscene~#stage>.mem{align-self:center;justify-self:center;width:min(100%,(var(--H) - 110px)*1.22)} .lscene~#stage .mcard .front.txt{font-size:calc(var(--fs,22px)*1.3)}
   .lscene~#stage>.card,.lscene~#stage>.excard{grid-row:1/3} .lscene~#stage>.card .pic:has(.pc){max-height:none}
   .lscene~#stage>.dots{grid-row:3} .lscene~#stage>.btn{grid-row:4;width:auto}

@@ -409,7 +409,7 @@ EX.abcintro = (st, it, done) => introCards(st, it, done, it.letters, (Lt,k)=>{
   const c = h('div','card');
   c.innerHTML = `<div class="word en" style="font-size:84px">${Lt}${Lt.toLowerCase()}</div>
     <div class="tr">קוראים לה: ${heName}</div>
-    <button class="pic" aria-label="שמע">${e}</button>
+    <button class="pic" aria-label="שמע">${picOf({ en:word, e })}</button>
     <div class="word en" style="font-size:40px">${Lt==='X' ? word : wordHTML(word,true)}</div>
     <div class="he">${line}</div>`;
   const sentence = `${sayName}... ${word}!`;
@@ -505,7 +505,7 @@ EX.yesno = (st, it, done) => {
 
 EX.memory = (st, it, done) => {
   let pairs;
-  if(it.letters) pairs = it.letters.map(Lt=>{ const [word,e,,sn]=LETTERS[Lt]; return {id:Lt, a:{html:`${Lt}${Lt.toLowerCase()}`, txt:true, say:sn}, b:{html:e, say:word}}; });
+  if(it.letters) pairs = it.letters.map(Lt=>{ const [word,e,,sn]=LETTERS[Lt]; return {id:Lt, a:{html:`${Lt}${Lt.toLowerCase()}`, txt:true, say:sn}, b:{html:picOf({ en:word, e }), say:word}}; });
   else pairs = it.words.map(w=>({id:w.en, a:{html:picOf(w), say:w.en}, b:{html:w.en, txt:true, say:w.en}}));
   st.appendChild(prompt(G('מצא את הזוגות! 🃏 תמונה ומילה','מצאי את הזוגות! 🃏 תמונה ומילה'), '', coach('memory', it.letters ? 'abc' : '')));
   /* Only a real mistake counts: picking wrong when the matching card had already been seen,
@@ -567,7 +567,7 @@ EX.robot = (st, it, done) => {
 EX.speak = (st, it, done) => {
   const w = it.w; const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   st.appendChild(prompt(G('עכשיו תורך! לחץ על המיקרופון ואמור:','עכשיו תורך! לחצי על המיקרופון ואמרי:'), '', coach('speak')));
-  const c = h('div','card', `<div class="pic">${w.e}</div><div class="word en">${w.en}</div>`); c.appendChild(sayButton(w.en)); st.appendChild(c);
+  const c = h('div','card', `<div class="pic">${picOf(w)}</div><div class="word en">${w.en}</div>`); c.appendChild(sayButton(w.en)); st.appendChild(c);
   const mic = h('button','mic','🎤'); mic.setAttribute('aria-label','מיקרופון'); st.appendChild(mic);
   const heard = h('div','heard',''); st.appendChild(heard);
   const skip = h('button','skip', G('דלג על התרגיל','דלגי על התרגיל')); st.appendChild(skip);
@@ -619,7 +619,7 @@ EX.letterPic = (st, it, done) => {
   const big = h('button','bigpic letter', `<span class="en">${Lt}${Lt.toLowerCase()}</span>`); big.onclick=()=>say(sn); st.appendChild(big);
   const opts = letterOpts(Lt, it.pool, 3);
   const grid = h('div','choices c3'); st.appendChild(grid);
-  choices(grid, opts, Lt, o=>LETTERS[o][1], o=>{ if(o!==Lt) say(LETTERS[o][0]); },
+  choices(grid, opts, Lt, o=>picOf({ en:LETTERS[o][0], e:LETTERS[o][1] }), o=>{ if(o!==Lt) say(LETTERS[o][0]); },
     b=>success(b, `${sn}... ${word}!`), ()=>tryAgain(sn), done);
   cue(sn);
 };

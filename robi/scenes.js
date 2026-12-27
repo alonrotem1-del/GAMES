@@ -365,7 +365,7 @@ function sceneMaths(st, p, input, cb){
   ex.classList.add('insum'); ex.innerHTML = `<span class="ex" dir="ltr">${cell(a, 'a')}<span>${op}</span>${cell(b, 'b')}<span>=</span>${cell(c, 'c')}</span>`;
   ex.querySelector('i').replaceWith(box);      // the very box the keypad types into: its marks (right, wrong, empty) come with it
   const mat = a==='?' ? barNode(+c, +b) : +a > 99 || +b > 99 ? null : matNode(+a, +b, sub); if(mat) ex.after(mat);
-  const hint = input.hint, reveal = input.reveal;
-  input.hint = () => { if(mat && mat.play) mat.play(); return hint ? hint() : undefined; };
-  input.reveal = () => { reveal(); if(mat && mat.play) mat.play(); const v = box.querySelector('.fbox'); v.classList.remove('on','ph','bad'); v.classList.add('shown'); v.querySelector('.v').textContent = p.ans; sceneMood('try'); };
+  const hint = input.hint, reveal = input.reveal, line = st.querySelector('.bubble');
+  input.hint = () => { line.classList.add('off'); if(mat && mat.play) mat.play(); return hint ? hint() : undefined; };
+  input.reveal = () => { reveal(); line.classList.remove('off'); if(mat && mat.play) mat.play(); const v = box.querySelector('.fbox'); v.classList.remove('on','ph','bad'); v.classList.add('shown'); v.querySelector('.v').textContent = p.ans; sceneMood('try'); };
 }
