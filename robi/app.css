@@ -283,7 +283,10 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .tips h3{font-family:var(--display);font-size:20px;margin-bottom:6px}
 .tips li{margin-inline-start:18px;margin-bottom:6px}
 .gate{display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;padding-top:30px}
-.gate input{font-size:30px;width:140px;text-align:center;border-radius:var(--r-s);border:none;padding:10px;font-family:var(--display)}
+.gate .gx{font-size:30px;font-family:var(--display);margin:0}
+.gate input{font-size:30px;width:170px;text-align:center;border-radius:var(--r-s);border:3px solid var(--sky-lift);background:var(--paper);color:var(--ink);padding:10px;font-family:var(--display)}
+.gate input:focus{outline:none;border-color:var(--sun)}
+.gate.rest .gx,.gate input:disabled,.gate button:disabled{opacity:.4}
 .danger{background:var(--coral);color:var(--paper);box-shadow:0 5px 0 var(--coral-deep);font-size:18px;padding:12px 18px}
 .note{font-size:15px;color:var(--fg-soft);line-height:1.5}
 

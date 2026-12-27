@@ -1,7 +1,7 @@
 /* Robi's tour and first-time explanations (robi/tour.js): a new child's first tour (the stars, then "מתחילים" starts the first lesson), then after
    that lesson the shop tour by the child's own taps (home's "חנות ואוספים" button, then the cards tile there, the pack really bought, the album
-   scrolled by hand, the team screen, the slime lab as one tab of the shop's row, Robi's tab, the parents' gate solved; its last tap starts the next
-   lesson), and its other ways (too few stars, the album in view, a tap that opens nothing, Back from the gate, ✕ while it stands aside); the 14-step
+   scrolled by hand, the team screen, the slime lab as one tab of the shop's row, Robi's tab, and never the parents' zone; its last tap starts the next
+   lesson), and its other ways (too few stars, the album in view, a tap that opens nothing, ✕ while it stands aside); the 14-step
    replay ("?", the parents' row) across the real screens, the shop's parts in the order of their tab row; exact lines, boy and girl, lit places, the card
    off them; skip, Escape, Back; every grade hears it, nothing without a Hebrew voice; the first celebration (how stars grow, then Robi's gift of
    stars up to a mixed pack, the hand on "ממשיכים", which leads home to the shop tour), a lesson's own pack, the pack chooser and the first flip; the
@@ -44,7 +44,7 @@ const LIT = [['.hud .pill'], ['#h-shop'], ['.packbtn'], ['.packbtn .pc'], ['#tea
 /* a new child's first tour: the stars, then the first lesson */
 const FIRST = g => [STEPS(g)[0], STEPS(g)[13]], FIRST_SCR = ['hub', 'hub'], FIRST_LIT = [LIT[0], LIT[13]];
 /* the shop tour after the first lesson; the steps the child taps through (no Next button) */
-const SHOP_IDS = ['shopGo', 'cardsGo', 'buy', 'scroll', 'teamGo', 'teamIn', 'slime', 'pet', 'aids', 'double', 'ship', 'robiGo', 'robiIn', 'parentsGo', 'parentsIn', 'go'];
+const SHOP_IDS = ['shopGo', 'cardsGo', 'buy', 'scroll', 'teamGo', 'teamIn', 'slime', 'pet', 'aids', 'double', 'ship', 'robiGo', 'robiIn', 'go'];
 const SHOP = [
   'עכשיו יש מספיק כוכבים לחבילת קלפים! לוחצים על חנות ואוספים.',
   'כאן כל האוספים והחנות. לוחצים על הקלפים!',
@@ -54,13 +54,11 @@ const SHOP = [
   STEPS('m')[4], STEPS('m')[6], STEPS('m')[7], STEPS('m')[8], STEPS('m')[9], STEPS('m')[10],
   'ובלחיצה על רובי, מלבישים אותי! לוחצים פה.',
   'פה בוחרים לי צבע, כובע ומשקפיים. גם את זה קונים בכוכבים!',
-  'ולהורה: פה האזור של ההורה. לוחצים, פותרים תרגיל כפל, ונכנסים.',
-  'זה האזור של ההורה: רואים פה כמה זמן למדו ומה קשה. בהגדרות אפשר לכבות את ההקראה בעברית, כשהילד כבר לא צריך אותה, ולהפעיל את הסיור שוב.',
   'לוחצים פה וממשיכים במסע. יאללה!' ];
-const SHOP_SCR = ['hub', 'shophub', 'cards', 'cards', 'cards', 'team', 'slime', 'pet', 'power', 'power', 'ship', 'ship', 'robi', 'hub', 'parents', 'hub'];
+const SHOP_SCR = ['hub', 'shophub', 'cards', 'cards', 'cards', 'team', 'slime', 'pet', 'power', 'power', 'ship', 'ship', 'robi', 'hub'];
 const SHOP_LIT = [LIT[1], ['.shophub .item[data-t="cards"]'], ['.packbtn[data-s=""]'], ['.cseries[data-ser="ball"] h3'], ['#team'], ['#match'], LIT[6], LIT[7], LIT[8], LIT[9], LIT[10],
-  ['.tabs [data-t="robi"]'], LIT[11], LIT[12], ['.parents .psec'], LIT[13]];
-const TAPS = ['shopGo', 'cardsGo', 'buy', 'teamGo', 'robiGo', 'parentsGo'];
+  ['.tabs [data-t="robi"]'], LIT[11], LIT[13]];
+const TAPS = ['shopGo', 'cardsGo', 'buy', 'teamGo', 'robiGo'];
 const READY = 'הכפתור הזה נדלק, והקבוצה משחקת נגד החייזרים!';
 const TEAM = {
   0: `זאת קבוצת הכדורגל. שחקנים מגיעים מחבילות הכדורגל. כשיש חמישה שחקנים, ${READY}`,
@@ -204,7 +202,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
   const firstEnd = (p, s0 = 0) => p.evaluate(s0 => { S.stars = s0; L.stars = 1; L.hooks.finish(L); }, s0);
   /* the shop tour after the first lesson, by the child's own taps: each step's screen, lit place, line and voice (STEP). A tap step has no Next button;
      its ring taps the real place and the tour stands aside (only ✕) until what the tap opens is there: the mixed pack really bought (+3 cards, -25 stars,
-     the first flip's hand), the team screen, Robi's tab, the parents' gate solved. The album step: no dim and no ring while the child scrolls the panel
+     the first flip's hand), the team screen, Robi's tab. The album step: no dim and no ring while the child scrolls the panel
      by hand (the wheel goes through the tour), on its own once the football legends are in view. o.ring: the last step by its ring (else Next);
      o.each(k): more checks on a step that is lit */
   const shopWalk = async (p, tag, o = {}) => {
@@ -243,12 +241,6 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
         await flip3(p);
         const n = await p.evaluate(() => ({ stars:S.stars, keys:Object.keys(S.cards).length, copies:Object.values(S.cards).reduce((a, c) => a + c, 0), dup:DUP_REFUND, cost:MIX_COST }));
         if(n.copies !== b.copies + 3 || n.stars !== b.stars - n.cost + n.dup * (3 - (n.keys - b.keys))) fail(`${tag} the mixed pack was not bought: ` + JSON.stringify({ b, n }));
-      }
-      else if(id === 'parentsGo'){ await p.waitForSelector('#gf');
-        const a = await p.evaluate(aside);
-        if(!a.away || a.card || !a.skip || a.scr !== 'gate') fail(`${tag} the tour over the parents' gate: ` + JSON.stringify(a));
-        const [x, y] = (await p.textContent('#gf p[dir=ltr]')).match(/\d+/g).map(Number);
-        await p.fill('#ga', String(x * y)); await p.click('#gf button[type=submit]');
       }
       else { const a = await p.evaluate(aside); if(!a.away || a.card || !a.skip) fail(`${tag} the tour does not stand aside after the tap on ${id}: ` + JSON.stringify(a)); }
       await p.waitForFunction(k => TOUR && TOUR.step() > k, k, { timeout:5000 }).catch(() => fail(`${tag} ${id}: the tour did not go on after the tap`));
@@ -291,7 +283,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
         if(k === 7){ const m = await p.evaluate(() => { const d = document.createElement('div'); d.className = 'mtabs'; app.appendChild(d); tourAt('mathmap');
             const o = { tip:!!document.querySelector('.tour-tip'), mark:S.tips.mtabs }; d.remove(); return o; });
           if(m.tip || m.mark) fail(`(a/b) ${g}: the maths tabs tip during the tour: ` + JSON.stringify(m)); }
-        if(g === 'm' && [0, 1, 2, 3, 5, 6, 11, 14].includes(k)) await p.screenshot({ path:path.join(OUT, `boy-shop${k + 1}-${SHOP_IDS[k]}.png`) }); } });
+        if(g === 'm' && [0, 1, 2, 3, 5, 6, 11, 12].includes(k)) await p.screenshot({ path:path.join(OUT, `boy-shop${k + 1}-${SHOP_IDS[k]}.png`) }); } });
       if((await he(p)).some(s => s.includes(name))) fail(`(a/b) ${g}: a line has the child's name`);
       await p.reload(); await p.waitForTimeout(250); await p.click('.pbtn'); await p.waitForSelector('.hub'); await p.waitForTimeout(300);
       if(await p.$('.tour')) fail(`(a/b) ${g}: the tour came back after a reload`);
@@ -305,8 +297,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
   }
 
   // (g) the shop tour's other ways: too few stars for the mixed pack (the cards and prices told, with Next), the album already in view (a plain step),
-  // a tap on a place that opens nothing (after 2.5 s the same step, now with Next), Back from the parents' gate (the same step with Next; the parents'
-  // step is then skipped), and ✕ while the tour stands aside on another screen (home, and it never comes back)
+  // a tap on a place that opens nothing (after 2.5 s the same step, now with Next), and ✕ while the tour stands aside on another screen (home, and it never comes back)
   await check('(g) the shop tour\'s other ways', async () => {
     const p = await mk({ voice:false });
     await saved(p, { name:'גל', grade:2, fav:'ball', total:9, stars:5, visits:3, done:{'hello-0':true}, tips:{ v143:true, tour:true, gift:true, shopDue:true } });
@@ -335,11 +326,8 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     await p.waitForTimeout(300); await p.click('.tour-ring'); await p.waitForFunction(() => TOUR.list[TOUR.step()].id === 'robiIn');
     await next(p);
     await p.waitForTimeout(300);
-    if(await stepId(p) !== 'parentsGo') return fail('(g) not on the parents\' step: ' + await stepId(p));
-    await p.click('.tour-ring'); await p.waitForSelector('#gf'); await p.waitForTimeout(400); await p.click('#back'); await p.waitForTimeout(600);
-    await plain('parentsGo', LIT[12], SHOP[13]);
-    await next(p);
-    await plain('go', LIT[13], SHOP[15]);
+    if(await stepId(p) !== 'go' || await p.evaluate(() => TOUR.list.some(s => s.scr === 'parents'))) return fail('(g) a child\'s tour leads into the parents\' zone: ' + await ids(p));
+    await plain('go', LIT[13], SHOP[13]);
     // a fling past the album: on all the same (the legends went up and out of view)
     await p.evaluate(() => { tourClose(); delete S.tips.shop; S.stars = 99; hub(); }); await p.waitForTimeout(300);
     await p.click('.tour-ring'); await p.waitForFunction(() => TOUR.list[TOUR.step()].id === 'cardsGo'); await p.waitForTimeout(300);
@@ -671,7 +659,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     const lines = await p.evaluate(() => { const out = { steps:[], others:[] };
       for(const g of ['m', 'f']){ S.gender = g; const W = tourLines(), C = coachLines();
         ['hello', 'helloAgain', 'shopIn', 'cards', 'price', 'team', 'album', 'ship', 'pet', 'petHave', 'aids', 'double', 'robi', 'slime', 'parents', 'go', 'goOn',
-          'shopGo', 'cardsGo', 'buy', 'scroll', 'teamGo', 'robiGo', 'robiIn', 'parentsGo', 'parentsIn'].forEach(k => out.steps.push(W[k]));
+          'shopGo', 'cardsGo', 'buy', 'scroll', 'teamGo', 'robiGo', 'robiIn'].forEach(k => out.steps.push(W[k]));
         ['team0', 'team5', 'played', 'match5', 'match5Hub', 'slimeTip', 'petTip', 'crea', 'offer'].forEach(k => out.others.push(W[k])); [1, 2, 3, 4].forEach(n => out.others.push(W.teamN(n), W.giftStars(n)));
         Object.values(C).forEach(v => out.others.push(typeof v === 'string' ? v : v.t)); }
       return out; });
@@ -742,7 +730,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     if(!await p.$('.tour-offer')) fail('(l) a player whose marks were junk did not get the offer');
     await p.evaluate(() => { tourClose(); S = STORE.profiles.find(q => q.name==='עדי'); STORE.cur = S.id; PSEC = 'set'; parents(S.id); });
     await p.evaluate(() => { S.settings.heAudio = true; S.settings.rate = 1.1; save(); });      // the parent's settings (grades 1-2 get heAudio by default) stay after a reset
-    await p.click('#reset'); await p.click('#yes'); await p.waitForTimeout(200);
+    await p.click('#reset'); await p.fill('#rzname', await p.evaluate(() => S.name)); await p.click('#yes'); await p.waitForTimeout(200);
     const rs = await p.evaluate(() => ({ tips:JSON.stringify(S.tips), total:S.total, heAudio:S.settings.heAudio, rate:S.settings.rate, box:document.getElementById('s-heaudio').checked }));
     if(rs.tips !== '{"tour":true,"gift":true,"team":true,"v143":true}' || rs.total !== 0) fail('(l) a reset lost the marks: ' + JSON.stringify(rs));
     if(rs.heAudio !== true || rs.rate !== 1.1 || !rs.box) fail('(l) a reset lost the parent\'s settings: ' + JSON.stringify(rs));

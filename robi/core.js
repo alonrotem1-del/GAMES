@@ -1943,15 +1943,30 @@ function favChooser(){
 /* =========================================================
    PARENTS
    ========================================================= */
+/* the way into the parents' zone: two numbers of 13 to 19, never a table the game teaches (the children practise up to 10 × 10, and a two-digit
+   number by one digit). An adult works it out in a few seconds, on paper if it helps; a child of grade 6 does not have it at once. Every mistake
+   brings another exercise, and after three the gate rests half a minute, so guessing leads nowhere. A child who does get in finds that deleting
+   asks for the child's name and keeps a copy (the bin). The pause goes on when the gate is opened again */
+const GATE = { nums:[13,14,16,17,18,19], rest:30000, bad:0, till:0, last:'' };
 function parentGate(){
   clearFx();
-  const a = 3+Math.floor(Math.random()*7), b = 3+Math.floor(Math.random()*6);
   app.innerHTML = ''; app.appendChild(topbar('אזור הורים', hub));
-  app.insertAdjacentHTML('beforeend', `<form class="gate pad" id="gf"><p>כדי להיכנס, פתרו את התרגיל:</p><p style="font-size:30px;font-family:var(--display)" dir="ltr">${a} × ${b} = ?</p>
-    <input id="ga" type="number" inputmode="numeric" autocomplete="off" aria-label="תשובה"><button class="btn btn-sun" type="submit">כניסה</button><p class="note" id="gm"></p></form>`);
-  document.getElementById('gf').onsubmit = e=>{ e.preventDefault(); if(+document.getElementById('ga').value===a*b) parents(S.id); else document.getElementById('gm').textContent='לא נכון, נסו שוב.'; };
+  app.insertAdjacentHTML('beforeend', `<form class="gate pad" id="gf" autocomplete="off"><p>האזור הזה למבוגרים.<br>כדי להיכנס, פתרו את התרגיל:</p><p class="gx" dir="ltr"></p>
+    <input id="ga" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" enterkeyhint="go" aria-label="תשובה"><button class="btn btn-sun" type="submit">כניסה</button>
+    <p class="note" id="gm" aria-live="polite"></p><p class="note">אפשר לחשב בצד, על דף.</p></form>`);
+  const f = document.getElementById('gf'), inp = f.querySelector('#ga'), btn = f.querySelector('button'), m = f.querySelector('#gm'); let ans = 0;
+  const ask = ()=>{ let a, b; do { a = pick(GATE.nums); b = pick(GATE.nums); } while(a===b || a+'×'+b===GATE.last); GATE.last = a+'×'+b; ans = a*b; f.querySelector('.gx').textContent = `${a} × ${b} = ?`; inp.value = ''; };
+  const rest = ()=>{ if(!f.isConnected) return; const left = Math.ceil((GATE.till - performance.now())/1000), on = left > 0;
+    f.classList.toggle('rest', on); inp.disabled = btn.disabled = on;
+    if(on){ inp.value = ''; m.textContent = `שלוש טעויות. אפשר לנסות שוב בעוד ${left===1 ? 'שנייה' : left + ' שניות'}.`; setTimeout(rest, 300); } else { m.textContent = ''; ask(); } };
+  ask(); if(GATE.till > performance.now()) rest();
+  f.onsubmit = e=>{ e.preventDefault(); const v = inp.value.replace(/\D/g,''); if(btn.disabled) return; if(!v){ inp.focus(); return; }
+    if(+v===ans){ GATE.bad = 0; parents(S.id); return; }
+    SFX.soft();
+    if(++GATE.bad >= 3){ GATE.bad = 0; GATE.till = performance.now() + GATE.rest; rest(); return; }
+    ask(); m.textContent = 'לא נכון. הנה תרגיל חדש.'; inp.focus(); };
 }
-const PSECS = [['prog','התקדמות'],['set','הגדרות'],['move','עוברים מכשיר'],['more','עוד']];
+const PSECS = [['prog','התקדמות'],['set','הגדרות'],['move','גיבוי ומעבר'],['more','עוד']];
 /* the store build: the one-time unlock of the full game, bought by a parent here only. BILL talks to Google Play (wired in the app shell);
    with no shop to talk to, the buttons say so and nothing changes */
 const FREE_KIDS = 1;
