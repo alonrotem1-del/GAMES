@@ -89,27 +89,44 @@ const ALLWORDS = UNITS.flatMap((u,ui)=>u.words.map(w=>(w.unit=ui, w)));
    SPACED REPETITION  (same day, 1, 3, 7, 14 days; a miss resets)
    ========================================================= */
 const DAY = 864e5, INTERVAL = [0, DAY, 3*DAY, 7*DAY, 14*DAY, 30*DAY];
-function wrec(en){ return S.words[en] || (S.words[en]={s:0,due:0,up:''}); }
+/* the record behind a lesson's result: a word by its English (S.words), a sentence of level 3 by 's.<id>' (S.sent). Any other key (a story's
+   question 'st.<g>.<i>') keeps none. m: how many times it was missed (the parents' page names the hardest, parents.js) */
+const sentOf = key => key.startsWith('s.') ? S3MAP.get(key.slice(2)) : null;
+function wrec(key){ const s = sentOf(key), r = s ? S.sent || (S.sent = {}) : S.words, k = s ? s.id : key; return r[k] || (r[k]={s:0,due:0,up:''}); }
 /* early: words practised before they were due ("תרגול עם רובי"). Right, they keep their schedule: practising early never makes a word come back later */
 function applyLessonResults(res, early){
   const now=Date.now(), t=today();
   Object.entries(res).forEach(([en,ok])=>{
-    if(!WORDMAP.has(en)) return;      // only words go into S.words (never a sentence's or a question's key)
+    if(!WORDMAP.has(en) && !sentOf(en)) return;
     if(ok && early && early.includes(en)) return;
     const r=wrec(en);
     if(ok){ if(r.s===0) r.s=1; else if(r.up!==t) r.s=Math.min(5,r.s+1); r.up=t; r.due=now+INTERVAL[r.s]; }
-    else { r.s=1; r.up=t; r.due=now+4*36e5; }
+    else { r.s=1; r.up=t; r.due=now+4*36e5; r.m=Math.min(999,(r.m||0)+1); }
   });
 }
 function known(){ return ALLWORDS.filter(w=>S.words[w.en] && S.words[w.en].s>0); }
-function dueWords(){ const now=Date.now(); return known().filter(w=>S.words[w.en].due<=now).sort((a,b)=>S.words[a.en].s-S.words[b.en].s || S.words[a.en].due-S.words[b.en].due); }
-/* the words for "תרגול עם רובי": the due words (at most 6); if fewer than 3 are due, the weakest known words that are not due yet ("early"), up to 6 in all */
+/* a sentence's record; one learnt before sentences were remembered (its lesson is done) counts as due */
+const sentRec = s => (S.sent || {})[s.id] || (levelPath(3).some(n=>n.kind==='learn' && n.u===s.u && S.done[n.id] && n.idx.includes(s.u.words.indexOf(s))) ? {s:1,due:0,up:''} : null);
+function knownSents(){ return [...S3MAP.values()].filter(s=>{ const r = sentRec(s); return r && r.s>0; }); }
+/* due: the most overdue first, for how long its interval is (a day late counts more for a word seen once than for an old one), so no word waits behind newer ones for ever */
+const recOf = w => w.kind==='s' ? sentRec(w) : S.words[w.en], keyOf = w => w.kind==='s' ? 's.'+w.id : w.en;
+const lateness = (w, now) => { const r = recOf(w); return (now - r.due) / Math.max(DAY/2, INTERVAL[r.s] || 30*DAY); };
+const byLate = list => { const now = Date.now(); return list.filter(w=>recOf(w).due<=now).map(w=>[lateness(w, now), w]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]); };
+function dueWords(){ return byLate(known()); }
+function dueSents(){ return byLate(knownSents()); }
+/* what "תרגול עם רובי" practises: the due words and sentences, at most REVIEW_MAX (up to half of them sentences, more when few words wait); if fewer
+   than 3 are due, the weakest known ones that are not due yet ("early"), up to 6 in all. due: how many were due */
+const REVIEW_MAX = 10;
 function reviewWords(){
-  const due = dueWords(), now = Date.now();
-  const more = due.length>=3 ? [] : known().filter(w=>S.words[w.en].due>now)
-    .sort((a,b)=>S.words[a.en].s-S.words[b.en].s || S.words[a.en].due-S.words[b.en].due).slice(0, 6-due.length);
-  return { W: due.slice(0,6).concat(more), early: more.map(w=>w.en) };
+  const dw = dueWords(), ds = dueSents(), sn = Math.min(ds.length, Math.max(REVIEW_MAX/2, REVIEW_MAX - dw.length)), now = Date.now();
+  const due = dw.slice(0, REVIEW_MAX - sn).concat(ds.slice(0, sn));
+  const more = due.length>=3 ? [] : known().concat(knownSents()).filter(w=>recOf(w).due>now)
+    .sort((a,b)=>recOf(a).s-recOf(b).s || recOf(a).due-recOf(b).due).slice(0, 6-due.length);
+  return { W: due.concat(more), early: more.map(keyOf), due: due.length };
 }
+/* a sentence that comes back, by how strong it is: first heard with its picture (a question of the questions world: its answer), then its missing word, then built from its words */
+function sentItem(s){ const r = sentRec(s) || {s:1}, k = (Math.max(1, r.s) - 1) % 3, base = { w:s, key:keyOf(s), review:true };
+  return Object.assign(k===1 ? {t:'gap'} : k===2 && orderable(s) ? {t:'order'} : s.a ? {t:'chat'} : {t:'listen', opts:picOpts(s)}, base); }
 
 /* =========================================================
    PATH (map nodes)
@@ -145,23 +162,27 @@ function distractors(w, n, prefer){
   add(u); add(known()); add(ALLWORDS);
   return out;
 }
-function reviewItems(k, exclude){
+/* the review inside a lesson: the most overdue known words that are not the lesson's own, at most top; with fewer than k due, any known words up to k */
+function reviewItems(k, exclude, top){
   const ex = new Set(exclude.map(w=>w.en));
-  let pool = dueWords().filter(w=>!ex.has(w.en));
-  if(pool.length<k) pool = pool.concat(shuffle(known().filter(w=>!ex.has(w.en)&&!pool.includes(w))));
-  return pool.slice(0,k).map(w=>({t:pick(['listen4','picword']), w, review:true}));
+  let pool = dueWords().filter(w=>!ex.has(w.en)).slice(0, top || k);
+  if(pool.length<k) pool = pool.concat(shuffle(known().filter(w=>!ex.has(w.en)&&!pool.includes(w)))).slice(0, k);
+  return pool.map(w=>({t:pick(['listen4','picword']), w, review:true}));
 }
+/* the review items go in between the lesson's own, from place `from` on (after the new words were met), never all at its tired end */
+function mixIn(items, rev, from){ const n = items.length - from; rev.forEach((it,i)=>items.splice(from + i + Math.round(n*(i+1)/(rev.length+1)), 0, it)); return items; }
+const LEARN_REV = 4;      // due words inside one lesson, at most
 const micOK = () => !NATIVE && S.settings.mic && (window.SpeechRecognition || window.webkitSpeechRecognition);   // web only: the Android app has no mic
 
 function buildItems(node){
   if(node.lvl>1) return LEVELS[node.lvl].build(node);      // levels 2 and 3 build their own lessons (english-levels.js)
   if(node.kind==='abc') return buildAbc(node);
   if(node.kind==='review'){
-    const {W, early} = reviewWords(); node.early = early; const items=[];
+    const {W:all, early, due} = reviewWords(), W = all.filter(w=>w.kind!=='s'), SN = all.filter(w=>w.kind==='s'); node.early = early; node.due = due; const items=[];
     if(W.length>=3){ const m = noLook(shuffle(W), 4); if(m.length>=3) items.push({t:'memory', words:m}); }      // no look-alikes (a level-1 list has none: as before)
     W.forEach((w,i)=>items.push({t: i===0 ? 'kick' : pick(['listen4','picword','bubbles','kick']), w}));
-    shuffle(W).slice(0,3).forEach(w=>items.push({t:pick(['listen4','picword']), w}));
-    return items;
+    shuffle(W).slice(0, Math.max(0, REVIEW_MAX + 1 - all.length)).forEach(w=>items.push({t:pick(['listen4','picword']), w}));      // with few words, some come twice: a review is as long as a lesson
+    return mixIn(items, SN.map(sentItem), Math.min(1, items.length));
   }
   const u = unitOf(node);
   if(node.kind==='learn'){
@@ -172,8 +193,7 @@ function buildItems(node){
     items.push(...shuffle(shuffle(W).map((w,i)=>({t: i===0 ? 'kick' : pick(midTypes), w, prefer:W}))));
     if(u.tpr) shuffle(W).slice(0,2).forEach(w=>items.push({t:'robot', w}));
     shuffle(W).slice(0,u.tpr?1:2).forEach(w=>items.push({t:'picword', w, prefer:W}));
-    items.push(...reviewItems(u.tpr?1:2, W));
-    return items;
+    return mixIn(items, reviewItems(u.tpr?1:2, W, LEARN_REV), 1+W.length);
   }
   // challenge: whole unit
   const W = u.words; const items=[];
@@ -182,8 +202,7 @@ function buildItems(node){
   items.push(...shuffle(W).map((w,i)=>({t:types[i%types.length], w})));
   if(u.tpr) shuffle(W).slice(0,2).forEach(w=>items.push({t:'robot', w}));
   if(micOK()) shuffle(W).slice(0,2).forEach(w=>items.push({t:'speak', w}));
-  items.push(...reviewItems(2, W));
-  return items;
+  return mixIn(items, reviewItems(2, W, LEARN_REV), 1);
 }
 function buildAbc(node){
   const G = ABC_GROUPS[node.group];
@@ -234,7 +253,8 @@ function wordHTML(en, hiFirst){ return hiFirst ? `<span class="first">${en[0]}</
    ENGLISH MAP · ALBUM · END OF LESSON
    ========================================================= */
 function runEnglish(node){ if(node.kind==='place') return runPlace();      // Robi's tower (english-levels.js)
-  if(!freeStage(node) && !S.done[node.id]){ paidSheet(); return; } S.lastSubj='en'; runLesson(node, buildItems(node), { finish: englishFinish, back: englishMap, restart: ()=>runEnglish(node) }); }
+  if(!freeStage(node) && !S.done[node.id]){ paidSheet(); return; } if(!node.card) S.lastSubj='en';      // a review from the yellow card (node.card) does not change the subject the card goes on with
+  runLesson(node, buildItems(node), { finish: englishFinish, back: englishMap, restart: ()=>runEnglish(node) }); }
 /* ---------- the English map: every unit is a planet with its own colour and landscape ---------- */
 const WORLD_LOOK = {   // field colour, darker landscape colour, text colour, landscape kind
   hello:['#ffcf4a','#f0a92a','#3d2600','sun'],      colors:['#ff9fd2','#e86fb4','#4a0f33','rainbow'], animals:['#46c97a','#2e9e5c','#062b16','hills'],
@@ -260,8 +280,8 @@ function englishMap(){
   app.insertAdjacentHTML('beforeend', '<div class="map wmap" id="map"></div>');
   document.getElementById('b-album').onclick = ()=>{ SFX.tap(); album('stickers'); };
   const map = document.getElementById('map');
-  if(known().length){      // always there once a word is known: with few words due, it strengthens words learnt already
-    const n = due.length, sub = n===0 ? 'מחזקים מילים שכבר למדת' : n===1 ? 'מילה אחת מחכה לחזרה' : `${n} מילים מחכות לחזרה`;
+  if(known().length || knownSents().length){      // always there once a word is known: with few words due, it strengthens words learnt already
+    const ns = dueSents().length, n = due.length + ns, sub = n===0 ? 'מחזקים מילים שכבר למדת' : ns ? (n===1 ? 'משפט אחד מחכה לחזרה' : ns===n ? `${n} משפטים מחכים לחזרה` : `${n} מילים ומשפטים מחכים לחזרה`) : n===1 ? 'מילה אחת מחכה לחזרה' : `${n} מילים מחכות לחזרה`;
     const b = h('button','practice', `<span class="pic">${ICON.review}</span><div><b>תרגול עם רובי</b><span>${sub}</span></div>`);
     b.onclick = ()=>runEnglish({id:'review', kind:'review'});
     map.appendChild(b);

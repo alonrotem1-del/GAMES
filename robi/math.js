@@ -1076,7 +1076,7 @@ function mathDue(g){ const now=Date.now(); return [...new Set(MUNITS[g].flatMap(
 /* =========================================================
    MAP
    ========================================================= */
-function runMath(node){ if(!freeStage(node) && !S.math.done[node.id]){ paidSheet(); return; } S.lastSubj='ma'; heFetchMath(node.grade); if(node.track==='num' || node.track==='geo') MTAB[S.id+':'+node.grade] = node.track;   // the map comes back on the tab of the lesson just played
+function runMath(node){ if(!freeStage(node) && !S.math.done[node.id]){ paidSheet(); return; } if(!node.card) S.lastSubj='ma'; heFetchMath(node.grade); if(node.track==='num' || node.track==='geo') MTAB[S.id+':'+node.grade] = node.track;   // the map comes back on the tab of the lesson just played
   runLesson(node, buildMath(node), { finish: mathFinish, back: ()=>mathMap(node.grade), restart: ()=>runMath(node) }); }
 const MTAB = {};      // the track tab open on each child's map of each grade, this visit only (not saved). Key: child id + grade
 /* the end of a track's map (under its worlds) */
@@ -1151,8 +1151,9 @@ function buildMath(node){
     if(first) items.push({t:'mexample', skill:node.skill, noStar:true, lo});
     const ramp = first ? [1,1,1,1,2,2] : s>=3 ? [2,2,2,3,3,3,3,3] : [1,1,2,2,2,3,3];
     ramp.forEach(l=>items.push({t:'math', skill:node.skill, lvl:cl(l), key:node.skill, lo}));
-    const others = node.unit.skills.filter(x=>x!==node.skill && S.math.skills[x] && S.math.skills[x].n);
-    shuffle(others).slice(0,2).forEach(x=>{ const [a,b]=range(node.unit,x); items.push({t:'math', skill:x, lvl:Math.min(b,Math.max(a,2)), key:x, lo:a}); });
+    // two questions from before: the grade's most overdue topics (each as its own world has it), and with none due any of this world's
+    const old = mathDue(node.grade).filter(x=>x!==node.skill), others = node.unit.skills.filter(x=>x!==node.skill && !old.includes(x) && S.math.skills[x] && S.math.skills[x].n);
+    old.concat(shuffle(others)).slice(0,2).forEach(x=>{ const [a,b]=range(node.unit.skills.includes(x) ? node.unit : MUNITS[node.grade].find(u=>u.skills.includes(x)), x); items.push({t:'math', skill:x, lvl:Math.min(b,Math.max(a,2)), key:x, lo:a}); });
   } else if(node.kind==='mchal'){
     const u=node.unit, sk=u.skills;
     for(let i=0;i<10;i++){ const x=sk[i%sk.length], v=u.lv && u.lv[x], lvl = v ? pick([v[0],v[1],v[1]]) : Math.min(late(u,x) ? 2 : 3, pick(u.chal || [2,3,3]));

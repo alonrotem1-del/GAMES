@@ -132,10 +132,16 @@ function fixProfile(o){
   ['done','skills','stickers'].forEach(k=>{ if(!isObj(p.math[k])) p.math[k]={}; });
   ['cards','treats','done','words','stickers','days'].forEach(k=>{ if(!isObj(p[k])) p[k]={}; });
   [p.cards, p.treats, p.done, p.words, p.stickers, p.math.done, p.math.skills, p.math.stickers].forEach(okKeys);
-  // word and skill records: {s, due, up} (skills also n, ok) and nothing else
-  const day = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : '';
-  [p.words, p.math.skills].forEach((r, sk)=>Object.keys(r).forEach(k=>{ const x = r[k]; if(!isObj(x)){ delete r[k]; return; }
-    r[k] = { s:cleanNum(x.s, 6), due:cleanNum(x.due, 1e14), up:day(x.up) }; if(sk) Object.assign(r[k], { n:cleanNum(x.n), ok:cleanNum(x.ok) }); }));
+  // word, sentence and skill records: {s, due, up} (skills also n, ok; words and sentences also m, how many times they were missed, once they were) and nothing else
+  const day = v => typeof v==='string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : '', num = v => typeof v==='number' || typeof v==='string' ? v : 0;      // only a number or text is read as a number: an object could throw, and this check never does
+  if('sent' in p){ if(isObj(p.sent)) okKeys(p.sent); else delete p.sent; }      // the sentences of English level 3 (english.js wrec): 's.<id>' in a lesson's results, by <id> here
+  [p.words, p.math.skills, p.sent].forEach((r, sk)=>r && Object.keys(r).forEach(k=>{ const x = r[k]; if(!isObj(x)){ delete r[k]; return; }
+    r[k] = { s:cleanNum(num(x.s), 6), due:cleanNum(num(x.due), 1e14), up:day(x.up) }; if(sk===1) Object.assign(r[k], { n:cleanNum(num(x.n)), ok:cleanNum(num(x.ok)) }); else { const m = cleanNum(num(x.m), 999); if(m) r[k].m = m; } }));
+  /* what the yellow card remembers (nextStep, rewardLesson): n lessons since the last review, k the last lesson's kind, d the day of r, r how many times
+     each finished stage was played again that day. No record: nothing remembered yet */
+  if('flow' in p){ const f = p.flow; if(!isObj(f)) delete p.flow;
+    else { const q = { n:cleanNum(num(f.n), 99), k:['new','again','gold','rev'].includes(f.k) ? f.k : '', d:day(f.d), r:{} };
+      if(isObj(f.r)) Object.keys(okKeys(f.r)).slice(0, 200).forEach(k=>{ const v = cleanNum(num(f.r[k]), 99); if(v) q.r[k] = v; }); p.flow = q; } }
   ['rate','crea','seriesDone','tips'].forEach(k=>{ if(k in p && !isObj(p[k])) delete p[k]; else if(p[k]) okKeys(p[k]); });
   numVals(p.cards); numVals(p.treats); if(p.crea) numVals(p.crea); if(p.rate) Object.keys(p.rate).forEach(k=>{ p.rate[k] = cleanNum(p.rate[k], 3); });
   // done marks are just true (tips: what Robi's tour and tips already showed this child, tour.js)
@@ -149,8 +155,7 @@ function fixProfile(o){
      Not a record: no level at all (level 1, as before) */
   if('eng' in p){ const e = p.eng;
     if(!isObj(e)) delete p.eng;
-    else { const num = v => typeof v==='number' || typeof v==='string' ? v : 0;      // only a number or text is read as a number: an object could throw, and this check never does
-      const q = { lv:[1,2,3].includes(e.lv) ? e.lv : 1, sk:cleanNum(num(e.sk), 12) };
+    else { const q = { lv:[1,2,3].includes(e.lv) ? e.lv : 1, sk:cleanNum(num(e.sk), 12) };
       if(e.pl===0 || e.pl===1) q.pl = e.pl;
       q.by = ['new','test','parent','up'].includes(e.by) ? e.by : 'new';
       const at = cleanNum(num(e.at), 9e15); if(at) q.at = at;
@@ -1399,12 +1404,24 @@ const EFFORT_F = ['התאמנת ממש יפה היום! 💪','ראיתי כמה
 const AFTER_LESSON = [], CELEBRATE_EXTRA = [];
 const FINISH_BONUS = 4, THREE_STAR_BONUS = 4, NEW_STEP_BONUS = 5;      // NEW_STEP_BONUS: a stage finished for the first time is worth more than replaying an easy one
 function lessonRating(){ const r = L.scored ? L.firstOk/L.scored : 1; return r>=0.9 ? 3 : r>=0.7 ? 2 : 1; }
+/* a review that was needed (enough words or maths topics were due) pays like a new stage. A finished stage played again and again on one day pays its
+   finish bonuses REPLAY_PAID times; after that, the stars of its right answers only (and a gold crown's), so a new stage or a review is always worth more */
+const REAL_WORDS = 5, REAL_SKILLS = 3, REVIEW_GAP = 2, REPLAY_PAID = 2;
+/* S.flow: what the yellow card and the rewards remember (checked in fixProfile). flowRec writes it, a new day clears its replays; nextStep only reads */
+function flowRec(){ const f = isObj(S.flow) ? S.flow : (S.flow = { n:0, k:'', d:'', r:{} }); if(f.d!==today() || !isObj(f.r)){ f.d = today(); f.r = {}; } return f; }
+const replays = id => { const f = S.flow; return isObj(f) && f.d===today() && isObj(f.r) && hasKey(f.r, id) ? f.r[id] : 0; };
 function rewardLesson(bonus, fresh){
   L.rating = lessonRating(); L.fresh = !!fresh;
-  if(fresh) bonus = (bonus||0) + NEW_STEP_BONUS;
+  const n = L.node, rev = n.kind==='review' || n.kind==='mmix', fl = flowRec();
+  L.real = n.kind==='review' ? (n.due||0) >= REAL_WORDS : n.kind==='mmix' && (n.skills||[]).length >= REAL_SKILLS;
+  if(!fresh && !L.real) fl.r[n.id] = Math.min(99, (fl.r[n.id]||0) + 1);
+  L.tired = !fresh && !L.real && fl.r[n.id] > REPLAY_PAID;
+  fl.n = rev ? 0 : Math.min(99, (fl.n||0) + 1); fl.k = rev ? 'rev' : fresh ? 'new' : L.gold ? 'gold' : 'again';
+  if(L.tired) bonus = 0;
+  if(fresh || L.real) bonus = (bonus||0) + NEW_STEP_BONUS;
   bonus = (bonus||0) + goldReward(L, fresh);
   S.rate = S.rate || {}; const id = L.node.id; if(!/^(review|mix)/.test(id)) S.rate[id] = Math.max(S.rate[id]||0, L.rating);
-  let got = (L.stars + FINISH_BONUS + (L.rating===3?THREE_STAR_BONUS:0) + (bonus||0)) * (L.double ? 2 : 1);
+  let got = (L.stars + (L.tired ? 0 : FINISH_BONUS + (L.rating===3?THREE_STAR_BONUS:0)) + (bonus||0)) * (L.double ? 2 : 1);
   if(L.double) S.doubleLeft = Math.max(0, (S.doubleLeft||1) - 1);
   S.stars += got; S.total += got;
   L.end = Date.now();      // the celebration is not lesson time (actTick)
@@ -1526,9 +1543,11 @@ function celebrate(opts){
     <h2>${opts.title}</h2>
     ${opts.news ? `<div class="lvup">${opts.news}</div>` : ''}
     <div class="stars">⭐ +${opts.stars}${L&&L.double?' <small>(כפול!)</small>':''}</div>
-    ${L&&L.rating ? `<div class="rating">${[1,2,3].map(i=>`<i class="${i<=L.rating?'on':''}">★</i>`).join('')}</div><div class="perfect">${L.firstOk} מתוך ${L.scored} נכונות כבר בפעם הראשונה${L.rating===3?` · בונוס +${THREE_STAR_BONUS}⭐`:''}</div>` : ''}
+    ${L&&L.rating ? `<div class="rating">${[1,2,3].map(i=>`<i class="${i<=L.rating?'on':''}">★</i>`).join('')}</div><div class="perfect">${L.firstOk} מתוך ${L.scored} נכונות כבר בפעם הראשונה${L.rating===3 && !L.tired?` · בונוס +${THREE_STAR_BONUS}⭐`:''}</div>` : ''}
     ${L&&L.gold ? goldCeleHTML(L) : ''}
     ${L&&L.fresh ? `<div class="newstep">🌟 שלב חדש! בונוס +${NEW_STEP_BONUS}⭐${L.double?' (כפול!)':''}</div>` : ''}
+    ${L&&L.real ? `<div class="newstep rev">🔁 ${L.node.kind==='mmix' ? 'הנושאים' : 'המילים'} התחזקו! בונוס +${NEW_STEP_BONUS}⭐${L.double?' (כפול!)':''}</div>` : ''}
+    ${L&&L.tired ? '<p class="note tired">כבר תרגלנו את זה היום, אז הפעם הכוכבים הם על התשובות הנכונות. בשלב חדש מחכים יותר ⭐</p>' : ''}
     ${cele ? `<p class="note cele-tip">${esc(cele.t)}</p>` : ''}
     ${st ? `<div class="sticker ${opts.stickerSmall?'en small':''}">${st}</div><p>מדבקה חדשה לאלבום! 📒</p>` : ''}
     <p>${opts.effort || pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
@@ -1582,7 +1601,7 @@ async function progressCode(){
    up to 60 players, of whom 12 move at a time */
 const XFER_RAW = 2e6, XFER_ALL = 60, XFER_MAX = 12, PID_OK = /^p[a-z0-9]{4,30}$/;
 /* the profile fields the game uses: anything else in a pasted code is dropped */
-const PKEYS = new Set(Object.keys(newProfile()).concat('pets','fav','slime','crea','lessonCount','doubleLeft','seriesDone','rate','visits','lastSubj','matchDay','teamBonus','shelfBonus','cardsV2','tips','gold','league','teach','eng'));
+const PKEYS = new Set(Object.keys(newProfile()).concat('pets','fav','slime','crea','lessonCount','doubleLeft','seriesDone','rate','visits','lastSubj','matchDay','teamBonus','shelfBonus','cardsV2','tips','gold','league','teach','eng','sent','flow'));
 async function unzipCapped(u8){        // stops as soon as the unpacked data passes the limit (a tiny code can unpack to gigabytes)
   const rd = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(), parts = []; let n = 0;
   for(;;){ const r = await rd.read(); if(r.done) break; n += r.value.length; if(n > XFER_RAW){ rd.cancel().catch(()=>{}); throw new Error('too big'); } parts.push(r.value); }
@@ -1781,37 +1800,71 @@ function hud(){
     <button class="parbtn" id="b-parent" aria-label="אזור הורים">${ICON.parents}<span>הורים</span></button>
   </div>`;
 }
-/* the next lesson to suggest: the next new step in the subject the child played last. title and sub: what the stage is called (sub: the
-   subject and the world or track); name and where: the same, as the home screen's continue card shows it, its big title (name) and the
-   small line over it (where), which does not repeat the name */
+/* the next lesson to suggest: the yellow card is always one card, and what it opens is chosen here, in this order:
+   1. a review, when it is needed (REAL_WORDS words and sentences or REAL_SKILLS maths topics are due) and REVIEW_GAP lessons were finished since the
+      last one: so never two in a row, and one lesson in three at most;
+   2. the next new stage of the subject the child played last (Robi's tower first, while it is due);
+   3. that subject's level finished: a gold stage that is ready (unless the last lesson was one too), a stage behind the child's English level that
+      still has unknown words (enBelow), the other subject, next year's maths, any gold stage, and at the very end a review or the weakest stage again.
+   In the full game there is always a card. In the free part 3 leads to free stages only, and with none left there is none: the home screen shows the
+   card that leads to the gold crowns (#h-free) */
 function nextStep(){
-  /* English: the next stage on the child's level of the road (english-levels.js); with none there (done, or the full game's), a free stage not
-     done on a level before it, so the free part ends only when all of it is done. No level number is shown */
-  const lv = roadLv(), P = levelPath(lv), ci = currentIndex(lv);
-  const back = () => (roadNodes().find(x=>x.k<lv && !S.done[x.n.id] && freeStage(x.n)) || {}).n || null;
-  // Robi's tower first, while it is due (english-levels.js placeDue: grade 3 and up, by itself): always free, even with the free part done
-  const en = placeDue() ? PLACE_NODE : (ci < P.length && freeStage(P[ci]) ? P[ci] : null) || back();
-  const ma = mathNext(S.grade);
-  const first = S.lastSubj==='ma' ? [ma && 'ma', en && 'en'] : [en && 'en', ma && 'ma'];
-  const k = first.find(Boolean);
-  if(k==='en'){
-    if(en.kind==='place') return { subj:'en', node:en, sub:'אנגלית · המגדל של רובי', title:'המגדל של רובי', name:'המגדל של רובי', where:'אנגלית', chips:['🏢'] };      // no level, no test: a climb
-    const u = unitOf(en), Pn = levelPath(en.lvl||1);
-    if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', name:'מסע האותיות', where:'אנגלית · אותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
-    if(en.kind==='snd'){ const g = SND[en.group]; return { subj:'en', node:en, sub:'אנגלית · צלילים', title:g.name, name:g.name, where:'אנגלית · צלילים', chips:g.words.slice(0,3).map(w=>WORDMAP.get(w).e) }; }
-    if(en.kind==='story'){ const t = STORIES[en.group]; return { subj:'en', node:en, sub:'אנגלית · סיפור', title:t.he, name:t.he, where:'אנגלית · סיפור', chips:[t.icon,'📜'] }; }      // level 3
-    if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר '+wOf(u), name:'האתגר '+wOf(u), where:'אנגלית', chips:['🏆'] };      // (level 3's names are questions: wOf)
-    const nth = Pn.filter(p=>p.unit===en.unit && p.kind==='learn').indexOf(en) + 1;
-    return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, name:u.name, where:`אנגלית · שיעור ${nth}`,
-      chips: en.lvl===3 ? [u.icon,'💬'] : en.idx.slice(0,4).map(i=>u.words[i].e) };      // level 3's pictures are scenes and counts: the world's own icon
-  }
-  if(k==='ma'){
-    const sub = 'חשבון · ' + (ma.track==='warm' ? 'חימום' : TRACKS[ma.track].kid);      // always the child's own grade: no grade in the line
-    const title = ma.kind==='mchal' ? (ma.unit.warm ? 'אתגר החימום' : 'האתגר של '+ma.unit.name) : SK[ma.skill].name;
-    return { subj:'ma', node:ma, sub, title, name:title, where:sub.split(' · ').filter(x=>!title.includes(x)).join(' · '),      // (no track the title says)
-      chips:[ma.kind==='mchal' ? '🏆' : SK[ma.skill].icon] };
-  }
-  return null;
+  const lv = roadLv(), P = levelPath(lv), ci = currentIndex(lv), g = S.grade, f = isObj(S.flow) ? S.flow : {}, maths = S.lastSubj==='ma', tower = placeDue();
+  const words = () => tower ? 0 : dueWords().length + dueSents().length, plays = y => y<=6 && mathPath(y).some(n=>S.math.done[n.id]);
+  const mix = () => { const y = [g, g+1].find(y=>(y===g || plays(y)) && mathDue(y).length>=REAL_SKILLS); return y ? stepCard({ id:'mix-'+y, kind:'mmix', grade:y, skills:mathDue(y), card:true }) : null; };
+  const review = min => words()>=min ? stepCard({ id:'review', kind:'review', card:true }) : null, rested = f.n==null || f.n>=REVIEW_GAP;
+  const rev = rested && (maths ? mix() || review(REAL_WORDS) : review(REAL_WORDS) || mix()); if(rev) return rev;
+  const en = tower ? PLACE_NODE : ci < P.length && freeStage(P[ci]) ? P[ci] : null, ma = mathNext(g);
+  if(maths ? ma : en) return stepCard(maths ? ma : en);
+  const year = () => { for(let y = g+1; y<=6; y++){ const n = mathNext(y); if(n && freeStage(n)) return n; } return null; };
+  const gold = subj => { const ns = subj==='ma' ? mathPath(g) : roadNodes().map(x=>x.n), D = subj==='ma' ? S.math.done : S.done, gm = goldMarks(ns.map(n=>({ id:n.id, done:!!D[n.id] })));
+    const n = ns.find(n=>gm[n.id]==='open' && !replays(n.id)); return n ? stepCard(n, 'gold') : null; };
+  const crown = isFull() && f.k!=='gold' && f.k!=='again' && gold(maths ? 'ma' : 'en'); if(crown) return crown;
+  const next = maths ? plays(g+1) && year() || en || enBelow() : enBelow() || ma; if(next) return stepCard(next);
+  if(!isFull()) return null;
+  const y = year(); if(y) return stepCard(y);
+  const more = gold('en') || gold('ma') || rested && known().length + knownSents().length>=3 && !tower && review(0); if(more) return more;
+  const old = roadNodes().map(x=>x.n).filter(n=>S.done[n.id]).concat(mathPath(g).filter(n=>S.math.done[n.id])).map((n, i)=>[replays(n.id), (S.rate||{})[n.id]||0, i, n]);
+  return old.length ? stepCard(old.sort((a, b)=>a[0]-b[0] || a[1]-b[1] || a[2]-b[2])[0][3], 'again') : null;
+}
+/* a stage behind the child's English level: the level just below first, from the first lesson with a word the child has not met. In grade 3 and up never
+   level 1's first world (hello, yes, no) and never the letters */
+function enBelow(){
+  const small = S.grade<3, met = w => w.kind==='s' ? !!sentRec(w) : !!(S.words[w.en] && S.words[w.en].s>0);
+  for(let k = roadLv(); k>=1; k--){ const P = levelPath(k);
+    const n = P.find(n => !S.done[n.id] && freeStage(n) && (small || n.kind!=='abc' && !(k===1 && n.unit===0)) && (n.kind==='learn' ? n.idx.some(i=>!met(unitOf(n).words[i]))
+      : n.kind==='snd' ? SND[n.group].words.some(en=>!met(WORDMAP.get(en))) : n.kind==='challenge' ? P.every(x=>x.unit!==n.unit || x.kind!=='learn' || S.done[x.id]) : true));
+    if(n) return n; }
+  return null; }
+/* the card of a stage. title and sub: what the stage is called (sub: the subject and the world or track); name and where: the same, as the home screen's
+   card shows it, its big title (name) and the small line over it (where), which does not repeat the name. A card that is not simply the next stage has
+   its whole small line (small) and Robi's greeting (talk): a review, a gold challenge (gold: it opens the gold sheet), next year's maths, a stage again */
+function stepCard(n, how){
+  const ma = !!n.grade, subj = ma ? 'חשבון' : 'אנגלית', c = ma ? mathCard(n) : enCard(n);
+  if(n.kind==='review' || n.kind==='mmix') return Object.assign(c, { small:'מרעננים את מה שכבר למדת · '+subj, talk:'נרענן את מה שכבר למדנו?' });
+  if(how==='gold') return Object.assign(c, { gold:true, chips:['👑'], small:'אתגר זהב · '+subj, talk:'ננסה אתגר זהב?' });
+  if(how==='again') return Object.assign(c, { small:'משחקים שוב · '+subj, talk:'נשחק שוב?' });
+  if(ma && n.grade>S.grade) return Object.assign(c, { small:`רוצה להציץ לכיתה ${GRADES[n.grade-1]}? · חשבון`, talk:`נציץ לכיתה ${GRADES[n.grade-1]}?` });
+  return c;
+}
+function enCard(en){
+  if(en.kind==='review') return { subj:'en', node:en, sub:'אנגלית · חזרה', title:'תרגול עם רובי', name:'תרגול עם רובי', where:'אנגלית · חזרה', chips:['🔁'] };
+  if(en.kind==='place') return { subj:'en', node:en, sub:'אנגלית · המגדל של רובי', title:'המגדל של רובי', name:'המגדל של רובי', where:'אנגלית', chips:['🏢'] };      // no level, no test: a climb
+  const u = unitOf(en), Pn = levelPath(en.lvl||1);
+  if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', name:'מסע האותיות', where:'אנגלית · אותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
+  if(en.kind==='snd'){ const g = SND[en.group]; return { subj:'en', node:en, sub:'אנגלית · צלילים', title:g.name, name:g.name, where:'אנגלית · צלילים', chips:g.words.slice(0,3).map(w=>WORDMAP.get(w).e) }; }
+  if(en.kind==='story'){ const t = STORIES[en.group]; return { subj:'en', node:en, sub:'אנגלית · סיפור', title:t.he, name:t.he, where:'אנגלית · סיפור', chips:[t.icon,'📜'] }; }      // level 3
+  if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר '+wOf(u), name:'האתגר '+wOf(u), where:'אנגלית', chips:['🏆'] };      // (level 3's names are questions: wOf)
+  const nth = Pn.filter(p=>p.unit===en.unit && p.kind==='learn').indexOf(en) + 1;
+  return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, name:u.name, where:`אנגלית · שיעור ${nth}`,
+    chips: en.lvl===3 ? [u.icon,'💬'] : en.idx.slice(0,4).map(i=>u.words[i].e) };      // level 3's pictures are scenes and counts: the world's own icon
+}
+function mathCard(ma){
+  if(ma.kind==='mmix') return { subj:'ma', node:ma, sub:'חשבון · חזרה', title:'תרגול מעורב', name:'תרגול מעורב', where:'חשבון · חזרה', chips:['🔁'] };
+  const sub = 'חשבון · ' + (ma.track==='warm' ? 'חימום' : TRACKS[ma.track].kid);      // the child's own grade, or next year's (stepCard says so)
+  const title = ma.kind==='mchal' ? (ma.unit.warm ? 'אתגר החימום' : 'האתגר של '+ma.unit.name) : SK[ma.skill].name;
+  return { subj:'ma', node:ma, sub, title, name:title, where:sub.split(' · ').filter(x=>!title.includes(x)).join(' · '),      // (no track the title says)
+    chips:[ma.kind==='mchal' ? '🏆' : SK[ma.skill].icon] };
 }
 /* a door: its name, the subject's mark (abc, 123: a child who does not read yet knows the door by it) and a bar that fills as its stages are
    done. No ring and no numbers on it (a tester could not tell what the green circle was); the numbers are in its label, for screen readers */
@@ -1857,11 +1910,11 @@ function hub(quiet){
   // the English door: the whole road's stages (english-levels.js), never a level number
   const enLvs = roadLevels(), enP = enLvs.flatMap(levelPath), enDone = enP.filter(n=>S.done[n.id]).length, mp = mathProgress(S.grade), nx = nextStep();
   if(quiet !== 'tour'){ S.visits = (S.visits||0) + 1; save(); }
-  const nextTalk = nx ? nx.node.kind==='place' ? 'נטפס על המגדל של רובי?' : (nx.subj==='en' && nx.node.kind==='learn' ? (n => /\?$/.test(n) ? `נמשיך עם ${wq(n)}` : `נמשיך עם ${wq(n)}?`)(unitOf(nx.node).name) : 'נמשיך במסע?') : 'מה נשחק היום?';      // never "??"; level 3's names in quotes
+  const nextTalk = nx ? nx.talk ? nx.talk : nx.node.kind==='place' ? 'נטפס על המגדל של רובי?' : (nx.subj==='en' && nx.node.kind==='learn' ? (n => /\?$/.test(n) ? `נמשיך עם ${wq(n)}` : `נמשיך עם ${wq(n)}?`)(unitOf(nx.node).name) : 'נמשיך במסע?') : 'מה נשחק היום?';      // never "??"; level 3's names in quotes
   const nm = esc(S.name), greet = S.visits===1 ? `נעים להכיר, ${nm}! אני רובי` : pick([`היי ${nm}! ${nextTalk}`, `${G('מוכן','מוכנה')} למסע, ${nm}?`, `איזה כיף שחזרת! ${nextTalk}`]);
   // the continue card: one picture; the big title is the stage's name (an English lesson's: its world), and the small line over it says
   // where, without repeating it (nextStep: name, where). A long title takes the picture's place, then a smaller size too (goFit)
-  const goName = nx && nx.name, goSub = nx && ['ממשיכים במסע', nx.where].filter(Boolean).join(' · ');
+  const goName = nx && nx.name, goSub = nx && (nx.small || ['ממשיכים במסע', nx.where].filter(Boolean).join(' · '));
   // one small badge on the planet at most: the brush, until Robi is first dressed (the empty egg's own + is enough, and a pet needs none)
   const brush = !robiDressed();
   // the shop button: its name and a peek at what waits inside (the cards, the slime, the ship); a squish fan sees the slime first
@@ -1892,7 +1945,8 @@ function hub(quiet){
   document.getElementById('h-robi').onclick = ()=>{ SFX.tap(); shop('robi'); };
   document.getElementById('h-pet').onclick = ()=>{ SFX.tap(); shop('pet'); };
   const go = document.getElementById('h-go');
-  if(go) go.onclick = ()=>{ SFX.tap(); nx.subj==='en' ? runEnglish(nx.node) : runMath(nx.node); };
+  const run = ()=>nx.subj==='en' ? runEnglish(nx.node) : runMath(nx.node);
+  if(go) go.onclick = ()=>{ SFX.tap(); nx.gold ? goldSheet(run) : run(); };      // a gold stage: the gold sheet first, as on the maps
   const hf = document.getElementById('h-free'); if(hf) hf.onclick = ()=>{ SFX.tap(); S.lastSubj==='ma' ? mathMap(S.grade) : englishMap(); };
   document.getElementById('h-shop').onclick = ()=>{ SFX.tap(); shopHub(); };
   const tb = document.getElementById('h-tour'); if(tb) tb.onclick = ()=>{ SFX.tap(); tourRun('replay'); };

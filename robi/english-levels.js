@@ -125,7 +125,7 @@ const FOILS = {
    picture; he: a string, or [m,f] (resolved by heOf when shown). The picture is an emoji (e), a scene (sc: [thing, on|in|under|next, place],
    drawn by SC) or a count (cnt: [emoji, 1..5], drawn by CNT). alt: a scene's relations that may be offered as the wrong pictures (default:
    every other one). a: a question's answer (the wh world). spell: words of the game (already recorded) spelt in the world's lessons.
-   Sentences are never in ALLWORDS or S.words: their results are keyed 's.<id>', a story's 'st.<g>.<i>'
+   Sentences are never in ALLWORDS or S.words: their results are keyed 's.<id>' (their records: S.sent), a story's 'st.<g>.<i>' (none)
    ========================================================= */
 const SC  = (a, rel, b) => `<span class="scn ${rel}"><i class="a">${a}</i><i class="b">${b}</i></span>`;      // rel: on in under next
 const CNT = (x, n) => `<span class="scount n${n}">${`<i>${x}</i>`.repeat(n)}</span>`;
@@ -367,8 +367,7 @@ function buildItems2(node){
     if(u.tpr) items.push({t:'robot', w:pick(W)});
     shuffle(W.filter(spellable)).slice(0,2).forEach(w=>items.push({t:'spell', w}));
     const o = pick(W); items.push({t:'order', w:o, text:frameOf(o)});
-    items.push(...reviewItems(1, W));
-    return items;
+    return mixIn(items, reviewItems(1, W, LEARN_REV-1), 1+W.length);
   }
   // challenge: the whole world
   const W = u.words, items = [{t:'memory', words:noLook(shuffle(W.filter(w=>w.en.length<=8)), 4)}];
@@ -379,8 +378,7 @@ function buildItems2(node){
   items.push({t:'listen', w:f, n:3, say:frameOf(f)}, {t:'order', w:o, text:frameOf(o)});
   if(u.tpr) shuffle(W).slice(0,2).forEach(w=>items.push({t:'robot', w}));
   if(micOK()) shuffle(W).slice(0,2).forEach(w=>items.push({t:'speak', w}));
-  items.push(...reviewItems(2, W));
-  return items;
+  return mixIn(items, reviewItems(2, W, LEARN_REV), 1);
 }
 /* a sounds stage: its intro (the new words first), then each word heard and its spelling picked, some read, two built from letters.
    The pairs group (ship / sheep): each pair heard and read with its two pictures only */
@@ -392,21 +390,20 @@ function buildSnd(node){
     shuffle(grp.pairs).forEach(pr=>{ const [a,b] = shuffle(pr.map(en=>WORDMAP.get(en)));
       items.push({t:'listen', w:a, opts:[a,b], pair:1}, {t:'read', w:pick([a,b]), opts:[a,b]}); });
     items.push({t:'memory', words:noLook(shuffle(W), 4)});
-    items.push(...reviewItems(2, W));
-    return items;
+    return mixIn(items, reviewItems(2, W, LEARN_REV-1), 3);
   }
   const snd = shuffle(W).map(w=>({t:'sound', w})), rd = shuffle(W).slice(0,3).map(w=>({t:'read', w, prefer:W}));
   items.push(...snd.slice(0,2), ...shuffle(snd.slice(2).concat(rd)));
   items.push({t:'memory', words:noLook(shuffle(W), 4)});
   shuffle(W.filter(spellable)).slice(0,2).forEach(w=>items.push({t:'spell', w}));
-  items.push(...reviewItems(1, W));
-  return items;
+  return mixIn(items, reviewItems(1, W, LEARN_REV-1), 3);
 }
 
 /* =========================================================
-   LEVEL 3 LESSONS (plan section 7). A sentence's items are keyed 's.<id>' and a story's 'st.<g>.<i>': none goes into S.words (only the
-   words spelt and the review's words do). The wh world asks and answers (chat) where the others hear a sentence and pick its picture
+   LEVEL 3 LESSONS (plan section 7). A sentence's items are keyed 's.<id>' (kept in S.sent, with the words' own schedule) and a story's
+   'st.<g>.<i>' (not kept): none goes into S.words (only the words spelt and the review's words do). The wh world asks and answers (chat) where the others hear a sentence and pick its picture
    ========================================================= */
+const sentRev = (n, u) => dueSents().filter(s=>s.u!==u).slice(0, n).map(sentItem);      // due sentences of other worlds: a sentence learnt comes back in every later lesson
 const orderable = s => s.en.split(/\s+/).length <= 7;      // a sentence to build from its words: at most 7 tiles
 function buildItems3(node){
   if(node.kind==='story') return buildStory(node);
@@ -421,15 +418,15 @@ function buildItems3(node){
     if(!wh){ shuffle(W).slice(0,3).forEach(s=>mid.push(Object.assign({t:'read', opts:picOpts(s)}, K(s)))); mid.push(tf(pick(W))); }
     items.push(...shuffle(mid));
     const o = shuffle(W.filter(orderable))[0]; if(o) items.push(order(o));
-    items.push(...spell(1), ...reviewItems(1, []));
-    return items;
+    items.push(...spell(1));
+    return mixIn(items, sentRev(2, u).concat(reviewItems(1, [], 2)), 1+W.length);
   }
   // challenge: every sentence of the world heard (or asked), four gaps, two true-or-false, two built from words, two words spelt
   const W = u.words, items = W.map(heard);
   shuffle(W).slice(0,4).forEach(s=>items.push(gap(s)));
   if(!wh) shuffle(W).slice(0,2).forEach(s=>items.push(tf(s)));
   shuffle(W.filter(orderable)).slice(0,2).forEach(s=>items.push(order(s)));
-  return shuffle(items).concat(spell(2), reviewItems(2, []));
+  return mixIn(shuffle(items).concat(spell(2)), sentRev(2, u).concat(reviewItems(1, [], 2)), 2);
 }
 /* a story stage: the story, then its three questions (each with the 📜 button that opens the story again), then two review words */
 function buildStory(node){
@@ -438,7 +435,7 @@ function buildStory(node){
     if('tf' in q) items.push(Object.assign({t:'yesno', tf:1, story:1, w:{en:q.tf}, shown:{e:T.icon}, yes:q.yes}, base));
     else if(q.q) items.push(Object.assign({t:'chat', w:{en:q.q, a:q.a}, foils:q.no}, base));
     else if(q.pic){ const right = {e:q.a}; items.push(Object.assign({t:'read', w:right, ask:q.pic, opts:[right, ...q.no.map(e=>({e}))], ans:right}, base)); } });
-  return items.concat(reviewItems(2, []));
+  return items.concat(sentRev(2), reviewItems(1, [], 2));
 }
 
 /* =========================================================
