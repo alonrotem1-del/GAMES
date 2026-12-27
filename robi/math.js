@@ -392,6 +392,12 @@ skill('g2.as100','חיבור וחיסור עד 100','➕', l=>{
     const a=R(4,9)*10+R(0,4), b=R(1,Math.floor(a/10)-2)*10+R(a%10+1,9); const t=Math.floor(b/10)*10; return num('כמה זה?', `${a} − ${b} = ?`, a-b, {hint:`מחסירים קודם ${t}, ואחר כך ${b%10}.`, sol:[`${a} − ${t} = ${a-t}`, `${a-t} − ${b%10} = ${a-b}`]}); }
   const c=R(40,99), b=R(11,c-10); return num('איזה מספר חסר?', `? + ${b} = ${c}`, c-b, {hint:'מספר חסר בחיבור = מחסירים.', sol:[`${c} − ${b} = ${c-b}`, `${c-b} + ${b} = ${c}`]});
 });
+skill('g2.col','חיבור וחיסור במאונך','🧮', l=>{
+  // up to 100. Level 1: no carrying and no borrowing; level 2: the ones make 10 or more; level 3: the ones are not enough
+  const [x,y] = [R(1,8), R(2,9)], plus = l===2 || (l===1 && Math.random()<.5);
+  if(plus){ const o = l===1 ? [x,R(1,9-x)] : [y,R(10-y,9)], t = R(1,7), u = R(1,8-t); return colP(t*10+o[0], u*10+o[1], '+', {hint:'מתחילים מהאחדות (מימין). כשיוצא 10 או יותר — מעבירים 1 לעשרות.'}); }
+  const o = l===1 ? [y,R(1,y)] : [x,R(x+1,9)], t = R(2,9), u = R(1,t-1); return colP(t*10+o[0], u*10+o[1], '−', {hint:'מתחילים מהאחדות. כשאי אפשר להחסיר — פורטים 10 אחדות מהעשרות.'});
+});
 skill('g2.noCalc','השוואה בלי לחשב','🧠', l=>{
   const a=R(20,80);
   const other = (b,top) => { let c; do{ c=R(1,top); } while(c===b); return c; };   // never the same exercise on both sides
@@ -814,8 +820,9 @@ skill('g5.equiv','הרחבה וצמצום','🔁', l=>{
   return fracP(`${G('צמצם','צמצמי')} עד הסוף:`, `${FR(a*k,b*k)} = ?`, a, b, {whole:false, mode:'simplest', hint:'מחפשים מספר שמחלק גם את המונה וגם את המכנה. ממשיכים עד שאי אפשר.', sol:[`${a*k} : ${k} = ${a}`, `${b*k} : ${k} = ${b}`, `${FR(a*k,b*k)} = ${FR(a,b)}`]});
 });
 skill('g5.fracCmp','השוואת שברים','⚖️', l=>{
-  if(l===1){ const same = Math.random()<.5, b=R(3,9), a=R(1,b-1); let c=a, d=b;      // the same denominator or the same numerator, never the same fraction
+  if(l===1){ const same = Math.random()<.5; let b=R(3,9), a=R(1,b-1), c=a, d=b;      // the same denominator or the same numerator, never the same fraction
     if(same) while(c===a) c=R(1,b-1); else while(d===b) d=R(a+1,10);
+    if(Math.random()<.5) [a,b,c,d] = [c,d,a,b];
     return cmpP('איזה סימן מתאים?', FR(a,b), FR(c,d), a/b, c/d, {hint: same ? 'אותו מכנה: גדול יותר מי שיש לו יותר חלקים.' : 'אותו מונה: כשמחלקים ליותר חלקים, כל חלק קטן יותר.', sol:[`${FR(a,b)} ${cmpSign(a/b,c/d)} ${FR(c,d)}`]}); }
   let b,d;
   if(l===2){ b=R(2,6); d=b*R(2,3); } else { b=R(3,9); d=R(3,9); while(d===b) d=R(3,9); }
@@ -1035,7 +1042,8 @@ skill('g6.vol','נפח','📦', l=>{
 /* each grade has two tracks (numbers; shapes and measures), and from grade ב׳ a warm-up before them. The map shows one track at a time */
 const TRACKS = { num:{ kid:'מספרים', name:'מספרים ופעולות', icon:'🔢' }, geo:{ kid:'צורות ומדידות', name:'גאומטריה ומדידות', icon:'📐' } };
 /* u.chal: the levels a world's challenge picks from (default [2,3,3]); u.late: skills whose level 3 comes only once the skill is strong
-   (s ≥ 3) and never in the world's challenge. Both for the clock worlds: a child stuck on the clock gets a gentle challenge */
+   (s ≥ 3) and never in the world's challenge. Both for the clock worlds: a child stuck on the clock gets a gentle challenge.
+   u.added: stages put into the middle of a world after children had played past them. They hold nothing: the stage after them is open too */
 const MUNITS = {
   1:[ {id:'g1a', track:'num', name:'סופרים ומשווים', icon:'🔢', color:'#53d3f5', skills:['g1.count','g1.cmp','g1.nl']},
       {id:'g1b', track:'num', name:'חיבור וחיסור', icon:'➕', color:'#38d88f', skills:['g1.add10','g1.add20','g1.word']},
@@ -1043,7 +1051,7 @@ const MUNITS = {
       {id:'g1c', track:'geo', name:'צורות ואורך', icon:'🔺', color:'#ffc93c', skills:['g1.shape','g1.len']},
       {id:'g1d', track:'geo', name:'שעון וזמן', icon:'⏰', color:'#ffc93c', skills:['g1.clock','g1.day'], chal:[1,2,2,3]} ],
   2:[ {id:'g2a', track:'num', name:'מספרים עד 1000', icon:'🔢', color:'#53d3f5', skills:['g2.place','g2.order','g2.seq','g2.parity','g2.nl']},
-      {id:'g2b', track:'num', name:'חיבור וחיסור עד 100', icon:'➕', color:'#38d88f', skills:['g2.as100','g2.noCalc','g2.wordCmp']},
+      {id:'g2b', track:'num', name:'חיבור וחיסור עד 100', icon:'➕', color:'#38d88f', skills:['g2.as100','g2.col','g2.noCalc','g2.wordCmp'], added:['g2.col']},
       {id:'g2c', track:'num', name:'כפל וחילוק', icon:'✖️', color:'#ff8fcf', skills:['g2.mul','g2.div']},
       {id:'g2e', track:'geo', name:'גופים, אורך ומשולשים', icon:'🔺', color:'#ffc93c', skills:['g2.solid','g2.len','g2.tri']},
       {id:'g2d', track:'geo', name:'שעון', icon:'⏰', color:'#ffc93c', skills:['g2.time','g2.dur'], chal:[1,2,2,3], late:['g2.time']} ],
@@ -1081,7 +1089,7 @@ const OLD_WARMUP = { 2:['g1.add20','g1.tens','g1.cmp'], 3:['g2.as100','g2.mul','
 /* a warm-up stage has its own id (m-g5w.g4.fracPart): the same skill is also a stage of the grade below, with its own mark */
 function mathPath(g){
   const p=[]; MUNITS[g].forEach(u=>{
-    u.skills.forEach(s=>p.push(u.warm ? {id:'m-'+u.id+'.'+s, kind:'mlearn', skill:s, unit:u, grade:g, track:'warm', lv:u.lv[s]} : {id:'m-'+s, kind:'mlearn', skill:s, unit:u, grade:g, track:u.track}));
+    u.skills.forEach(s=>p.push(u.warm ? {id:'m-'+u.id+'.'+s, kind:'mlearn', skill:s, unit:u, grade:g, track:'warm', lv:u.lv[s]} : {id:'m-'+s, kind:'mlearn', skill:s, unit:u, grade:g, track:u.track, added:!!u.added && u.added.includes(s)}));
     p.push({id:'m-'+u.id+'-x', kind:'mchal', unit:u, grade:g, track:u.track});
   });
   return p;
@@ -1102,7 +1110,9 @@ function mathState(g, P){
   const gate = warm.length>0 && !vet && warm.filter(done).length < Math.min(WARM_GATE, warm.length);
   const todo = t => gate && t!=='warm' ? [] : T[t].filter(n=>!done(n) && (typeof freeStage!=='function' || freeStage(n, P)));      // a stage of the full game never opens in the free part (core.js)
   const next = { warm: todo('warm')[0] || null, num: todo('num')[0] || null, geo: todo('geo')[0] || null };
-  const ids = new Set([next.warm, ...todo('num').slice(0,TRACK_OPEN), ...todo('geo').slice(0,TRACK_OPEN)].filter(Boolean).map(n=>n.id));
+  // an added stage (u.added) does not hold the one after it: what an old save had open stays open
+  const ahead = t => { const q = todo(t); let k = TRACK_OPEN; while(k<q.length && q[k-1].added) k++; return q.slice(0,k); };
+  const ids = new Set([next.warm, ...ahead('num'), ...ahead('geo')].filter(Boolean).map(n=>n.id));
   const open = n => done(n) || ids.has(n.id);
   const frac = t => T[t].length ? T[t].filter(done).length / T[t].length : 1;
   return { path, warm, T, vet, gate, next, open, frac, done };
@@ -1119,7 +1129,9 @@ function mathNext(g){
 /* the hub ring: the track stages, and the warm-up's while it holds the tracks or once each one is done (an optional review never
    makes the ring go back) */
 function mathProgress(g){
-  const st = mathState(g), cnt = st.path.filter(n=>n.track!=='warm' || st.gate || st.done(n));
+  // an added stage behind the child counts once it is done: the ring of an old save never goes back
+  const st = mathState(g), past = n => n.added && st.T[n.track].slice(st.T[n.track].indexOf(n)).some(st.done);
+  const cnt = st.path.filter(n=>st.done(n) || (n.track==='warm' ? st.gate : !past(n)));
   return { done: cnt.filter(st.done).length, total: cnt.length };
 }
 /* old saves: a warm-up stage that the old map showed as done stays done in the new warm-up (and keeps its stars). Runs once (math.v) */
@@ -1224,7 +1236,7 @@ function buildMath(node){
     const others = node.unit.skills.filter(x=>x!==node.skill && S.math.skills[x] && S.math.skills[x].n);
     shuffle(others).slice(0,2).forEach(x=>{ const [a,b]=range(node.unit,x); items.push({t:'math', skill:x, lvl:Math.min(b,Math.max(a,2)), key:x, lo:a}); });
   } else if(node.kind==='mchal'){
-    const u=node.unit, sk=u.skills;
+    const u=node.unit, sk=u.skills.filter(x=>!(u.added && u.added.includes(x)) || (S.math.skills[x] && S.math.skills[x].n));      // an added stage the child has not played is not asked
     for(let i=0;i<10;i++){ const x=sk[i%sk.length], v=u.lv && u.lv[x], lvl = v ? pick([v[0],v[1],v[1]]) : Math.min(late(u,x) ? 2 : 3, pick(u.chal || [2,3,3]));
       items.push({t:'math', skill:x, lvl, lo: v ? v[0] : 1, key:x, kick:i%3===2}); }
     return shuffle(items);

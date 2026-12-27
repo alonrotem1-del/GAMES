@@ -34,7 +34,7 @@ const giveaway = p => { const h = strip(p.hint), q = strip([p.q, p.expr].join(' 
   return false; };
 
 /* ---------- 1. every skill on the map: the generator checks (2,000 per level for the new and changed skills) ---------- */
-const NEW = ['g1.len','g1.clock','g1.day','g1.place','g1.tens','g1.word','g1.add20','g2.len','g2.solid','g2.tri','g2.time','g2.dur','g2.place','g2.as100','g3.time','g3.dur','g4.comp','g4.box','g4.fracPart','g4.units','g4.cal','g5.deg','g5.quad'];
+const NEW = ['g1.len','g1.clock','g1.day','g1.place','g1.tens','g1.word','g1.add20','g2.len','g2.solid','g2.tri','g2.time','g2.dur','g2.place','g2.as100','g2.col','g3.time','g3.dur','g4.comp','g4.box','g4.fracPart','g4.units','g4.cal','g5.deg','g5.quad'];
 const all = [...new Set(Object.values(MUNITS).flat().flatMap(u=>u.skills))], onTrack = Object.values(MUNITS).flat().filter(u=>!u.warm).flatMap(u=>u.skills);
 for(const id of Object.keys(SK)) if(!onTrack.includes(id)) bad(id, null, 'skill on no track');
 for(const id of all) if(!SK[id]) bad(id, null, 'missing skill');
@@ -129,6 +129,12 @@ if(sums < 100000) bad('sol', null, `only ${sums} sums were found in the solution
   if(!kinds.down || !kinds.up || !kinds.near) bad('g5.div2d', null, 'no guess that is put right: '+JSON.stringify(kinds));
   for(const l of [1,2]) for(let i=0;i<3000;i++){ const p = SK['g5.decAS'].gen(l), a = fmt(p.ans); if(p.sol.length<2 && !/^\S* ?\d+ [+−] \d+/.test(strip(p.expr))) bad('g5.decAS', l, 'the solution only repeats the exercise', p); if(strip(p.sol[0]).endsWith(`= ${a}`) && p.sol.length>1) bad('g5.decAS', l, 'the solution starts from its answer', p); }
   for(let i=0;i<500;i++){ const p = SK['g1.tens'].gen(1); if(new RegExp(`(^|\\D)${p.ans/10}(\\D|$)`).test(strip(p.hint).replace(/^\d+ עשרות ועוד \d+ עשרות\. \d+ ועוד \d+/,''))) bad('g1.tens', 1, 'the hint gives the answer away', p); } }
+
+// the columns of grade 2: two-digit numbers, up to 99; level 1 carries and borrows nothing, level 2 carries once, level 3 borrows once
+{ const ops = {}; for(const l of [1,2,3]) for(let i=0;i<3000;i++){ const p = SK['g2.col'].gen(l), k = colSteps(p.a, p.b, p.op), n = k.steps.filter(s=>s.carry || (s.marks||[]).length).length; if(l===1) ops[p.op] = 1;
+    if(p.type!=='col' || p.a<10 || p.a>99 || p.b<10 || p.b>99 || p.ans>99 || p.ans<1) bad('g2.col', l, 'not two-digit numbers up to 100', p);
+    if(n !== (l===1 ? 0 : 1) || (l===2 && p.op!=='+') || (l===3 && p.op!=='−')) bad('g2.col', l, `carries or borrows ${n} times`, p); }
+  if(!ops['+'] || !ops['−']) bad('g2.col', 1, 'not both adding and taking away'); }
 
 /* no skill can be passed with one button, or by learning a few exercises by heart: no answer is right in more than 60% of a level's exercises, no
    place among the choices either, and a level has at least 12 different exercises, but for those that are few by their nature (a shape with
@@ -262,6 +268,10 @@ const GATE = O.WARM_GATE, TOPEN = O.TRACK_OPEN;
 const kid = (grade, done) => ({ grade, gender:'m', math:{ done:Object.fromEntries((done||[]).map(x=>[x,true])), skills:{}, stickers:{} } });
 const openIds = (g, P) => { O.setS(P); const st = O.mathState(g); return st.path.filter(st.open).map(n=>n.id); };
 const firstN = (list, n) => list.slice(0, n).map(x=>x.id);
+// the new stages a track may have open: TRACK_OPEN of them, and one more after each added stage at the end of them (u.added: it holds nothing)
+const wantOpen = (list, P) => { const q = list.filter(x=>!P.math.done[x.id]); let k = TOPEN; while(k<q.length && ADDED.includes(q[k-1].skill) && q[k-1].kind==='mlearn') k++; return q.slice(0, k).map(x=>x.id); };
+const ADDED = Object.values(MUNITS).flat().flatMap(u=>u.added||[]);
+if(ADDED.join()!=='g2.col') bad('map', null, 'added stages: ' + ADDED.join());
 for(const g of [1,2,3,4,5,6]){
   const P = kid(g), st = (O.setS(P), O.mathState(g)), o = openIds(g, P);
   const want = g===1 ? firstN(st.T.num, TOPEN).concat(firstN(st.T.geo, TOPEN)) : [st.warm[0].id];
@@ -319,12 +329,26 @@ for(const g of [1,2,3,4,5,6]){
   if(s2.gate) bad('boys', null, 'the grade-2 boy is held by the warm-up');
   ['m-g2.len','m-g2.time','m-g2d-x','m-g2w.g1.add20'].forEach(id=>{ const n = s2.path.find(x=>x.id===id); if(!n || !s2.open(n)) bad('boys', null, 'grade 2: not open: ' + id); });
   if(s2.next.geo.id!=='m-g2.solid') bad('boys', null, 'grade 2, shapes: next is ' + s2.next.geo.id); }
-// random saves: a done stage never locks; at most TRACK_OPEN new stages open per track and one in the warm-up; nothing new in a track
+/* a stage added in the middle of a world (g2.col) takes nothing away: whatever the map without it had open is open, the stages done stay done,
+   a world's challenge asks it only after it was played, and the ring of a child who had gone past it does not go back */
+{ const units = MUNITS[2].filter(u=>u.added), with_ = units.map(u=>u.skills), pull = on => units.forEach((u,i)=>{ u.skills = on ? with_[i] : with_[i].filter(x=>!u.added.includes(x)); });
+  for(let k=0;k<4000;k++){ pull(false); const old = O.mathPath(2), n = R(0, old.length), order = old.filter(x=>x.track==='num').concat(old.filter(x=>x.track==='geo')).map(x=>x.id);
+    const P = kid(2, k%2 ? order.slice(0, n) : order.filter(()=>Math.random()<.5)), was = openIds(2, P), next = O.mathNext(2), r0 = O.mathProgress(2); pull(true);
+    const now = openIds(2, P), st = O.mathState(2), r1 = O.mathProgress(2); was.forEach(id=>{ if(!now.includes(id)) bad('added', null, `${id} was open and is locked`, P.math.done); });
+    if(next && next.track==='num' && !st.open(st.path.find(x=>x.id===next.id))) bad('added', null, 'the stage "continue" gave is locked: ' + next.id);
+    if(P.math.done['m-g2.noCalc'] && r1.done/r1.total < r0.done/r0.total) bad('added', null, `the ring goes back: ${JSON.stringify(r0)} ${JSON.stringify(r1)}`, P.math.done); }
+  pull(true); const P = kid(2, ['m-g2w-x','m-g2.place','m-g2.order','m-g2.seq','m-g2.parity','m-g2.nl','m-g2a-x','m-g2.as100','m-g2.noCalc','m-g2.wordCmp']), o = openIds(2, P);
+  if(!o.includes('m-g2.col') || !o.includes('m-g2b-x') || o.includes('m-g2.mul')) bad('added', null, 'a child at the challenge of the world: open ' + o.join());
+  const x = O.mathPath(2).find(n=>n.id==='m-g2b-x'); for(let i=0;i<50;i++) if(O.buildMath(x).some(it=>it.skill==='g2.col')) bad('added', null, 'the challenge asks a stage the child never played');
+  P.math.skills['g2.col'] = {s:1, n:6, ok:5, due:0, up:''}; if(!O.buildMath(x).some(it=>it.skill==='g2.col')) bad('added', null, 'the challenge does not ask the columns once they were played');
+  const Q = kid(2, O.mathPath(2).filter(n=>n.skill!=='g2.col').map(n=>n.id)); O.setS(Q); const r = O.mathProgress(2); if(r.done!==r.total) bad('added', null, 'a finished grade is not finished any more: ' + JSON.stringify(r));
+  if(O.mathNext(2).id!=='m-g2.col') bad('added', null, 'continue does not offer the new stage'); }
+// random saves: a done stage never locks; TRACK_OPEN new stages open per track (and the one after an added stage) and one in the warm-up; nothing new in a track
 // while the gate holds; open() answers by id, also for nodes from another mathPath call; "continue" is always an open new stage
 { let n = 0; for(let k=0;k<20000;k++){ const g = 1 + k%6, all = O.mathPath(g), P = kid(g, all.filter(()=>Math.random() < [0,.1,.3,.6,.9][k%5]).map(x=>x.id));
     O.setS(P); const st = O.mathState(g), other = O.mathPath(g), op = other.filter(st.open);
     other.forEach(x=>{ if(P.math.done[x.id] && !st.open(x)) bad('random', null, 'a done stage is locked'); });
-    ['warm','num','geo'].forEach(t=>{ if(op.filter(x=>x.track===t && !P.math.done[x.id]).length > (t==='warm' ? 1 : TOPEN)) bad('random', null, 'too many new stages open in ' + t); });
+    ['warm','num','geo'].forEach(t=>{ const n = op.filter(x=>x.track===t && !P.math.done[x.id]).map(x=>x.id); if(t==='warm' ? n.length>1 : !st.gate && n.join()!==wantOpen(st.T[t], P).join()) bad('random', null, `the new stages open in ${t}: ${n.join()}`); });
     if(st.gate && op.some(x=>x.track!=='warm' && !P.math.done[x.id])) bad('random', null, 'a track stage opens while the warm-up holds');
     const nx = O.mathNext(g); if(nx && (!st.open(nx) || P.math.done[nx.id])) bad('random', null, 'continue is not an open new stage: ' + nx.id);
     if(!nx && other.some(x=>!P.math.done[x.id] && st.open(x))) bad('random', null, 'no continue while a stage is open');
