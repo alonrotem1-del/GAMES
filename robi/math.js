@@ -1344,8 +1344,8 @@ const MATH_INPUT = {};
 function checkFrac(p, v){
   const w = v.w===''||v.w==null ? 0 : +v.w, hasN = v.n!=='' && v.n!=null, hasD = v.d!=='' && v.d!=null;
   if(!hasN && !hasD){ if(v.w===''||v.w==null) return {empty:true}; return (w*p.ad === p.an) ? (p.mode==='improper' ? {almost:'נכון! אבל כאן צריך לכתוב כשבר, בלי שלמים'} : true) : false; }
-  if(hasN && !hasD) return {almost:'חסר מכנה (המספר למטה)'};
-  if(!hasN && hasD) return {almost:'חסר מונה (המספר למעלה)'};
+  if(hasN && !hasD) return {almost:'חסר מכנה (המספר למטה)', box:2};
+  if(!hasN && hasD) return {almost:'חסר מונה (המספר למעלה)', box:1};
   const n=+v.n, d=+v.d; if(d===0) return false;
   if((w*d+n)*p.ad !== p.an*d) return false;
   if(p.mode==='mixed' && (n>=d || !w)) return {almost:'נכון! אבל צריך מספר מעורב: שלמים בתיבה הגדולה, ושבר קטן מ-1'};
@@ -1353,11 +1353,25 @@ function checkFrac(p, v){
   if(p.mode==='simplest' && gcd(n,d)!==1) return {almost:'נכון! אבל אפשר לצמצם עוד 🙂'};
   return true;
 }
+/* A hardware keyboard types into the exercise on screen (a column exercise, the number pad): one listener at most. press(key) gives back true
+   when the key was used. Off while a dialog covers the lesson; when el leaves the page the listener goes, and gone() stops what is left of
+   the exercise. Returns the off switch, for when the exercise ends */
+let padKeys = null;
+const padKeydown = e => { if(padKeys && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('.overlay') && padKeys(e.key)) e.preventDefault(); };
+function padKeyboard(el, press, gone){
+  const mo = new MutationObserver(() => { if(!el.isConnected){ off(); if(gone) gone(); } }),
+    off = () => { mo.disconnect(); if(padKeys === press){ padKeys = null; document.removeEventListener('keydown', padKeydown); } };
+  padKeys = press; document.addEventListener('keydown', padKeydown); mo.observe(app, {childList:true, subtree:true});
+  return off;
+}
+/* the answer boxes and their keypad. After a wrong answer every box waits to be rewritten (stale): the next digit typed in it replaces what is
+   there, and ⌫ still takes one digit off (125 -> 126). A box the child does not touch keeps its number, so the right half of a fraction or
+   of a two-box answer stays. check(vals) -> true | false | {empty} | {almost: words, box?: the box still missing} | {wrong:[which boxes]} */
 function numpad(st, p, cb, fields, layout, check){
   const disp = h('div','mfields '+layout); disp.setAttribute('dir','ltr');
-  const vals = fields.map(()=>''), boxes = [];
+  const vals = fields.map(()=>''), stale = fields.map(()=>false), boxes = [];
   let active = Math.max(0, fields.findIndex(f=>!f.hide)), locked = false;
-  const paint = () => boxes.forEach((b,i)=>{ b.classList.toggle('on', i===active); b.querySelector('.v').textContent = vals[i] || (fields[i].ph||'?'); b.classList.toggle('ph', !vals[i]); });
+  const paint = () => boxes.forEach((b,i)=>{ b.classList.toggle('on', i===active); b.querySelector('.v').textContent = vals[i] || (fields[i].ph||'?'); b.classList.toggle('ph', !vals[i]); b.classList.toggle('stale', stale[i] && !!vals[i]); });
   fields.forEach((f,i)=>{
     const b = h('button','fbox '+(f.cls||''), `${f.label?`<small>${f.label}</small>`:''}<span class="v"></span>`); b.type='button';
     b.onclick=()=>{ if(locked) return; active=i; SFX.tap(); paint(); };
@@ -1372,23 +1386,36 @@ function numpad(st, p, cb, fields, layout, check){
   const dock = h('div','dock'); dock.appendChild(disp); st.appendChild(dock);
   const pad = h('div','numpad'); pad.setAttribute('dir','ltr');
   const keys = ['1','2','3','⌫','4','5','6','0','7','8','9', p.dec?'.':''];
-  keys.forEach(k=>{ const b=h('button','key'+(k?'':' blank'), k); b.type='button'; if(!k){ b.disabled=true; } else b.onclick=()=>{ if(locked) return; SFX.tap();
-      if(k==='⌫') vals[active]=vals[active].slice(0,-1);
-      else if(k==='.'){ if(!vals[active].includes('.')) vals[active] = (vals[active]||'0')+'.'; }
-      else if(vals[active].length<9) vals[active]+=k;
-      paint(); }; pad.appendChild(b); });
+  const type = k => { if(locked) return; SFX.tap();
+    const v = vals[active], old = stale[active]; stale[active] = false;
+    if(k==='⌫') vals[active] = v.slice(0,-1);
+    else if(k==='.'){ if(!v.includes('.')) vals[active] = (v||'0')+'.'; else if(old) vals[active] = '0.'; }      // 3 was wrong: "." makes it 3.
+    else if(old) vals[active] = k;
+    else if(v.length<9) vals[active] += k;
+    paint(); };
+  keys.forEach(k=>{ const b=h('button','key'+(k?'':' blank'), k); b.type='button'; if(!k){ b.disabled=true; } else b.onclick=()=>type(k); pad.appendChild(b); });
   dock.appendChild(pad);
   const go = h('button','btn btn-go btn-wide check','בדיקה ✓'); dock.appendChild(go);
   go.onclick = ()=>{
     if(locked) return;
     const r = check(vals);
     if(r && r.empty){ SFX.soft(); disp.classList.remove('shake'); void disp.offsetWidth; disp.classList.add('shake'); return; }
-    if(r && r.almost){ cb.almost(r.almost); return; }
+    // almost: a box that is still empty gets the frame; otherwise the numbers are to be written again
+    if(r && r.almost){ if(r.box!=null) active = r.box; else stale.fill(true); paint(); cb.almost(r.almost); return; }
     if(r===true){ boxes.forEach(b=>b.classList.add('right')); cb.ok(disp); }
-    else { boxes.forEach(b=>{ b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); }); cb.bad(); }
+    else { const bad = r.wrong || fields.map(()=>true); stale.fill(true);      // a wrong box shakes, and the frame goes to the first one
+      if(r.wrong && !bad[active]) active = bad.indexOf(true);
+      boxes.forEach((b,i)=>{ b.classList.remove('bad'); void b.offsetWidth; b.classList.toggle('bad', bad[i]); }); paint(); cb.bad(); }
   };
+  // a computer's keyboard: digits, the point where there is one, Backspace, Enter to check, Tab to the next box
+  const open = fields.map((f,i)=>i).filter(i=>!fields[i].hide), off = padKeyboard(disp, k => {
+    if(locked) return false;
+    if(/^[0-9]$/.test(k)) type(k); else if(k==='Backspace') type('⌫'); else if(k==='Enter') go.click();
+    else if(/^[.,]$/.test(k) && p.dec) type('.'); else if(k==='Tab' && open.length>1){ active = open[(open.indexOf(active)+1) % open.length]; paint(); }
+    else return false;
+    return true; }, ()=>{ locked = true; });
   paint();
-  return { lock(){ locked=true; go.disabled=true; }, reveal(){ locked=true; dock.hidden=true; }, vals };
+  return { lock(){ locked=true; go.disabled=true; off(); }, reveal(){ locked=true; dock.hidden=true; off(); }, vals };
 }
 MATH_INPUT.num = (st, p, cb) => numpad(st, p, cb, [{}], 'one', v=>{
   if(v[0]==='' || v[0]==='.') return {empty:true};
@@ -1396,7 +1423,8 @@ MATH_INPUT.num = (st, p, cb) => numpad(st, p, cb, [{}], 'one', v=>{
 });
 MATH_INPUT.fields = (st, p, cb) => numpad(st, p, cb, p.fields.map(f=>({label:f.label})), 'many', v=>{
   if(v.some(x=>x==='')) return {empty:true};
-  return p.fields.every((f,i)=>Math.abs(parseFloat(v[i])-f.ans)<1e-9);
+  const wrong = p.fields.map((f,i)=>Math.abs(parseFloat(v[i])-f.ans)>=1e-9);
+  return wrong.includes(true) ? {wrong} : true;
 });
 MATH_INPUT.frac = (st, p, cb) => numpad(st, Object.assign({}, p, {dec:false}), cb,
   [{label:'שלמים', cls:'whole', ph:' ', hide: p.whole===false}, {cls:'num'}, {cls:'den'}], 'frac',
@@ -1409,8 +1437,6 @@ MATH_INPUT.frac = (st, p, cb) => numpad(st, Object.assign({}, p, {dec:false}), c
    for the next column. A double tap is one press: taps do nothing for DTAP ms after a right digit, and no key works while a wrong digit
    shakes and clears. */
 const DTAP = 350, CLEAR = 600, SHOWN = 900;
-let colKeys = null;   // the column exercise that a hardware keyboard types into: one listener at most, removed when the exercise ends or leaves the page
-const colKeydown = e => { if(colKeys && /^[0-9]$/.test(e.key) && !e.repeat && !document.querySelector('.overlay')){ e.preventDefault(); colKeys(e.key, true); } };
 MATH_INPUT.col = (st, p, cb) => {
   const k = colSteps(p.a, p.b, p.op), s = {slot:{}, x:{}, cur:{}, b1:{}}, card = h('div','mvis colcard', colGridHTML(p, k, s));
   st.insertBefore(card, st.querySelector(':scope > .mhint'));   // the hint bubble comes between the grid and the keypad
@@ -1444,8 +1470,7 @@ MATH_INPUT.col = (st, p, cb) => {
   dock.appendChild(pad); st.appendChild(dock);
   // a hardware keyboard works too, while this grid is on screen
   // (when the grid leaves the page, its timers stop too: nothing of it runs on a screen that is gone)
-  const mo = new MutationObserver(() => { if(!g.isConnected){ locked = over = true; clearTimeout(tm); off(); } }), off = () => { mo.disconnect(); if(colKeys === press){ colKeys = null; document.removeEventListener('keydown', colKeydown); } };
-  colKeys = press; document.addEventListener('keydown', colKeydown); mo.observe(app, {childList:true, subtree:true});
+  const off = padKeyboard(g, k => /^[0-9]$/.test(k) && (press(k, true), true), () => { locked = over = true; clearTimeout(tm); });
   focus();
   return {
     step: true,   // checked digit by digit: EX.math gives each column's hint, and the input itself fills a column missed twice

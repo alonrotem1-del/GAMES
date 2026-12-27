@@ -572,6 +572,7 @@ button.readme{border:none;font-family:inherit}
 .fbox.on{border-color:var(--coral);box-shadow:0 0 0 4px color-mix(in srgb,var(--coral) 35%,transparent)}
 .fbox.right{border-color:var(--mint);background:color-mix(in srgb,var(--mint) 30%,var(--paper))}
 .fbox.bad{animation:shake .45s ease}
+.fbox.stale .v{color:var(--ink-soft);opacity:.55}   /* a wrong answer waits here, pale: the next digit replaces it */
 .mfields.many .fbox{min-width:100px}
 .mfields.frac .fbox{min-width:72px;height:56px;font-size:30px}
 .mfields.frac .fbox.whole{height:72px;min-width:64px}
