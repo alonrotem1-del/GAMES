@@ -1269,7 +1269,10 @@ function worldSection(o){
       if(n.cur){
         const side = p.x > tw/2 ? -1 : 1, rb = h('div','here', robiSVG('bob', S.color, S.hat, S.face));
         rb.style.left = (p.x + side*100 - 40)+'px'; rb.style.top = (p.y-26)+'px'; trail.appendChild(rb);
-        if(!n.label){ const bub = h('div','startbub', G('התחל!','התחילי!') + (n.done||n.fresh===false ? '' : ` <span class="sbb">+${NEW_STEP_BONUS}⭐</span>`)); bub.style.left = p.x+'px'; bub.style.top = (p.y-70)+'px'; trail.appendChild(bub); }
+        if(!n.label){ const bub = h('div','startbub', G('התחל!','התחילי!') + (n.done||n.fresh===false ? '' : ` <span class="sbb">${gain(NEW_STEP_BONUS)}</span>`)); bub.style.top = (p.y-70)+'px'; trail.appendChild(bub);
+          // the whole bubble stays 8 px inside the world; only its tail goes on pointing at the stage
+          const w = bub.offsetWidth/2, off = trail.offsetLeft, x = Math.max(8 + w - off, Math.min(sw - 8 - w - off, p.x));
+          bub.style.left = x+'px'; bub.style.setProperty('--tail', Math.max(16-w, Math.min(w-16, p.x-x))+'px'); }
         b.id = 'curnode';
       }
     });

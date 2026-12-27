@@ -1477,7 +1477,7 @@ MATH_INPUT.mc = (st, p, cb, it) => {
       onGoal: async b=>{ locked=true; cb.ok(b); }, onSaved: ()=>cb.bad() });
     return { lock(){ locked=true; }, reveal(){ els.forEach(e=>{ if(e._o.i===p.ans) e.classList.add('hint'); e.disabled=true; }); } };
   }
-  return choiceButtons(st, p, cb, p.opts.map(optHTML), p.ans, p.pics ? 'pics' : (p.opts.every(o=>String(o).length<14) ? '' : 'words'));
+  return choiceButtons(st, p, cb, p.opts.map(optHTML), p.ans, p.pics ? 'pics' : (p.opts.every(o=>String(o).length<14) ? (p.opts.length===3 ? 'c3' : '') : 'words'));      // c3: the third answer in the middle, as in English
 };
 MATH_INPUT.cmp = (st, p, cb) => { const S3=['<','=','>']; return choiceButtons(st, p, cb, S3.map(s=>XP(s)), S3.indexOf(p.ans), 'cmp3'); };
 MATH_INPUT.yn = (st, p, cb) => { const lb = p.labels || ['כן ✓','לא ✗']; return choiceButtons(st, p, cb, lb, p.ans?0:1, 'yn2'); };

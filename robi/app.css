@@ -106,7 +106,7 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 @keyframes pulse{0%,100%{box-shadow:0 7px 0 var(--paper-deep),0 0 0 0 color-mix(in srgb,var(--sun) 70%,transparent)}50%{box-shadow:0 7px 0 var(--paper-deep),0 0 0 14px color-mix(in srgb,var(--sun) 0%,transparent)}}
 .here{position:absolute;top:50%;transform:translateY(-55%);width:70px;pointer-events:none}
 .startbub{position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);background:var(--paper);color:var(--ink);font-family:var(--display);font-weight:700;font-size:18px;padding:6px 14px;border-radius:var(--r-s);white-space:nowrap;animation:bob 1.6s ease-in-out infinite}
-.startbub::after{content:"";position:absolute;top:100%;left:50%;margin-left:-8px;border:8px solid transparent;border-top-color:var(--paper)}
+.startbub::after{content:"";position:absolute;top:100%;left:50%;margin-left:calc(var(--tail, 0px) - 8px);border:8px solid transparent;border-top-color:var(--paper)}      /* --tail: how far a bubble held inside the map's edge was moved (core.js) */
 .mapend{text-align:center;color:var(--fg-soft);margin-top:40px;font-size:16px}
 
 /* ---------- Lesson ---------- */
