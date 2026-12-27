@@ -13,7 +13,7 @@
    Usage: node tour.js   ("tour ok" at the end) */
 const path = require('path'), fs = require('fs'), os = require('os');
 const { execFileSync } = require('child_process');
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), { touch, IPAD } = require('./lib/device.js');
 const ROBI = path.join(__dirname, '..', 'robi'), GAME = 'file://' + path.join(ROBI, 'index.html');
 const OUT = path.join(__dirname, 'out', 'tour'); fs.mkdirSync(OUT, { recursive:true });
 const errs = [], fail = m => errs.push(m);
@@ -148,7 +148,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
      did before the recordings (voice-he.js plays them over http) */
   const mk = async (o = {}) => {
     const vp = o.vp || { width:390, height:844 };
-    const ctx = await browser.newContext({ viewport:vp, deviceScaleFactor:1, isMobile:vp.width < 700, hasTouch:true });
+    const ctx = await browser.newContext({ ...touch(vp) });
     await ctx.addInitScript(([voice, store]) => {
       if(store) window.ROBI_STORE = true;
       Object.defineProperty(window, 'VOICE_HE', { get:() => undefined, set(){}, configurable:true });
@@ -1092,7 +1092,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     const dots = [...document.querySelectorAll('.tour-dots:not([hidden]) i')].map(d => Math.round(box(d).top)); if(new Set(dots).size > 1) out.push('the dots wrap');
     document.querySelectorAll('.tour button').forEach(b => { const r = box(b); if(r.width && (r.width < 44 || r.height < 44)) out.push(`a button under 44px (${b.className} ${Math.round(r.width)}x${Math.round(r.height)})`); });
     return out; };
-  for(const [name, vp] of Object.entries({ s320:{width:320, height:568}, p360:{width:360, height:740}, p412:{width:412, height:915}, tab:{width:768, height:1024}, l740:{width:740, height:360} })){
+  for(const [name, vp] of Object.entries({ s320:{width:320, height:568}, p360:{width:360, height:740}, p412:{width:412, height:915}, tab:{width:768, height:1024}, ipad:IPAD, l740:{width:740, height:360} })){
     await check(`(v) ${name}`, async () => {
       const p = await mk({ vp });
       await form(p, { grade:2, gender:name==='p360' ? 'f' : 'm' });

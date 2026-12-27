@@ -172,7 +172,7 @@ const ENDS = {
   tower:    () => { S.eng = undefined; runPlace(); placeFinish(L); },
 };
 const endCheck = () => { const o = document.querySelector('.celebrate'), out = []; if(!o) return ['no celebration'];
-  o.querySelectorAll('.celefoot button').forEach(b => { const r = b.getBoundingClientRect(); if(!r.width || r.top < 0 || r.bottom > innerHeight + 1 || r.left < 0 || r.right > innerWidth + 1) out.push(`"${b.textContent.trim().slice(0, 20)}" is at ${Math.round(r.top)}..${Math.round(r.bottom)} of ${innerHeight}`); });
+  o.querySelectorAll('#pk, #cont').forEach(b => { const r = b.getBoundingClientRect(); if(!r.width || r.top < 0 || r.bottom > innerHeight + 1 || r.left < 0 || r.right > innerWidth + 1) out.push(`"${b.textContent.trim().slice(0, 20)}" is at ${Math.round(r.top)}..${Math.round(r.bottom)} of ${innerHeight}`); });
   if(!o.querySelector('#cont') || o.scrollTop) out.push('no button, or already scrolled'); if(o.scrollWidth > o.clientWidth + 1) out.push('scrolls sideways');
   // the plus and the number beside it, as they are drawn
   const tw = document.createTreeWalker(o, NodeFilter.SHOW_TEXT); let k = 0; for(let n; (n = tw.nextNode()); ){ const m = /\+\d/.exec(n.data); if(!m) continue; k++; const x = (i) => { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1); return r.getBoundingClientRect().left; };
@@ -211,6 +211,8 @@ const fullCheck = () => { const out = [], w = s => { const e = document.querySel
       await page.evaluate(end); await page.waitForTimeout(name === 'first' ? 900 : 150); (await page.evaluate(endCheck)).forEach(b => issues.push(`${sz} the end of a lesson (${name}): ${b}`));
       if(name === 'challenge' || name === 'first') await page.screenshot({ path:`${OUT}/${sz}-end-${name}.png` }); }
     await page.evaluate(s=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); L=null; S=JSON.parse(s); STORE.profiles=[S]; }, s0);
+    // (with the animations on: the bobbing one is what once pushed the bubble aside)
+    await page.emulateMedia({ reducedMotion:'no-preference' });
     if(/^(w320|w360|phone)$/.test(sz)) (await page.evaluate(mapCheck)).forEach(b => issues.push(`${sz} map: ${b}`));
     (await page.evaluate(lessonCheck)).forEach(b => issues.push(`${sz} lesson: ${b}`));
     if(sz === 'ipad') (await page.evaluate(fullCheck)).forEach(b => issues.push(`${sz}: ${b}`));
