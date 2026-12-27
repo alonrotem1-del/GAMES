@@ -14,7 +14,7 @@
       read; a tap, a pick and a hint stop it; a tap on the question reads all of it again; with one answer that cannot be said, none is read.
       The half-solved box is read before them when it has words, and at a tap; in grade 1 a box of words that cannot be said is not shown;
    6. the worked example of a column exercise is like the child's own: nothing carried at level 1, the sign of the exercise that was missed, and the
-      first carry and the first borrow come after an example of them. Its green button is in view on every screen, however long the example is.
+      first carry and the first borrow come after an example of them, which says "a level up" and praises (never "let's look again, it helps"). Its green button is in view on every screen, however long the example is.
    Usage: node math-lesson.js   (prints "math lesson ok") */
 const path = require('path');
 const { chromium } = require('playwright');
@@ -226,7 +226,7 @@ const errs = [], fail = m => { if(errs.length < 40) console.log('✗', m); errs.
     const run = (id, right, skills) => p.evaluate(async ([id, right, skills]) => { document.querySelectorAll('.overlay').forEach(x => x.remove()); L = null; const f = eval(right), log = [], cinp = MATH_INPUT.col; let cb = null; const g = +id[3]; S.grade = g; S.math.skills = skills || {}; S.math.done = {}; delete S.pause; delete S.flow;
       const step = p => colSteps(p.a, p.b, p.op).steps.some(s => s.carry || (s.marks || []).length), sk = mathPath(g).find(n => n.id === id).skill, gen = SK[sk].gen; let last = null; SK[sk].gen = l => last = gen(l); MATH_INPUT.col = (st, p, c) => { cb = c; return { lock(){}, reveal(){} }; };
       try{ runMath(mathPath(g).find(n => n.id === id)); let k = 0; for(let n = 0; n < 60 && !document.querySelector('.celebrate'); n++){ const it = L.items[L.i];
-          if(it.t === 'mexample'){ log.push(['ex', last.op, step(last) ? 'carry' : 'plain', it.step ? 'step' : it.help ? 'help' : it.again ? 'again' : 'first', (document.querySelector('.helpnote') || {}).textContent || '']); document.querySelector('.stage .btn-go').click(); await new Promise(r => setTimeout(r, 0)); continue; }
+          if(it.t === 'mexample'){ log.push(['ex', last.op, step(last) ? 'carry' : 'plain', it.step ? 'step' : it.help ? 'help' : it.again ? 'again' : 'first', document.querySelector('.prompt .bubble').textContent]); document.querySelector('.stage .btn-go').click(); await new Promise(r => setTimeout(r, 0)); continue; }
           if(it.skill !== sk){ L.items.splice(L.i, 1); L.i--; nextItem(); continue; }
           const ok = f(it.at, it.retry ? -1 : k++, it); log.push([it.at, L.curP.op, step(L.curP) ? 'carry' : 'plain', ok, it.retry || 0]);
           if(ok) await cb.ok(document.body); else { cb.solve(); document.querySelector('.sol-go').click(); } await new Promise(r => setTimeout(r, 0)); } } finally { MATH_INPUT.col = cinp; SK[sk].gen = gen; }
@@ -235,13 +235,21 @@ const errs = [], fail = m => { if(errs.length < 40) console.log('✗', m); errs.
       if(x[0] === 'ex' && n && n[0] !== 'ex' && (n[1] !== x[1] && !(x[3] === 'step' && n[0] < 2) || (x[2] === 'carry') !== (n[2] === 'carry') && n[0] > 1)) fail(`${what}: the example ${x.slice(1, 4)} and the exercise after it ${n.slice(0, 3)}: ${say(l)}`);
       const m = l[i - 1]; if(x[0] === 'ex' && x[3] === 'again' && (m[1] !== x[1] || m[2] === 'plain' && x[2] === 'carry')) fail(`${what}: after a missed ${m.slice(0, 3)} the example is ${x.slice(1, 4)}`); });
     // grade 2, all right: level 1 (nothing carried) after a plain example, and the carry and the borrow are shown before they are asked
-    for(let i = 0; i < 4; i++){ const l = await run('m-g2.col', '() => true'); bad(l, 'all right'); const e = l.filter(x => x[0] === 'ex'); if(!/^\[first . plain\] 1 1 \[step \+ carry\] 2 2 \[step − carry\] 3 3$/.test(say(l))) fail('grade 2, all right: ' + say(l)); if(e.slice(1).some(x => x[4] !== ups) || e[0][4]) fail('the notes of the examples: ' + e.map(x => x[4])); }
+    for(let i = 0; i < 4; i++){ const l = await run('m-g2.col', '() => true'); bad(l, 'all right'); const e = l.filter(x => x[0] === 'ex'); if(!/^\[first . plain\] 1 1 \[step \+ carry\] 2 2 \[step − carry\] 3 3$/.test(say(l))) fail('grade 2, all right: ' + say(l)); if(e.slice(1).some(x => x[4] !== ups) || e[0][4] === ups) fail('the bubbles of the examples: ' + e.map(x => x[4])); }
     // two misses in a row at level 1: one more look, at an example like the one that was missed; the round of help too
-    for(let i = 0; i < 6; i++){ const l = await run('m-g2.col', '() => false'); bad(l, 'nothing right'); if(l.some(x => x[0] === 'ex' && x[2] !== 'plain') || !l.some(x => x[3] === 'help') || !l.some(x => x[3] === 'again')) fail('grade 2, nothing right: ' + say(l)); }
+    for(let i = 0; i < 6; i++){ const l = await run('m-g2.col', '() => false'); bad(l, 'nothing right'); if(l.some(x => x[3] === 'again' && !/^בואי? נסתכל שוב/.test(x[4]))) fail('the example after a miss says: ' + l.map(x => x[4])); if(l.some(x => x[0] === 'ex' && x[2] !== 'plain') || !l.some(x => x[3] === 'help') || !l.some(x => x[3] === 'again')) fail('grade 2, nothing right: ' + say(l)); }
     // up, a miss, and up again: the example of a level once. A lesson that starts where the last one ended, and a strong topic: no example on the way
     { const l = await run('m-g2.col', '(l, k) => k !== 2'); bad(l, 'up and down'); is('the example of level 2 once', l.filter(x => x[3] === 'step' && x[1] === '+').length, 1); }
     is('level 2 seen in the last lesson', say(await run('m-g2.col', '() => true', { 'g2.col':{ s:1, n:9, ok:8, due:1, up:'', lv:2 } })), '2 2 [step − carry] 3 3 3 3');
     for(let i = 0; i < 6; i++){ const id = 'm-g3.col', l = await run(id, '() => true'); bad(l, id); if(l.filter(x => x[3] === 'step').length !== 2) fail(id + ': the examples on the way: ' + say(l)); }
+  });
+  await check('what is heard with an example', async () => {
+    // after right answers: praise, from the recordings, and at a tap on the bubble too; after misses "let's look again"
+    const r = await p.evaluate(async () => { const o = {}, T = ms => new Promise(r => setTimeout(r, ms)), ss = window.speechSynthesis, was = [ss.speak, heVoice, S.settings.heAudio]; let l = []; heVoice = { name:'Carmit', lang:'he-IL' }; S.settings.heAudio = true; ss.speak = u => { l.push(u.text); setTimeout(() => u.onend && u.onend(), 5); };
+      for(const g of ['m', 'f']) for(const [k, x] of [['step', { step:1, lvl:2 }], ['again', {}]]){ document.querySelectorAll('.overlay').forEach(x => x.remove()); L = null; hush(); S.gender = g; l = []; runLesson({ id:'t', kind:'mlearn', grade:2, skill:'g2.col' }, [{ t:'mexample', skill:'g2.col', noStar:true, again:true, lo:1, ...x }], { finish(){}, back(){} });
+          await T(800); const heard = l.join(' '); l = []; document.querySelector('.prompt .bubble').click(); await T(300); const tap = l.join(' '), want = x.step ? 'יופי! זאת דוגמה פתורה.' : G('בוא', 'בואי') + ' נסתכל שוב על דוגמה פתורה זה עוזר!'; o[g + ' ' + k] = [heard.startsWith(want + ' פתרו') || heard, tap === want || tap, heRec(want)]; }
+      [ss.speak, heVoice, S.settings.heAudio] = was; S.gender = 'f'; L = null; hub(); return o; });
+    for(const k of Object.keys(r)) is(`an example (${k}): what is said, said again at a tap, and recorded`, r[k], [true, true, true]);
   });
   await check('the button of an example', async () => {
     // in view over the longest example on every screen, and nothing of the example shows under it

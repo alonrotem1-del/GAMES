@@ -137,11 +137,13 @@ if(sums < 100000) bad('sol', null, `only ${sums} sums were found in the solution
   if(!ops['+'] || !ops['−']) bad('g2.col', 1, 'not both adding and taking away'); }
 
 /* the start of a solution that the child finishes (the first exercise after an example): lines of the solution, in order, never the last one, and
-   never one that says the answer; there is one for a good part of the skills, and none for a column or for a choice of two */
+   never one that says the answer (in a comparison, a line with both sides in it); there is one for a good part of the skills, and none for a column or
+   for a choice of two */
 { const val = t => strip(t).replace(/(\d),(?=\d{3})/g,'$1'), num = (t, a) => new RegExp(`(^|[^\\d.])${String(a).replace('.','\\.')}(?![\\d]|\\.\\d|\\/\\d)`).test(val(t)); let with_ = 0;
   for(const id of all) for(const l of [1,2,3]){ let n = 0; for(let i=0;i<400;i++){ const p = SK[id].gen(l), b = O.solStart(p); if(!b.length) continue; n++;
       if(b.some((x,j)=>x!==p.sol[j]) || b.length>=p.sol.length || b.length>4) bad(id, l, 'not the start of the solution', p);
       if(p.type==='col' || (p.type==='mc' && p.opts.length<3)) bad(id, l, 'a start where there should be none', p);
+      if(p.type==='cmp' && b.some(t=>strip(p.expr).split('?').every(x=>num(t, x.trim())))) bad(id, l, 'the start says the sign: ' + b.map(strip).join(' / '), p);
       if(p.type==='num' && b.some(t=>num(t, p.ans))) bad(id, l, 'the start says the answer: ' + b.map(strip).join(' / '), p);
       if(p.type==='fields' && b.some(t=>p.fields.some(f=>num(t, f.ans)))) bad(id, l, 'the start says a part of the answer: ' + b.map(strip).join(' / '), p);
       if(p.type==='frac' && b.some(t=>new RegExp(`(^|\\D)${p.an}/${p.ad}(?!\\d)`).test(strip(t.replace(/<span class="mw">(\d+)<\/span>/g, '$1 '))))) bad(id, l, 'the start says the answer: ' + b.map(strip).join(' / '), p);

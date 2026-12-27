@@ -146,6 +146,7 @@ async function walkStatic(page){
         add('example', id + '.first', `נושא חדש: ${sk.name}${dot} ${MEX}`);
         add('example', id + '.tap', `נושא חדש: <b>${sk.name}</b>${dot} קודם דוגמה פתורה 👀`);
       }
+      add('example', 'step', 'יופי! זאת דוגמה פתורה.');      // (the next level's example, after right answers: math.js EX.mexample)
       add('example', 'again', `בוא${S.gender==='f'?'י':''} נסתכל שוב על דוגמה פתורה 👀 זה עוזר!`);
       add('hint', 'fallback', heMathText(`<b>💡 רמז:</b> קוראים שוב את השאלה לאט.`));
     }

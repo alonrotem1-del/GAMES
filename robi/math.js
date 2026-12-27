@@ -1293,7 +1293,8 @@ function mathStep(it){
 }
 /* the first exercise after a worked example comes half solved: every line of its solution but the last. Only lines that do not say the answer
    (its number, a fraction worth the same, a word or a number that only the right choice has, 1 for "שעה" and 2 for "שעתיים"), and not in a column exercise, where every column has
-   its own help, nor for a choice of two, where a word about one of them settles it */
+   its own help, nor for a choice of two, where a word about one of them settles it. In a comparison, a line with both of its sides says the sign
+   (2/5 ? 4/10: "2/5 = 4/10") */
 function solStart(p){
   if(p.type==='col' || (p.type==='mc' && p.opts.length<3)) return [];
   const text = t => String(t).replace(/<span class="mw">(\d+)<\/span>/g,'$1 ').replace(/<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g,'$1/$2').replace(/<[^>]+>/g,'');
@@ -1302,7 +1303,8 @@ function solStart(p){
     : p.type==='mc' && !p.pics ? [['שעה',1],['יום',1],['שבוע',1],['שעתיים',2],['יומיים',2],['שבועיים',2]].filter(x=>text(p.opts[p.ans])===x[0]).map(x=>x[1]) : [];
   const toks = t => text(t).split(/[^\u05d0-\u05ea\d.,\/]+/).map(x=>x.replace(/[.,]$/,'')).filter(Boolean), wrong = p.type==='mc' && !p.pics ? p.opts.filter((_,i)=>i!==p.ans).flatMap(toks) : [];
   const own = p.type==='mc' && !p.pics ? toks(p.opts[p.ans]).filter(x=>!wrong.includes(x)) : [];
-  const says = t => ans.some(a=>vals(t).some(v=>Math.abs(v-a)<1e-9)) || (own.length ? toks(t).some(x=>own.includes(x)) : p.type==='mc' && !p.pics && text(t).includes(text(p.opts[p.ans])));
+  const both = p.type==='cmp' ? toks(p.expr) : [];
+  const says = t => (both.length>1 && both.every(x=>toks(t).includes(x))) || ans.some(a=>vals(t).some(v=>Math.abs(v-a)<1e-9)) || (own.length ? toks(t).some(x=>own.includes(x)) : p.type==='mc' && !p.pics && text(t).includes(text(p.opts[p.ans])));
   const lines = (p.sol||[]).slice(0,-1), k = lines.findIndex(says);
   return (k<0 ? lines : lines.slice(0,k)).slice(0,4);      // (a long division has eight: its first steps are enough)
 }
@@ -1431,8 +1433,10 @@ EX.mexample = (st, it, done) => {
   const cc = it.again ? null : coach('mexample');      // the first worked example ever: what to do with it (tour.js)
   const dot = /[?!.]$/.test(sk.name) ? '' : '.';       // "מה בא אחרי?" gets no "." after it
   const again = `בוא${S.gender==='f'?'י':''} נסתכל שוב על דוגמה פתורה 👀 זה עוזר!`;
-  st.appendChild(prompt(it.again ? again : cc ? `נושא חדש: <b>${sk.name}</b>${dot} ${esc(cc.t)}` : `נושא חדש: <b>${sk.name}</b>${dot} קודם דוגמה פתורה 👀`, ''));
-  if(it.step) st.appendChild(h('div','note helpnote', '🚀 עולים רמה! קודם רואים איך עושים.'));
+  // the next level's example comes after right answers, so it is not "let's look again": the child hears a word of praise. (What the bubble says is not
+  // recorded yet; these two sentences are)
+  const up = it.step ? 'יופי! זאת דוגמה פתורה.' : '';
+  st.appendChild(up ? prompt('🚀 עולים רמה! קודם רואים איך עושים.', '', null, up) : prompt(it.again ? again : cc ? `נושא חדש: <b>${sk.name}</b>${dot} ${esc(cc.t)}` : `נושא חדש: <b>${sk.name}</b>${dot} קודם דוגמה פתורה 👀`, ''));
   if(it.help) st.appendChild(h('div','note helpnote', `🤝 עוד סיבוב קצר ביחד: דוגמה, ואחריה ${HELP_N} תרגילים${it.easy ? ' קלים יותר' : ''}`));
   const c = h('div','excard');
   c.innerHTML = `<div class="mq">${p.q}</div>${p.expr?`<div class="mexpr">${XP(p.expr)}</div>`:''}${p.vis?`<div class="mvis">${p.vis}</div>`:''}${p.type==='col'?`<div class="mvis colcard">${colSolved(p)}</div>`:''}
@@ -1442,7 +1446,7 @@ EX.mexample = (st, it, done) => {
   const b = h('button','btn btn-go btn-wide', G('הבנתי! עכשיו אני ⬅','הבנתי! עכשיו אני ⬅')); b.onclick=()=>{ SFX.tap(); done(true); };
   const dock = h('div','dock exfoot'); dock.appendChild(b); st.appendChild(dock);      // always in view, over a long example too (a column one is taller than an iPad in Safari)
   if(cc) L.coach = cc;
-  const spoken = cc ? `נושא חדש: ${sk.name}${dot} ${cc.t}` : !S.settings.heAudio ? '' : it.again ? again : `נושא חדש: ${sk.name}`, my = ++CUE;      // (one more look at an example is not a new topic)
+  const spoken = cc ? `נושא חדש: ${sk.name}${dot} ${cc.t}` : !S.settings.heAudio ? '' : up || it.again && again || `נושא חדש: ${sk.name}`, my = ++CUE;      // (one more look at an example is not a new topic)
   // Hebrew instructions on: a question in words is read too, with its answer, as one line in words (mathExSay; the rule of mathCue, which reads
   // the questions after it). Where nothing here can say that line (no Hebrew voice, and its numbers are not recorded) but the question alone is
   // recorded, the question plays alone, as before the answers were read
