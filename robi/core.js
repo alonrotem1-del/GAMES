@@ -224,7 +224,7 @@ function fixPause(a){
   const bool = v => typeof v==='boolean' ? v : null, seen = new Set();
   return (Array.isArray(a) ? a : []).filter(x=>isObj(x) && typeof x.id==='string' && KEY_OK.test(x.id) && !seen.has(x.id) && seen.add(x.id)).slice(0, PAUSE_MAX).map(x=>{
     const items = Array.isArray(x.items) && x.items.length <= 150 && x.items.every(it=>isObj(it) && typeof it.t==='string') && plainData(x.items, 0) && JSON.stringify(x.items).length <= PAUSE_LEN ? x.items : null;
-    const q = { id:x.id, gold:!!x.gold, at:n(x.at, 1e14), i:n(x.i, 150), stars:n(x.stars, 200), scored:n(x.scored, 200), ok:n(x.ok, 200), round:n(x.round, 9), row:n(x.row, 9),
+    const q = { id:x.id, gold:!!x.gold, at:n(x.at, 1e14), i:n(x.i, 150), stars:n(x.stars, 200), scored:n(x.scored, 200), ok:n(x.ok, 200), round:n(x.round, 9), row:n(x.row, 9), prog:n(x.prog, 100), due:n(x.due, 999),
       res:rec(x.res, bool), app:rec(x.app, bool), ms:rec(x.ms, v=>isObj(v) ? { n:n(v.n, 200), ok:n(v.ok, 200) } : null),
       miss:(Array.isArray(x.miss) ? x.miss : []).filter(k=>Number.isInteger(k) && k>=0 && k<150).slice(0, 60),
       early:(Array.isArray(x.early) ? x.early : []).filter(w=>typeof w==='string' && PLAIN.test(w)).slice(0, 20), items };
@@ -1179,7 +1179,7 @@ function runLesson(node, items, hooks){
   if(!items.length){ hooks.back(); return; }
   L = { node, items, i:0, stars:0, scored:0, firstOk:0, res:{}, missed:[], round:0, start:Date.now(), hooks, seen:new Set(), double:!node.place && (S.doubleLeft||0)>0, pw:{}, gold: node.place ? false : GOLD_NEXT };
   GOLD_NEXT = false;
-  const first = L, on = resumeLesson(L);
+  const first = L, was = [node.early, node.due], on = resumeLesson(L);
   app.innerHTML = `<div class="ltop pad"><button class="iconbtn" id="x" aria-label="יציאה">${ICON.close}</button>
       <div class="bar"><div class="fill" id="fill"></div><span class="rk" id="rk">🚀</span></div></div>
     <div class="pwbar pad" id="pwbar"></div>
@@ -1188,15 +1188,16 @@ function runLesson(node, items, hooks){
   document.getElementById('x').onclick = confirmExit;
   if(!on){ nextItem(); return; }
   try{ nextItem(); toastLite('ממשיכים מאיפה שעצרנו!'); }
-  catch(e){ console.warn(e); if(L===first){ dropPause(node.id); GOLD_NEXT = L.gold; runLesson(node, items, hooks); } }      // a question that cannot be drawn: the lesson from its start
+  catch(e){ console.warn(e); if(L===first){ dropPause(node.id); [node.early, node.due] = was; GOLD_NEXT = L.gold; runLesson(node, items, hooks); } }      // a question that cannot be drawn: the lesson from its start
 }
 /* ---------- a lesson left in the middle ----------
    Its stars are the child's at once, and the next start of the same stage goes on from the same question, up to PAUSE_DAYS later (after that
    the new words are not fresh any more, so it starts again). S.pause holds the last few, newest first: the place, the counts, and the questions
    as plain data, a word by its English and a level-3 sentence by its id, so a transfer code can bring nothing that is not the game's own.
-   paid: the stars already given (the end of the lesson gives the rest, rewardLesson); app: the word results already in S.words */
-const PAUSE_DAYS = 7;
-const pausedAt = (id, gold) => S && Array.isArray(S.pause) ? S.pause.find(p=>p.id===id && p.gold===!!gold && p.items && Date.now() - p.at < PAUSE_DAYS*864e5) : null;
+   paid: the stars already given (the end of the lesson gives the rest, rewardLesson); app: the word results already in S.words; due: how much was
+   waiting when a review began (what it pays for). A review goes on for one day only: later, a new one is built from what waits then */
+const PAUSE_DAYS = 7, isRev = id => /^(review|mix)/.test(id), pauseLives = p => Date.now() - p.at < (isRev(p.id) ? 1 : PAUSE_DAYS)*864e5;
+const pausedAt = (id, gold) => S && Array.isArray(S.pause) ? S.pause.find(p=>p.id===id && p.gold===!!gold && p.items && pauseLives(p)) : null;
 const dropPause = id => { if(Array.isArray(S.pause)){ S.pause = S.pause.filter(p=>p.id!==id); if(!S.pause.length) delete S.pause; } };
 /* one value of a question <-> plain data. The same object twice in a question (the right answer among its options) stays one object: {r} */
 function packVal(v, seen){
@@ -1221,8 +1222,8 @@ function unpackVal(v, seen){
   if('r' in v) return need(seen[v.r]);
   const o = {}; seen.push(o); Object.keys(need(isObj(v.o) && v.o)).forEach(k=>{ o[k] = unpackVal(v.o[k], seen); }); return o;
 }
-/* a story's question (level 3) is kept by its key alone: its pictures may be drawn scenes, and the story has them */
-const packItem = it => { if(it.ctx!=null) return { t:it.t, q:String(it.key), retry:it.retry||0 };
+/* a story's question (level 3; read, or heard before the story) is kept by its key alone: its pictures may be drawn scenes, and the story has them */
+const packItem = it => { if(it.ctx!=null || String(it.key).startsWith('st.')) return { t:it.t, q:String(it.key), retry:it.retry||0 };
   const seen = [], o = {}; Object.keys(it).forEach(k=>{ if(it[k]!==undefined) o[k] = packVal(it[k], seen); }); return o; };
 function unpackItem(q){
   if('q' in q){ const g = +String(q.q).split('.')[1], it = STORIES[g] && buildStory({ group:g }).find(x=>x.key===q.q); if(!it) throw new Error('gone');
@@ -1236,7 +1237,7 @@ function pauseLesson(){
   const l = L; if(!l || !S || l.end || !l.scored || l.node.place || !KEY_OK.test(String(l.node.id))) return false;
   let items = null;
   try{ items = l.items.map(packItem); if(JSON.stringify(items).length > PAUSE_LEN || !plainData(items, 0)) items = null; }catch(e){}      // (a question that is not plain data: the stars are kept, not the place)
-  const p = { id:l.node.id, gold:!!l.gold, at:Date.now(), i:l.i, stars:l.stars, paid:l.paid||0, scored:l.scored, ok:l.firstOk, round:l.round, row:l.missRow||0,
+  const p = { id:l.node.id, gold:!!l.gold, at:Date.now(), i:l.i, stars:l.stars, paid:l.paid||0, scored:l.scored, ok:l.firstOk, round:l.round, row:l.missRow||0, prog:l.prog||0, due:l.node.due||0,
     res:Object.assign({}, l.res), app:Object.assign({}, l.app), ms:JSON.parse(JSON.stringify(l.mstat||{})), miss:l.missed.map(it=>l.items.indexOf(it)).filter(k=>k>=0), early:l.node.early||[], items };
   dropPause(p.id); S.pause = [p].concat(S.pause||[]).slice(0, PAUSE_MAX);
   return true;
@@ -1246,10 +1247,10 @@ function resumeLesson(l){
   const p = l.node.place ? null : pausedAt(l.node.id, l.gold); if(!p) return false;
   try{
     const items = p.items.map(unpackItem); if(p.i >= items.length) return false;
-    Object.assign(l, { items, i:p.i, stars:p.stars, paid:p.paid, scored:p.scored, firstOk:p.ok, round:p.round, missRow:p.row, res:Object.assign({}, p.res), app:Object.assign({}, p.app),
+    Object.assign(l, { items, i:p.i, stars:p.stars, paid:p.paid, scored:p.scored, firstOk:p.ok, round:p.round, missRow:p.row, lastOk:p.row ? false : undefined, prog:p.prog, res:Object.assign({}, p.res), app:Object.assign({}, p.app),
       missed:p.miss.map(k=>items[k]).filter(Boolean) });
     const ms = {}; Object.keys(p.ms).forEach(k=>{ if(hasKey(SK, k)) ms[k] = Object.assign({}, p.ms[k]); }); if(Object.keys(ms).length) l.mstat = ms;
-    if(l.node.kind==='review') l.node.early = p.early.slice();
+    if(isRev(l.node.id)){ l.node.early = p.early.slice(); l.node.due = p.due; }
     return true;
   }catch(e){ return false; }
 }
@@ -1258,7 +1259,7 @@ function leaveLesson(){
   const l = L, n = l.node.place ? 0 : Math.max(0, l.stars - (l.paid||0));
   S.stars += n; S.total += n; l.paid = (l.paid||0) + n;
   if(!l.node.place && l.scored){
-    const asked = new Set(); l.items.slice(0, l.i).forEach(it=>{ if(!it.noStar) (it.words || [it.w]).forEach(w=>{ if(w && w.en) asked.add(w.en); }); });
+    const asked = new Set(); l.items.slice(0, l.i).forEach(it=>{ if(it.noStar) return; if(it.key) asked.add(it.key); (it.words || [it.w]).forEach(w=>{ if(w && w.en) asked.add(w.en); }); });      // (it.key: a level-3 sentence's result)
     const now = newResults(l), r = {}; Object.keys(now).forEach(k=>{ if(asked.has(k)) r[k] = now[k]; });
     applyLessonResults(r, l.node.early); l.app = Object.assign(l.app||{}, r);
   }
@@ -1266,10 +1267,10 @@ function leaveLesson(){
 }
 /* a lesson's word results that S.words does not have yet (all of them, in a lesson that was never left) */
 function newResults(l){ const r = {}; Object.keys(l.res).forEach(k=>{ if(!l.app || l.app[k]!==l.res[k]) r[k] = l.res[k]; }); return r; }
-/* stars of a lesson that was closed with the page (nobody pressed "לצאת"): given when the child comes back */
-function owedStars(){
-  let n = 0; (S.pause||[]).forEach(p=>{ n += Math.max(0, p.stars - p.paid); p.paid = p.stars; });
-  S.stars += n; S.total += n; return n;
+/* stars of a lesson that was closed with the page (nobody pressed "לצאת"): given when the child comes back, and before two copies are joined (joinKid) */
+function owedStars(P){
+  P = P || S; let n = 0; (P.pause||[]).forEach(p=>{ n += Math.max(0, p.stars - p.paid); p.paid = p.stars; });
+  P.stars += n; P.total += n; return n;
 }
 /* the questions still to come include the missed ones (they come back in the correction round), so the rocket only goes forward:
    a miss moves it a little less than a right answer, and the correction round does not take it back */
@@ -1319,7 +1320,7 @@ function confirmExit(){
   CUE++; hush();      // Robi stops talking while the child reads
   const tower = L.node.place, n = Math.max(0, L.stars - (L.paid||0)), kept = !tower && pauseLesson() && !!pausedAt(L.node.id, L.gold);      // Robi's tower: leaving it goes home, and it starts again on the next visit to English
   const o = h('div','overlay pad exitov', `${robiSVG('')}<h2>${tower ? 'לצאת מהמגדל?' : 'לצאת מהשיעור?'}</h2><p>${tower ? 'אפשר לחזור ולטפס מההתחלה מתי שרוצים.'
-      : (n ? `${n===1 ? 'הכוכב שאספת נשמר' : `${heStars(n)} שאספת נשמרים`}. ` : '') + (kept ? 'בפעם הבאה ממשיכים מאותה השאלה.' : 'השיעור מחכה במפה, מתי שרוצים.')}</p>
+      : (n ? `${n===1 ? 'הכוכב שאספת נשמר' : `${heStars(n)} שאספת נשמרים`}. ` : '') + (kept && !isRev(L.node.id) ? 'בפעם הבאה ממשיכים מאותו המקום.' : 'השיעור מחכה במפה, מתי שרוצים.')}</p>
     <div class="row"><button class="btn btn-go" id="stay">${ICON.play} להמשיך לשחק</button><button class="btn btn-ghost" id="leave">${ICON.exit} לצאת</button></div>`);
   app.appendChild(o);
   o.querySelector('#stay').onclick = ()=>{ o.remove(); if(L && L.ask) L.ask(); };      // the question is asked again
@@ -1631,14 +1632,14 @@ const replays = id => { const f = S.flow; return isObj(f) && f.d===today() && is
 function rewardLesson(bonus, fresh){
   L.rating = lessonRating(); L.fresh = !!fresh;
   const n = L.node, rev = n.kind==='review' || n.kind==='mmix', fl = flowRec();
-  L.real = n.kind==='review' ? (n.due||0) >= REAL_WORDS : n.kind==='mmix' && (n.skills||[]).length >= REAL_SKILLS;
+  L.real = rev && (n.due||0) >= (n.kind==='review' ? REAL_WORDS : REAL_SKILLS);      // (due: set as the review is built, and kept with one left in the middle)
   if(!fresh && !L.real) fl.r[n.id] = Math.min(99, (fl.r[n.id]||0) + 1);
   L.tired = !fresh && !L.real && fl.r[n.id] > REPLAY_PAID;
   fl.n = rev ? 0 : Math.min(99, (fl.n||0) + 1); fl.k = rev ? 'rev' : fresh ? 'new' : L.gold ? 'gold' : 'again';
   if(L.tired) bonus = 0;
   if(fresh || L.real) bonus = (bonus||0) + NEW_STEP_BONUS;
   bonus = (bonus||0) + goldReward(L, fresh);
-  S.rate = S.rate || {}; const id = L.node.id; if(!/^(review|mix)/.test(id)) S.rate[id] = Math.max(S.rate[id]||0, L.rating);
+  S.rate = S.rate || {}; const id = L.node.id; if(!isRev(id)) S.rate[id] = Math.max(S.rate[id]||0, L.rating);
   let got = (L.stars + (L.tired ? 0 : FINISH_BONUS + (L.rating===3?THREE_STAR_BONUS:0)) + (bonus||0)) * (L.double ? 2 : 1);
   if(L.double) S.doubleLeft = Math.max(0, (S.doubleLeft||1) - 1);
   got = Math.max(0, got - (L.paid||0)); dropPause(id);      // stars given when the lesson was left in the middle are not given twice
@@ -1714,7 +1715,7 @@ function goldMarks(nodes){
 }
 function goldReward(L, fresh){
   const g = goldRec(), id = L.node.id;
-  if(fresh && !/^(review|mix)/.test(id)) g.at[id] = Date.now();
+  if(fresh && !isRev(id)) g.at[id] = Date.now();
   if(!L.gold) return 0;
   L.goldMiss = Math.max(0, L.scored - L.firstOk); L.goldWin = L.goldMiss <= GOLD_MISS;
   if(!L.goldWin) return 0;
@@ -1866,14 +1867,20 @@ function joinVal(a, b){
   return a;
 }
 function joinKid(here, inc){
+  // the stars a lesson closed with the page still owes are given in both copies first: joined later, or twice, they would be given again
+  [here, inc] = [here, inc].map(x=>{ x = Object.assign({}, x); if(x.pause) x.pause = x.pause.map(l=>Object.assign({}, l)); owedStars(x); return x; });
   const last = p=>Object.keys(p.days||{}).sort().pop() || '', more = here.total > inc.total || (here.total === inc.total && last(here) > last(inc)), a = more ? here : inc, b = more ? inc : here;
   const p = joinVal(a, b), one = (o, x, y, ks)=>ks.forEach(k=>{ if(isObj(x) && hasKey(x, k)) o[k] = x[k]; else if(isObj(y) && hasKey(y, k)) o[k] = y[k]; });
-  one(p, a, b, ['name','gender','grade','settings','color','hat','face','view','fav','lastSubj','pet','rawSave']);
+  one(p, a, b, ['name','gender','grade','settings','color','hat','face','view','fav','lastSubj','pet','rawSave','flow']);
   p.id = inc.id; p.created = Math.min(here.created, inc.created);
   if(a.matchDay && b.matchDay) p.matchDay = a.matchDay > b.matchDay ? a.matchDay : b.matchDay;
-  // a word or a skill: the record that got further, whole (its next review goes with it)
-  const rec = (o, x, y)=>Object.keys(o).forEach(k=>{ const u = x[k], v = y[k]; if(isObj(u) && isObj(v)) o[k] = Object.assign({}, v.s > u.s || (v.s === u.s && v.up > u.up) ? v : u, 'n' in u ? { n:Math.max(u.n, v.n), ok:Math.max(u.ok, v.ok) } : {}); });
-  rec(p.words, a.words, b.words); rec(p.math.skills, a.math.skills, b.math.skills);
+  // a word, a sentence or a skill: the record that got further, whole (its next review goes with it, and the level its next lesson starts at); of the counts, the higher
+  const rec = (o, x, y)=>Object.keys(o).forEach(k=>{ const u = x[k], v = y[k]; if(!isObj(u) || !isObj(v)) return;
+    const w = v.s > u.s || (v.s === u.s && v.up > u.up) ? v : u, r = o[k] = Object.assign({ lv:w===v ? u.lv : v.lv }, w); ['n','ok','m'].forEach(f=>{ r[f] = Math.max(u[f]||0, v[f]||0); }); });
+  rec(p.words, a.words, b.words); rec(p.math.skills, a.math.skills, b.math.skills); rec(p.sent||{}, a.sent||{}, b.sent||{});
+  // lessons left in the middle: the newest of each stage. Not one that the other copy has finished since; a review, only from the copy that played more
+  const did = (x, id)=>!!(x.done[id] || x.math.done[id]), left = x=>(x.pause||[]).filter(l=>isRev(l.id) ? x===a : did(x, l.id) || !did(p, l.id));
+  if(p.pause) p.pause = left(a).concat(left(b)).sort((x, y)=>y.at - x.at);
   // the creatures at home: one of each kind, with the most growth; the one beside Robi stays
   const pets = {}; [a.pet].concat(b.pet, a.pets, b.pets).forEach(x=>{ if(isObj(x)) pets[x.type] = Object.assign({}, x, { xp:Math.max(+x.xp||0, pets[x.type] ? pets[x.type].xp : 0) }); });
   p.pet = a.pet || b.pet ? pets[(a.pet || b.pet).type] : null; p.pets = Object.values(pets).filter(x=>x !== p.pet);
@@ -2083,6 +2090,7 @@ function hud(){
   </div>`;
 }
 /* the next lesson to suggest: the yellow card is always one card, and what it opens is chosen here, in this order:
+   0. a lesson of that subject left in the middle, which goes on from its place (halfDone);
    1. a review, when it is needed (REAL_WORDS words and sentences or REAL_SKILLS maths topics are due) and REVIEW_GAP lessons were finished since the
       last one: so never two in a row, and one lesson in three at most;
    2. the next new stage of the subject the child played last (Robi's tower first, while it is due);
@@ -2095,6 +2103,8 @@ function nextStep(){
   const words = () => tower ? 0 : dueWords().length + dueSents().length, plays = y => y<=6 && mathPath(y).some(n=>S.math.done[n.id]);
   const mix = () => { const y = [g, g+1].find(y=>(y===g || plays(y)) && mathDue(y).length>=REAL_SKILLS); return y ? stepCard({ id:'mix-'+y, kind:'mmix', grade:y, skills:mathDue(y), card:true }) : null; };
   const review = min => words()>=min ? stepCard({ id:'review', kind:'review', card:true }) : null, rested = f.n==null || f.n>=REVIEW_GAP;
+  // a lesson left in the middle goes on first, while the child stays with its subject
+  const mid = halfDone(maths, tower, rested); if(mid) return mid;
   const rev = rested && (maths ? mix() || review(REAL_WORDS) : review(REAL_WORDS) || mix()); if(rev) return rev;
   const en = tower ? PLACE_NODE : ci < P.length && freeStage(P[ci]) ? P[ci] : null, ma = mathNext(g);
   if(maths ? ma : en) return stepCard(maths ? ma : en);
@@ -2111,6 +2121,16 @@ function nextStep(){
   const old = (maths ? oe.concat(om) : om.concat(oe)).map((n, i)=>[replays(n.id), (S.rate||{})[n.id]||0, -i, n]);
   return old.length ? stepCard(old.sort((a, b)=>a[0]-b[0] || a[1]-b[1] || a[2]-b[2])[0][3], 'again') : null;
 }
+/* the card of the last lesson left in the middle, when it can go on: a stage of the subject played last that is not done yet (a finished one, or a gold
+   challenge, waits on its map), or today's review. Nothing from English while Robi's tower waits: its door opens the tower */
+function halfDone(maths, tower, rested){
+  for(const p of S.pause||[]){ if(!pausedAt(p.id)) continue;
+    if(isRev(p.id)){ const y = +p.id.slice(4), due = y ? mathDue(y) : []; if(!rested || (y ? !due.length : tower)) continue;
+      return stepCard(y ? { id:p.id, kind:'mmix', grade:y, skills:due, card:true } : { id:p.id, kind:'review', card:true }, 'on'); }
+    const n = maths ? mathPath(S.grade).concat(S.grade<6 ? mathPath(S.grade+1) : []).find(n=>n.id===p.id) : tower ? null : roadNodes().map(x=>x.n).find(n=>n.id===p.id);
+    if(n && !(maths ? S.math.done : S.done)[n.id] && freeStage(n)) return stepCard(n, 'on'); }
+  return null;
+}
 /* what a child of grade 3 and up is never sent back to: level 1's first world (hello, yes, no) and the letters */
 const tooEasy = n => S.grade>=3 && !n.grade && (n.kind==='abc' || !(n.lvl>1) && n.unit===0);
 /* a stage behind the child's English level: the level just below first, from the first lesson with a word the child has not met */
@@ -2123,9 +2143,10 @@ function enBelow(){
   return null; }
 /* the card of a stage. title and sub: what the stage is called (sub: the subject and the world or track); name and where: the same, as the home screen's
    card shows it, its big title (name) and the small line over it (where), which does not repeat the name. A card that is not simply the next stage has
-   its whole small line (small) and Robi's greeting (talk): a review, a gold challenge (gold: it opens the gold sheet), next year's maths, a stage again */
+   its whole small line (small) and Robi's greeting (talk): a lesson left in the middle, a review, a gold challenge (gold: it opens the gold sheet), next year's maths, a stage again */
 function stepCard(n, how){
   const ma = !!n.grade, subj = ma ? 'חשבון' : 'אנגלית', c = ma ? mathCard(n) : enCard(n);
+  if(how==='on') return Object.assign(c, { small:'ממשיכים מאיפה שעצרנו · '+subj, talk:'נמשיך מאיפה שעצרנו?' });
   if(n.kind==='review' || n.kind==='mmix') return Object.assign(c, { small:'מרעננים את מה שכבר למדת · '+subj, talk:'נרענן את מה שכבר למדנו?' });
   if(how==='gold') return Object.assign(c, { gold:true, chips:['👑'], small:'אתגר זהב · '+subj, talk:'ננסה אתגר זהב?' });
   if(how==='again') return Object.assign(c, { small:'משחקים שוב · '+subj, talk:'נשחק שוב?' });

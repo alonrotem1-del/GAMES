@@ -1245,7 +1245,7 @@ function buildMath(node){
       items.push({t:'math', skill:x, lvl, lo: v ? v[0] : 1, key:x, kick:i%3===2}); }
     return shuffle(items);
   } else {      // mixed practice: a skill of this grade's warm-up stays within its range
-    const w = MUNITS[node.grade][0], sk=node.skills;
+    const w = MUNITS[node.grade][0], sk=node.skills; node.due = sk.length;
     for(let i=0;i<8;i++){ const x=sk[i%sk.length], r=S.math.skills[x], v = w.warm && w.lv[x], top = r&&r.s>=3 ? 3 : 2;
       items.push({t:'math', skill:x, lvl: v ? Math.min(v[1], Math.max(v[0], top)) : top, lo: v ? v[0] : 1, key:x}); }
     return shuffle(items);

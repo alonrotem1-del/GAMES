@@ -230,16 +230,23 @@ require('fs').mkdirSync(require('path').join(__dirname, 'out'), {recursive:true}
     // the tablet: more English. The phone: more maths and another creature
     const tab = { id:'psame0001', name:'נועה', gender:'f', grade:2, created:1700000000000, stars:120, total:900, done:{'hello-0':true, 'hello-1':true}, rate:{'hello-0':2}, words:{ hello:{s:4, due:9e12, up:'2026-12-20'}, cat:{s:1, due:5, up:'2026-12-01'} },
       cards:{c10:3, c11:1}, owned:{color:['blue','red']}, color:'red', pet:{type:'cat', xp:9, name:'מיצי'}, pets:[{type:'fox', xp:2, name:'שועלי'}], power:{hint:4, half:0, double:1}, days:{'2026-12-20':{lessons:3, ms:9e5}}, eng:{lv:2, sk:3, pl:1, by:'test', at:1700000000000, f:[3,3,1]}, tips:{tour:true},
-      settings:{breakMin:20, rate:0.9} };
+      settings:{breakMin:20, rate:0.9}, math:{ v:2, done:{}, skills:{'g2.add':{s:2, n:9, ok:5, lv:2}}, stickers:{} } };
     const pho = { id:'psame0001', name:'נועה', gender:'f', grade:2, created:1690000000000, stars:300, total:400, done:{'hello-0':true}, rate:{'hello-0':3}, words:{ hello:{s:2, due:3, up:'2026-12-22'}, cat:{s:3, due:8e12, up:'2026-12-22'}, dog:{s:1, due:7, up:'2026-12-22'} },
       cards:{c10:1, c12:2}, owned:{color:['blue','mint'], hat:['none','cap']}, color:'mint', pet:{type:'fox', xp:7, name:'שועלי'}, pets:[{type:'cat', xp:1, name:'מיצי'}], power:{hint:1, half:3, double:0}, days:{'2026-12-20':{lessons:1, ms:1e5}, '2026-12-22':{lessons:2, ms:3e5}},
       math:{ v:2, done:{'m-g2.add':true}, skills:{'g2.add':{s:3, n:20, ok:18}}, stickers:{} }, eng:{lv:1, sk:0, by:'new'}, tips:{gift:true}, settings:{breakMin:30, rate:0.7} };
-    const geq = (j, x, path) => { for(const k of Object.keys(x)){ const v = x[k], w = j[k]; if(['id','name','settings','created','due','up','color','hat','face','view','eng','pet','pets','fav','lastSubj','matchDay'].includes(k)) continue;
+    // misses, sentences of level 3, what the yellow card remembers, and lessons left in the middle; hello-1 was finished on the tablet since. Two of the lessons were closed with the page: 3 and 2 stars are still owed
+    const mid = (id, h, i, paid)=>({ id, gold:false, at:Date.now() - h*36e5, i, stars:i, paid, scored:i, ok:i, items:Array.from({ length:8 }, ()=>({ t:'listen', w:{ w:'dog' }, n:3 })) });
+    tab.words.cat.m = 4; pho.words.cat.m = 2; tab.sent = { 'where-1':{ s:2, due:5, up:'2026-12-01', m:3 } }; pho.sent = { 'where-1':{ s:3, due:6e12, up:'2026-12-22' }, 'where-2':{ s:1, due:7, up:'' } };
+    tab.flow = { n:3, k:'new', d:'2026-12-20', r:{ 'hello-0':2 } }; pho.flow = { n:5, k:'rev', d:'2026-12-22', r:{} };
+    tab.pause = [mid('review', 1, 4, 4), mid('colors-0', 30, 3, 0)]; pho.pause = [mid('mix-2', 1, 4, 4), mid('colors-0', 2, 5, 5), mid('hello-1', 3, 2, 0)];
+    const geq = (j, x, path) => { for(const k of Object.keys(x)){ const v = x[k], w = j[k]; if(['id','name','settings','created','due','up','color','hat','face','view','eng','pet','pets','fav','lastSubj','matchDay','flow','pause'].includes(k)) continue;
       if(isObj(v)){ if(!isObj(w)) err('lost ' + path + k); else geq(w, v, path + k + '.'); } else if(Array.isArray(v)){ if(v.some(q=>typeof q === 'string' && !w.includes(q))) err('lost in ' + path + k); } else if(typeof v === 'number' ? !(w >= v) : typeof v === 'boolean' && v && !w) err(`${path + k} went from ${v} to ${w}`); } };
     for(const [what, h, c] of [['tablet here', tab, pho], ['phone here', pho, tab]]){ const H = kid(h), C = kid(c), out = await imp([H], [C]), j = out[0]; if(out.length !== 1) err(what + ': ' + out.length + ' players');
       geq(j, kid(h), what + ': '); geq(j, kid(c), what + ': ');
       const all = [j.stars, j.total, j.words.hello.s, j.words.hello.due, j.words.cat.s, j.words.cat.due, j.rate['hello-0'], j.eng.lv, j.eng.by, j.pet.type, j.pet.xp, j.pets.map(q=>q.type + q.xp).join(), j.settings.breakMin, j.color, j.created, j.days['2026-12-20'].lessons, Object.keys(j.days).length].join();
-      if(all !== '300,900,4,9000000000000,3,8000000000000,3,2,test,cat,9,fox7,20,red,1690000000000,3,2') err(what + ' joined: ' + all);
+      if(all !== '302,903,4,9000000000000,3,8000000000000,3,2,test,cat,9,fox7,20,red,1690000000000,3,2') err(what + ' joined: ' + all);
+      const more = [j.words.cat.m, j.math.skills['g2.add'], j.sent, j.flow, j.pause.map(x=>[x.id, x.i, x.stars - x.paid].join(' '))], wantMore = [4, {s:3, due:0, up:'', n:20, ok:18, lv:2}, {'where-1':{s:3, due:6e12, up:'2026-12-22', m:3}, 'where-2':{s:1, due:7, up:''}}, tab.flow, ['review 4 0', 'colors-0 5 0']];
+      if(JSON.stringify(more, (k, v) => isObj(v) ? Object.fromEntries(Object.keys(v).sort().map(q=>[q, v[q]])) : v) !== JSON.stringify(wantMore, (k, v) => isObj(v) ? Object.fromEntries(Object.keys(v).sort().map(q=>[q, v[q]])) : v)) err(what + ' joined: misses, levels, sentences, the card, lessons left in the middle: ' + JSON.stringify(more));
       const again = (await imp([loadProfile(copy(j))], [kid(c)]))[0], flat = o => JSON.stringify(o, (k, v) => isObj(v) ? Object.fromEntries(Object.keys(v).sort().map(q=>[q, v[q]])) : v); if(flat(again) !== flat(j)) err(what + ': the same code twice changed something');
       if(binList().length) err(what + ': the same player went to the bin'); }
     // the same name with another id may be another child: joined, and the player as it was waits in the bin

@@ -89,7 +89,10 @@ const errs = [], fail = m => errs.push(m);
 
   const byName = (p, n) => p.evaluate(n => { const q = STORE.profiles.find(x => x.name === n); return q ? JSON.stringify(q) : ''; }, n);
   const bin = p => p.evaluate(() => binList().map(x => x.how + ' ' + x.p.name + ' ' + x.p.stars).join(', '));
-  const rich = { done:{ 'hello-0':true }, words:{ cat:{ s:3, due:1, up:'2026-12-01' } }, cards:{ c10:2 }, stars:310, total:500, owned:{ color:['blue','red'], hat:['none'], face:['none'], ship:[], view:['earth'] } };
+  // (with a lesson left in the middle, a sentence of level 3, a skill's level and what the yellow card remembers)
+  const rich = { pause:[{ id:'hello-1', gold:false, at:Date.now(), i:2, stars:2, paid:2, scored:2, ok:2, round:0, row:0, prog:20, due:0, res:{ dog:true }, app:{ dog:true }, ms:{}, miss:[], early:[], items:Array.from({ length:4 }, () => ({ t:'listen', w:{ w:'dog' }, n:3 })) }],
+    sent:{ 'where-1':{ s:2, due:5, up:'2026-12-01', m:1 } }, flow:{ n:1, k:'new', d:'2026-12-01', r:{} }, math:{ done:{}, skills:{ 'g2.add':{ s:2, due:4, up:'', n:9, ok:7, lv:2 } }, stickers:{}, v:2 },
+    done:{ 'hello-0':true }, words:{ cat:{ s:3, due:1, up:'2026-12-01', m:2 } }, cards:{ c10:2 }, stars:310, total:500, owned:{ color:['blue','red'], hat:['none'], face:['none'], ship:[], view:['earth'] } };
   await check('(d) deleting and starting over', async () => {
     const p = await mk(); await kids(p, [Object.assign({ name:"ג'וני" }, rich), { name:'גל', stars:35, total:90 }]); await kid(p, "ג'וני");
     const was = await byName(p, "ג'וני"), set = () => p.evaluate(() => { PSEC = 'set'; parents(S.id); });
@@ -100,7 +103,7 @@ const errs = [], fail = m => errs.push(m);
     await p.locator('#rz').screenshot({ path:path.join(OUT, 'remove.png') });
     // the keyboard's other geresh and a space at the end are the same name
     await p.fill('#rzname', 'ג׳וני '); await p.click('#yes'); await p.waitForTimeout(200);
-    const r = JSON.parse(await byName(p, "ג'וני")); if(r.stars || r.total || Object.keys(r.done).length || r.id !== JSON.parse(was).id) fail('(d) the reset: ' + JSON.stringify(r).slice(0, 200));
+    const r = JSON.parse(await byName(p, "ג'וני")); if(!/"pause":\[\{"id":"hello-1".*"items":\[/.test(was) || !was.includes('"lv":2')) fail('(d) the test: ' + was.slice(0, 200)); if(['pause', 'sent', 'flow'].some(k => k in r) || r.stars || r.total || Object.keys(r.done).length || r.id !== JSON.parse(was).id) fail('(d) the reset: ' + JSON.stringify(r).slice(0, 200));
     if(await bin(p) !== "reset ג'וני 310") fail('(d) after a reset the bin has: ' + await bin(p));
     // back again: the child as it was, and the empty one waits in its place
     if((await p.locator('.binrow').count()) !== 1) fail('(d) no way back in the settings'); await p.click('.binrow [data-back]'); await p.waitForTimeout(200);

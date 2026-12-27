@@ -5,7 +5,9 @@ const path = require('path'), http = require('http'), fs = require('fs');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..', 'robi');
 
-execFileSync('node', [path.join(__dirname, '..', 'tools', 'voice', 'phrases.js'), '--check'], { stdio: 'inherit', cwd: __dirname });
+// lines not recorded yet are a failure, and the rest of the test still runs
+try{ execFileSync('node', [path.join(__dirname, '..', 'tools', 'voice', 'phrases.js'), '--check'], { stdio: 'inherit', cwd: __dirname }); }
+catch(e){ console.error('FAIL phrases.js --check: an English line the game says is not recorded (see above)'); process.exitCode = 1; }
 
 const TYPES = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.mp3':'audio/mpeg', '.png':'image/png', '.webmanifest':'application/manifest+json' };
 const server = http.createServer((req, res) => {

@@ -11,6 +11,12 @@
    (h) the browser's Back (an iPad's edge swipe) is the game's own Back: it asks in a lesson, goes home from a map, and leaves only from the
        players' screen; from an iPad's home screen no history is added
    (i) a new child's form chooses neither boy or girl nor a grade in advance: the green button waits and says what is missing; editing keeps what is there
+   (j) a review left in the middle: it goes on within the day and pays what it was worth when it began, once; a day later a new one is built, and the
+       question before leaving does not promise its place
+   (k) English level 3: the sentences answered so far are kept on leaving, with their misses, and only those; a story goes on, also from its part that
+       is heard before the text
+   (l) the yellow card: the lesson left in the middle goes on first, in the subject played last; not a finished stage, a gold challenge, a stage of
+       another level or of English while Robi's tower waits, nor a review right after a review; a week later the card is as it was
    Usage: node lesson-flow.js   ("lesson flow ok" at the end) */
 const path = require('path');
 const { chromium } = require('playwright'), { touch } = require('./lib/device.js');
@@ -73,7 +79,7 @@ const TIPS = { tour:true, gift:true, team:true, match5:true, slime:true, pet:tru
       o.gone = !document.querySelector('.exitov'); document.getElementById('x').click(); document.getElementById('leave').click();
       o.got = [S.stars, S.total]; o.map = !!document.querySelector('.map'); o.L = L; o.toast = document.querySelector('.toast.try').textContent; o.words = Object.keys(S.words).sort(); o.bub = document.querySelector('.startbub').textContent;
       o.saved = JSON.parse(localStorage.getItem('robi-app-v2')).profiles[0]; o.saved = [o.saved.stars, o.saved.pause.length, o.saved.pause[0].i]; return o; });
-    if(b.stars !== 4 || !/^4 כוכבים שאספת נשמרים\. בפעם הבאה ממשיכים מאותה השאלה\.$/.test(b.text)) fail('(b) the question before leaving: ' + JSON.stringify([b.stars, b.text]));
+    if(b.stars !== 4 || !/^4 כוכבים שאספת נשמרים\. בפעם הבאה ממשיכים מאותו המקום\.$/.test(b.text)) fail('(b) the question before leaving: ' + JSON.stringify([b.stars, b.text]));
     if(!b.stopped) fail('(b) Robi goes on talking behind the question');
     eq('(b) a picture on both buttons', b.icons, [true, true]);
     eq('(b) said behind the question, and after "stay"', [b.behind, b.again, b.gone], [[], ['apple'], true]);
@@ -190,6 +196,56 @@ const TIPS = { tour:true, gift:true, team:true, match5:true, slime:true, pet:tru
     eq('(i) chosen in advance, the button waits, grades in one row', [i.on, i.wait, i.rows], [0, true, 1]);
     eq('(i) what is missing', [i.a, i.b, i.c], [['עוד רגע: בוחרים בן או בת, ואיזו כיתה', '#pg,#pgr'], ['עוד רגע: בוחרים כיתה', '#pgr'], ['', false, 0]]);
     eq('(i) the new child', [i.d, i.hub, i.edit], [['f', 4, 1, 'שחקנית'], true, ['f', '4']]);
+    await ctx.close();
+
+    // ---------- (j) ----------
+    ({ ctx, p } = await open());
+    const j = await p.evaluate(() => { const o = {}, D = 864e5, card = () => { const x = nextStep(); return [x.node.id, x.small || '']; }, text = () => document.querySelector('.celebrate').textContent;
+      const kid = f => { L = null; const q = newProfile({ name:'דן', grade:2, stars:100, total:100, fav:'ball', tips:S.tips }); f(q); STORE = { profiles:[q], cur:q.id }; S = q; save(); };
+      const words = q => ALLWORDS.slice(0, 8).forEach((w, i) => q.words[w.en] = { s:1, due:Date.now() - D*(i + 1), up:'' }), topics = q => { q.lastSubj = 'ma'; MUNITS[2].flatMap(u => u.skills).slice(0, 4).forEach(x => q.math.skills[x] = { s:2, due:1, up:'', n:8, ok:7 }); };
+      const run = n => n.grade ? runMath(n) : runEnglish(n), visit = () => { L = null; S = STORE.profiles[0] = loadProfile(clone(S)); };
+      fake();
+      for(const [k, f] of [['en', words], ['ma', topics]]){ const r = o[k] = {};
+        kid(f); r.card0 = card(); run(nextStep().node); play(() => true, 60); r.whole = [end().stars, S.flow.n, S.flow.k];
+        kid(f); run(nextStep().node); play(() => true, 4); r.dialog = leave(); r.mid = [S.stars, S.pause.length, S.pause[0].due]; visit(); r.card1 = card();
+        run(nextStep().node); r.i = L.i; r.due = L.node.due; play(() => true, 60); r.bonus = /התחזקו! בונוס/.test(text()); r.end = [end().stars, S.flow.n, S.flow.k]; r.left = 'pause' in S;
+        // a day later: a new review, from its beginning, with no star lost or given twice
+        kid(f); run(nextStep().node); play(() => true, 4); leave(); visit(); const t0 = Date.now; Date.now = () => t0() + 1.1*D; r.next = card(); run(nextStep().node); r.fresh = [L.i, L.paid || 0, S.stars]; Date.now = t0; }
+      return o; });
+    for(const [k, id, sub] of [['en', 'review', 'אנגלית'], ['ma', 'mix-2', 'חשבון']]){ const r = j[k];
+      eq(`(j) ${id}: the card, before and after leaving`, [r.card0, r.card1], [[id, 'מרעננים את מה שכבר למדת · ' + sub], [id, 'ממשיכים מאיפה שעצרנו · ' + sub]]);
+      eq(`(j) ${id}: the place and what was due`, [r.i, r.due, r.mid[2]], [4, r.mid[2], id === 'review' ? 8 : 4]); eq(`(j) ${id}: left and finished, against in one go`, [r.end, r.bonus, r.left], [r.whole, true, false]);
+      if(!/^4 כוכבים שאספת נשמרים\. השיעור מחכה/.test(r.dialog) || r.mid[0] !== 104) fail(`(j) ${id}: leaving: ` + JSON.stringify([r.dialog, r.mid]));
+      eq(`(j) ${id}: a day later`, [r.next[1].startsWith('ממשיכים'), r.fresh], [false, [0, 0, 104]]); }
+
+    // ---------- (k) ----------
+    const k = await p.evaluate(() => { const o = {}, kid = () => { L = null; const q = newProfile({ name:'דן', grade:5, stars:100, total:100, fav:'ball', tips:S.tips, eng:{ lv:3, sk:0, pl:1, by:'test' } }); STORE = { profiles:[q], cur:q.id }; S = q; save(); };
+      const visit = () => { L = null; S = STORE.profiles[0] = loadProfile(clone(S)); }, bare = r => Object.fromEntries(Object.entries(r || {}).map(([id, x]) => [id, [x.s, x.m || 0]]).sort());
+      const n = PATH3.find(x => x.kind === 'learn'), st = PATH3.find(x => x.kind === 'story'), miss = (it, i) => i !== 2;
+      kid(); runEnglish(n); const items = L.items; play(miss, 4); o.asked = items.slice(0, 4).filter(it => !it.noStar).map(it => it.key.slice(2)).sort(); o.missed = items[2].key.slice(2); leave(); o.mid = bare(S.sent); visit(); runEnglish(n); o.i = L.i; const was = L.res; play(() => true, 60); end(); o.end = bare(S.sent); o.want = n.idx.map(i => unitOf(n).words[i].id).sort();
+      kid(); runEnglish(st); o.first = L.items.map(it => it.t).join(); play(() => true, 1); leave(); o.kept = !!S.pause[0].items; visit(); Object.assign(EX, real); runEnglish(st); o.story = [L.i, L.items.map(it => it.t).join(), !!document.querySelector('#stage').children.length];
+      fake(); L = null; kid(); runEnglish(st); play(() => true, 1); const h = L.items[0].t; leave(); visit(); L = null; const u = S.pause[0].items.map(unpackItem)[0]; o.hear = [h, u.t, u.opts.includes(u.ans), u.w === u.ans, u.story === st.group]; return o; });
+    eq('(k) the sentences after leaving: those asked, one missed once', [Object.keys(k.mid), k.mid[k.missed] && k.mid[k.missed][1], Object.values(k.mid).reduce((s, x) => s + x[1], 0)], [k.asked, 1, 1]);
+    eq('(k) ... and at the end', [k.i, k.want.filter(id => !k.end[id]), k.end[k.missed] && k.end[k.missed][1]], [4, [], 1]);
+    eq('(k) a story goes on after its question that is heard', [k.first.startsWith('hear'), k.kept, k.story], [true, true, [1, k.first, true]]); eq('(k) the heard question comes back the same', k.hear, ['hear', 'hear', true, true, true]);
+
+    // ---------- (l) ----------
+    const l = await p.evaluate(() => { const o = {}, D = 864e5, ma = mathPath(2)[0], en = PATH[0], card = () => { const x = nextStep(); return x.node.id + ' ' + (x.small || '').split(' · ')[0]; };
+      const kid = (g, x) => { L = null; const q = newProfile(Object.assign({ name:'דן', grade:g, stars:100, total:100, fav:'ball', tips:S.tips }, x)); STORE = { profiles:[q], cur:q.id }; S = q; save(); }, left = (run, gold) => { if(gold) GOLD_NEXT = true; run(); play(() => true, 4); leave(); L = null; };
+      kid(2); left(() => runEnglish(en)); hub('tour'); o.hub = document.querySelector('#h-go small').textContent; o.en = card(); document.getElementById('h-go').click(); o.tap = [L.node.id, L.i]; L = null;
+      left(() => runMath(ma)); o.ma = card(); S.lastSubj = 'en'; o.enAgain = card();      // each subject its own
+      ALLWORDS.slice(8, 20).forEach(w => S.words[w.en] = { s:1, due:1, up:'' }); o.before = card();      // before the review that waits
+      const t0 = Date.now; Date.now = () => t0() + 8*D; o.week = card(); Date.now = t0;
+      kid(2); S.done[en.id] = true; left(() => runEnglish(en)); o.done = card(); kid(2); S.done[en.id] = true; left(() => runEnglish(en), true); o.gold = [card(), S.pause.length];
+      kid(4, { eng:{ lv:2, sk:0, pl:1, by:'test' } }); left(() => runEnglish(PATH2[0])); o.lv2 = card(); S.eng.pl = 0; o.tower = card(); S.eng = { lv:1, sk:0, pl:1, by:'parent' }; o.lower = card();
+      kid(2); ALLWORDS.slice(0, 8).forEach(w => S.words[w.en] = { s:1, due:1, up:'' }); S.flow = { n:5, k:'new', d:'', r:{} }; left(() => runEnglish(nextStep().node)); o.rev = card(); S.flow.n = 0; o.twice = card();
+      kid(2); left(() => runMath(ma)); S.grade = 3; o.grade = card(); return o; });
+    const on = 'ממשיכים מאיפה שעצרנו', first = 'hello-0 ', ma0 = l.ma.split(' ')[0];
+    eq('(l) the card of a lesson left in the middle, and its tap', [l.hub, l.en, l.tap], [on + ' · אנגלית', first + on, ['hello-0', 4]]);
+    eq('(l) maths and English, each in its turn, and before a review', [l.ma, l.enAgain, l.before], [ma0 + ' ' + on, first + on, first + on]);
+    eq('(l) a week later', l.week, 'review מרעננים את מה שכבר למדת'); eq('(l) not a finished stage, nor a gold challenge', [l.done, l.gold], ['hello-1 ', ['hello-1 ', 1]]);
+    if(!l.lv2.endsWith(on) || l.tower.endsWith(on) || l.lower.endsWith(on) || l.grade.endsWith(on)) fail('(l) level 2, the tower waiting, a lower level chosen, another grade: ' + JSON.stringify([l.lv2, l.tower, l.lower, l.grade]));
+    eq('(l) a review left in the middle, and never right after another review', [l.rev, l.twice.endsWith(on)], ['review ' + on, false]);
     await ctx.close();
   } catch(e){ fail('stopped: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' | ')); }
   await browser.close();

@@ -7,7 +7,7 @@
       exercises early, for the same stars, and the celebration says so; under 60% right on a new stage bring one round of help (an example,
       four easier exercises, no correction round), the stage is done after it, once; a done stage, a gold replay, a challenge and mixed
       practice are as they were; the rocket never goes back; the parents' day record counts every first try; the levels go on in a lesson
-      that was put away and brought back as plain data;
+      that was put away and brought back as plain data; a lesson left after every question and gone on with gives what it gives in one go;
    4. the exercise after an example starts half solved: every line but the last, as many as fit above the keypad, never the answer, gone when
       the whole solution comes; none in a gold replay and none in the next exercise;
    5. grades 1-2, Hebrew instructions on: answers in words are read after the question, in the order on the screen, each card lit alike as it is
@@ -89,16 +89,17 @@ const errs = [], fail = m => { if(errs.length < 40) console.log('✗', m); errs.
     document.querySelectorAll('.overlay').forEach(x => x.remove()); L = null; o = o || {}; const f = eval(right), tick = () => new Promise(r => setTimeout(r, 0)), $ = q => document.querySelector(q), log = [], bar = [];
     if(!window.__gens){ window.__gens = {}; for(const k of Object.keys(SK)){ window.__gens[k] = SK[k].gen; SK[k].gen = l => ({ type:'num', q:'כמה זה?', expr:`${l} + 1 = ?`, ans:l + 1, sol:[`${l*10} + 10 = ${l*10 + 10}`, `${l} + 1 = ${l + 1}`], hint:'סופרים.' }); } }
     successHe = async () => {}; const type = async v => { [...document.querySelectorAll('.numpad .key')].find(b => b.textContent === String(v)).click(); $('.btn.check').click(); await tick(); await tick(); };
-    if(o.grade) S.grade = o.grade; if(o.skills) S.math.skills = o.skills; if(o.done) S.math.done = Object.fromEntries(o.done.map(x => [x, true])); S.days = {}; S.stars = 0; S.math.stickers = {};
+    if(o.grade) S.grade = o.grade; if(o.skills) S.math.skills = o.skills; if(o.done) S.math.done = Object.fromEntries(o.done.map(x => [x, true])); S.days = {}; S.stars = 0; S.math.stickers = {}; delete S.pause; delete S.flow;
     const node = o.node || mathPath(o.g || S.grade).find(n => n.id === id); GOLD_NEXT = !!o.gold; runMath(node); GOLD_NEXT = false;
     let k = 0; for(let n = 0; n < 80 && !$('.celebrate'); n++){ const it = L.items[L.i]; bar.push(+$('#fill').style.width.replace('%', ''));
       if(it.t === 'mexample'){ log.push({ ex:$('.excard .mexpr').textContent.trim(), help:!!$('.helpnote') }); $('.stage > .btn-go').click(); await tick(); continue; }
       const lvl = +$('.stage .mexpr').textContent.trim()[0], ok = !!f(lvl, k, it), beg = $('.begun'); if(!it.retry) k++;
       log.push({ s:it.skill, l:lvl, ok, retry:it.retry || 0, help:!!it.help, begun:beg ? [...beg.querySelectorAll('.sl')].map(x => x.textContent).join('|') : '' });
       if(ok) await type(lvl + 1); else { await type(9); const kept = !!$('.begun'); await type(9); if(beg && (!kept || $('.begun'))) log[log.length-1].begunBad = true; $('.sol-go').click(); await tick(); }
-      if(o.pack && L){ L.items = JSON.parse(JSON.stringify(L.items)); L.missed = JSON.parse(JSON.stringify(L.missed)); if(L.i < L.items.length) nextItem(); } }      // put away and brought back
+      if(o.pack && L){ L.items = JSON.parse(JSON.stringify(L.items)); L.missed = JSON.parse(JSON.stringify(L.missed)); if(L.i < L.items.length) nextItem(); }      // put away and brought back
+      if(o.away && L && !$('.celebrate')){ $('#x').click(); $('#leave').click(); S = STORE.profiles[0] = loadProfile(JSON.parse(JSON.stringify(S))); runMath(node); } }      // left through the door after every question
     const r = S.math.skills[node.skill] || {}, day = S.days[today()] || {};
-    return { log, bar, lv:r.lv, s:r.s, soon:r.due - Date.now() < 13*36e5, n:r.n, done:!!S.math.done[id], stars:L.stars, first:[L.firstOk, L.scored], m:day.m, cele:!!$('.celebrate'), short:/שקיצרנו/.test(($('.celebrate')||{}).textContent || '') };
+    return { log, bar, lv:r.lv, s:r.s, soon:r.due - Date.now() < 13*36e5, n:r.n, done:!!S.math.done[id], stars:L.stars, got:S.stars, left:!!S.pause, first:[L.firstOk, L.scored], m:day.m, cele:!!$('.celebrate'), short:/שקיצרנו/.test(($('.celebrate')||{}).textContent || '') };
   }, [id, right, o]);
   const own = (r, s) => r.log.filter(x => x.l && !x.retry && !x.help && (!s || x.s === s)).map(x => x.l).join(''), exs = r => r.log.filter(x => x.ex).length, helped = r => r.log.filter(x => x.l && x.help), again = r => r.log.filter(x => x.retry).length;
   const YES = '() => true', NO = '() => false', rec = (s, o) => Object.assign({ s, n:9, ok:8, due:1, up:'' }, o), ST = 'm-g3.round', SKL = 'g3.round';
@@ -127,6 +128,15 @@ const errs = [], fail = m => { if(errs.length < 40) console.log('✗', m); errs.
     r = await play(ST, NO, { skills:{ [SKL]:rec(1) }, done:[ST] }); is('a stage that is done: no round of help, the misses come back', [helped(r).length, again(r) > 6], [0, true]);
     // the lesson ends with exercises of other stages: the help waits for them
     r = await play(ST, '(l, k, it) => it.skill !== "g3.round" || it.help', { skills:{ 'g3.place':rec(2), 'g3.col':rec(2) }, done:[] }); base(r); is('... after the exercises of the other stages', [r.log.findIndex(x => x.ex && x.help) > r.log.map(x => x.s && x.s !== SKL).lastIndexOf(true), helped(r).length], [true, 4]);
+  });
+  await check('left after every question', async () => {
+    // the same answers in one go and with the child leaving and coming back all the time (a new visit each time: the save is read again)
+    const old = { 'g3.place':rec(2), 'g3.col':rec(2) };
+    for(const [what, id, right, o] of [['a strong child: the lesson ends early', ST, YES, { skills:old, done:[] }], ['ups and downs, an example on the way, a correction round', ST, '(l, k, it) => it.retry || ![2, 3, 5].includes(k)', { skills:{ [SKL]:rec(2, { lv:3 }) }, done:[ST] }],
+      ['the round of help', ST, '(l, k) => k < 2 || k > 5', { skills:{}, done:[] }], ['a challenge', 'm-g3a-x', YES, { skills:{}, done:[] }], ['mixed practice', 'mix-3', YES, { node:{ id:'mix-3', kind:'mmix', grade:3, skills:[SKL, 'g3.col', 'g3.place'] }, skills:{ ...old, [SKL]:rec(2) }, done:[] }]]){
+      const a = await play(id, right, o), b = await play(id, right, { ...o, away:1 }), sum = r => ({ n:r.log.length, lv:r.lv, s:r.s, stars:r.stars, got:r.got, first:r.first, short:r.short, help:helped(r).length, again:again(r), left:r.left }), order = r => r.log.map(x => x.ex ? 'ex' : x.l + (x.ok ? '' : '-')).join(' ');
+      if(!a.cele || !b.cele) fail(what + ': no celebration'); is(what + ': left again and again, against in one go', sum(b), sum(a)); if(id === ST) is(what + ': the exercises', [order(b), b.m], [order(a), a.m]);
+      if(b.bar.some((x, i) => i && x < b.bar[i-1])) fail(what + ': the rocket goes back: ' + b.bar.join(' ')); }
   });
   await check('what does not adapt', async () => {
     let r = await play(ST, NO, { skills:{ [SKL]:rec(4, { lv:3 }) }, done:[ST], gold:1 }); is('a gold replay: the fixed ramp, one easier after a miss', [own(r), r.lv], ['21223232', 3]); if(r.log.some(x => x.begun)) fail('a gold replay is half solved');
