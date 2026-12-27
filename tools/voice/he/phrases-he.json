@@ -9,11 +9,6 @@
   "input": "איך הקבוצה משחקת נגד החייזרים, ועוד כמה דברים.",
   "src": "tip:offer"
  },
- "בהגדרות אפשר לכבות את ההקראה בעברית, כשהילד כבר לא צריך אותה, ולהפעיל את הסיור שוב.": {
-  "area": "t",
-  "input": "בהגדרות אפשר לכבות את ההקראה בעברית, כשהילד כבר לא צריך אותה, ולהפעיל את הסיור שוב.",
-  "src": "tour:parentsIn"
- },
  "בוא נעשה סיור!": {
   "area": "t",
   "input": "בוא נעשה סיור!",
@@ -143,11 +138,6 @@
   "area": "t",
   "input": "זאת קבוצת הכדורגל.",
   "src": "tip:team0"
- },
- "זה האזור של ההורה:": {
-  "area": "t",
-  "input": "זה האזור של ההורה:",
-  "src": "tour:parentsIn"
  },
  "זה קצר!": {
   "area": "t",
@@ -283,11 +273,6 @@
   "area": "t",
   "input": "לוחצים פה.",
   "src": "tour:robiGo"
- },
- "לוחצים, פותרים תרגיל כפל, ונכנסים.": {
-  "area": "t",
-  "input": "לוחצים, פותרים תרגיל כפל, ונכנסים.",
-  "src": "tour:parentsGo"
  },
  "לחץ על הביצה שאתה רוצה.": {
   "area": "t",
@@ -529,11 +514,6 @@
   "input": "פה גרים היצורים!",
   "src": "tip:crea"
  },
- "פה האזור של ההורה.": {
-  "area": "t",
-  "input": "פה האזור של ההורה.",
-  "src": "tour:parentsGo"
- },
  "פה החיה.": {
   "area": "t",
   "input": "פה החיה.",
@@ -573,11 +553,6 @@
   "area": "t",
   "input": "קלפים, סליים, חיות ועוד.",
   "src": "tour:shopIn"
- },
- "רואים פה כמה זמן למדו ומה קשה.": {
-  "area": "t",
-  "input": "רואים פה כמה זמן למדו ומה קשה.",
-  "src": "tour:parentsIn"
  },
  "רמז עוזר בשאלה קשה, וחמישים חמישים מסתיר חצי מהתשובות הלא נכונות.": {
   "area": "t",
@@ -1222,12 +1197,12 @@
  "חיבור וחיסור במאונך": {
   "area": "c",
   "input": "חיבור וחיסור במאונך",
-  "src": "example:g3.col"
+  "src": "example:g2.col"
  },
  "חיבור וחיסור במאונך.": {
   "area": "c",
   "input": "חיבור וחיסור במאונך.",
-  "src": "example:g3.col.first"
+  "src": "example:g2.col.first"
  },
  "חיבור וחיסור עד 10": {
   "area": "c",
@@ -2224,11 +2199,6 @@
   "input": "קרא את הסיפור.",
   "src": "coach:story"
  },
- "קרא את השאלה ובחר את התמונה הנכונה": {
-  "area": "c",
-  "input": "קרא את השאלה ובחר את התמונה הנכונה",
-  "src": "bubble:L3 story-0 read||||a||"
- },
  "קרא ובחר את התמונה הנכונה": {
   "area": "c",
   "input": "קרא ובחר את התמונה הנכונה",
@@ -2278,11 +2248,6 @@
   "area": "c",
   "input": "קראי את הסיפור.",
   "src": "coach:story"
- },
- "קראי את השאלה ובחרי את התמונה הנכונה": {
-  "area": "c",
-  "input": "קראי את השאלה ובחרי את התמונה הנכונה",
-  "src": "bubble:L3 story-0 read||||a||"
  },
  "קראי ובחרי את התמונה הנכונה": {
   "area": "c",
@@ -2502,12 +2467,12 @@
  "אוכלים ארוחת ערב": {
   "area": "m1",
   "input": "אוכלים ארוחת ערב",
-  "src": "math:g1.day.answer"
+  "src": "math:g1.day.opts"
  },
  "אוכלים ארוחת צהריים": {
   "area": "m1",
   "input": "אוכלים ארוחת צהריים",
-  "src": "math:g1.day.answer"
+  "src": "math:g1.day.opts"
  },
  "אחרי שבת שוב ראשון.": {
   "area": "m1",
@@ -2629,6 +2594,16 @@
   "input": "במספר דו-ספרתי, ספרת העשרות היא הספרה השמאלית.",
   "src": "math:g1.place.hint"
  },
+ "בסוף יש יותר ממה שהיה, אז מחברים.": {
+  "area": "m1",
+  "input": "בסוף יש יותר ממה שהיה, אז מחברים.",
+  "src": "math:g1.word.begun"
+ },
+ "בסוף יש פחות ממה שהיה, אז מחסירים.": {
+  "area": "m1",
+  "input": "בסוף יש פחות ממה שהיה, אז מחסירים.",
+  "src": "math:g1.word.begun"
+ },
  "גע בישר": {
   "area": "m1",
   "input": "גע בישר",
@@ -2649,15 +2624,20 @@
   "input": "געי בישר.",
   "src": "math:g1.nl.example"
  },
+ "ההפרש הוא מה שנוסף.": {
+  "area": "m1",
+  "input": "ההפרש הוא מה שנוסף.",
+  "src": "math:g1.word.begun"
+ },
  "הולכים לבית הספר": {
   "area": "m1",
   "input": "הולכים לבית הספר",
-  "src": "math:g1.day.answer"
+  "src": "math:g1.day.opts"
  },
  "הולכים לישון": {
   "area": "m1",
   "input": "הולכים לישון",
-  "src": "math:g1.day.answer"
+  "src": "math:g1.day.opts"
  },
  "היום יום חמישי.": {
   "area": "m1",
@@ -2747,32 +2727,32 @@
  "יום חמישי": {
   "area": "m1",
   "input": "יום חמישי",
-  "src": "math:g1.day.answer"
+  "src": "math:g1.day.opts"
  },
  "יום ראשון": {
   "area": "m1",
   "input": "יום ראשון",
-  "src": "math:g1.day.answer"
+  "src": "math:g1.day.opts"
  },
  "יום רביעי": {
   "area": "m1",
   "input": "יום רביעי",
-  "src": "math:g1.day.answer"
+  "src": "math:g1.day.opts"
  },
  "יום שבת": {
   "area": "m1",
   "input": "יום שבת",
-  "src": "math:g1.day.answer"
+  "src": "math:g1.day.opts"
  },
  "יום שישי": {
   "area": "m1",
   "input": "יום שישי",
-  "src": "math:g1.day.answer"
+  "src": "math:g1.day.opts"
  },
  "יום שלישי": {
   "area": "m1",
   "input": "יום שלישי",
-  "src": "math:g1.day.answer"
+  "src": "math:g1.day.opts"
  },
  "יום שני": {
   "area": "m1",
@@ -3294,6 +3274,11 @@
   "input": "סופרים את הריבועים מתחת לעיפרון, מקצה אחד עד הקצה השני.",
   "src": "math:g1.len.hint"
  },
+ "סופרים את כולם ביחד, אז מחברים.": {
+  "area": "m1",
+  "input": "סופרים את כולם ביחד, אז מחברים.",
+  "src": "math:g1.word.begun"
+ },
  "סופרים קדימה עוד אחד.": {
   "area": "m1",
   "input": "סופרים קדימה עוד אחד.",
@@ -3323,6 +3308,11 @@
   "area": "m2",
   "input": "או:",
   "src": "math:g2.div.hint"
+ },
+ "אחדות:": {
+  "area": "m2",
+  "input": "אחדות:",
+  "src": "math:g2.col.colhint"
  },
  "אי-זוגי": {
   "area": "m2",
@@ -3457,7 +3447,7 @@
  "גליל": {
   "area": "m2",
   "input": "גליל",
-  "src": "math:g2.solid.answer"
+  "src": "math:g2.solid.opts"
  },
  "האם זו זווית ישרה?": {
   "area": "m2",
@@ -3487,7 +3477,7 @@
  "זוגי": {
   "area": "m2",
   "input": "זוגי",
-  "src": "math:g2.parity.answer"
+  "src": "math:g2.parity.opts"
  },
  "זווית ישרה היא כמו פינה של דף.": {
   "area": "m2",
@@ -3527,7 +3517,7 @@
  "כדור": {
   "area": "m2",
   "input": "כדור",
-  "src": "math:g2.solid.answer"
+  "src": "math:g2.solid.opts"
  },
  "כולן שוות?": {
   "area": "m2",
@@ -3854,6 +3844,16 @@
   "input": "סופרים כמה שעות שלמות עברו.",
   "src": "math:g2.dur.hint"
  },
+ "עשרות, אחרי הפריטה:": {
+  "area": "m2",
+  "input": "עשרות, אחרי הפריטה:",
+  "src": "math:g2.col.colhint"
+ },
+ "עשרות:": {
+  "area": "m2",
+  "input": "עשרות:",
+  "src": "math:g2.col.colhint"
+ },
  "פאה היא צד שטוח של הגוף.": {
   "area": "m2",
   "input": "פאה היא צד שטוח של הגוף.",
@@ -3863,6 +3863,11 @@
   "area": "m2",
   "input": "פירמידה",
   "src": "math:g2.solid.answer"
+ },
+ "פתרו במאונך:": {
+  "area": "m2",
+  "input": "פתרו במאונך:",
+  "src": "math:g2.col.q"
  },
  "קובייה": {
   "area": "m2",
@@ -3897,7 +3902,7 @@
  "שונה צלעות": {
   "area": "m2",
   "input": "שונה צלעות",
-  "src": "math:g2.tri.answer"
+  "src": "math:g2.tri.opts"
  },
  "שעה": {
   "area": "m2",
@@ -3907,7 +3912,12 @@
  "שעה וחצי": {
   "area": "m2",
   "input": "שעה וחצי",
-  "src": "math:g2.dur.answer"
+  "src": "math:g2.dur.opts"
+ },
+ "שעה עגולה": {
+  "area": "m2",
+  "input": "שעה עגולה",
+  "src": "math:g2.time.begun"
  },
  "שעה עגולה.": {
   "area": "m2",
@@ -3917,12 +3927,12 @@
  "שעתיים": {
   "area": "m2",
   "input": "שעתיים",
-  "src": "math:g2.dur.answer"
+  "src": "math:g2.dur.opts"
  },
  "שעתיים וחצי": {
   "area": "m2",
   "input": "שעתיים וחצי",
-  "src": "math:g2.dur.answer"
+  "src": "math:g2.dur.opts"
  },
  "תיבה": {
   "area": "m2",
@@ -3948,11 +3958,6 @@
   "area": "m3",
   "input": "אותה שעה:",
   "src": "math:g3.dur.hint"
- },
- "אחדות:": {
-  "area": "m3",
-  "input": "אחדות:",
-  "src": "math:g3.col.colhint"
  },
  "איזה אומדן הכי קרוב?": {
   "area": "m3",
@@ -4194,16 +4199,6 @@
   "input": "משלימים קודם לשעה עגולה, ואז ממשיכים.",
   "src": "math:g3.dur.hint"
  },
- "עשרות, אחרי הפריטה:": {
-  "area": "m3",
-  "input": "עשרות, אחרי הפריטה:",
-  "src": "math:g3.col.colhint"
- },
- "עשרות:": {
-  "area": "m3",
-  "input": "עשרות:",
-  "src": "math:g3.col.colhint"
- },
  "פורטים מהאלפים:": {
   "area": "m3",
   "input": "פורטים מהאלפים:",
@@ -4213,11 +4208,6 @@
   "area": "m3",
   "input": "פורטים מהמאות:",
   "src": "math:g3.col.colhint"
- },
- "פתרו במאונך:": {
-  "area": "m3",
-  "input": "פתרו במאונך:",
-  "src": "math:g3.col.q"
  },
  "קהה": {
   "area": "m3",
@@ -8034,7 +8024,7 @@
   "input": "בעשר",
   "ipa": "beʔˈeseʁ",
   "take": "F",
-  "src": "math:g2.div.hint"
+  "src": "math:g1.len.begun"
  },
  "n|p.ב:10|M": {
   "kind": "num",
@@ -8050,7 +8040,7 @@
   "input": "באחת עשרה",
   "ipa": "beʔaχˈat ʔesʁˈe",
   "take": "F",
-  "src": "math:g2.dur.q"
+  "src": "math:g1.len.begun"
  },
  "n|p.ב:11|M": {
   "kind": "num",
@@ -8066,7 +8056,7 @@
   "input": "בשתים עשרה",
   "ipa": "biʃtˈem ʔesʁˈe",
   "take": "F",
-  "src": "math:g2.div.hint"
+  "src": "math:g1.len.begun"
  },
  "n|p.ב:12|M": {
   "kind": "num",
@@ -8075,6 +8065,14 @@
   "ipa": "biʃtˈem ʔesʁˈe",
   "take": "M",
   "src": "math:g2.dur.q"
+ },
+ "n|p.ב:13|F": {
+  "kind": "num",
+  "area": "d1",
+  "input": "בשלוש עשרה",
+  "ipa": "biʃlˈoʃ ʔesʁˈe",
+  "take": "F",
+  "src": "math:g1.len.begun"
  },
  "n|p.ב:14|F": {
   "kind": "num",
@@ -8114,7 +8112,7 @@
   "input": "באחת",
   "ipa": "beʔaχˈat",
   "take": "M",
-  "src": "math:g2.dur.q"
+  "src": "math:g1.len.begun"
  },
  "n|p.ב:20|F": {
   "kind": "num",
@@ -8146,7 +8144,7 @@
   "input": "בשתיים",
   "ipa": "biʃtˈajim",
   "take": "M",
-  "src": "math:g2.dur.q"
+  "src": "math:g1.len.begun"
  },
  "n|p.ב:30|F": {
   "kind": "num",
@@ -8170,7 +8168,7 @@
   "input": "בשלוש",
   "ipa": "beʃalˈoʃ",
   "take": "F",
-  "src": "math:g2.dur.q"
+  "src": "math:g1.len.begun"
  },
  "n|p.ב:3|M": {
   "kind": "num",
@@ -8178,7 +8176,7 @@
   "input": "בשלוש",
   "ipa": "beʃalˈoʃ",
   "take": "M",
-  "src": "math:g2.dur.q"
+  "src": "math:g1.len.begun"
  },
  "n|p.ב:40|F": {
   "kind": "num",
@@ -8202,7 +8200,7 @@
   "input": "בארבע",
   "ipa": "beʔˈaʁba",
   "take": "F",
-  "src": "math:g2.div.hint"
+  "src": "math:g1.len.begun"
  },
  "n|p.ב:4|M": {
   "kind": "num",
@@ -8210,7 +8208,7 @@
   "input": "בארבע",
   "ipa": "beʔˈaʁba",
   "take": "M",
-  "src": "math:g2.dur.q"
+  "src": "math:g1.len.begun"
  },
  "n|p.ב:50|F": {
   "kind": "num",
@@ -8226,7 +8224,7 @@
   "input": "בחמש",
   "ipa": "beχamˈeʃ",
   "take": "F",
-  "src": "math:g2.div.hint"
+  "src": "math:g1.len.begun"
  },
  "n|p.ב:5|M": {
   "kind": "num",
@@ -8234,7 +8232,7 @@
   "input": "בחמש",
   "ipa": "beχamˈeʃ",
   "take": "M",
-  "src": "math:g2.dur.q"
+  "src": "math:g1.len.begun"
  },
  "n|p.ב:60|F": {
   "kind": "num",
@@ -8250,7 +8248,7 @@
   "input": "בשש",
   "ipa": "beʃˈeʃ",
   "take": "F",
-  "src": "math:g2.div.hint"
+  "src": "math:g1.len.begun"
  },
  "n|p.ב:6|M": {
   "kind": "num",
@@ -8274,7 +8272,7 @@
   "input": "בשבע",
   "ipa": "beʃˈeva",
   "take": "F",
-  "src": "math:g2.dur.q"
+  "src": "math:g1.len.begun"
  },
  "n|p.ב:7|M": {
   "kind": "num",
@@ -8298,7 +8296,7 @@
   "input": "בשמונה",
   "ipa": "biʃmonˈe",
   "take": "F",
-  "src": "math:g2.div.hint"
+  "src": "math:g1.len.begun"
  },
  "n|p.ב:8|M": {
   "kind": "num",
@@ -8322,7 +8320,7 @@
   "input": "בתשע",
   "ipa": "betˈeʃa",
   "take": "F",
-  "src": "math:g2.dur.q"
+  "src": "math:g1.len.begun"
  },
  "n|p.ב:9|M": {
   "kind": "num",
@@ -8339,6 +8337,14 @@
   "ipa": "bemˈeʔa",
   "take": "F",
   "src": "math:g2.div.hint"
+ },
+ "n|p.ה:1|M": {
+  "kind": "num",
+  "area": "d1",
+  "input": "האחת",
+  "ipa": "haʔaχˈat",
+  "take": "M",
+  "src": "math:g2.col.colhint"
  },
  "n|p.ומ:12|M": {
   "kind": "num",
@@ -8962,7 +8968,7 @@
   "input": "אחת עשרות",
   "ipa": "ʔaχˈat ʔasaʁˈot",
   "take": "M",
-  "src": "math:g1.place.q"
+  "src": "math:g1.place.begun"
  },
  "n|pv:עשרות:2|F": {
   "kind": "num",
@@ -8978,7 +8984,7 @@
   "input": "שתי עשרות",
   "ipa": "ʃtˈej ʔasaʁˈot",
   "take": "M",
-  "src": "math:g1.place.q"
+  "src": "math:g1.place.begun"
  },
  "n|pv:עשרות:3|F": {
   "kind": "num",
@@ -8994,7 +9000,7 @@
   "input": "שלוש עשרות",
   "ipa": "ʃalˈoʃ ʔasaʁˈot",
   "take": "M",
-  "src": "math:g1.place.q"
+  "src": "math:g1.place.begun"
  },
  "n|pv:עשרות:4|F": {
   "kind": "num",
@@ -9010,7 +9016,7 @@
   "input": "ארבע עשרות",
   "ipa": "ʔˈaʁba ʔasaʁˈot",
   "take": "M",
-  "src": "math:g1.place.q"
+  "src": "math:g1.place.begun"
  },
  "n|pv:עשרות:5|F": {
   "kind": "num",
@@ -9026,7 +9032,7 @@
   "input": "חמש עשרות",
   "ipa": "χamˈeʃ ʔasaʁˈot",
   "take": "M",
-  "src": "math:g1.place.q"
+  "src": "math:g1.place.begun"
  },
  "n|pv:עשרות:6|F": {
   "kind": "num",
@@ -9042,7 +9048,7 @@
   "input": "שש עשרות",
   "ipa": "ʃˈeʃ ʔasaʁˈot",
   "take": "M",
-  "src": "math:g1.place.q"
+  "src": "math:g1.place.begun"
  },
  "n|pv:עשרות:7|F": {
   "kind": "num",
@@ -9058,7 +9064,7 @@
   "input": "שבע עשרות",
   "ipa": "ʃˈeva ʔasaʁˈot",
   "take": "M",
-  "src": "math:g1.place.q"
+  "src": "math:g1.place.begun"
  },
  "n|pv:עשרות:8|F": {
   "kind": "num",
@@ -9074,7 +9080,7 @@
   "input": "שמונה עשרות",
   "ipa": "ʃmonˈe ʔasaʁˈot",
   "take": "M",
-  "src": "math:g1.place.q"
+  "src": "math:g1.place.begun"
  },
  "n|pv:עשרות:9|F": {
   "kind": "num",
@@ -9090,7 +9096,7 @@
   "input": "תשע עשרות",
   "ipa": "tˈeʃa ʔasaʁˈot",
   "take": "M",
-  "src": "math:g1.place.q"
+  "src": "math:g1.place.begun"
  },
  "n|w:ועוד|M": {
   "kind": "num",
@@ -9098,7 +9104,15 @@
   "input": "ועוד",
   "ipa": "veʔˈod",
   "take": "M",
-  "src": "math:g1.add20.hint"
+  "src": "math:g1.add20.begun"
+ },
+ "n|w:כמה|F": {
+  "kind": "num",
+  "area": "d1",
+  "input": "כמה",
+  "ipa": "kˈama",
+  "take": "F",
+  "src": "math:g1.tens.hint"
  },
  "n|w:כמה|M": {
   "kind": "num",
@@ -9130,7 +9144,7 @@
   "input": "פחות",
   "ipa": "paχˈot",
   "take": "M",
-  "src": "math:g1.add20.hint"
+  "src": "math:g1.add20.begun"
  },
  "n|w:שווה|M": {
   "kind": "num",
@@ -9138,7 +9152,7 @@
   "input": "שווה",
   "ipa": "ʃavˈe",
   "take": "M",
-  "src": "math:g1.add20.hint"
+  "src": "math:g1.add20.begun"
  },
  "n|c.u:שני|F": {
   "kind": "num",
@@ -10564,14 +10578,6 @@
   "take": "Q",
   "src": "vocab"
  },
- "n|p.ב:13|F": {
-  "kind": "num",
-  "area": "d2",
-  "input": "בשלוש עשרה",
-  "ipa": "biʃlˈoʃ ʔesʁˈe",
-  "take": "F",
-  "src": "math:g5.mixed.hint"
- },
  "n|p.ב:13|M": {
   "kind": "num",
   "area": "d2",
@@ -10714,7 +10720,7 @@
   "input": "בשבעים",
   "ipa": "beʃivʔˈim",
   "take": "M",
-  "src": "vocab"
+  "src": "math:g5.decAS.q"
  },
  "n|p.ב:7|Q": {
   "kind": "num",
@@ -10730,7 +10736,7 @@
   "input": "בשמונים",
   "ipa": "biʃmonˈim",
   "take": "M",
-  "src": "vocab"
+  "src": "math:g5.decAS.q"
  },
  "n|p.ב:8|Q": {
   "kind": "num",
@@ -10746,7 +10752,7 @@
   "input": "בתשעים",
   "ipa": "betiʃʔˈim",
   "take": "M",
-  "src": "vocab"
+  "src": "math:g5.decAS.q"
  },
  "n|p.ב:9|Q": {
   "kind": "num",
@@ -11283,14 +11289,6 @@
   "ipa": "haʔaχˈat",
   "take": "F",
   "src": "vocab"
- },
- "n|p.ה:1|M": {
-  "kind": "num",
-  "area": "d2",
-  "input": "האחת",
-  "ipa": "haʔaχˈat",
-  "take": "M",
-  "src": "math:g3.col.colhint"
  },
  "n|p.ה:2|F": {
   "kind": "num",
@@ -15284,14 +15282,6 @@
   "take": "M",
   "src": "math:g3.rem.hint"
  },
- "n|w:כמה|F": {
-  "kind": "num",
-  "area": "d2",
-  "input": "כמה",
-  "ipa": "kˈama",
-  "take": "F",
-  "src": "math:g3.col.colhint"
- },
  "n|w:כפול|F": {
   "kind": "num",
   "area": "d2",
@@ -15460,6 +15450,17 @@
   },
   "src": "math:g1.word.q"
  },
+ "x|בהתחלה היו": {
+  "kind": "frag",
+  "area": "m1",
+  "input": "בהתחלה היו",
+  "tpl": {
+   "text": "בהתחלה היו תשע, ובסוף יש תשע.",
+   "i0": 0,
+   "i1": 2
+  },
+  "src": "math:g1.word.begun"
+ },
  "x|בכל צעד מוסיפים": {
   "kind": "frag",
   "area": "m1",
@@ -15525,6 +15526,17 @@
    "i1": 3
   },
   "src": "math:g1.word.q"
+ },
+ "x|המחוג הקצר על": {
+  "kind": "frag",
+  "area": "m1",
+  "input": "המחוג הקצר על",
+  "tpl": {
+   "text": "המחוג הקצר על תשע.",
+   "i0": 0,
+   "i1": 3
+  },
+  "src": "math:g1.clock.begun"
  },
  "x|הפס לא מתחיל": {
   "kind": "frag",
@@ -15592,6 +15604,17 @@
   },
   "src": "math:g1.add20.hint"
  },
+ "x|ובסוף יש": {
+  "kind": "frag",
+  "area": "m1",
+  "input": "ובסוף יש",
+  "tpl": {
+   "text": "בהתחלה היו תשע, ובסוף יש תשע.",
+   "i0": 3,
+   "i1": 5
+  },
+  "src": "math:g1.word.begun"
+ },
  "x|והמחוג הקצר על השעה.": {
   "kind": "frag",
   "area": "m1",
@@ -15602,6 +15625,17 @@
    "i1": 11
   },
   "src": "math:g1.clock.hint"
+ },
+ "x|ונגמר": {
+  "kind": "frag",
+  "area": "m1",
+  "input": "ונגמר",
+  "tpl": {
+   "text": "הפס מתחיל בתשע ונגמר בתשע.",
+   "i0": 3,
+   "i1": 4
+  },
+  "src": "math:g1.len.begun"
  },
  "x|וסופרים": {
   "kind": "frag",
@@ -15646,6 +15680,17 @@
    "i1": 5
   },
   "src": "math:g1.coins.q"
+ },
+ "x|זה": {
+  "kind": "frag",
+  "area": "m1",
+  "input": "זה",
+  "tpl": {
+   "text": "זה תשעה ממה שיש לאלה.",
+   "i0": 0,
+   "i1": 1
+  },
+  "src": "math:g1.tens.hint"
  },
  "x|זו שעה עגולה.": {
   "kind": "frag",
@@ -16147,9 +16192,9 @@
   "area": "m1",
   "input": "עד",
   "tpl": {
-   "text": "סופרים מתשע עד תשע.",
-   "i0": 2,
-   "i1": 3
+   "text": "מתשע עד תשע:",
+   "i0": 1,
+   "i1": 2
   },
   "src": "math:g1.add10.hint"
  },
@@ -16329,6 +16374,17 @@
   },
   "src": "math:g1.word.q"
  },
+ "x|אז פורטים:": {
+  "kind": "frag",
+  "area": "m2",
+  "input": "אז פורטים:",
+  "tpl": {
+   "text": "תשע קטן מתשע, אז פורטים:",
+   "i0": 3,
+   "i1": 5
+  },
+  "src": "math:g2.col.colhint"
+ },
  "x|אחדות?": {
   "kind": "frag",
   "area": "m2",
@@ -16349,7 +16405,7 @@
    "i0": 1,
    "i1": 3
   },
-  "src": "math:g2.dur.answer"
+  "src": "math:g2.dur.opts"
  },
  "x|אחר הצהריים.": {
   "kind": "frag",
@@ -16384,6 +16440,17 @@
   },
   "src": "math:g2.mul.hint"
  },
+ "x|בבוקר": {
+  "kind": "frag",
+  "area": "m2",
+  "input": "בבוקר",
+  "tpl": {
+   "text": "תשע בבוקר.",
+   "i0": 1,
+   "i1": 2
+  },
+  "src": "math:g2.dur.opts"
+ },
  "x|בבוקר, וחזרנו בשעה": {
   "kind": "frag",
   "area": "m2",
@@ -16416,6 +16483,17 @@
    "i1": 3
   },
   "src": "math:g2.div.q"
+ },
+ "x|בלילה": {
+  "kind": "frag",
+  "area": "m2",
+  "input": "בלילה",
+  "tpl": {
+   "text": "תשע בלילה.",
+   "i0": 1,
+   "i1": 2
+  },
+  "src": "math:g2.dur.opts"
  },
  "x|במלבן יש": {
   "kind": "frag",
@@ -16459,7 +16537,7 @@
    "i0": 1,
    "i1": 2
   },
-  "src": "math:g2.dur.answer"
+  "src": "math:g2.dur.opts"
  },
  "x|בצהריים": {
   "kind": "frag",
@@ -16525,7 +16603,7 @@
    "i0": 1,
    "i1": 2
   },
-  "src": "math:g2.time.hint"
+  "src": "math:g2.time.begun"
  },
  "x|דקות.": {
   "kind": "frag",
@@ -16592,6 +16670,17 @@
    "i1": 4
   },
   "src": "math:g2.time.hint"
+ },
+ "x|המחוג הארוך על": {
+  "kind": "frag",
+  "area": "m2",
+  "input": "המחוג הארוך על",
+  "tpl": {
+   "text": "המחוג הארוך על תשע:",
+   "i0": 0,
+   "i1": 3
+  },
+  "src": "math:g2.time.begun"
  },
  "x|המספר": {
   "kind": "frag",
@@ -16670,17 +16759,6 @@
   },
   "src": "math:g2.time.hint"
  },
- "x|ונגמר": {
-  "kind": "frag",
-  "area": "m2",
-  "input": "ונגמר",
-  "tpl": {
-   "text": "החוג התחיל בתשע ונגמר בתשע.",
-   "i0": 3,
-   "i1": 4
-  },
-  "src": "math:g2.dur.q"
- },
  "x|ונמשך חצי שעה.": {
   "kind": "frag",
   "area": "m2",
@@ -16747,17 +16825,6 @@
   },
   "src": "math:g2.time.hint"
  },
- "x|זה": {
-  "kind": "frag",
-  "area": "m2",
-  "input": "זה",
-  "tpl": {
-   "text": "זה תשעה ממה שיש לאלה.",
-   "i0": 0,
-   "i1": 1
-  },
-  "src": "math:g2.dur.hint"
- },
  "x|זוגי.": {
   "kind": "frag",
   "area": "m2",
@@ -16790,6 +16857,17 @@
    "i1": 2
   },
   "src": "math:g2.dur.hint"
+ },
+ "x|חצי שעה אחרי": {
+  "kind": "frag",
+  "area": "m2",
+  "input": "חצי שעה אחרי",
+  "tpl": {
+   "text": "חצי שעה אחרי תשע.",
+   "i0": 0,
+   "i1": 3
+  },
+  "src": "math:g2.time.begun"
  },
  "x|חצי שעה.": {
   "kind": "frag",
@@ -16835,6 +16913,17 @@
   },
   "src": "math:g2.div.q"
  },
+ "x|כותבים את האחדות ומעבירים": {
+  "kind": "frag",
+  "area": "m2",
+  "input": "כותבים את האחדות ומעבירים",
+  "tpl": {
+   "text": "כותבים את האחדות ומעבירים תשע.",
+   "i0": 0,
+   "i1": 4
+  },
+  "src": "math:g2.col.colhint"
+ },
  "x|לאיזה גוף יש": {
   "kind": "frag",
   "area": "m2",
@@ -16856,6 +16945,17 @@
    "i1": 4
   },
   "src": "math:g2.solid.q"
+ },
+ "x|לעמודה הבאה.": {
+  "kind": "frag",
+  "area": "m2",
+  "input": "לעמודה הבאה.",
+  "tpl": {
+   "text": "כותבים את האחדות ומעבירים תשע לעמודה הבאה.",
+   "i0": 5,
+   "i1": 7
+  },
+  "src": "math:g2.col.colhint"
  },
  "x|לעשרות ואחדות:": {
   "kind": "frag",
@@ -17143,6 +17243,17 @@
   },
   "src": "math:g2.solid.q"
  },
+ "x|נהיה": {
+  "kind": "frag",
+  "area": "m2",
+  "input": "נהיה",
+  "tpl": {
+   "text": "תשע נהיה תשע.",
+   "i0": 1,
+   "i1": 2
+  },
+  "src": "math:g2.col.colhint"
+ },
  "x|נכנס": {
   "kind": "frag",
   "area": "m2",
@@ -17230,6 +17341,28 @@
    "i1": 9
   },
   "src": "math:g2.len.q"
+ },
+ "x|עברה חצי שעה": {
+  "kind": "frag",
+  "area": "m2",
+  "input": "עברה חצי שעה",
+  "tpl": {
+   "text": "עברה חצי שעה תשע דקות.",
+   "i0": 0,
+   "i1": 3
+  },
+  "src": "math:g2.time.begun"
+ },
+ "x|עברו": {
+  "kind": "frag",
+  "area": "m2",
+  "input": "עברו",
+  "tpl": {
+   "text": "עברו תשע דקות.",
+   "i0": 0,
+   "i1": 1
+  },
+  "src": "math:g2.time.begun"
  },
  "x|עוגיות.": {
   "kind": "frag",
@@ -17352,6 +17485,17 @@
   },
   "src": "math:g2.dur.hint"
  },
+ "x|קטן": {
+  "kind": "frag",
+  "area": "m2",
+  "input": "קטן",
+  "tpl": {
+   "text": "תשע קטן מתשע.",
+   "i0": 1,
+   "i1": 2
+  },
+  "src": "math:g2.col.colhint"
+ },
  "x|קצרות.": {
   "kind": "frag",
   "area": "m2",
@@ -17363,6 +17507,17 @@
   },
   "src": "math:g2.len.hint"
  },
+ "x|שהעברנו.": {
+  "kind": "frag",
+  "area": "m2",
+  "input": "שהעברנו.",
+  "tpl": {
+   "text": "התשע שהעברנו.",
+   "i0": 1,
+   "i1": 2
+  },
+  "src": "math:g2.col.colhint"
+ },
  "x|שעות": {
   "kind": "frag",
   "area": "m2",
@@ -17372,7 +17527,7 @@
    "i0": 1,
    "i1": 2
   },
-  "src": "math:g2.dur.answer"
+  "src": "math:g2.dur.opts"
  },
  "x|שעתיים": {
   "kind": "frag",
@@ -17404,17 +17559,6 @@
    "text": "תשע קטן מתשע, אז פורטים מהאלפים.",
    "i0": 3,
    "i1": 6
-  },
-  "src": "math:g3.col.colhint"
- },
- "x|אז פורטים:": {
-  "kind": "frag",
-  "area": "m3",
-  "input": "אז פורטים:",
-  "tpl": {
-   "text": "תשע קטן מתשע, אז פורטים:",
-   "i0": 3,
-   "i1": 5
   },
   "src": "math:g3.col.colhint"
  },
@@ -17483,17 +17627,6 @@
    "i1": 6
   },
   "src": "math:g3.div2510.q"
- },
- "x|בלילה": {
-  "kind": "frag",
-  "area": "m3",
-  "input": "בלילה",
-  "tpl": {
-   "text": "תשע בלילה.",
-   "i0": 1,
-   "i1": 2
-  },
-  "src": "math:g3.time.answer"
  },
  "x|בלילה.": {
   "kind": "frag",
@@ -17858,17 +17991,6 @@
   },
   "src": "math:g3.place.hint"
  },
- "x|כותבים את האחדות ומעבירים": {
-  "kind": "frag",
-  "area": "m3",
-  "input": "כותבים את האחדות ומעבירים",
-  "tpl": {
-   "text": "כותבים את האחדות ומעבירים תשע.",
-   "i0": 0,
-   "i1": 4
-  },
-  "src": "math:g3.col.colhint"
- },
  "x|כל": {
   "kind": "frag",
   "area": "m3",
@@ -17956,17 +18078,6 @@
    "i1": 6
   },
   "src": "math:g3.round.example"
- },
- "x|לעמודה הבאה.": {
-  "kind": "frag",
-  "area": "m3",
-  "input": "לעמודה הבאה.",
-  "tpl": {
-   "text": "כותבים את האחדות ומעבירים תשע לעמודה הבאה.",
-   "i0": 5,
-   "i1": 7
-  },
-  "src": "math:g3.col.colhint"
  },
  "x|לעשרות השלמות הקרובות": {
   "kind": "frag",
@@ -18232,17 +18343,6 @@
   },
   "src": "math:g3.div2510.q"
  },
- "x|נהיה": {
-  "kind": "frag",
-  "area": "m3",
-  "input": "נהיה",
-  "tpl": {
-   "text": "תשע נהיה תשע.",
-   "i0": 1,
-   "i1": 2
-  },
-  "src": "math:g3.col.colhint"
- },
  "x|נותן": {
   "kind": "frag",
   "area": "m3",
@@ -18330,17 +18430,6 @@
    "i1": 8
   },
   "src": "math:g3.table.hint"
- },
- "x|קטן": {
-  "kind": "frag",
-  "area": "m3",
-  "input": "קטן",
-  "tpl": {
-   "text": "תשע קטן מתשע.",
-   "i0": 1,
-   "i1": 2
-  },
-  "src": "math:g3.col.colhint"
  },
  "x|קלפים, ולאיתי יש": {
   "kind": "frag",
@@ -18484,17 +18573,6 @@
    "i1": 4
   },
   "src": "math:g3.pi.q"
- },
- "x|שהעברנו.": {
-  "kind": "frag",
-  "area": "m3",
-  "input": "שהעברנו.",
-  "tpl": {
-   "text": "התשע שהעברנו.",
-   "i0": 1,
-   "i1": 2
-  },
-  "src": "math:g3.col.colhint"
  },
  "x|שורות, ובכל שורה": {
   "kind": "frag",
@@ -19882,17 +19960,6 @@
   },
   "src": "math:g4.cal.hint"
  },
- "x|אגורה": {
-  "kind": "frag",
-  "area": "m5",
-  "input": "אגורה",
-  "tpl": {
-   "text": "אגורה תשע.",
-   "i0": 0,
-   "i1": 1
-  },
-  "src": "math:g5.decAS.answer"
- },
  "x|אגורות": {
   "kind": "frag",
   "area": "m5",
@@ -19909,7 +19976,7 @@
   "area": "m5",
   "input": "אגורות ושילמת",
   "tpl": {
-   "text": "קנית משהו בתשעה שקלים ותשע אגורות ושילמת תשע שקלים.",
+   "text": "קנית משהו בתשע שקלים ותשע אגורות ושילמת תשע שקלים.",
    "i0": 5,
    "i1": 7
   },
@@ -20058,17 +20125,6 @@
   },
   "src": "math:g5.area.hint"
  },
- "x|דונם": {
-  "kind": "frag",
-  "area": "m5",
-  "input": "דונם",
-  "tpl": {
-   "text": "דונם תשעה שווה כמה מטרים רבועים?",
-   "i0": 0,
-   "i1": 1
-  },
-  "src": "math:g5.area.q"
- },
  "x|דונם הוא": {
   "kind": "frag",
   "area": "m5",
@@ -20079,6 +20135,17 @@
    "i1": 2
   },
   "src": "math:g5.area.hint"
+ },
+ "x|דונמים": {
+  "kind": "frag",
+  "area": "m5",
+  "input": "דונמים",
+  "tpl": {
+   "text": "תשעה דונמים שווה כמה מטרים רבועים?",
+   "i0": 1,
+   "i1": 2
+  },
+  "src": "math:g5.area.q"
  },
  "x|דצימטר": {
   "kind": "frag",
@@ -20145,17 +20212,6 @@
    "i1": 1
   },
   "src": "math:g5.fracNL.hint"
- },
- "x|ואגורה": {
-  "kind": "frag",
-  "area": "m5",
-  "input": "ואגורה",
-  "tpl": {
-   "text": "שקל תשעה ואגורה תשע.",
-   "i0": 2,
-   "i1": 3
-  },
-  "src": "math:g5.decAS.answer"
  },
  "x|חלקים": {
   "kind": "frag",
@@ -20338,7 +20394,7 @@
   "area": "m5",
   "input": "מטרים רבועים?",
   "tpl": {
-   "text": "דונם תשעה שווה כמה מטרים רבועים?",
+   "text": "תשעה דונמים שווה כמה מטרים רבועים?",
    "i0": 4,
    "i1": 6
   },
@@ -20574,17 +20630,6 @@
    "i1": 2
   },
   "src": "math:g5.mixed.hint"
- },
- "x|שקלים ואגורה": {
-  "kind": "frag",
-  "area": "m5",
-  "input": "שקלים ואגורה",
-  "tpl": {
-   "text": "תשעה שקלים ואגורה תשע.",
-   "i0": 1,
-   "i1": 3
-  },
-  "src": "math:g5.decAS.q"
  },
  "x|אחוז.": {
   "kind": "frag",
