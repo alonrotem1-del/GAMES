@@ -132,10 +132,10 @@ function fixProfile(o){
   ['done','skills','stickers'].forEach(k=>{ if(!isObj(p.math[k])) p.math[k]={}; });
   ['cards','treats','done','words','stickers','days'].forEach(k=>{ if(!isObj(p[k])) p[k]={}; });
   [p.cards, p.treats, p.done, p.words, p.stickers, p.math.done, p.math.skills, p.math.stickers].forEach(okKeys);
-  // word and skill records: {s, due, up} (skills also n, ok) and nothing else
+  // word and skill records: {s, due, up} (skills also n, ok, and lv: the level the next lesson starts at, math.js) and nothing else
   const day = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : '';
   [p.words, p.math.skills].forEach((r, sk)=>Object.keys(r).forEach(k=>{ const x = r[k]; if(!isObj(x)){ delete r[k]; return; }
-    r[k] = { s:cleanNum(x.s, 6), due:cleanNum(x.due, 1e14), up:day(x.up) }; if(sk) Object.assign(r[k], { n:cleanNum(x.n), ok:cleanNum(x.ok) }); }));
+    r[k] = { s:cleanNum(x.s, 6), due:cleanNum(x.due, 1e14), up:day(x.up) }; if(sk){ Object.assign(r[k], { n:cleanNum(x.n), ok:cleanNum(x.ok) }); const lv = cleanNum(x.lv, 3); if(lv) r[k].lv = lv; } }));
   ['rate','crea','seriesDone','tips'].forEach(k=>{ if(k in p && !isObj(p[k])) delete p[k]; else if(p[k]) okKeys(p[k]); });
   numVals(p.cards); numVals(p.treats); if(p.crea) numVals(p.crea); if(p.rate) Object.keys(p.rate).forEach(k=>{ p.rate[k] = cleanNum(p.rate[k], 3); });
   // done marks are just true (tips: what Robi's tour and tips already showed this child, tour.js)
@@ -1061,7 +1061,7 @@ function runLesson(node, items, hooks){
    a miss moves it a little less than a right answer, and the correction round does not take it back */
 function setProgress(){
   const tot = L.node.total || (L.items.length + L.missed.length);
-  const p = Math.min(100, Math.round(100*L.i/tot));
+  const p = L.prog = Math.max(L.prog||0, Math.min(100, Math.round(100*L.i/tot)));      // exercises added on the way (an example, a round of help) do not take it back either
   document.getElementById('fill').style.width = p+'%';
   document.getElementById('rk').style.setProperty('--p', p+'%');
 }

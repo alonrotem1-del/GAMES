@@ -1,7 +1,15 @@
 /* A maths lesson from the inside, with no waiting for luck: every exercise is given its problem, and the answers are typed as a child types them.
    1. the number pad: after a wrong answer the next digit replaces the old one (8, wrong, then 7 is 7 and not 87), ⌫ still takes one digit
       off, a right half of a fraction or of a two-box answer stays, and an answer that is only not in the asked form is written again too;
-   2. a computer's keyboard: digits, the point, Backspace, Tab, Enter; not under a dialog, not after the exercise.
+   2. a computer's keyboard: digits, the point, Backspace, Tab, Enter; not under a dialog, not after the exercise;
+   3. a lesson that adapts, played to its end on real stages: two right in a row go one level up and a miss one down, inside the stage's range;
+      the next lesson starts where this one ended (skills[id].lv), an old save by its strength; six right at the top end the lesson two
+      exercises early, for the same stars, and the celebration says so; under 60% right on a new stage bring one round of help (an example,
+      four easier exercises, no correction round), the stage is done after it, once; a done stage, a gold replay, a challenge and mixed
+      practice are as they were; the rocket never goes back; the parents' day record counts every first try; the levels go on in a lesson
+      that was put away and brought back as plain data;
+   4. the exercise after an example starts half solved: every line but the last, as many as fit above the keypad, never the answer, gone when
+      the whole solution comes; none in a gold replay and none in the next exercise.
    Usage: node math-lesson.js   (prints "math lesson ok") */
 const path = require('path');
 const { chromium } = require('playwright');
@@ -70,6 +78,84 @@ const errs = [], fail = m => { if(errs.length < 40) console.log('✗', m); errs.
     await one(FIELDS); await kb('5', 'Tab', '3'); is('keyboard: Tab goes to the next box', (await look()).v, ['5', '3']); await kb('Enter'); if(!(await look()).right) fail('keyboard: two boxes');
     await one(NUM(7)); await p.evaluate(() => { const o = h('div', 'overlay', '<p>שאלה</p>'); app.appendChild(o); }); await kb('7'); is('keyboard: nothing is typed under a dialog', (await look()).v, ['?']);
     await p.evaluate(() => { document.querySelectorAll('.overlay').forEach(o => o.remove()); L = null; hub(); }); await wait(); if(await p.evaluate(() => padKeys)) fail('keyboard: the listener stayed after the lesson');
+  });
+
+  /* ---------- 3-4. a lesson that adapts ---------- */
+  // plays a stage to the celebration through the real keypad. The problems of every skill are "level + 1 = ?", so the level is seen on the screen.
+  // `right` (a function's text) says how each question goes: (level, k: which question it is, it) => right at the first try?
+  const play = (id, right, o) => p.evaluate(async ([id, right, o]) => {
+    document.querySelectorAll('.overlay').forEach(x => x.remove()); L = null; o = o || {}; const f = eval(right), tick = () => new Promise(r => setTimeout(r, 0)), $ = q => document.querySelector(q), log = [], bar = [];
+    if(!window.__gens){ window.__gens = {}; for(const k of Object.keys(SK)){ window.__gens[k] = SK[k].gen; SK[k].gen = l => ({ type:'num', q:'כמה זה?', expr:`${l} + 1 = ?`, ans:l + 1, sol:[`${l*10} + 10 = ${l*10 + 10}`, `${l} + 1 = ${l + 1}`], hint:'סופרים.' }); } }
+    successHe = async () => {}; const type = async v => { [...document.querySelectorAll('.numpad .key')].find(b => b.textContent === String(v)).click(); $('.btn.check').click(); await tick(); await tick(); };
+    if(o.grade) S.grade = o.grade; if(o.skills) S.math.skills = o.skills; if(o.done) S.math.done = Object.fromEntries(o.done.map(x => [x, true])); S.days = {}; S.stars = 0; S.math.stickers = {};
+    const node = o.node || mathPath(o.g || S.grade).find(n => n.id === id); GOLD_NEXT = !!o.gold; runMath(node); GOLD_NEXT = false;
+    let k = 0; for(let n = 0; n < 80 && !$('.celebrate'); n++){ const it = L.items[L.i]; bar.push(+$('#fill').style.width.replace('%', ''));
+      if(it.t === 'mexample'){ log.push({ ex:$('.excard .mexpr').textContent.trim(), help:!!$('.helpnote') }); $('.stage > .btn-go').click(); await tick(); continue; }
+      const lvl = +$('.stage .mexpr').textContent.trim()[0], ok = !!f(lvl, k, it), beg = $('.begun'); if(!it.retry) k++;
+      log.push({ s:it.skill, l:lvl, ok, retry:it.retry || 0, help:!!it.help, begun:beg ? [...beg.querySelectorAll('.sl')].map(x => x.textContent).join('|') : '' });
+      if(ok) await type(lvl + 1); else { await type(9); const kept = !!$('.begun'); await type(9); if(beg && (!kept || $('.begun'))) log[log.length-1].begunBad = true; $('.sol-go').click(); await tick(); }
+      if(o.pack && L){ L.items = JSON.parse(JSON.stringify(L.items)); L.missed = JSON.parse(JSON.stringify(L.missed)); if(L.i < L.items.length) nextItem(); } }      // put away and brought back
+    const r = S.math.skills[node.skill] || {}, day = S.days[today()] || {};
+    return { log, bar, lv:r.lv, s:r.s, soon:r.due - Date.now() < 13*36e5, n:r.n, done:!!S.math.done[id], stars:L.stars, first:[L.firstOk, L.scored], m:day.m, cele:!!$('.celebrate'), short:/שקיצרנו/.test(($('.celebrate')||{}).textContent || '') };
+  }, [id, right, o]);
+  const own = (r, s) => r.log.filter(x => x.l && !x.retry && !x.help && (!s || x.s === s)).map(x => x.l).join(''), exs = r => r.log.filter(x => x.ex).length, helped = r => r.log.filter(x => x.l && x.help), again = r => r.log.filter(x => x.retry).length;
+  const YES = '() => true', NO = '() => false', rec = (s, o) => Object.assign({ s, n:9, ok:8, due:1, up:'' }, o), ST = 'm-g3.round', SKL = 'g3.round';
+  const base = r => { if(!r.cele) fail('the lesson did not reach its celebration'); if(!r.done) fail('the stage is not marked done'); if(r.bar.some((x, i) => i && x < r.bar[i-1])) fail('the rocket goes back: ' + r.bar.join(' ')); };
+
+  await check('a strong child', async () => {
+    const part = { 'g3.place':rec(2), 'g3.col':rec(2) };
+    let r = await play(ST, YES, { grade:3, skills:part, done:[] }); base(r);
+    is('new stage, all right: the levels', own(r, SKL), '112233'); is('... the two exercises of other stages are left out', own(r), '112233'); is('... for the same eight stars, all right', [r.stars, r.first], [8, [6, 6]]);
+    is('... the next lesson starts at', r.lv, 3); if(!r.short) fail('the celebration does not say the lesson was shorter');
+    r = await play(ST, YES, {}); base(r); is('the next lesson: the levels', own(r, SKL), '333333'); is('... and one of two others; nine stars, as for all nine', [own(r).length, r.stars], [7, 9]); if(exs(r)) fail('an example in the second lesson');
+    r = await play(ST, '(l, k) => k !== 1', { skills:{ [SKL]:rec(4) }, done:[ST] }); base(r); is('an old save, a strong skill: from level 2, a miss at the second', [own(r), r.short, r.lv], ['22112233', false, 3]);
+    r = await play(ST, YES, { skills:{ [SKL]:rec(1) }, done:[ST] }); is('an old save, a weak skill: from level 1, up to 3', [own(r).slice(0, 6), own(r).length, r.stars], ['112233', 6, 7]);
+  });
+  await check('up and down', async () => {
+    let r = await play(ST, 'l => l < 2', { skills:{}, done:[] }); base(r); is('level 2 is too hard: the levels', own(r), '112112'); is('... no round of help at 4 of 6', helped(r).length, 0); is('... and the two come back at the level they were missed, one easier right after a miss', r.log.filter(x => x.retry === 1).map(x => x.l).join(''), '12');
+    is('... the next lesson starts at', r.lv, 1); is('... the day record', r.m, { [SKL]:[6, 4] });
+    r = await play(ST, '(l, k) => k !== 5', { skills:{ [SKL]:rec(2, { lv:2 }) }, done:[ST] }); base(r); is('from the saved level 2: 2 2 3 3 3 and a miss', own(r), '2233332'); is('... ends at', r.lv, 2);
+    r = await play(ST, '(l, k) => ![2, 3].includes(k)', { skills:{ [SKL]:rec(2, { lv:3 }) }, done:[ST], pack:1 }); is('put away after every exercise: 3 3 3 2 1 1 2', own(r), '3332112');
+  });
+  await check('a round of help', async () => {
+    let r = await play(ST, '(l, k) => k < 2 || k > 5', { skills:{}, done:[] }); base(r); const hp = helped(r);
+    is('2 of 6 right: an example, then four exercises at the lowest level', [r.log.filter(x => x.ex && x.help).length, hp.map(x => x.l).join('')], [1, '1111']); is('... with no correction round', again(r), 0); is('... stars for the two and the four', r.stars, 6);
+    is('... the day record has every first try', r.m, { [SKL]:[10, 6] }); if(!r.soon) fail('a hard stage is not due again within half a day'); is('... the next lesson starts at', r.lv, 1);
+    r = await play(ST, NO, { skills:{}, done:[] }); base(r); is('nothing right at all: one round of help, and the stage is done', [helped(r).length, r.done, r.m], [4, true, { [SKL]:[10, 0] }]); if(r.log.length > 22) fail(`a lesson of ${r.log.length} steps`);
+    r = await play(ST, NO, { skills:{ [SKL]:rec(1) }, done:[ST] }); is('a stage that is done: no round of help, the misses come back', [helped(r).length, again(r) > 6], [0, true]);
+    // the lesson ends with exercises of other stages: the help waits for them
+    r = await play(ST, '(l, k, it) => it.skill !== "g3.round" || it.help', { skills:{ 'g3.place':rec(2), 'g3.col':rec(2) }, done:[] }); base(r); is('... after the exercises of the other stages', [r.log.findIndex(x => x.ex && x.help) > r.log.map(x => x.s && x.s !== SKL).lastIndexOf(true), helped(r).length], [true, 4]);
+  });
+  await check('what does not adapt', async () => {
+    let r = await play(ST, NO, { skills:{ [SKL]:rec(4, { lv:3 }) }, done:[ST], gold:1 }); is('a gold replay: the fixed ramp, one easier after a miss', [own(r), r.lv], ['21223232', 3]); if(r.log.some(x => x.begun)) fail('a gold replay is half solved');
+    r = await play(ST, YES, { skills:{ [SKL]:rec(4, { lv:1 }) }, done:[ST], gold:1 }); is('a gold replay, all right: all of it', [own(r), r.short, r.lv], ['22233333', false, 1]);
+    r = await play('m-g3a-x', YES, { skills:{ [SKL]:rec(4, { lv:1 }) }, done:[] }); is('a challenge: ten exercises, levels 2-3', [own(r).length, /1/.test(own(r)), r.short], [10, false, false]);
+    r = await play('mix-3', YES, { node:{ id:'mix-3', kind:'mmix', grade:3, skills:[SKL, 'g3.col'] }, skills:{ [SKL]:rec(4, { lv:1 }), 'g3.col':rec(1) }, done:[] }); is('mixed practice: eight exercises, by strength', [...own(r)].sort().join(''), '22223333');
+    // a warm-up stays in its range, and does not take a level away; quarter hours wait for a strong skill
+    r = await play('m-g5w.g4.fracCmp', YES, { grade:5, g:5, skills:{ 'g4.fracCmp':rec(4, { lv:3 }) }, done:[] }); is('a warm-up: its own two levels', [/3/.test(own(r)), r.lv, r.short], [false, 3, true]);
+    r = await play('m-g5w.g4.fracCmp', NO, { skills:{ 'g4.fracCmp':rec(4, { lv:3 }) }, done:[] }); is('... a hard one lowers it', r.lv, 1);
+    r = await play('m-g2.time', YES, { grade:2, g:2, skills:{}, done:[] }); is('the clock, a new skill: no quarter hours', own(r), '112222');
+  });
+  await check('half solved', async () => {
+    let r = await play(ST, '(l, k) => k !== 0', { grade:3, g:3, skills:{}, done:[] }); const q = r.log.filter(x => x.l);
+    is('the exercise after the example shows its first line', q[0].begun, '10 + 10 = 20'); if(q.slice(1).some(x => x.begun)) fail('a later exercise is half solved too'); if(q[0].begunBad) fail('the start of the solution goes with the first miss, or stays with the whole solution');
+    r = await play(ST, NO, { skills:{}, done:[] }); is('one more look at an example: the next one is half solved again', r.log.filter((x, i) => i && r.log[i-1].ex && x.l && x.s === SKL).every(x => x.begun), true);
+    // the real problems: on small and large screens all of the shown lines are in view, with the exercise, and none says the answer
+    await p.evaluate(() => { for(const k of Object.keys(window.__gens)) SK[k].gen = window.__gens[k]; });
+    for(const [w, ht] of [[320, 568], [360, 740], [820, 1086]]){ await p.setViewportSize({ width:w, height:ht }); await wait(150);
+      const bad = await p.evaluate(async () => { const out = [], fr = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 30))); let shown = 0;
+        for(const [id, l] of [['g5.div2d', 2], ['g5.fracCmp', 3], ['g1.word', 1], ['g5.decAS', 3], ['g3.ops', 3], ['g4.box', 2], ['g2.time', 1], ['g5.fracAS', 2]]) for(let i = 0; i < 3; i++){
+          document.querySelectorAll('.overlay').forEach(x => x.remove()); runLesson({ id:'t', kind:'mlearn', grade:5, skill:id }, [{ t:'mexample', skill:id, noStar:true }, { t:'math', skill:id, lvl:l, key:id }], { finish(){}, back(){} }); L.i = 1; nextItem(); await fr();
+          const st = document.getElementById('stage'), b = st.querySelector('.begun'); if(!b) continue; shown++; const R = e => e.getBoundingClientRect(), d = st.querySelector('.dock'), x = st.querySelector('.mexpr') || st.querySelector('.prompt');
+          if(R(b).bottom > (d ? R(d).top : R(st).bottom) + 1 || R(x).top < R(st).top - 1) out.push(`${id} L${l}: ${Math.round(R(b).bottom)} / ${Math.round(d ? R(d).top : R(st).bottom)}, the exercise at ${Math.round(R(x).top)} / ${Math.round(R(st).top)}`); }
+        L = null; hub(); return { out, shown }; });
+      bad.out.forEach(x => fail(`${w}x${ht}: the start of the solution is not in view: ${x}`)); if(bad.shown < 6) fail(`${w}x${ht}: only ${bad.shown} exercises are half solved`); }
+    await p.setViewportSize({ width:360, height:740 });
+  });
+  await check('the saved level', async () => {
+    const r = await p.evaluate(() => { const q = newProfile({ name:'גל', grade:3 }); q.math.skills = { 'g3.col':{ s:2, n:9, ok:7, due:5, up:'', lv:2 }, 'g3.ops':{ s:2, n:9, ok:7, due:5, up:'', lv:'9' }, 'g3.pi':{ s:2, n:9, ok:7, due:5, up:'' }, 'g3.rem':{ s:1, n:1, ok:1, due:0, up:'', lv:'<b>' } };
+      const f = fixProfile(JSON.parse(JSON.stringify(q))).math.skills; return Object.values(f).map(x => 'lv' in x ? x.lv : '-').join(' '); });
+    is('a save is read: the level 1-3 or none', r, '2 3 - -');
   });
 
   await browser.close();

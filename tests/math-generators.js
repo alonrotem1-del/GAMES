@@ -5,10 +5,10 @@ const fs=require('fs'), path=require('path'), ROBI = path.join(__dirname,'..','r
 const pre = `
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)); const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-let S={gender:'m',grade:5,math:{skills:{},done:{},stickers:{}}}; const G=(m,f)=>S&&S.gender==='f'?f:m; const EX={}; const GRADES=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳'];
+let S={gender:'m',grade:5,math:{skills:{},done:{},stickers:{}}}; const G=(m,f)=>S&&S.gender==='f'?f:m; const EX={}; const GRADES=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳']; let L=null, GOLD_NEXT=false;
 `;
 const code = pre + fs.readFileSync(path.join(ROBI,'math.js'),'utf8') + `\n;return {SK, MUNITS, WARMUP, OLD_WARMUP, TRACKS, WARM_GATE, TRACK_OPEN, MATH_V, mathPath, mathState, mathNext, mathMigrate,
-  mathProgress, buildMath, mathDue, checkFrac, fmt, colSteps, NAMES_M, NAMES_F, FR_PL, visDots, visBlocks, solLine, mathHintHTML, clockSVG, triSides, shapeArea, barSVG2, boxSVG, setS: v => { S = v; }};`;
+  mathProgress, buildMath, mathDue, checkFrac, fmt, colSteps, NAMES_M, NAMES_F, FR_PL, visDots, visBlocks, solLine, mathHintHTML, clockSVG, triSides, shapeArea, barSVG2, boxSVG, solStart, stairLv, mathEarly, mathHelp, setS: v => { S = v; }, setL: v => { L = v; }, setGold: v => { GOLD_NEXT = v; }};`;
 const O = new Function(code)(), {SK, MUNITS, checkFrac, fmt, colSteps} = O;
 // the real heTime (core.js) and PD_FAMILY / pdFamily (parents.js), taken from their files
 const coreSrc = fs.readFileSync(path.join(ROBI,'core.js'),'utf8'), parSrc = fs.readFileSync(path.join(ROBI,'parents.js'),'utf8');
@@ -135,6 +135,19 @@ if(sums < 100000) bad('sol', null, `only ${sums} sums were found in the solution
     if(p.type!=='col' || p.a<10 || p.a>99 || p.b<10 || p.b>99 || p.ans>99 || p.ans<1) bad('g2.col', l, 'not two-digit numbers up to 100', p);
     if(n !== (l===1 ? 0 : 1) || (l===2 && p.op!=='+') || (l===3 && p.op!=='−')) bad('g2.col', l, `carries or borrows ${n} times`, p); }
   if(!ops['+'] || !ops['−']) bad('g2.col', 1, 'not both adding and taking away'); }
+
+/* the start of a solution that the child finishes (the first exercise after an example): lines of the solution, in order, never the last one, and
+   never one that says the answer; there is one for a good part of the skills, and none for a column or for a choice of two */
+{ const val = t => strip(t).replace(/(\d),(?=\d{3})/g,'$1'), num = (t, a) => new RegExp(`(^|[^\\d.])${String(a).replace('.','\\.')}(?![\\d]|\\.\\d|\\/\\d)`).test(val(t)); let with_ = 0;
+  for(const id of all) for(const l of [1,2,3]){ let n = 0; for(let i=0;i<400;i++){ const p = SK[id].gen(l), b = O.solStart(p); if(!b.length) continue; n++;
+      if(b.some((x,j)=>x!==p.sol[j]) || b.length>=p.sol.length || b.length>4) bad(id, l, 'not the start of the solution', p);
+      if(p.type==='col' || (p.type==='mc' && p.opts.length<3)) bad(id, l, 'a start where there should be none', p);
+      if(p.type==='num' && b.some(t=>num(t, p.ans))) bad(id, l, 'the start says the answer: ' + b.map(strip).join(' / '), p);
+      if(p.type==='fields' && b.some(t=>p.fields.some(f=>num(t, f.ans)))) bad(id, l, 'the start says a part of the answer: ' + b.map(strip).join(' / '), p);
+      if(p.type==='frac' && b.some(t=>new RegExp(`(^|\\D)${p.an}/${p.ad}(?!\\d)`).test(strip(t.replace(/<span class="mw">(\d+)<\/span>/g, '$1 '))))) bad(id, l, 'the start says the answer: ' + b.map(strip).join(' / '), p);
+      if(p.type==='mc' && !p.pics && b.some(t=>strip(t).includes(strip(p.opts[p.ans])))) bad(id, l, 'the start says the right choice: ' + b.map(strip).join(' / '), p); }
+    if(n > 40) with_++; }
+  if(with_ < 80) bad('start', null, `only ${with_} levels have a start to show`); }
 
 /* no skill can be passed with one button, or by learning a few exercises by heart: no answer is right in more than 60% of a level's exercises, no
    place among the choices either, and a level has at least 12 different exercises, but for those that are few by their nature (a shape with
@@ -370,9 +383,28 @@ for(const g of [1,2,3,4,5,6]){
     O.buildMath(O.mathPath(2).find(x=>x.id==='m-g2.time')).forEach(it=>{ if(it.skill==='g2.time' && it.lvl>2) bad('late', null, 'quarter hours before s ≥ 3'); });
     P.math.skills['g2.time'].s = 6; O.buildMath(O.mathPath(2).find(x=>x.id==='m-g2d-x')).forEach(it=>{ if(it.skill==='g2.time' && it.lvl>2) bad('late', null, 'quarter hours in the clock challenge'); if(![1,2,3].includes(it.lvl)) bad('late', null, 'level'); }); }
   { const P = kid(2); O.setS(P); P.math.skills['g2.time'] = {s:4, n:9, ok:9, due:0, up:''}; let q = 0;
-    for(let k=0;k<200;k++) O.buildMath(O.mathPath(2).find(x=>x.id==='m-g2.time')).forEach(it=>{ if(it.lvl===3) q++; });
+    for(let k=0;k<200;k++) O.buildMath(O.mathPath(2).find(x=>x.id==='m-g2.time')).forEach(it=>{ if(it.ad && it.lvl===2 && it.hi===3) q++; });
     if(!q) bad('late', null, 'a strong child (s ≥ 3) never meets the quarter hours'); }
   if(!u.late || !u.chal) bad('late', null, 'g2d has no late/chal'); }
+/* a lesson that adapts, 12,000 lessons of children of every strength on every stage: the level stays in the stage's range and moves one step at a
+   time, two right in a row raise it and a miss lowers it; right all the way = as many stars as with nothing left out; help comes once, only on a
+   new stage with under 60% right, and never in a gold replay; the saved level starts the next lesson. (The real screens: math-lesson.js) */
+{ let helps = 0, cuts = 0; for(let k=0;k<12000;k++){ const g = 1 + k%6, P = kid(g); O.setS(P); const nodes = O.mathPath(g).filter(n=>n.kind==='mlearn'), node = nodes[R(0, nodes.length-1)], gold = k%7===0, p = [1, .9, .7, .4, .1][k%5], done = k%3===0;
+    if(done) P.math.done[node.id] = true; node.unit.skills.forEach(x=>{ if(Math.random()<.5) P.math.skills[x] = {s:R(0,6), n:R(0,9), ok:0, due:0, up:''}; if(P.math.skills[x] && Math.random()<.5) P.math.skills[x].lv = R(1,3); });
+    const r = P.math.skills[node.skill], late = (node.unit.late||[]).includes(node.skill) && !(r && r.s>=3), [lo, hi] = node.lv || [1, late ? 2 : 3];
+    O.setGold(gold); const items = O.buildMath(node); O.setGold(false); const L = {node, items, i:0, stars:0, gold}, total = items.filter(x=>x.t==='math').length; O.setL(L);
+    if(items.some(x=>x.ad) === gold) bad(node.id, null, gold ? 'a gold replay adapts' : 'the stage does not adapt');
+    const want = r && r.n ? Math.min(hi, Math.max(lo, r.lv || (r.s>=3 ? 2 : 1))) : lo; if(!gold && items.find(x=>x.ad).lvl !== want) bad(node.id, null, `starts at ${items.find(x=>x.ad).lvl}, not ${want}: ${JSON.stringify(r)}`);
+    let prev = null, run = 0, all = true, steps = 0; for(; L.i < L.items.length; L.i++){ const it = L.items[L.i]; if(++steps > 40){ bad(node.id, null, 'a lesson with no end'); break; } if(it.t!=='math') continue;
+      const lvl = it.ad ? O.stairLv(it.skill, L.items.slice(0, L.i)) || it.lvl : it.lvl; it.at = lvl;
+      if(it.ad){ if(lvl<lo || lvl>hi) bad(node.id, null, `level ${lvl}, range ${lo}-${hi}`); if(prev!=null){ const w = !prev.ok ? Math.max(lo, prev.l-1) : run===2 ? Math.min(hi, prev.l+1) : prev.l; if(run===2) run = 0; if(lvl!==w) bad(node.id, null, `level ${lvl} after ${prev.l} ${prev.ok}, not ${w}`); } }
+      if(it.help && !(it.lvl>=lo && it.lvl<=Math.max(lo, hi-1))) bad(node.id, null, 'the help is not easier');
+      it.won = Math.random()<p; if(it.won) L.stars++; else all = false; if(it.ad){ run = it.won ? run+1 : 0; prev = {l:lvl, ok:it.won}; }
+      const own = L.items.filter(x=>x.ad), last = L.i===L.items.length-1; O.mathEarly(it); const cut = it.cut || 0; if(cut){ cuts++; if(gold || !it.won || lvl!==hi || cut>2) bad(node.id, null, 'cut short for no reason'); }
+      const h = O.mathHelp(it); if(h){ helps++; if(gold || done || !last || own.filter(x=>x.won).length/own.length >= .6 || L.items.filter(x=>x.help).length!==5) bad(node.id, null, 'help for no reason'); }
+      else if(last && !gold && !done && !L.items.some(x=>x.help) && own.filter(x=>x.won).length/own.length < .6) bad(node.id, null, 'no help under 60%'); }
+    if(all && L.stars!==total) bad(node.id, null, `all right: ${L.stars} stars of ${total}`); }
+  if(helps<800 || cuts<800) bad('adapt', null, `help ${helps}, cut ${cuts}: the check sees too little`); O.setL(null); }
 // mixed practice: at most 8 skills, the most overdue first, from both tracks
 { const P = kid(3); O.setS(P); MUNITS[3].flatMap(u=>u.skills).forEach((x,i)=>{ P.math.skills[x] = {s:2, n:3, ok:3, due:1000+i, up:''}; });
   const d = O.mathDue(3); if(d.length!==8) bad('mix', null, 'not 8: ' + d.length); if(new Set(d).size!==d.length) bad('mix', null, 'a skill twice');

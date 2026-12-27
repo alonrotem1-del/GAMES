@@ -566,6 +566,8 @@ button.readme{border:none;font-family:inherit}
 .mhint.spent{visibility:hidden}   /* a step hint that is done keeps its room */
 .stage:has(.colcard)>.mhint:not(.sol){font-size:16px;min-height:calc(3em + 24px)}   /* a column hint is two lines at most: its room is kept from the start */
 .mhint .sl{font-size:22px;margin-top:4px}
+.mhint.begun{display:flex;flex-wrap:wrap;align-items:center;gap:2px 22px;padding:10px 14px}   /* the start of a solution, shown before the child answers: sums side by side */
+.mhint.begun b{width:100%;font-size:15px} .mhint.begun .sl{font-size:20px;margin:0} .mhint.begun .sl.he{font-size:16px}
 .mhint .sl.he{font-size:17px}
 .mhint .ans{margin-top:8px;font-family:var(--display);font-weight:700;font-size:22px}
 .excard{background:var(--paper);color:var(--ink);border-radius:var(--r-l);padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 7px 0 var(--paper-deep)}
@@ -803,7 +805,7 @@ button.readme{border:none;font-family:inherit}
   .pies svg{width:64px;height:64px}
   .vdots{font-size:24px}
   .blocks{--u:10px}
-  .dock .key{height:44px;font-size:24px}
+  .dock .key{height:44px;font-size:24px} .mhint.begun{padding:7px 12px} .mhint.begun .sl{font-size:18px} .mhint.begun .sl.he{font-size:15px}
   .dock .fbox{height:52px;font-size:30px}
   .dock .mfields.frac .fbox{height:42px}
   .dock .btn.check{padding:12px 20px;font-size:21px}

@@ -1223,7 +1223,9 @@ const MATH_LOOK = {
    ========================================================= */
 /* a warm-up skill plays only its own [lo, hi]; a "late" skill (u.late) plays level 3 only once it is strong (s ≥ 3) and never in its
    world's challenge; a world's challenge picks from u.chal. Every item carries lo: the level drop after a miss (EX.math) stops at lo,
-   and the worked example starts at lo */
+   and the worked example starts at lo.
+   A stage's own exercises adapt to the child (ad): the first is at the level of the end of the last lesson (skills[id].lv), and from there the
+   level moves between lo and hi (stairLv). A gold replay does not: it is the same challenge for everyone, on the fixed ramp */
 function buildMath(node){
   const items=[], late = (u, x) => !!(u && u.late && u.late.includes(x));
   const range = (u, x) => { if(u && u.lv && u.lv[x]) return u.lv[x]; const r=S.math.skills[x]; return [1, late(u,x) && !(r && r.s>=3) ? 2 : 3]; };
@@ -1231,8 +1233,8 @@ function buildMath(node){
     const r=S.math.skills[node.skill], s=r?r.s:0, first = !r || !r.n;
     const [lo,hi] = range(node.unit, node.skill), cl = l => Math.min(hi, Math.max(lo, l));
     if(first) items.push({t:'mexample', skill:node.skill, noStar:true, lo});
-    const ramp = first ? [1,1,1,1,2,2] : s>=3 ? [2,2,2,3,3,3,3,3] : [1,1,2,2,2,3,3];
-    ramp.forEach(l=>items.push({t:'math', skill:node.skill, lvl:cl(l), key:node.skill, lo}));
+    const ramp = first ? [1,1,1,1,2,2] : s>=3 ? [2,2,2,3,3,3,3,3] : [1,1,2,2,2,3,3], start = cl(!first && r.lv || ramp[0]);
+    ramp.forEach(l=>items.push(GOLD_NEXT ? {t:'math', skill:node.skill, lvl:cl(l), key:node.skill, lo} : {t:'math', skill:node.skill, lvl:start, key:node.skill, lo, hi, ad:1}));
     const others = node.unit.skills.filter(x=>x!==node.skill && S.math.skills[x] && S.math.skills[x].n);
     shuffle(others).slice(0,2).forEach(x=>{ const [a,b]=range(node.unit,x); items.push({t:'math', skill:x, lvl:Math.min(b,Math.max(a,2)), key:x, lo:a}); });
   } else if(node.kind==='mchal'){
@@ -1248,6 +1250,58 @@ function buildMath(node){
   }
   return items;
 }
+/* ---------- a lesson that adapts ----------
+   Two exercises in a row right at the first try: one level up. A miss: one level down. It is all worked out from the exercises already answered
+   (it.at: the level it was played at, it.won: right at the first try), so nothing but the lesson's items has to be kept. The exercises that
+   come back in the correction round do not count. 0: none of this skill was answered yet */
+function stairLv(skill, items){
+  let lv = 0, run = 0;
+  items.forEach(x=>{ if(!x.ad || x.retry || x.skill!==skill || x.won==null) return;
+    if(!x.won){ lv = Math.max(x.lo, x.at-1); run = 0; } else if(++run===2){ lv = Math.min(x.hi, x.at+1); run = 0; } else lv = x.at; });
+  return lv;
+}
+const EARLY_RUN = 6, EARLY_CUT = 2, HELP_UNDER = .6, HELP_N = 4;
+/* six right in a row, the last one at the top level: the lesson ends two exercises early (of its own, else of the other stages'), and their two
+   stars are given all the same, so that a strong child never gets less for it */
+function mathEarly(it){
+  const past = L.items.slice(0, L.i+1).filter(x=>x.t==='math' && !x.retry).slice(-EARLY_RUN);
+  if(!it.ad || it.retry || it.at<it.hi || past.length<EARLY_RUN || !past.every(x=>x.won) || L.items.some(x=>x.cut)) return;
+  const left = L.items.slice(L.i+1).filter(x=>x.t==='math'), out = left.filter(x=>x.ad).concat(left.filter(x=>!x.ad)).slice(0, EARLY_CUT);
+  if(out.length){ L.items = L.items.filter(x=>!out.includes(x)); it.cut = out.length; L.stars += out.length; }
+}
+/* the last exercise of a new stage was answered, and fewer than 60% of the stage's were right at the first try: a short round of help comes before
+   the stage closes, a worked example and four exercises one level easier. It takes the place of the correction round (EX.mexample): the same
+   hard ones again would only make the lesson longer. Once a lesson, and the stage closes after it however it went */
+function mathHelp(it){
+  const n = L.node, own = L.items.filter(x=>x.ad && !x.retry);
+  if(L.gold || n.kind!=='mlearn' || S.math.done[n.id] || !own.length || it.retry || L.i<L.items.length-1 || L.items.some(x=>x.help) || own.filter(x=>x.won).length >= own.length*HELP_UNDER) return false;
+  const {skill, lo} = own[0], lvl = Math.max(lo, stairLv(skill, own)-1);
+  L.items.push({t:'mexample', skill, noStar:true, again:true, help:1, lvl, lo});
+  for(let i=0;i<HELP_N;i++) L.items.push({t:'math', skill, lvl, lo, help:1});
+  return true;
+}
+/* the first exercise after a worked example comes half solved: every line of its solution but the last. Only lines that do not say the answer
+   (its number, a fraction worth the same, a word or a number that only the right choice has), and not in a column exercise, where every column has
+   its own help, nor for a choice of two, where a word about one of them settles it */
+function solStart(p){
+  if(p.type==='col' || (p.type==='mc' && p.opts.length<3)) return [];
+  const text = t => String(t).replace(/<span class="mw">(\d+)<\/span>/g,'$1 ').replace(/<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g,'$1/$2').replace(/<[^>]+>/g,'');
+  const vals = t => [...text(t).replace(/(\d),(?=\d{3})/g,'$1').matchAll(/(?:(\d+) )?(\d+)\/(\d+)|\d+(?:\.\d+)?/g)].map(m=>m[3] ? +(m[1]||0) + m[2]/m[3] : +m[0]);
+  const ans = p.type==='fields' ? p.fields.map(f=>f.ans) : p.type==='frac' ? [p.an/p.ad] : /^(num|nl)$/.test(p.type) ? [p.ans] : [];
+  const toks = t => text(t).split(/[^\u05d0-\u05ea\d.,\/]+/).map(x=>x.replace(/[.,]$/,'')).filter(Boolean), wrong = p.type==='mc' && !p.pics ? p.opts.filter((_,i)=>i!==p.ans).flatMap(toks) : [];
+  const own = p.type==='mc' && !p.pics ? toks(p.opts[p.ans]).filter(x=>!wrong.includes(x)) : [];
+  const says = t => ans.some(a=>vals(t).some(v=>Math.abs(v-a)<1e-9)) || (own.length ? toks(t).some(x=>own.includes(x)) : p.type==='mc' && !p.pics && text(t).includes(text(p.opts[p.ans])));
+  const lines = (p.sol||[]).slice(0,-1), k = lines.findIndex(says);
+  return (k<0 ? lines : lines.slice(0,k)).slice(0,4);      // (a long division has eight: its first steps are enough)
+}
+/* the lines take only the room there is above the keypad (or with all the answers in view): the last ones go until they fit. An exercise written
+   as a sum may move up to the top of the screen, over "כמה זה?"; one that is told in the question stays under its question */
+function startFit(st, start, sum){
+  const dock = st.querySelector('.dock'), low = dock ? start : st.lastElementChild, y = e => e.offsetTop - (e.offsetParent===st ? 0 : st.offsetTop);
+  const over = () => y(low) + low.offsetHeight + 14 - (st.clientHeight - (dock ? dock.offsetHeight : 0)), spare = sum ? Math.max(0, y(sum) - 4) : 0;
+  while(over() > spare){ const l = start.querySelectorAll('.sl'); if(l.length<2){ start.remove(); return; } l[l.length-1].remove(); }
+  st.scrollTop = Math.max(0, over());
+}
 function mathFinish(L){
   const n=L.node, now=Date.now(), t=today();
   Object.entries(L.mstat||{}).forEach(([id,st])=>{
@@ -1256,6 +1310,12 @@ function mathFinish(L){
     else { r.s=Math.max(1, r.s-1); r.due=now+DAY_MS(1)/2; }
     r.up=t;
   });
+  // where the next lesson of this stage starts. A lesson that stops below level 3 (a warm-up) does not take a higher level away
+  const own = L.items.find(x=>x.ad), lv = own ? stairLv(own.skill, L.items) : 0;
+  if(lv){ const r = srec(own.skill); if(!(lv===own.hi && r.lv>lv)) r.lv = lv; }
+  // the parents' record (parents.js) knows a miss by its copy in the correction round: a miss with none (help came instead) gets one here
+  const miss = {}; L.items.forEach(x=>{ if(x.t==='math' && x.won!=null) miss[x.skill] = (miss[x.skill]||0) + (x.retry ? x.retry===1 ? -1 : 0 : x.won ? 0 : 1); });
+  Object.entries(miss).forEach(([skill, k])=>{ while(k-->0) L.items.push({t:'math', skill, retry:1}); });
   let bonus=0, sticker=null, pack=false;
   const ms0 = mathState(n.grade), wasGate = n.kind!=='mmix' && ms0.gate, warmAll = () => ms0.warm.length && ms0.warm.every(x=>S.math.done[x.id]), wasWarm = warmAll();
   const fresh = n.kind!=='mmix' && !S.math.done[n.id];
@@ -1269,7 +1329,7 @@ function mathFinish(L){
   const got = rewardLesson(bonus, fresh);
   const stats = Object.entries(L.mstat||{}).map(([id,st])=>`<span class="chip">${SK[id].icon} ${SK[id].name} · ${st.ok}/${st.n}</span>`).join('');
   const spoke = celebrate({ stars:got, title: S.gender==='f' ? 'כל הכבוד, אלופה!' : 'כל הכבוד, אלוף!', sticker, pack,
-    chips: (stats?`<div class="chips">${stats}</div>`:'') + (opened ? `<p class="note opened">${opened}</p>` : ''), back: ()=>mathMap(n.grade) });
+    chips: (stats?`<div class="chips">${stats}</div>`:'') + (L.items.some(x=>x.cut) ? '<p class="note">הלכת כל כך טוב שקיצרנו את השיעור! 🚀</p>' : '') + (opened ? `<p class="note opened">${opened}</p>` : ''), back: ()=>mathMap(n.grade) });
   if(said && S.settings.heAudio && !spoke) setTimeout(()=>{ if(document.querySelector('.opened')) sayHe(said); }, 900);
 }
 
@@ -1327,13 +1387,16 @@ function mathSays(p){
     answer:mathAnsSay(p), example:mathExSay(p) };
 }
 EX.mexample = (st, it, done) => {
+  if(it.help) L.missed = [];      // a round of help comes instead of the correction round (mathHelp)
   const sk = SK[it.skill]; let p = sk.gen(it.again && it.lvl || it.lo || 1);      // a new skill's example is at its lowest level; one more look, at the level just missed
   // a column exercise shows the method at work: an example with a carry or a borrow (level 1 of g3.col has none), at the level just missed if it had one
   if(p.type==='col') for(let t=0;t<60;t++){ const q = sk.gen(it.lvl>1 && t<30 ? it.lvl : 2); if(q.type!=='col') continue; p = q;
     if(colSteps(q.a, q.b, q.op).steps.some(s=>s.carry || (s.marks||[]).length)) break; }
   const cc = it.again ? null : coach('mexample');      // the first worked example ever: what to do with it (tour.js)
   const dot = /[?!.]$/.test(sk.name) ? '' : '.';       // "מה בא אחרי?" gets no "." after it
-  st.appendChild(prompt(it.again ? `בוא${S.gender==='f'?'י':''} נסתכל שוב על דוגמה פתורה 👀 זה עוזר!` : cc ? `נושא חדש: <b>${sk.name}</b>${dot} ${esc(cc.t)}` : `נושא חדש: <b>${sk.name}</b>${dot} קודם דוגמה פתורה 👀`, ''));
+  const again = `בוא${S.gender==='f'?'י':''} נסתכל שוב על דוגמה פתורה 👀 זה עוזר!`;
+  st.appendChild(prompt(it.again ? again : cc ? `נושא חדש: <b>${sk.name}</b>${dot} ${esc(cc.t)}` : `נושא חדש: <b>${sk.name}</b>${dot} קודם דוגמה פתורה 👀`, ''));
+  if(it.help) st.appendChild(h('div','note helpnote', `🤝 עוד סיבוב קצר ביחד: דוגמה, ואחריה ${HELP_N} תרגילים קלים יותר`));
   const c = h('div','excard');
   c.innerHTML = `<div class="mq">${p.q}</div>${p.expr?`<div class="mexpr">${XP(p.expr)}</div>`:''}${p.vis?`<div class="mvis">${p.vis}</div>`:''}${p.type==='col'?`<div class="mvis colcard">${colSolved(p)}</div>`:''}
     <div class="mhint sol"><b>ככה פותרים:</b>${(p.sol||[]).map(solLine).join('')}<div class="ans">התשובה: ${ansHTML(p)}</div></div>
@@ -1342,7 +1405,7 @@ EX.mexample = (st, it, done) => {
   const b = h('button','btn btn-go btn-wide', G('הבנתי! עכשיו אני ⬅','הבנתי! עכשיו אני ⬅')); b.onclick=()=>{ SFX.tap(); done(true); };
   st.appendChild(b);
   if(cc) L.coach = cc;
-  const spoken = cc ? `נושא חדש: ${sk.name}${dot} ${cc.t}` : S.settings.heAudio ? `נושא חדש: ${sk.name}` : '', my = ++CUE;
+  const spoken = cc ? `נושא חדש: ${sk.name}${dot} ${cc.t}` : !S.settings.heAudio ? '' : it.again ? again : `נושא חדש: ${sk.name}`, my = ++CUE;      // (one more look at an example is not a new topic)
   // Hebrew instructions on: a question in words is read too, with its answer, as one line in words (mathExSay; the rule of mathCue, which reads
   // the questions after it). Where nothing here can say that line (no Hebrew voice, and its numbers are not recorded) but the question alone is
   // recorded, the question plays alone, as before the answers were read
@@ -1354,7 +1417,9 @@ EX.mexample = (st, it, done) => {
 };
 EX.math = (st, it, done) => {
   const sk = SK[it.skill];
-  let lvl = it.lvl; if(L.lastOk===false && lvl > (it.lo||1)) lvl--;      // one level easier after a miss, never under the item's lowest
+  // a stage's own exercise is at the child's level now (stairLv). One that comes back, or is of another stage: one level easier after a miss, never under the item's lowest
+  let lvl = it.ad ? it.retry ? it.at : stairLv(it.skill, L.items.slice(0, L.i)) || it.lvl : it.lvl; if((!it.ad || it.retry) && L.lastOk===false && lvl > (it.lo||1)) lvl--;
+  it.at = lvl;
   const p = sk.gen(lvl); L.curP = p;
   L.mstat = L.mstat || {};
   const ms = L.mstat[it.skill] || (L.mstat[it.skill]={n:0, ok:0});
@@ -1365,6 +1430,9 @@ EX.math = (st, it, done) => {
   st.appendChild(pr);
   if(p.expr) st.appendChild(h('div','mexpr', XP(p.expr)));
   if(p.vis) st.appendChild(h('div','mvis', p.vis));
+  // right after a worked example the exercise is half solved, and the child finishes it (shown, not read aloud)
+  const prev = L.items[L.i-1], begun = prev && prev.t==='mexample' && prev.skill===it.skill && !L.gold ? solStart(p) : [];
+  const start = h('div','mhint begun', `<b>ההתחלה כבר פתורה:</b>${begun.map(solLine).join('')}`); if(begun.length) st.appendChild(start);
   const box = h('div','mhint'); box.hidden = true;
   box.onclick = ()=>{ if(!box.hidden && !box.classList.contains('sol') && S.settings.heAudio) sayHe(heMath(box.innerHTML)); };      // a tap says the hint again
   let wrong = 0, over = false;
@@ -1382,13 +1450,15 @@ EX.math = (st, it, done) => {
     box.hidden=false; box.className='mhint';
     box.innerHTML = mathHintHTML(p, t); reveal();
     if(S.settings.heAudio){ ++CUE; sayHe(heMath(box.innerHTML)); } };      // a child who cannot read yet hears the hint (CUE: a waiting cue says nothing over it)
-  const finish = ok => { if(over) return; over = true; ms.n++; if(ok) ms.ok++;
-    L.missRow = ok ? 0 : (L.missRow||0)+1;
-    if(L.missRow>=2){ L.missRow=0; L.items.splice(L.i+1, 0, {t:'mexample', skill:it.skill, noStar:true, again:true, lvl, lo:it.lo}); }
+  const me = L;      // a right answer still being praised as the child leaves says nothing to the next lesson
+  const finish = ok => { if(over || L!==me) return; over = true; ms.n++; if(ok) ms.ok++; it.won = ok;
+    L.missRow = ok ? 0 : (L.missRow||0)+1; mathEarly(it);
+    if(mathHelp(it)) L.missRow=0;
+    else if(L.missRow>=2){ L.missRow=0; L.items.splice(L.i+1, 0, {t:'mexample', skill:it.skill, noStar:true, again:true, lvl, lo:it.lo}); }
     done(ok); };
   const showSolution = () => {
     const t = document.getElementById('toast'); if(t) t.classList.remove('show');   // a "try again" toast must not sit over the solution or its button
-    box.hidden=false; box.className='mhint sol'; box.style.minHeight='';
+    box.hidden=false; box.className='mhint sol'; box.style.minHeight=''; start.remove();
     const sc = coach('msol');      // the first worked solution ever: read it, then the green button (tour.js)
     box.innerHTML = `${sc ? `<p class="coach">${esc(sc.t)}</p>` : ''}<b>ככה פותרים:</b>${(p.sol||[]).map(solLine).join('')}<div class="ans">התשובה: ${ansHTML(p)}</div>`;
     input.reveal(); setPowers({});
@@ -1421,6 +1491,7 @@ EX.math = (st, it, done) => {
   };
   st.appendChild(box);                       // hint / solution sit above the keypad
   const input = MATH_INPUT[p.type](st, p, cb, it);
+  if(begun.length) startFit(st, start, st.querySelector('.mexpr'));
   if(input.step){ box.hidden = false; box.classList.add('spent'); }   // the room for the column hints is kept from the start: the grid never jumps
   setPowers({ hint: ()=>{ if(!box.hidden && !box.classList.contains('spent')) return false; showHint(); }, half: input.half||null });
   mathCue(p, c);
