@@ -1972,23 +1972,23 @@
   "tag": "try"
  },
  {
-  "text": "Is it mom?",
+  "text": "Is this Mom?",
   "tag": "q"
  },
  {
-  "text": "It is mom.",
+  "text": "This is Mom.",
   "tag": "q"
  },
  {
-  "text": "Yes! It is mom.",
+  "text": "Yes! This is Mom.",
   "tag": "q"
  },
  {
-  "text": "No! It is mom.",
+  "text": "No! This is Mom.",
   "tag": "q"
  },
  {
-  "text": "Try again! Is it mom?",
+  "text": "Try again! Is this Mom?",
   "tag": "try"
  },
  {
@@ -2004,23 +2004,23 @@
   "tag": "try"
  },
  {
-  "text": "Is it dad?",
+  "text": "Is this Dad?",
   "tag": "q"
  },
  {
-  "text": "It is dad.",
+  "text": "This is Dad.",
   "tag": "q"
  },
  {
-  "text": "Yes! It is dad.",
+  "text": "Yes! This is Dad.",
   "tag": "q"
  },
  {
-  "text": "No! It is dad.",
+  "text": "No! This is Dad.",
   "tag": "q"
  },
  {
-  "text": "Try again! Is it dad?",
+  "text": "Try again! Is this Dad?",
   "tag": "try"
  },
  {
@@ -2068,23 +2068,23 @@
   "tag": "try"
  },
  {
-  "text": "Is it grandma?",
+  "text": "Is this Grandma?",
   "tag": "q"
  },
  {
-  "text": "It is grandma.",
+  "text": "This is Grandma.",
   "tag": "q"
  },
  {
-  "text": "Yes! It is grandma.",
+  "text": "Yes! This is Grandma.",
   "tag": "q"
  },
  {
-  "text": "No! It is grandma.",
+  "text": "No! This is Grandma.",
   "tag": "q"
  },
  {
-  "text": "Try again! Is it grandma?",
+  "text": "Try again! Is this Grandma?",
   "tag": "try"
  },
  {
@@ -2100,23 +2100,23 @@
   "tag": "try"
  },
  {
-  "text": "Is it grandpa?",
+  "text": "Is this Grandpa?",
   "tag": "q"
  },
  {
-  "text": "It is grandpa.",
+  "text": "This is Grandpa.",
   "tag": "q"
  },
  {
-  "text": "Yes! It is grandpa.",
+  "text": "Yes! This is Grandpa.",
   "tag": "q"
  },
  {
-  "text": "No! It is grandpa.",
+  "text": "No! This is Grandpa.",
   "tag": "q"
  },
  {
-  "text": "Try again! Is it grandpa?",
+  "text": "Try again! Is this Grandpa?",
   "tag": "try"
  },
  {
