@@ -443,7 +443,7 @@ const cleanHe = t => String(t).replace(/<span class="n"[^>]*>([^<]*)<\/span>/g,'
 /* the recorded Hebrew sentences of a line (the keys of voice/he.js; tools/voice/he collects them with this very function): no tags or emoji,
    no vowel marks (the maqaf stays), no space before a sign, split after . ! ? … and after ':' when a space follows ("נושא חדש:", "התשובה:") */
 const heParts = t => cleanHe(t).replace(/[֑-ֽֿ-ׇ]/g,'').replace(/\s+([.,!?:;…])/g,'$1').replace(/\s+/g,' ').trim()
-  .split(/(?<=[.!?…:])\s+/).map(s=>s.trim()).filter(Boolean);
+  .replace(/([.!?…:])\s+/g,'$1\u0001').split('\u0001').map(s=>s.trim()).filter(Boolean);      // no lookbehind: Safari before 16.4 refuses the whole file over one
 /* the phone's Hebrew voice. Asked at start the speech engine may not be ready yet (it says "no Hebrew"), so a phone asks again before a
    Hebrew line until it finds one; the engine may also know Hebrew by its old code "iw" */
 let heAsk = null;

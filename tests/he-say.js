@@ -6,7 +6,11 @@
    device voice.   Usage: node he-say.js   ("he say ok" at the end) */
 const path = require('path');
 const { chromium } = require('playwright');
-const GAME = 'file://' + path.join(__dirname, '..', 'robi', 'index.html');
+const fs = require('fs'), ROBI = path.join(__dirname, '..', 'robi');
+const GAME = 'file://' + path.join(ROBI, 'index.html');
+// every text the voice was given (tools/voice/he), and the game's files with a lookbehind pattern
+const PHRASES = JSON.parse(fs.readFileSync(path.join(ROBI, '..', 'tools', 'voice', 'he', 'phrases-he.json'), 'utf8')), VOICE_TEXTS = Object.keys(PHRASES).concat(Object.values(PHRASES).map(x => x.input).filter(x => typeof x === 'string'));
+const LOOKBEHIND = fs.readdirSync(ROBI).filter(f => f.endsWith('.js') && /\(\?<[=!]/.test(fs.readFileSync(path.join(ROBI, f), 'utf8')));
 
 const FR = (a, b) => `<span class="fr"><span>${a}</span><span>${b}</span></span>`;
 const MX = (w, a, b) => `<span class="mx" dir="ltr"><span class="mw">${w}</span>${FR(a, b)}</span>`;
@@ -161,7 +165,7 @@ const PLAIN = ['איזה מספר זה?', 'רמז: מספר ועוד אותו מ
   const p = await ctx.newPage();
   p.on('pageerror', e => fail('pageerror: ' + e.message));
   await p.goto(GAME); await p.waitForFunction(() => typeof heMath === 'function');
-  const r = await p.evaluate(({ GOLD, BAD, PLAIN, ANS, DEV }) => {
+  const r = await p.evaluate(({ GOLD, BAD, PLAIN, ANS, DEV, TEXTS }) => {
     const out = [], V = new Set(heNumVocab().map(x => x.key));
     const shape = (h, s) => { const e = [];
       if(!isSay(s) || typeof s.ok !== 'boolean' || String(s) !== s.text || `${s}` !== s.text) e.push('not a Say');
@@ -192,6 +196,12 @@ const PLAIN = ['איזה מספר זה?', 'רמז: מספר ועוד אותו מ
     // every recorded Hebrew sentence with no digit is said as heMathText says it (the recorded key itself when it has no sign), looked up whole
     let keys = 0; Object.keys((window.VOICE_HE || {}).lines || {}).filter(k => !/\d/.test(k)).forEach(k => { keys++; const s = heMath(k);
       if(s.text !== heMathText(k) || !/ [+−×:=] /.test(k) && s.text !== k || !s.ok || s.sents.some(x => x.u !== null)) out.push(`the recorded sentence "${k}" became "${s.text}" (${s.ok ? JSON.stringify(s.sents) : 'ok:false'})`); });
+    // heParts has no lookbehind (Safari before 16.4 refuses the whole file over one) and cuts exactly as the pattern the recordings were made
+    // by: every recorded sentence, every text the voice was given, and lines joined from them with every sign and space
+    const cut = t => cleanHe(t).replace(/[֑-ֽֿ-ׇ]/g,'').replace(/\s+([.,!?:;…])/g,'$1').replace(/\s+/g,' ').trim().split(/(?<=[.!?…:])\s+/).map(s=>s.trim()).filter(Boolean);
+    const all = Object.keys((window.VOICE_HE || {}).lines || {}).concat(TEXTS), odd = ['', ' ', '. . !', 'א. ב', 'א.ב', 'שעה 4:30 עכשיו', 'רגע...  ואז: כן?! לא', 'א ! ב : ג … ד', '3.5 ועוד. 2', 'א.\nב'];
+    all.forEach((t, i) => { const n = all[(i * 7 + 1) % all.length]; odd.push(t, t + ' ' + n, t + '  ' + n + '. ' + t, t + ': ' + n + '! ' + t + '? ', n + '…' + t); });
+    let cuts = 0; odd.forEach(t => { cuts++; if(JSON.stringify(heParts(t)) !== JSON.stringify(cut(t))) out.push(`heParts cuts "${t}" as ${JSON.stringify(heParts(t))}, the recordings as ${JSON.stringify(cut(t))}`); });
     // cleanHe drops the N tag with no space; the screen text of a line with N tags is unchanged
     const nt = `הוא נתן לחברים ${'<span class="n" data-of="תפוחים">5</span>'}.`;
     if(cleanHe(nt) !== 'הוא נתן לחברים 5.') out.push('cleanHe and the N tag: ' + cleanHe(nt));
@@ -205,10 +215,12 @@ const PLAIN = ['איזה מספר זה?', 'רמז: מספר ועוד אותו מ
       .forEach(id => { if(!ids.has(id)) out.push('heNumVocab: no ' + id); });
     if(voc.find(x => x.id === 'pv:עשרות:1').text !== 'אחת עשרות') out.push('D1: pv:עשרות:1 is ' + voc.find(x => x.id === 'pv:עשרות:1').text);
     if(ids.has('pv1:עשרות')) out.push('heNumVocab: the old pv1 ids');
-    return { out, keys, n:GOLD.length + BAD.length + PLAIN.length + ANS.length + DEV.length, vocab:voc.length };
-  }, { GOLD, BAD, PLAIN, ANS, DEV });
+    return { out, keys, cuts, n:GOLD.length + BAD.length + PLAIN.length + ANS.length + DEV.length, vocab:voc.length };
+  }, { GOLD, BAD, PLAIN, ANS, DEV, TEXTS:VOICE_TEXTS });
   r.out.forEach(fail);
   if(r.keys < 650) fail(`only ${r.keys} recorded sentences were checked`);
+  if(r.cuts < 10000) fail(`heParts was compared on ${r.cuts} lines only`);
+  if(LOOKBEHIND.length) fail('a lookbehind pattern (Safari before 16.4 does not open the game at all): ' + LOOKBEHIND.join(', '));
   // sayHe: a Say goes to the device voice as its words (with no recorded clips of its numbers yet); a string as today
   await p.evaluate(() => { window.__spoken = []; });
   // and an unrecorded sentence with no digit goes to the device with its unit in words (heDev), its key unchanged

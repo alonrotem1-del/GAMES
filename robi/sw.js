@@ -3,7 +3,7 @@
 const CACHE = 'robi-web-v11';
 const FONTS = [500, 600, 700].flatMap(w => [`fredoka-hebrew-${w}`, `fredoka-latin-${w}`]).concat('varela-round-hebrew-400', 'varela-round-latin-400')
   .map(f => `fonts/${f}-normal.woff2`).concat('fonts/OFL-Fredoka.txt', 'fonts/OFL-VarelaRound.txt');
-const CORE = ['./', 'index.html', 'fonts.css', 'app.css', 'creatures.css', 'slime.css', 'parents.css', 'tour.css', 'core.js', 'rewards.js', 'creatures.js',
+const CORE = ['./', 'index.html', 'fonts.css', 'app.css', 'creatures.css', 'slime.css', 'parents.css', 'tour.css', 'check.js', 'core.js', 'rewards.js', 'creatures.js',
   'english.js', 'english-levels.js', 'math.js', 'slime.js', 'tour.js', 'parents.js', 'privacy.html', 'licenses.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'voice/index.js', 'voice/he.js'].concat(FONTS);
 /* the recorded Hebrew index is saved when there is one: without it the game uses the device's Hebrew voice, so it never stops the install */
 const OPTIONAL = ['voice/he.js'];
