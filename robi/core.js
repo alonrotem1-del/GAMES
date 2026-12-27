@@ -1695,7 +1695,7 @@ function transferBox(el, withCopy){
 function splash(){
   clearFx(); L=null;
   const ps = STORE.profiles;
-  app.innerHTML = `<div class="splash pad">
+  app.innerHTML = `<div class="splash pad${ps.length>2?' some many':ps.length>1?' some':''}">
     ${robiSVG('bob', ps[0]&&ps[0].color)}
     <h1>רובי<small><span class="en">English</span> · חשבון</small></h1>
     ${ps.length ? '<p>מי משחק היום?</p>' : '<p>היי! אני רובי, רובוט מהחלל 🚀 נלמד ביחד אנגלית וחשבון?</p>'}
@@ -1703,7 +1703,7 @@ function splash(){
   </div>`;
   const list = document.getElementById('plist');
   ps.forEach(p=>{
-    const b = h('button','pbtn', `${robiSVG('', p.color, p.hat, p.face)}<span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[p.grade-1]||''} · ⭐ ${+p.stars||0}</small></span>`);
+    const b = h('button','pbtn', `${robiSVG('', p.color, p.hat, p.face)}<span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[p.grade-1]||''} · <span class="gain">⭐ ${+p.stars||0}</span></small></span>`);
     b.onclick = ()=>enterProfile(p);
     list.appendChild(b);
   });

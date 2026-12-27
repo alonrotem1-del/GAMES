@@ -94,7 +94,7 @@ const MA = [['g1.add10', 1], ['g2.mul', 2], ['g3.table', 1], ['g5.equiv', 1], ['
     // (b) an older WebView: the lessons laid out exactly as without the growth part
     const at = CSS.indexOf(MARK); if(at < 0) throw new Error('the growth part of app.css (its first comment) is not found');
     const OLD = oldEngine(CSS), BEFORE = oldEngine(CSS.slice(0, at));
-    for(const vp of [{ width:360, height:800 }, { width:393, height:851 }, { width:412, height:915 }, { width:820, height:1180 }]){
+    for(const vp of [{ width:360, height:800 }, { width:393, height:851 }, { width:412, height:915 }, { width:820, height:1180 }, IPAD]){
       for(const coach of [false, true]){
         const { ctx, p } = await open(vp, coach);
         await p.evaluate(() => { const l = document.querySelector('link[href="app.css"]'), st = document.createElement('style'); st.id = 'sim'; l.replaceWith(st); });
