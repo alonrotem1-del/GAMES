@@ -1335,6 +1335,7 @@ EX.math = (st, it, done) => {
   st.appendChild(box);                       // hint / solution sit above the keypad
   const input = MATH_INPUT[p.type](st, p, cb, it);
   if(input.step){ box.hidden = false; box.classList.add('spent'); }   // the room for the column hints is kept from the start: the grid never jumps
+  if(typeof sceneMaths==='function') sceneMaths(st, p, input, cb);      // a scene: the answer inside the sum, and the mat of tens and ones (scenes.js)
   setPowers({ hint: ()=>{ if(!box.hidden && !box.classList.contains('spent')) return false; showHint(); }, half: input.half||null });
   mathCue(p, c);
 };

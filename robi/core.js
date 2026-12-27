@@ -1055,6 +1055,7 @@ function runLesson(node, items, hooks){
     <div class="stage pad" id="stage"></div>
     <div class="toast pad" id="toast"></div>`;
   document.getElementById('x').onclick = confirmExit;
+  if(typeof lessonScene==='function') lessonScene(node);      // the world's landscape behind the lesson, in the worlds that have one (scenes.js)
   nextItem();
 }
 /* the questions still to come include the missed ones (they come back in the correction round), so the rocket only goes forward:
@@ -1146,7 +1147,7 @@ function toast(kind, html, ms){
   t.className='toast pad show '+kind; t.innerHTML=html;
   clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'), ms||1400);
 }
-function robiHappy(){ const r = document.querySelector('.prompt .robi'); if(r){ r.classList.remove('happy'); void r.offsetWidth; r.classList.add('happy'); } }
+function robiHappy(){ const r = document.querySelector('.prompt .robi'); if(r){ r.classList.remove('happy'); void r.offsetWidth; r.classList.add('happy'); } if(typeof sceneMood==='function') sceneMood('good'); }
 /* English success: one short spoken line (default: a praise phrase). opts: {gloss:[en,he], noFly, fly} */
 async function success(target, line, opts){
   opts = opts||{}; CUE++;          // CUE: an answer given while Robi still reads the instruction: the target word is not said after the praise
@@ -1167,7 +1168,7 @@ async function successHe(target, msg){
   await wait(1100);
 }
 async function tryAgain(replay){
-  CUE++; SFX.soft();
+  CUE++; SFX.soft(); if(typeof sceneMood==='function') sceneMood('try');
   if(strike()) return;
   toast('try', `<span class="big">💪</span><span><span class="en">Try again!</span>${G('כמעט! נסה שוב','כמעט! נסי שוב')}</span>`, 1800);
   await wait(300);
@@ -1177,7 +1178,7 @@ async function tryAgain(replay){
    heSay: what a tap on the bubble says instead of heText, a maths question as its Say (heMath: in words); dataset.he stays heText's text */
 function prompt(heText, enText, c, heSay){
   const he = c ? (c.sp || c.t) : heText;
-  const p = h('div','prompt', robiSVG('') + `<button class="bubble${c?' coach':''}">${c ? (c.html || esc(c.t)) : heText}${enText?`<span class="en">${enText}</span>`:''}</button>`);
+  const p = h('div','prompt', (typeof sceneRobi==='function' && sceneRobi() || robiSVG('')) + `<button class="bubble${c?' coach':''}">${c ? (c.html || esc(c.t)) : heText}${enText?`<span class="en">${enText}</span>`:''}</button>`);
   const b = p.querySelector('.bubble'); b.dataset.he = cleanHe(he);
   b.onclick = ()=>{ if(enText) say(cleanHe(enText)); else sayHe(!c && heSay || he); };
   if(c && L){ L.heCue = true; L.coach = c; }
