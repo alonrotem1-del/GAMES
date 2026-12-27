@@ -1,6 +1,7 @@
 /* The maths map with tracks: from grade ב׳ a warm-up comes first, then two tracks (numbers; shapes and measures), each opening its next stage
    as the one before is done. A new child, the warm-up gate (WARM_GATE stages, read from the game), the grade-ה׳ veteran, old saves and
-   their migration, "continue" taking turns, the grade chips, two children's tabs, the boys' old saves, the parents' report, spoken help.
+   their migration, "continue" taking turns, the grade chips, two children's tabs, the boys' old saves, the parents' report, spoken help, and
+   the maths stickers in the album: every challenge's sticker has its place, for a child who won it long ago too, and Back leads to the map it came from.
    Screenshots at 360x740 land in tests/out/math-map/.   Usage: node math-map.js   ("math map ok" at the end) */
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
@@ -304,6 +305,28 @@ const SEEN = { tour:true, gift:true, team:true, match5:true, slime:true, pet:tru
       if(!line || i < 0 || j < i) fail('(k) the first worked solution: its line, then the answer: ' + JSON.stringify({ s, line, ans }));
       await p.screenshot({ path:path.join(OUT, 'spoken-first-solution.png') }); }
     await p.evaluate(() => { L = null; });
+  });
+
+  await check('(l) the album', async () => {
+    const r = await p.evaluate(tips => { const o = { bad:[] }, text = () => [...document.querySelectorAll('.album .slot.got .n')].map(x => x.textContent), page = () => document.querySelector('.ptitle h2').textContent;
+      const kid = (g, st) => { const q = fixProfile(JSON.parse(JSON.stringify({ name:'דן', gender:'f', grade:g, fav:'ball', stars:9, tips, math:{ v:2, done:{}, skills:{}, stickers:st||{} } }))); STORE.profiles = [q]; enterProfile(q); return q; };
+      for(let g = 1; g <= 6; g++){ kid(g); const ch = mathPath(g).filter(n => n.kind === 'mchal'); mathMap(g); document.getElementById('b-album').click();
+        if(document.querySelectorAll('.album .slot').length !== ch.length || text().length) o.bad.push(`grade ${g}: ${document.querySelectorAll('.album .slot').length} places, ${text().length} full, for ${ch.length} challenges`);
+        // each challenge won: its sticker is there, with its name
+        ch.forEach((n, i) => { L = null; runLesson(n, buildMath(n), { finish:mathFinish, back:()=>{} }); L.scored = L.firstOk = 5; L.mstat = {}; mathFinish(L); document.querySelectorAll('.overlay').forEach(x => x.remove()); L = null; album('math');
+          if(text().length !== i + 1 || !text().includes(n.unit.name)) o.bad.push(`grade ${g}: ${n.unit.id} is not in the album: ${text().join()}`); }); }
+      // a child who won them before this page existed, two of them in another grade
+      kid(4, { g4a:true, g4w:true, g2a:true, g3c:true }); mathMap(3); document.getElementById('b-album').click(); o.old = text(); o.note = document.querySelector('#pn .note').textContent;
+      document.querySelector('.slot.miss').click(); o.miss = [...document.querySelectorAll('.toast')].pop().textContent; document.querySelectorAll('.slot.got')[3].click(); o.tap = [...document.querySelectorAll('.toast')].pop().textContent;
+      document.getElementById('t1').click(); document.getElementById('t3').click(); document.getElementById('back').click(); o.back = [page(), document.querySelector('.gchips .on').dataset.g];
+      S.eng = { lv:1, sk:0, pl:1, by:'test' }; englishMap(); document.getElementById('b-album').click(); o.en = [document.querySelector('.tabs .on').id, document.querySelectorAll('.album .slot').length > 15]; document.getElementById('t3').click(); document.getElementById('back').click(); o.back2 = page(); return o; }, SEEN);
+    r.bad.slice(0, 6).forEach(b => fail('(l) ' + b));
+    const names = await p.evaluate(() => ['g4w', 'g4a', 'g2a', 'g3c'].map(id => Object.values(MUNITS).flat().find(u => u.id === id).name));
+    if(JSON.stringify(r.old) !== JSON.stringify(names)) fail('(l) an old player\'s stickers: ' + JSON.stringify(r.old));
+    if(!/אספת 4 מתוך \d+ מדבקות/.test(r.note) || !/לחצי/.test(r.note)) fail('(l) the count: ' + r.note);
+    if(!/^🏆 מנצחים באתגר של ".+" ומקבלים את המדבקה$/.test(r.miss) || !/כיתה ג׳/.test(r.tap)) fail('(l) what a tap says: ' + JSON.stringify([r.miss, r.tap]));
+    if(r.back[0] !== 'חשבון' || r.back[1] !== '3' || r.back2 !== 'אנגלית') fail('(l) Back from the album: ' + JSON.stringify([r.back, r.back2]));
+    if(r.en[0] !== 't1' || !r.en[1]) fail('(l) the English album: ' + JSON.stringify(r.en));
   });
 
   await browser.close();

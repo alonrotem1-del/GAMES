@@ -1,8 +1,8 @@
 // Design audit: capture the main screens at several phone/tablet sizes and flag horizontal overflow or clipped text.
 const GAME = 'file://' + require('path').join(__dirname, '..', 'robi', 'index.html');
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), { touch, IPAD, IPAD_SIDE } = require('./lib/device.js');
 const OUT = require('path').join(__dirname, 'out', 'devices'); require('fs').mkdirSync(OUT, {recursive:true});
-const SIZES = { small:{width:360,height:640}, phone:{width:405,height:760}, big:{width:412,height:915}, tablet:{width:800,height:1280} };
+const SIZES = { small:{width:360,height:640}, phone:{width:405,height:760}, big:{width:412,height:915}, tablet:{width:800,height:1280}, ipad:IPAD, ipadside:IPAD_SIDE };
 const SCREENS = {
   '01-profiles': async p => { await p.evaluate(()=>splash()); },
   '02-hub':      async p => { await p.click('.pbtn'); await p.waitForSelector('.hub'); },
@@ -60,8 +60,9 @@ const LONG_SCREENS = {
                 x.querySelector('[data-x="in"]').value = c; x.querySelector('[data-x="get"]').click(); }); },
   'slime':    async p => { await p.evaluate(()=>slimeLab()); },
 };
-/* measured against the device width: a phone page that is too wide gets a wider layout, so innerWidth alone hides it */
-const spill = ([W, part]) => { const out = [], de = document.documentElement;
+/* measured against the device width: a phone page that is too wide gets a wider layout, so innerWidth alone hides it (a tablet's page is laid out
+   at the width the game asked for, core.js fitScreen) */
+const spill = ([vw, part]) => { const out = [], de = document.documentElement, ask = /width=(\d+)/.exec(document.querySelector('meta[name=viewport]').content), W = ask ? +ask[1] : vw;
   if(de.scrollWidth > W + 1) out.push(`the page scrolls sideways by ${de.scrollWidth - W}px`);
   document.querySelectorAll('#app .panel').forEach(el=>{ if(el.scrollWidth > el.clientWidth + 1) out.push(`a panel scrolls sideways by ${el.scrollWidth - el.clientWidth}px`); });
   const tw = document.createTreeWalker(document.getElementById('app'), NodeFilter.SHOW_TEXT);
@@ -151,8 +152,70 @@ const lines = () => { const n = (el, from) => { const r = document.createRange()
   const g = document.querySelector('#h-go small'), tabs = [...document.querySelectorAll('.mtabs button')];
   return { tabs: tabs.map(b=>[b.firstChild.textContent.trim(), n(b.firstChild)]),
     go: g && { text:g.textContent, lines:n(g, true), cut:g.scrollWidth > g.clientWidth + 1 || g.getBoundingClientRect().left < g.closest('button').getBoundingClientRect().left - 1 } }; };
+/* Checks with no pictures, on the tightest sizes (an iPhone and an iPad in Safari too, with its bars):
+   the players' list with 0-8 children, every button of it reachable; the end of every kind of lesson, its buttons in view with no scrolling and a
+   bonus drawn "+5", its plus on the left; on a phone, the start bubble inside the map at every stage of level 1, boy and girl, with its tail on the
+   stage; the rocket never on the X; a third short answer in the middle; and on an iPad upright, a lesson, the maps and the home screen from edge to edge */
+const TIGHT = { w320:{width:320,height:568}, w360:{width:360,height:640}, iphone:{width:390,height:664}, phone:{width:393,height:851}, side:{width:851,height:393}, ipad:IPAD, ipadside:IPAD_SIDE };
+const listCheck = n => { const N = ['נועם','יעל','איתי','נועה-לי','בנימין','דני','אבשלום הגדול','מאיה'], keep = STORE.profiles;
+  STORE.profiles = N.slice(0, n).map((name, i) => newProfile({ name, grade:1 + i % 6, stars:340 * i })); splash();
+  const s = document.querySelector('.splash'), all = [...s.querySelectorAll('button')], bad = all.filter(b => { b.scrollIntoView({ block:'nearest' }); const r = b.getBoundingClientRect(); return r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1; }).map(b => b.textContent.slice(0, 16));
+  if(s.querySelectorAll('.pbtn:not(.add)').length < n) bad.push('only ' + s.querySelectorAll('.pbtn').length + ' children'); STORE.profiles = keep; return bad; };
+const ENDS = {
+  regular:  () => { runEnglish(PATH[17]); L.scored = 8; L.firstOk = 8; L.stars = 8; englishFinish(L); },
+  first:    () => { delete S.tips.gift; delete S.tips.cele; S.stars = 0; S.done = {}; runEnglish(PATH[0]); L.scored = 8; L.firstOk = 7; L.stars = 7; englishFinish(L); },
+  challenge:() => { const n = PATH.find(n => n.kind === 'challenge'); runEnglish(n); L.scored = 12; L.firstOk = 11; L.stars = 11; unitOf(n).words.forEach(w => L.res[w.en] = true); englishFinish(L); },
+  grown:    () => { S.crea = {}; CREA.slice(0, 3).forEach(c => S.cards[c.id] = 1); runEnglish(PATH[17]); L.scored = 8; L.firstOk = 8; L.stars = 8; unitOf(PATH[17]).words.slice(0, 4).forEach(w => L.res[w.en] = true); creaEvolved.push({ c:CREA[0], from:1, to:2 }, { c:CREA[1], from:2, to:3 }); englishFinish(L); },
+  gold:     () => { GOLD_NEXT = true; runEnglish(PATH[3]); GOLD_NEXT = false; L.scored = 8; L.firstOk = 8; L.stars = 8; englishFinish(L); },
+  resumed:  () => { runEnglish(PATH[17]); L.scored = 8; L.firstOk = 8; L.stars = 8; L.paid = 5; englishFinish(L); },
+  maths:    () => { const n = mathPath(2).find(n => n.kind === 'mchal'); runMath(n); L.scored = 8; L.firstOk = 8; L.stars = 8; L.mstat = {}; n.unit.skills.forEach(k => L.mstat[k] = { n:2, ok:2 }); mathFinish(L); },
+  tower:    () => { S.eng = undefined; runPlace(); placeFinish(L); },
+};
+const endCheck = () => { const o = document.querySelector('.celebrate'), out = []; if(!o) return ['no celebration'];
+  o.querySelectorAll('.celefoot button').forEach(b => { const r = b.getBoundingClientRect(); if(!r.width || r.top < 0 || r.bottom > innerHeight + 1 || r.left < 0 || r.right > innerWidth + 1) out.push(`"${b.textContent.trim().slice(0, 20)}" is at ${Math.round(r.top)}..${Math.round(r.bottom)} of ${innerHeight}`); });
+  if(!o.querySelector('#cont') || o.scrollTop) out.push('no button, or already scrolled'); if(o.scrollWidth > o.clientWidth + 1) out.push('scrolls sideways');
+  // the plus and the number beside it, as they are drawn
+  const tw = document.createTreeWalker(o, NodeFilter.SHOW_TEXT); let k = 0; for(let n; (n = tw.nextNode()); ){ const m = /\+\d/.exec(n.data); if(!m) continue; k++; const x = (i) => { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1); return r.getBoundingClientRect().left; };
+    if(x(m.index) >= x(m.index + 1)) out.push(`"${n.parentElement.textContent}" is drawn with its plus on the wrong side`); }
+  if(!k) out.push('no bonus shown'); return out; };
+const mapCheck = () => { const out = [], g0 = S.gender, d0 = S.done;
+  for(const g of ['m', 'f']) for(let i = 0; i < PATH.length; i++){ S.gender = g; S.done = {}; PATH.slice(0, i).forEach(n => S.done[n.id] = true); englishMap();
+    const b = document.querySelector('.startbub'), c = document.querySelector('.wnode.cur'); if(!b || !c){ out.push(`${g} ${PATH[i].id}: no bubble`); continue; }
+    const r = b.getBoundingClientRect(), w = b.closest('.world').getBoundingClientRect(), n = c.getBoundingClientRect(), tail = r.left + r.width/2 + parseFloat(getComputedStyle(b).getPropertyValue('--tail') || 0), mid = n.left + n.width/2;
+    if(r.left < w.left + 6 || r.right > w.right - 6) out.push(`${g} ${PATH[i].id}: the bubble is cut (${Math.round(r.left)}..${Math.round(r.right)} in ${Math.round(w.left)}..${Math.round(w.right)})`);
+    if(Math.abs(tail - mid) > 14) out.push(`${g} ${PATH[i].id}: the tail is ${Math.round(tail - mid)}px off its stage`); }
+  S.gender = g0; S.done = d0; return out.slice(0, 5); };
+const lessonCheck = () => { const out = [], hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1, R = s => document.querySelector(s).getBoundingClientRect();
+  L = null; runLesson({ id:'t.mc', kind:'mlearn', grade:2, skill:'g2.time', unit:MUNITS[2][0] }, [{ t:'math', skill:'g2.time', lvl:1, lo:1 }], { finish:()=>{}, back:()=>{}, restart:()=>{} });
+  const bar = document.querySelector('.bar').getBoundingClientRect(), x = R('#x'), rk = document.getElementById('rk'); rk.style.transition = 'none';
+  for(const p of ['0%', '100%']){ rk.style.setProperty('--p', p); const r = rk.getBoundingClientRect(); if(hit(r, x)) out.push(`the rocket is on the X at ${p}`); if(r.left < bar.left - 14 || r.right > bar.right + 14) out.push(`the rocket leaves its bar at ${p}`); }
+  // three short answers: the third is in the middle of its row
+  const st = document.getElementById('stage'); st.innerHTML = ''; MATH_INPUT.mc(st, { type:'mc', opts:['3:00', '6:30', '9:15'], ans:0 }, ()=>{});
+  const g = R('.choices'), cs = [...document.querySelectorAll('.choices .choice')].map(e => e.getBoundingClientRect()), d = cs.length === 3 ? Math.abs((cs[2].left + cs[2].right) / 2 - (g.left + g.right) / 2) : 99;
+  if(cs.length !== 3 || cs[2].top > cs[0].top + 5 && d > 2) out.push(`the third answer is ${Math.round(d)}px off the middle`);
+  return out; };
+const fullCheck = () => { const out = [], w = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().width / innerWidth : 0; }, need = (what, s) => { if(w(s) < .93) out.push(`${what} takes ${Math.round(100 * w(s))}% of the width`); };
+  if(innerWidth > 700) out.push(`the page is laid out ${innerWidth}px wide`); need('a lesson', '#stage'); L = null; englishMap(); need('the map', '#map'); hub(); need('the home screen', '.hub'); return out; };
 (async () => {
   const browser = await chromium.launch(); const issues = [];
+  for (const [sz, vp] of Object.entries(TIGHT)) {
+    const ctx = await browser.newContext(touch(vp, { reducedMotion:'reduce' }));
+    await ctx.addInitScript(() => { window.SpeechSynthesisUtterance = class { constructor(t){ this.text=t; } };
+      const ss = window.speechSynthesis; if(ss){ ss.getVoices=()=>[]; ss.speak=u=>setTimeout(()=>u.onend&&u.onend(),10); ss.cancel=()=>{}; } });
+    const page = await ctx.newPage(); page.on('pageerror', e=>issues.push(`${sz}: pageerror ${e.message}`));
+    await page.goto(GAME); await page.waitForTimeout(300);
+    await page.evaluate(tips=>{ localStorage.clear(); const q = newProfile({name:'נועה', gender:'f', grade:2, stars:340, fav:'ball', pet:{type:'cat', xp:30}, tips:Object.assign({}, tips, coachMarks())}); q.visits = 3; STORE={profiles:[q],cur:q.id}; save(); }, TIPS);
+    await page.reload(); await page.waitForTimeout(300); await page.click('.pbtn'); await page.waitForSelector('.hub'); const s0 = await page.evaluate(()=>JSON.stringify(S));
+    for(let n = 0; n <= 8; n++) (await page.evaluate(listCheck, n)).forEach(b => issues.push(`${sz} players' list with ${n}: "${b}" cannot be reached`));
+    if(sz !== 'side') for(const [name, end] of Object.entries(ENDS)){ await page.evaluate(s=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); L=null; S=JSON.parse(s); STORE.profiles=[S]; }, s0);
+      await page.evaluate(end); await page.waitForTimeout(name === 'first' ? 900 : 150); (await page.evaluate(endCheck)).forEach(b => issues.push(`${sz} the end of a lesson (${name}): ${b}`));
+      if(name === 'challenge' || name === 'first') await page.screenshot({ path:`${OUT}/${sz}-end-${name}.png` }); }
+    await page.evaluate(s=>{ document.querySelectorAll('.overlay').forEach(o=>o.remove()); L=null; S=JSON.parse(s); STORE.profiles=[S]; }, s0);
+    if(/^(w320|w360|phone)$/.test(sz)) (await page.evaluate(mapCheck)).forEach(b => issues.push(`${sz} map: ${b}`));
+    (await page.evaluate(lessonCheck)).forEach(b => issues.push(`${sz} lesson: ${b}`));
+    if(sz === 'ipad') (await page.evaluate(fullCheck)).forEach(b => issues.push(`${sz}: ${b}`));
+    await ctx.close();
+  }
   for (const [sz, vp] of Object.entries(MATH_SIZES)) {
     const ctx = await browser.newContext({ viewport:vp, deviceScaleFactor:1, isMobile:true, hasTouch:true });
     await ctx.addInitScript(() => { window.SpeechSynthesisUtterance = class { constructor(t){ this.text=t; } };
@@ -249,7 +312,7 @@ const lines = () => { const n = (el, from) => { const r = document.createRange()
     await ctx.close();
   }
   for (const [sz, vp] of Object.entries(SIZES)) {
-    const ctx = await browser.newContext({ viewport:vp, deviceScaleFactor:1, isMobile:sz!=='tablet', hasTouch:true });
+    const ctx = await browser.newContext({ ...touch(vp) });
     await ctx.addInitScript(() => { window.SpeechSynthesisUtterance = class { constructor(t){ this.text=t; } };
       const ss = window.speechSynthesis; if(ss){ ss.getVoices=()=>[]; ss.speak=u=>setTimeout(()=>u.onend&&u.onend(),10); ss.cancel=()=>{}; } });
     const page = await ctx.newPage(); page.on('pageerror', e=>issues.push(`${sz}: pageerror ${e.message}`));

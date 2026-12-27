@@ -72,8 +72,10 @@ const MA = [['g1.add10', 1], ['g2.mul', 2], ['g3.table', 1], ['g5.equiv', 1], ['
           for(const lvl of [1, 2, 3]){
             let s = 11; Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
             try{ L = null; runLesson({ id:'t.' + sk, kind:'mlearn', grade:+sk[1], skill:sk, unit:MUNITS[+sk[1]][0] }, [{ t:'math', skill:sk, lvl, key:sk, lo:1 }], { finish:()=>{}, back:()=>{}, restart:()=>{} }); }catch(e){ continue; }
-            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const frame = () => new Promise(r => requestAnimationFrame(r)); await frame(); await frame();
             const st = document.getElementById('stage'); if(!st) continue; st.scrollTop = 0;
+            // (in its first frames the stage may still have the bottom room of an exercise with no keypad: Chrome applies the :has(.dock) rule a little later)
+            for(let k = 0; k < 30 && st.querySelector('.dock') && parseFloat(getComputedStyle(st).paddingBottom) > 20; k++) await frame();
             const dock = st.querySelector('.dock'), dt = dock ? dock.getBoundingClientRect().top : innerHeight;
             // the drawing itself (the dots, the apples, the clock), not the paper box's padding round it
             for(const e of st.querySelectorAll(':scope > .mvis:not(.colcard)')){ pics++;
@@ -106,7 +108,8 @@ const MA = [['g1.add10', 1], ['g2.mul', 2], ['g3.table', 1], ['g5.equiv', 1], ['
             else runLesson({ id:'t.' + src[0], kind:'mlearn', grade:+src[0][1], skill:src[0], unit:MUNITS[+src[0][1]][0] }, [{ t:'math', skill:src[0], lvl:src[1], key:src[0], lo:1 }], { finish:()=>{}, back:()=>{}, restart:()=>{} }); }, ex);
           await p.waitForTimeout(120);
           // every box on the stage (not the shapes inside a drawing, which Robi's blinking moves)
-          return p.evaluate(() => { const st = document.getElementById('stage'); return st ? [st, ...st.querySelectorAll('*')].filter(e => e.getClientRects().length && !(e.parentElement.closest('svg'))).map(e => { const r = e.getBoundingClientRect();
+          return p.evaluate(() => { document.getAnimations().forEach(a => { try{ a.finish(); }catch(e){} });      // (on a busy machine the short entrance may still be on its first frame)
+            const st = document.getElementById('stage'); return st ? [st, ...st.querySelectorAll('*')].filter(e => e.getClientRects().length && !(e.parentElement.closest('svg'))).map(e => { const r = e.getBoundingClientRect();
             return { k:`${e.tagName}.${typeof e.className === 'string' ? e.className : ''}`, b:[r.left, r.top, r.width, r.height].map(Math.round) }; }) : [{ k:'no stage', b:[] }]; }); };
         const same = (x, y) => x && y && x.k === y.k && x.b.every((v, n) => Math.abs(v - y.b[n]) <= 1);      // (a pixel of rounding)
         const show = x => x ? `${x.k} ${x.b.join(',')}` : '(none)';
