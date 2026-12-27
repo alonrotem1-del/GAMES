@@ -248,7 +248,9 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .celefoot #pk{flex:1 1 0;max-width:360px;font-size:21px;padding:12px 14px}
 .celefoot #pk+#cont{min-width:0;font-size:19px;padding:12px 16px}
 @media (max-width:359px){ .celefoot #pk{font-size:18px;padding:10px} .celefoot #pk+#cont{font-size:18px;padding:10px 14px} }
-@media (max-height:700px){ .celebrate{gap:11px;padding-top:12px} .celebrate>.row .robi{width:112px} .celebrate h2{font-size:27px} .celebrate .stars{font-size:38px} }
+@media (max-height:800px){ .celebrate{gap:11px;padding-top:12px} .celebrate>.row .robi{width:112px} }      /* (an iPad in Safari too: what the lesson brought is above the buttons) */
+@media (max-height:700px){ .celebrate h2{font-size:27px} .celebrate .stars{font-size:38px} }
+.celebrate .opened{color:var(--fg);font-size:19px;font-weight:700;max-width:380px}
 .celebrate .stars{font-family:var(--display);font-size:44px;font-weight:700;color:var(--sun)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:420px}
 .chip{background:var(--paper);color:var(--ink);border:none;border-radius:99px;padding:6px 14px;font-size:20px;display:flex;gap:6px;align-items:center}
@@ -658,6 +660,7 @@ button.readme{border:none;font-family:inherit}
 .mchoice{font-family:var(--display);font-size:34px;min-height:88px}
 .choices.words .mchoice{font-size:22px;min-height:70px;font-family:var(--body)}
 .choice.said,.target.said{outline:5px solid var(--sun);outline-offset:2px}   /* the answer Robi is reading aloud (math.js optReader) */
+.mhint.begun .sl.said{outline:3px solid var(--sun);outline-offset:3px;border-radius:8px}   /* and the line of the half-solved box */
 .choices.pics .choice{min-height:130px}
 .choices.cmp3{grid-template-columns:repeat(3,1fr)}
 .choices.cmp3 .choice{font-size:44px}
@@ -702,6 +705,7 @@ button.readme{border:none;font-family:inherit}
 .dock{position:sticky;bottom:0;z-index:6;display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:14px;padding-bottom:6px;
   background:linear-gradient(180deg,color-mix(in srgb,var(--sky) 0%,transparent),var(--sky) 14px)}
 .stage:has(.dock){padding-bottom:10px}
+.dock.exfoot{bottom:-10px;margin-bottom:-10px;padding-bottom:16px}      /* the button under a worked example, which may be longer than the screen: nothing of it shows under the button (the stage's 10px) */
 .dock .numpad{grid-template-columns:repeat(4,1fr);gap:7px}
 .dock .key{height:50px;font-size:28px}
 .dock .fbox{height:60px}
@@ -870,7 +874,7 @@ button.readme{border:none;font-family:inherit}
   .dock .key{height:44px;font-size:24px} .mhint.begun{padding:7px 12px} .mhint.begun .sl{font-size:18px} .mhint.begun .sl.he{font-size:15px}
   .dock .fbox{height:52px;font-size:30px}
   .dock .mfields.frac .fbox{height:42px}
-  .dock .btn.check{padding:12px 20px;font-size:21px}
+  .dock .btn.check,.dock.exfoot .btn{padding:12px 20px;font-size:21px}
   .prompt .robi{width:48px}
   .bubble{font-size:17px;padding:9px 13px}
 }

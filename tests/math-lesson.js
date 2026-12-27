@@ -12,6 +12,9 @@
       the whole solution comes; none in a gold replay and none in the next exercise;
    5. grades 1-2, Hebrew instructions on: answers in words are read after the question, in the order on the screen, each card lit alike as it is
       read; a tap, a pick and a hint stop it; a tap on the question reads all of it again; with one answer that cannot be said, none is read.
+      The half-solved box is read before them when it has words, and at a tap; in grade 1 a box of words that cannot be said is not shown;
+   6. the worked example of a column exercise is like the child's own: nothing carried at level 1, the sign of the exercise that was missed, and the
+      first carry and the first borrow come after an example of them. Its green button is in view on every screen, however long the example is.
    Usage: node math-lesson.js   (prints "math lesson ok") */
 const path = require('path');
 const { chromium } = require('playwright');
@@ -92,14 +95,14 @@ const errs = [], fail = m => { if(errs.length < 40) console.log('✗', m); errs.
     if(o.grade) S.grade = o.grade; if(o.skills) S.math.skills = o.skills; if(o.done) S.math.done = Object.fromEntries(o.done.map(x => [x, true])); S.days = {}; S.stars = 0; S.math.stickers = {}; delete S.pause; delete S.flow;
     const node = o.node || mathPath(o.g || S.grade).find(n => n.id === id); GOLD_NEXT = !!o.gold; runMath(node); GOLD_NEXT = false;
     let k = 0; for(let n = 0; n < 80 && !$('.celebrate'); n++){ const it = L.items[L.i]; bar.push(+$('#fill').style.width.replace('%', ''));
-      if(it.t === 'mexample'){ log.push({ ex:$('.excard .mexpr').textContent.trim(), help:!!$('.helpnote') }); $('.stage > .btn-go').click(); await tick(); continue; }
+      if(it.t === 'mexample'){ log.push({ ex:$('.excard .mexpr').textContent.trim(), help:!!$('.helpnote'), note:($('.helpnote') || {}).textContent || '' }); $('.stage .btn-go').click(); await tick(); continue; }
       const lvl = +$('.stage .mexpr').textContent.trim()[0], ok = !!f(lvl, k, it), beg = $('.begun'); if(!it.retry) k++;
       log.push({ s:it.skill, l:lvl, ok, retry:it.retry || 0, help:!!it.help, begun:beg ? [...beg.querySelectorAll('.sl')].map(x => x.textContent).join('|') : '' });
       if(ok) await type(lvl + 1); else { await type(9); const kept = !!$('.begun'); await type(9); if(beg && (!kept || $('.begun'))) log[log.length-1].begunBad = true; $('.sol-go').click(); await tick(); }
       if(o.pack && L){ L.items = JSON.parse(JSON.stringify(L.items)); L.missed = JSON.parse(JSON.stringify(L.missed)); if(L.i < L.items.length) nextItem(); }      // put away and brought back
       if(o.away && L && !$('.celebrate')){ $('#x').click(); $('#leave').click(); S = STORE.profiles[0] = loadProfile(JSON.parse(JSON.stringify(S))); runMath(node); } }      // left through the door after every question
     const r = S.math.skills[node.skill] || {}, day = S.days[today()] || {};
-    return { log, bar, lv:r.lv, s:r.s, soon:r.due - Date.now() < 13*36e5, n:r.n, done:!!S.math.done[id], stars:L.stars, got:S.stars, left:!!S.pause, first:[L.firstOk, L.scored], m:day.m, cele:!!$('.celebrate'), short:/שקיצרנו/.test(($('.celebrate')||{}).textContent || '') };
+    return { log, bar, lv:r.lv, s:r.s, soon:r.due - Date.now() < 13*36e5, n:r.n, done:!!S.math.done[id], stars:L.stars, got:S.stars, left:!!S.pause, first:[L.firstOk, L.scored], m:day.m, cele:!!$('.celebrate'), short:/עבדת כל כך יפה שקיצרנו את השיעור!/.test(($('.celebrate')||{}).textContent || '') };
   }, [id, right, o]);
   const own = (r, s) => r.log.filter(x => x.l && !x.retry && !x.help && (!s || x.s === s)).map(x => x.l).join(''), exs = r => r.log.filter(x => x.ex).length, helped = r => r.log.filter(x => x.l && x.help), again = r => r.log.filter(x => x.retry).length;
   const YES = '() => true', NO = '() => false', rec = (s, o) => Object.assign({ s, n:9, ok:8, due:1, up:'' }, o), ST = 'm-g3.round', SKL = 'g3.round';
@@ -123,7 +126,9 @@ const errs = [], fail = m => { if(errs.length < 40) console.log('✗', m); errs.
   await check('a round of help', async () => {
     let r = await play(ST, '(l, k) => k < 2 || k > 5', { skills:{}, done:[] }); base(r); const hp = helped(r);
     is('2 of 6 right: an example, then four exercises at the lowest level', [r.log.filter(x => x.ex && x.help).length, hp.map(x => x.l).join('')], [1, '1111']); is('... with no correction round', again(r), 0); is('... stars for the two and the four', r.stars, 6);
-    is('... the day record has every first try', r.m, { [SKL]:[10, 6] }); if(!r.soon) fail('a hard stage is not due again within half a day'); is('... the next lesson starts at', r.lv, 1);
+    is('... the day record has every first try', r.m, { [SKL]:[10, 6] }); if(!r.soon) fail('a hard stage is not due again within half a day'); const note = r => (r.log.find(x => x.help && x.ex) || {}).note; is('... misses at the lowest level too: nobody says these are easier', note(r), '🤝 עוד סיבוב קצר ביחד: דוגמה, ואחריה 4 תרגילים');
+    { const h = await play(ST, '(l, k) => l < 2', { skills:{ [SKL]:rec(2, { lv:3 }) }, done:[] }); is('a child who missed only the harder ones: easier ones', [helped(h).length, note(h), helped(h).every(x => h.log.filter(y => y.l && !y.help && !y.ok).every(y => y.l > x.l))], [4, '🤝 עוד סיבוב קצר ביחד: דוגמה, ואחריה 4 תרגילים קלים יותר', true]); }
+    is('... the next lesson starts at', r.lv, 1);
     r = await play(ST, NO, { skills:{}, done:[] }); base(r); is('nothing right at all: one round of help, and the stage is done', [helped(r).length, r.done, r.m], [4, true, { [SKL]:[10, 0] }]); if(r.log.length > 22) fail(`a lesson of ${r.log.length} steps`);
     r = await play(ST, NO, { skills:{ [SKL]:rec(1) }, done:[ST] }); is('a stage that is done: no round of help, the misses come back', [helped(r).length, again(r) > 6], [0, true]);
     // the lesson ends with exercises of other stages: the help waits for them
@@ -190,6 +195,62 @@ const errs = [], fail = m => { if(errs.length < 40) console.log('✗', m); errs.
       window.__lit = 0; window.__mo = new MutationObserver(m => m.forEach(x => { if(x.target.classList.contains('said')) window.__lit++; })); window.__mo.observe(document.body, { subtree:true, attributes:true, attributeFilter:['class'] }); }); await start(prob, null, 1500); return p.evaluate(() => { window.__mo.disconnect(); return window.__lit; }); };
     is('only recordings, all of them there: read', await lit(DAY), 3); is('... one missing: none is read', await lit(Object.assign({}, DAY, { opts:['יום רביעי', 'יום שלישי', 'יום הצב הסגול'] })), 0);
     await p.evaluate(() => { SK['g1.day'].gen = window.__g1; S.settings.heAudio = false; });
+  });
+  await check('the half-solved box read aloud', async () => {
+    // (the speech engine of the last check) a word problem of grade 1 right after its example: the question, then the lines of the box, each lit as it is read
+    const SOL = ['בסוף יש יותר ממה שהיה, אז מחברים.', '5 + 3 = 8'], Q = 'לנועה יש חמש סוכריות. היא קיבלה עוד. כמה עכשיו?', PROB = { type:'num', q:Q, ans:8, hint:'מוסיפים.', sol:SOL };
+    const start = async (prob, o) => { await p.evaluate(([prob, o]) => { document.querySelectorAll('.overlay').forEach(x => x.remove()); L = null; hush(); S.grade = o.grade || 1; window.__g2 = window.__g2 || SK[o.id || 'g1.word'].gen; SK[o.id || 'g1.word'].gen = () => prob;
+      const c = () => [...document.querySelectorAll('.begun .sl, .choice')], ss = window.speechSynthesis; let cur = null; const end = u => { if(u && cur === u){ cur = null; if(u.onend) u.onend(); } }; ss.speak = u => { cur = u; window.__log.push([u.text.replace(/[.?!…]+$/, ''), c().map(b => +b.classList.contains('said')).join('')]); setTimeout(() => end(u), 150); }; ss.cancel = () => end(cur);
+      const id = o.id || 'g1.word'; runLesson({ id:'t', kind:'mlearn', grade:S.grade, skill:id }, [{ t:'mexample', skill:id, noStar:true }, { t:'math', skill:id, lvl:1, key:id }], { finish(){}, back(){}, restart(){} }); document.querySelector('.stage .btn-go').click(); window.__log.length = 0; }, [prob, o || {}]); await wait(o && o.ms || 1500); };
+    const log = () => p.evaluate(() => window.__log.map(x => x.slice())), clear = () => p.evaluate(() => { window.__log.length = 0; }), box = () => p.evaluate(() => [...document.querySelectorAll('.begun .sl')].map(x => x.textContent)), noDot = t => t.replace(/[.?!…]+$/, '');
+    await p.evaluate(() => { heVoice = { name:'Carmit', lang:'he-IL' }; S.settings.heAudio = true; });
+    await start(PROB); is('the question, then the box', await log(), [[noDot(Q), '0'], [noDot(SOL[0]), '1']]); is('... the line with the answer is not in it', await box(), [SOL[0]]);
+    await clear(); await p.tap('.begun'); await wait(500); is('a tap on the box reads it again', await log(), [[noDot(SOL[0]), '1']]); is('... and nothing stays lit', await p.$$eval('.said', e => e.length), 0);
+    await clear(); await p.tap('.prompt .bubble'); await wait(900); is('a tap on the question: both', (await log()).map(x => x[0]), [noDot(Q), noDot(SOL[0])]);
+    // a digit typed while Robi reads stops him; answers in words come after the box; sums alone are read only at a tap
+    await start(PROB, { ms:380 }); await p.tap('.numpad .key'); await wait(700); is('a key stops the reading', (await log()).length, 1);
+    await start({ type:'mc', q:'מה יותר ארוך?', opts:['החבל', 'השרוך', 'הסרט'], ans:0, hint:'משווים.', sol:['משווים את כל האורכים.', 'החבל יותר ארוך.'] }, { ms:2500 }); is('the box, then the answers', (await log()).map(x => x[1]), ['0000', '1000', '0100', '0010', '0001']);
+    await start({ type:'num', q:'כמה זה?', expr:'13 + 4', ans:17, hint:'x', sol:['3 + 4 = 7', '10 + 7 = 17'] }); is('sums: only the question', (await log()).map(x => x[0]), ['כמה זה']); await clear(); await p.tap('.begun'); await wait(500); is('... and at a tap the sum', (await log()).map(x => x[0]), ['שלוש ועוד ארבע שווה שבע']);
+    // nothing here can say it: a child of grade 1 does not see a box of words (a sum stays), in grade 2 it is shown; with the instructions off the child reads
+    const mute = f => p.evaluate(f => { heVoice = f ? null : { name:'Carmit', lang:'he-IL' }; }, f); const ODD = Object.assign({}, PROB, { sol:['הצב הסגול אוהב לחבר מספרים.', '5 + 3 = 8'] });
+    await p.evaluate(() => Object.defineProperty(VOICE, 'failed', { get:() => ({}), set(){}, configurable:true })); await mute(true);
+    await start(ODD, { ms:300 }); is('grade 1, a box that cannot be said', await box(), []); await start({ type:'num', q:'כמה זה?', expr:'13 + 4', ans:17, hint:'x', sol:['3 + 4 = 7', '10 + 7 = 17'] }, { ms:300 }); is('... a sum', await box(), ['3 + 4 = 7']);
+    await start(ODD, { grade:2, ms:300 }); is('... grade 2', await box(), [ODD.sol[0]]); await p.evaluate(() => { S.settings.heAudio = false; }); await start(ODD, { ms:300 }); is('... instructions off', await box(), [ODD.sol[0]]);
+    await mute(false); await p.evaluate(() => { SK['g1.word'].gen = window.__g2; S.grade = 3; });
+    // no line gives the answer away: a whole hour, a day or a week, and two of them, are 1 and 2
+    const leak = await p.evaluate(() => { const out = [], one = { 'שעה':1, 'יום':1, 'שבוע':1, 'שעתיים':2, 'יומיים':2, 'שבועיים':2 }; let shown = 0; for(const id of ['g2.dur', 'g3.time']) if(SK[id]) for(const l of [1, 2, 3]) for(let i = 0; i < 150; i++){ const q = SK[id].gen(l), b = solStart(q), a = q.type === 'mc' && one[String(q.opts[q.ans])]; if(b.length) shown++; if(a && b.some(x => new RegExp('= ' + a + '$').test(x.replace(/<[^>]+>/g, '').trim()))) out.push(id + ' L' + l + ': ' + b.join(' | ') + ' for ' + q.opts[q.ans]); } return { out:out.slice(0, 3), shown }; });
+    if(leak.out.length) fail('the box says the answer: ' + leak.out.join(', ')); if(leak.shown < 100) fail('the box is hardly shown: ' + leak.shown);
+  });
+  await check('the examples of a column exercise', async () => {
+    // a lesson of the real skill, answered through the input's own reports: what each example and each exercise was
+    const run = (id, right, skills) => p.evaluate(async ([id, right, skills]) => { document.querySelectorAll('.overlay').forEach(x => x.remove()); L = null; const f = eval(right), log = [], cinp = MATH_INPUT.col; let cb = null; const g = +id[3]; S.grade = g; S.math.skills = skills || {}; S.math.done = {}; delete S.pause; delete S.flow;
+      const step = p => colSteps(p.a, p.b, p.op).steps.some(s => s.carry || (s.marks || []).length), sk = mathPath(g).find(n => n.id === id).skill, gen = SK[sk].gen; let last = null; SK[sk].gen = l => last = gen(l); MATH_INPUT.col = (st, p, c) => { cb = c; return { lock(){}, reveal(){} }; };
+      try{ runMath(mathPath(g).find(n => n.id === id)); let k = 0; for(let n = 0; n < 60 && !document.querySelector('.celebrate'); n++){ const it = L.items[L.i];
+          if(it.t === 'mexample'){ log.push(['ex', last.op, step(last) ? 'carry' : 'plain', it.step ? 'step' : it.help ? 'help' : it.again ? 'again' : 'first', (document.querySelector('.helpnote') || {}).textContent || '']); document.querySelector('.stage .btn-go').click(); await new Promise(r => setTimeout(r, 0)); continue; }
+          if(it.skill !== sk){ L.items.splice(L.i, 1); L.i--; nextItem(); continue; }
+          const ok = f(it.at, it.retry ? -1 : k++, it); log.push([it.at, L.curP.op, step(L.curP) ? 'carry' : 'plain', ok, it.retry || 0]);
+          if(ok) await cb.ok(document.body); else { cb.solve(); document.querySelector('.sol-go').click(); } await new Promise(r => setTimeout(r, 0)); } } finally { MATH_INPUT.col = cinp; SK[sk].gen = gen; }
+      return log; }, [id, right, skills]);
+    const ups = '🚀 עולים רמה! קודם רואים איך עושים.', say = l => l.map(x => x[0] === 'ex' ? `[${x[3]} ${x[1]} ${x[2]}]` : x[0]).join(' '), bad = (l, what) => l.forEach((x, i) => { const n = l[i + 1];
+      if(x[0] === 'ex' && n && n[0] !== 'ex' && (n[1] !== x[1] && !(x[3] === 'step' && n[0] < 2) || (x[2] === 'carry') !== (n[2] === 'carry') && n[0] > 1)) fail(`${what}: the example ${x.slice(1, 4)} and the exercise after it ${n.slice(0, 3)}: ${say(l)}`);
+      const m = l[i - 1]; if(x[0] === 'ex' && x[3] === 'again' && (m[1] !== x[1] || m[2] === 'plain' && x[2] === 'carry')) fail(`${what}: after a missed ${m.slice(0, 3)} the example is ${x.slice(1, 4)}`); });
+    // grade 2, all right: level 1 (nothing carried) after a plain example, and the carry and the borrow are shown before they are asked
+    for(let i = 0; i < 4; i++){ const l = await run('m-g2.col', '() => true'); bad(l, 'all right'); const e = l.filter(x => x[0] === 'ex'); if(!/^\[first . plain\] 1 1 \[step \+ carry\] 2 2 \[step − carry\] 3 3$/.test(say(l))) fail('grade 2, all right: ' + say(l)); if(e.slice(1).some(x => x[4] !== ups) || e[0][4]) fail('the notes of the examples: ' + e.map(x => x[4])); }
+    // two misses in a row at level 1: one more look, at an example like the one that was missed; the round of help too
+    for(let i = 0; i < 6; i++){ const l = await run('m-g2.col', '() => false'); bad(l, 'nothing right'); if(l.some(x => x[0] === 'ex' && x[2] !== 'plain') || !l.some(x => x[3] === 'help') || !l.some(x => x[3] === 'again')) fail('grade 2, nothing right: ' + say(l)); }
+    // up, a miss, and up again: the example of a level once. A lesson that starts where the last one ended, and a strong topic: no example on the way
+    { const l = await run('m-g2.col', '(l, k) => k !== 2'); bad(l, 'up and down'); is('the example of level 2 once', l.filter(x => x[3] === 'step' && x[1] === '+').length, 1); }
+    is('level 2 seen in the last lesson', say(await run('m-g2.col', '() => true', { 'g2.col':{ s:1, n:9, ok:8, due:1, up:'', lv:2 } })), '2 2 [step − carry] 3 3 3 3');
+    for(let i = 0; i < 6; i++){ const id = 'm-g3.col', l = await run(id, '() => true'); bad(l, id); if(l.filter(x => x[3] === 'step').length !== 2) fail(id + ': the examples on the way: ' + say(l)); }
+  });
+  await check('the button of an example', async () => {
+    // in view over the longest example on every screen, and nothing of the example shows under it
+    for(const [w, ht] of [[320, 568], [393, 851], [820, 1086], [1180, 726]]){ await p.setViewportSize({ width:w, height:ht }); await wait(200);
+      const r = await p.evaluate(async () => { S.grade = 3; const out = []; for(const [id, o] of [['g2.col', { lo:1 }], ['g3.col', { lo:1, again:true, help:1, lvl:3 }], ['g4.vmul', { lo:1, again:true, lvl:2 }], ['g1.word', { lo:1 }]]){ document.querySelectorAll('.overlay').forEach(x => x.remove()); runLesson({ id:'t', kind:'mlearn', grade:3, skill:id }, [{ t:'mexample', skill:id, noStar:true, ...o }], { finish(){}, back(){} });
+          await new Promise(r => setTimeout(r, 450)); const b = document.querySelector('.stage .btn-go').getBoundingClientRect(), s = document.getElementById('stage'), at = document.elementFromPoint(b.left + b.width/2, b.bottom + 6); s.scrollTop = 9999; await new Promise(r => setTimeout(r, 30)); const c = document.querySelector('.excard').getBoundingClientRect(), b2 = document.querySelector('.stage .btn-go').getBoundingClientRect();
+          out.push([id, b.top > 0 && b.bottom <= innerHeight, !(at && at.closest('.excard')), c.bottom <= b2.top + 2]); } L = null; hub(); return out; });
+      r.forEach(([id, seen, clean, end]) => { if(!seen) fail(`${w}x${ht} ${id}: the green button is out of view`); if(!clean) fail(`${w}x${ht} ${id}: the example shows under the button`); if(!end) fail(`${w}x${ht} ${id}: the end of the example stays behind the button`); }); }
+    await p.setViewportSize({ width:360, height:740 });
   });
   await check('the saved level', async () => {
     const r = await p.evaluate(() => { const q = newProfile({ name:'גל', grade:3 }); q.math.skills = { 'g3.col':{ s:2, n:9, ok:7, due:5, up:'', lv:2 }, 'g3.ops':{ s:2, n:9, ok:7, due:5, up:'', lv:'9' }, 'g3.pi':{ s:2, n:9, ok:7, due:5, up:'' }, 'g3.rem':{ s:1, n:1, ok:1, due:0, up:'', lv:'<b>' } };

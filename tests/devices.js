@@ -190,9 +190,15 @@ const ENDS = {
   resumed:  () => { runEnglish(PATH[17]); L.scored = 8; L.firstOk = 8; L.stars = 8; L.paid = 5; englishFinish(L); },
   maths:    () => { const n = mathPath(2).find(n => n.kind === 'mchal'); runMath(n); L.scored = 8; L.firstOk = 8; L.stars = 8; L.mstat = {}; n.unit.skills.forEach(k => L.mstat[k] = { n:2, ok:2 }); mathFinish(L); },
   tower:    () => { S.eng = undefined; runPlace(); placeFinish(L); },
+  // what the lesson has just opened: the two tracks of the maths map, and the end of the warm-up (with a sticker and a chip for each topic)
+  opened:   () => { S.grade = 2; S.math.done = {}; CREA.slice(0, 3).forEach(c => S.cards[c.id] = 1); let last = null; for(const n of mathPath(2)){ S.math.done[n.id] = true; if(!mathState(2).gate){ last = n; delete S.math.done[n.id]; break; } } runMath(last); L.scored = 8; L.firstOk = 7; L.stars = 7; L.mstat = { [last.skill]:{ n:8, ok:7 } }; mathFinish(L); },
+  warmed:   () => { S.grade = 2; S.math.done = {}; S.math.stickers = {}; const w = mathPath(2).filter(n => n.track === 'warm'), n = w.pop(); w.forEach(x => S.math.done[x.id] = true); runMath(n); L.scored = 8; L.firstOk = 8; L.stars = 8; L.mstat = {}; n.unit.skills.forEach(k => L.mstat[k] = { n:2, ok:2 }); mathFinish(L); },
 };
 const endCheck = () => { const o = document.querySelector('.celebrate'), out = []; if(!o) return ['no celebration'];
   o.querySelectorAll('#pk, #cont').forEach(b => { const r = b.getBoundingClientRect(); if(!r.width || r.top < 0 || r.bottom > innerHeight + 1 || r.left < 0 || r.right > innerWidth + 1) out.push(`"${b.textContent.trim().slice(0, 20)}" is at ${Math.round(r.top)}..${Math.round(r.bottom)} of ${innerHeight}`); });
+  // the news of the lesson is over the buttons without scrolling; from an iPad's height up, "to teach the creature" is too (when no sticker, creature or parents' game stands before it)
+  const foot = o.querySelector('.celefoot').getBoundingClientRect().top, over = (q, room) => { const e = o.querySelector(q), r = e && e.getBoundingClientRect(); if(r && (r.top < 0 || r.bottom > foot + room)) out.push(`"${e.textContent.trim().slice(0, 30)}" is under the buttons (${Math.round(r.bottom)}, they start at ${Math.round(foot)})`); };
+  over('.opened', 4); if(innerHeight >= 720 && !o.querySelector('.sticker, .crevo, .coplay')) over('.teachbtn', 26);
   if(!o.querySelector('#cont') || o.scrollTop) out.push('no button, or already scrolled'); if(o.scrollWidth > o.clientWidth + 1) out.push('scrolls sideways');
   // the plus and the number beside it, as they are drawn
   const tw = document.createTreeWalker(o, NodeFilter.SHOW_TEXT); let k = 0; for(let n; (n = tw.nextNode()); ){ const m = /\+\d/.exec(n.data); if(!m) continue; k++; const x = (i) => { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1); return r.getBoundingClientRect().left; };

@@ -310,7 +310,7 @@ skill('g1.word','שאלות סיפור','📖', l=>{
   if(kind==='add'){ const a=R(2,top-2), b=R(1,top-a); return num(`ל${k.n} יש ${a} ${it[0]}. ${k.f?'היא קיבלה':'הוא קיבל'} עוד ${N(b, it[0])}. כמה ${it[0]} יש ל${k.n} עכשיו?`, null, a+b, {vis: l===1?visDots(a,b,it[1]):null, hint:'"קיבל עוד" — מוסיפים. זה תרגיל חיבור.', sol:['בסוף יש יותר ממה שהיה, אז מחברים.', `${a} + ${b} = ${a+b}`]}); }
   if(kind==='sub'){ const a=R(3,top), b=R(1,a-1); return num(`ל${k.n} היו ${a} ${it[0]}. ${k.f?'היא נתנה':'הוא נתן'} לחברים ${N(b, it[0])}. כמה ${it[0]} נשארו ל${k.f?'ה':'ו'}?`, null, a-b, {vis: l===1?visDots(a,0,it[1],b):null, hint:'"נתן" — יורד. זה תרגיל חיסור.', sol:['בסוף יש פחות ממה שהיה, אז מחסירים.', `${a} − ${b} = ${a-b}`]}); }
   if(kind==='combine'){ const a=R(2,top-2), b=R(2,top-a); return num(`בגינה יש ${a} ציפורים ו-${b} פרפרים. כמה בעלי חיים יש בגינה?`, null, a+b, {of:'בעלי חיים', vis: l===1?visEmoji(a,'🐦',b,'🦋'):null, hint:'מחברים את שתי הקבוצות.', sol:['סופרים את כולם ביחד, אז מחברים.', `${a} + ${b} = ${a+b}`]}); }
-  const a=R(3,12), b=R(2,top-a); return num(`ל${k.n} היו ${a} ${it[0]}. אחרי ש${k.f?'קיבלה':'קיבל'} עוד, יש ל${k.f?'ה':'ו'} ${N(a+b, it[0])}. כמה ${k.f?'היא קיבלה':'הוא קיבל'}?`, null, b, {of:it[0], hint:`כמה חסר מ-${a} עד ${a+b}?`, sol:[`בהתחלה היו ${a}, ובסוף יש ${a+b}. ההפרש הוא מה שנוסף.`, `${a+b} − ${a} = ${b}`, `${a} + ${b} = ${a+b}`]});
+  const a=R(3,12), b=R(2,top-a); return num(`ל${k.n} היו ${a} ${it[0]}. אחרי ש${k.f?'קיבלה':'קיבל'} עוד, יש ל${k.f?'ה':'ו'} ${N(a+b, it[0])}. כמה ${k.f?'היא קיבלה':'הוא קיבל'}?`, null, b, {of:it[0], hint:`כמה חסר מ-${a} עד ${a+b}?`, sol:[`בהתחלה היו ${N(a, it[0])}, ובסוף יש ${N(a+b, it[0])}. ההפרש הוא מה שנוסף.`, `${a+b} − ${a} = ${b}`, `${a} + ${b} = ${a+b}`]});
 });
 skill('g1.shape','צורות','🔺', l=>{
   if(l<3){ const n = l===1?R(3,5):R(5,8); return num('כמה קודקודים (פינות) יש לצורה?', null, n, {vis:polySVG(n), hint:'קודקוד הוא פינה. סופרים את הפינות ומסמנים באצבע כדי לא לספור פעמיים.', sol:[`לצורה יש ${n} קודקודים ו-${n} צלעות`]}); }
@@ -328,7 +328,7 @@ skill('g1.clock','שעון','🕐', l=>{
     return mcP('מה השעה?', [tm(hh,0), ...o.map(x=>tm(x,0))], {vis:clockSVG(hh,0), hint:'המחוג הקצר מראה את השעה. כשהמחוג הארוך והאדום על 12, זו שעה עגולה.', sol:[hh===12 ? 'שני המחוגים על 12' : `המחוג הקצר על ${hh}, והארוך על 12`, `השעה ${tm(hh,0)}`]}); }
   if(l===2){ // which clock shows the time: the right one, the same numbers with the hands swapped, and another whole hour
     const hh=R(1,11), other=pick([...Array(12).keys()].map(i=>i+1).filter(x=>x!==hh));
-    return mcP(`איזה שעון מראה את השעה ${tm(hh,0)}?`, [clockSVG(hh,0), clockSVG(12,hh*5), clockSVG(other,0)], {pics:true, hint:'בשעה עגולה המחוג הארוך והאדום על 12, והמחוג הקצר על השעה.', sol:[`בשעה ${tm(hh,0)} המחוג הקצר על ${hh}`, 'והמחוג הארוך והאדום על 12']}); }
+    return mcP(`איזה שעון מראה את השעה ${tm(hh,0)}?`, [clockSVG(hh,0), clockSVG(12,hh*5), clockSVG(other,0)], {pics:true, hint:'בשעה עגולה המחוג הארוך והאדום על 12, והמחוג הקצר על השעה.', sol:[`המחוג הקצר על ${hh}`, 'והמחוג הארוך והאדום על 12']}); }
   // in whole hours, never past 12 (grade 1)
   const k=R(1,3), h0=R(1,12-k), e=h0+k, o=[e+1, e-1, e+2, e-2].filter(x=>x>=1 && x<=12 && x!==e).slice(0,2);
   return mcP(`השעה עכשיו ${tm(h0,0)}. מה תהיה השעה בעוד ${hrs(k)}?`, [tm(e,0), ...o.map(x=>tm(x,0))], {vis:clockSVG(h0,0), hint:'מזיזים את המחוג הקצר קדימה: כל מספר בשעון הוא עוד שעה.', sol:[`סופרים ${hrs(k)} קדימה: ${[...Array(k)].map((_,i)=>tm(h0+i+1,0)).join(', ')}`, `השעה תהיה ${tm(e,0)}`]});
@@ -480,7 +480,7 @@ skill('g2.time','שעה עגולה וחצי שעה','🕐', l=>{
     const wrong = mm ? clockSVG(nx,30) : hh===12 ? clockSVG(1,0) : clockSVG(12, hh*5);      // half past: the hour after; whole hour: the hands swapped
     return mcP('איזה שעון מחוגים מראה את אותה שעה?', [clockSVG(hh,mm), wrong, clockSVG(hh,(mm+30)%60)], {vis:digitalSVG(tm(hh,mm)), pics:true,
       hint:'בשעון הדיגיטלי: לפני הנקודתיים השעות, אחרי הנקודתיים הדקות. 30 דקות = חצי שעה.',
-      sol: mm ? [`${tm(hh,30)}: ${hh} וחצי`, `המחוג הארוך על 6, והמחוג הקצר בין ${hh} ל-${nx}`] : [`${tm(hh,0)}: שעה עגולה`, `המחוג הארוך על 12, והמחוג הקצר על ${hh}`]}); }
+      sol: mm ? [`${tm(hh,30)}: חצי שעה אחרי ${tm(hh,0)}`, `המחוג הארוך על 6, והמחוג הקצר בין ${hh} ל-${nx}`] : [`${tm(hh,0)}: שעה עגולה`, `המחוג הארוך על 12, והמחוג הקצר על ${hh}`]}); }
   const mm=pick([15,45,15,45,30]);   // quarter past and quarter to
   const w = shuffle([tm(hh,(mm+30)%60), tm(mm===45?nx:pv,mm), tm(mm/5, (hh*5)%60)]).filter(x=>x!==tm(hh,mm)).slice(0,2);
   return mcP('מה השעה?', [tm(hh,mm), ...w], {vis:clockSVG(hh,mm), hint:'המחוג הארוך והאדום על 3: ורבע (15 דקות). על 6: וחצי (30). על 9: עוד רבע שעה לשעה הבאה (45).',
@@ -1272,24 +1272,34 @@ function mathEarly(it){
   if(out.length){ L.items = L.items.filter(x=>!out.includes(x)); it.cut = out.length; L.stars += out.length; }
 }
 /* the last exercise of a new stage was answered, and fewer than 60% of the stage's were right at the first try: a short round of help comes before
-   the stage closes, a worked example and four exercises one level easier. It takes the place of the correction round (EX.mexample): the same
-   hard ones again would only make the lesson longer. Once a lesson, and the stage closes after it however it went */
+   the stage closes, a worked example and four exercises one level easier (a child who is at the lowest level already gets it again, and is not
+   told that these are easier: easy). It takes the place of the correction round (EX.mexample): the same hard ones again would only make the
+   lesson longer. Once a lesson, and the stage closes after it however it went */
 function mathHelp(it){
   const n = L.node, own = L.items.filter(x=>x.ad && !x.retry);
   if(L.gold || n.kind!=='mlearn' || S.math.done[n.id] || !own.length || it.retry || L.i<L.items.length-1 || L.items.some(x=>x.help) || own.filter(x=>x.won).length >= own.length*HELP_UNDER) return false;
   const {skill, lo} = own[0], lvl = Math.max(lo, stairLv(skill, own)-1);
-  L.items.push({t:'mexample', skill, noStar:true, again:true, help:1, lvl, lo});
+  const hard = own.filter(x=>!x.won);
+  L.items.push({t:'mexample', skill, noStar:true, again:true, help:1, easy:hard.every(x=>x.at>lvl), lvl, lo, ...(hard.length && hard[hard.length-1].op ? {op:hard[hard.length-1].op} : {})});
   for(let i=0;i<HELP_N;i++) L.items.push({t:'math', skill, lvl, lo, help:1});
   return true;
 }
+/* a column exercise's next level is the method's next step (a carry, then a borrow), and the example of a new stage has none of it. So the first time
+   the child gets to that level, an example of it comes before the exercise. Not when an earlier lesson ended there already (skills[id].lv), nor once the topic is strong */
+function mathStep(it){
+  const nx = L.items[L.i+1]; if(!it.ad || it.retry || !it.won || !it.op || !nx || !nx.ad || nx.retry) return;
+  const lvl = stairLv(it.skill, L.items.slice(0, L.i+1)), r = S.math.skills[it.skill];
+  if(lvl > it.at && !(r && (r.lv>=lvl || r.s>=3)) && !L.items.some(x=>x.t==='mexample' && x.lvl===lvl)) L.items.splice(L.i+1, 0, {t:'mexample', skill:it.skill, noStar:true, again:true, step:1, lvl, lo:it.lo});
+}
 /* the first exercise after a worked example comes half solved: every line of its solution but the last. Only lines that do not say the answer
-   (its number, a fraction worth the same, a word or a number that only the right choice has), and not in a column exercise, where every column has
+   (its number, a fraction worth the same, a word or a number that only the right choice has, 1 for "שעה" and 2 for "שעתיים"), and not in a column exercise, where every column has
    its own help, nor for a choice of two, where a word about one of them settles it */
 function solStart(p){
   if(p.type==='col' || (p.type==='mc' && p.opts.length<3)) return [];
   const text = t => String(t).replace(/<span class="mw">(\d+)<\/span>/g,'$1 ').replace(/<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g,'$1/$2').replace(/<[^>]+>/g,'');
   const vals = t => [...text(t).replace(/(\d),(?=\d{3})/g,'$1').matchAll(/(?:(\d+) )?(\d+)\/(\d+)|\d+(?:\.\d+)?/g)].map(m=>m[3] ? +(m[1]||0) + m[2]/m[3] : +m[0]);
-  const ans = p.type==='fields' ? p.fields.map(f=>f.ans) : p.type==='frac' ? [p.an/p.ad] : /^(num|nl)$/.test(p.type) ? [p.ans] : [];
+  const ans = p.type==='fields' ? p.fields.map(f=>f.ans) : p.type==='frac' ? [p.an/p.ad] : /^(num|nl)$/.test(p.type) ? [p.ans]
+    : p.type==='mc' && !p.pics ? [['שעה',1],['יום',1],['שבוע',1],['שעתיים',2],['יומיים',2],['שבועיים',2]].filter(x=>text(p.opts[p.ans])===x[0]).map(x=>x[1]) : [];
   const toks = t => text(t).split(/[^\u05d0-\u05ea\d.,\/]+/).map(x=>x.replace(/[.,]$/,'')).filter(Boolean), wrong = p.type==='mc' && !p.pics ? p.opts.filter((_,i)=>i!==p.ans).flatMap(toks) : [];
   const own = p.type==='mc' && !p.pics ? toks(p.opts[p.ans]).filter(x=>!wrong.includes(x)) : [];
   const says = t => ans.some(a=>vals(t).some(v=>Math.abs(v-a)<1e-9)) || (own.length ? toks(t).some(x=>own.includes(x)) : p.type==='mc' && !p.pics && text(t).includes(text(p.opts[p.ans])));
@@ -1323,7 +1333,7 @@ function mathFinish(L){
   const fresh = n.kind!=='mmix' && !S.math.done[n.id];
   if(n.kind!=='mmix') S.math.done[n.id]=true;
   if(n.kind==='mchal'){ bonus=8; if(!S.math.stickers[n.unit.id]){ S.math.stickers[n.unit.id]=true; sticker=n.unit.icon; pack=true; } }
-  // the warm-up just opened the two tracks, or was just finished: say so once, under the stars. Only a child the warm-up held hears that
+  // the warm-up just opened the two tracks, or was just finished: say so once, right under the stars, where it is in view on every screen. Only a child the warm-up held hears that
   // the tracks opened (a veteran's were open all along); the spoken line has no emoji and no lone "ו-"
   const nowOpen = wasGate && !mathState(n.grade).gate, fin = !wasWarm && warmAll();
   const [opened, said] = n.kind==='mmix' || !(nowOpen || fin) ? ['', ''] : !nowOpen ? ['סיימת את כל החימום! 🔥', 'סיימת את כל החימום!']
@@ -1331,8 +1341,8 @@ function mathFinish(L){
   const got = rewardLesson(bonus, fresh);
   const stats = Object.entries(L.mstat||{}).map(([id,st])=>`<span class="chip">${SK[id].icon} ${SK[id].name} · ${st.ok}/${st.n}</span>`).join('');
   const spoke = celebrate({ stars:got, title: S.gender==='f' ? 'כל הכבוד, אלופה!' : 'כל הכבוד, אלוף!', sticker, pack,
-    effort: L.items.some(x=>x.cut) ? 'הלכת כל כך טוב שקיצרנו את השיעור! 🚀' : '',
-    chips: (stats?`<div class="chips">${stats}</div>`:'') + (opened ? `<p class="note opened">${opened}</p>` : ''), back: ()=>mathMap(n.grade) });
+    effort: L.items.some(x=>x.cut) ? 'עבדת כל כך יפה שקיצרנו את השיעור! 🚀' : '',
+    chips: stats?`<div class="chips">${stats}</div>`:'', opened, back: ()=>mathMap(n.grade) });
   if(said && S.settings.heAudio && !spoke) setTimeout(()=>{ if(document.querySelector('.opened')) sayHe(said); }, 900);
 }
 
@@ -1356,7 +1366,7 @@ function ansHTML(p){
   return '';
 }
 /* ---------- what Robi says (docs/math-voice/plan.md §2.1) ----------
-   A maths line is said from a Say (core.js heMath: the line in Hebrew words, and the clips it is made of). The game builds the Says of its six
+   A maths line is said from a Say (core.js heMath: the line in Hebrew words, and the clips it is made of). The game builds the Says of its eight
    speech paths with the functions here, and mathSays(p, id) gives all of them for tests/math-voice.js (and the voice collector):
      q        the question, read when Hebrew instructions are on (core.js mathCue: heMath(p.q))
      qtap     a tap on the question bubble: the same Say (prompt's 4th argument)
@@ -1365,6 +1375,8 @@ function ansHTML(p){
      answer   after the second miss: "התשובה: …", said only when its Say is ok; null when it is not read at all (mathAnsSaid)
      example  the worked example: the question with its answer, as one line; null when the question is not read (an expression line)
      opts     grades 1-2: the answers to choose from, when they are words, read one by one after the question (one Say an answer; else null)
+     begun    grades 1-2: the lines of the half-solved box after a worked example (a Say a line; else null): read between the question and the
+              answers when it has words, and at a tap on the box
    A question, hint or example whose Say is not ok is said by the device voice in today's words; the coverage test fails on any of them */
 const mathHintHTML = (p, t) => t ? `💡 ${t}` : `<b>💡 רמז:</b> ${p.hint ? sumsLtr(p.hint) : 'קוראים שוב את השאלה לאט.'}`;
 // the hint box's HTML as the page holds it (its innerHTML, with the browser's own escaping): what the hint is said from
@@ -1385,45 +1397,50 @@ const mathExSay = p => p.expr || !cleanHe(p.q) ? null
 const mathTopicDev = t => /\d/.test(t) ? heMath(t.replace(/ ו-: /g, ' וחלקי ')) : t;
 // "יום שני", "אי-זוגי", "שעתיים וחצי": a child of grades 1-2 may not read them yet. Numbers, signs and כן / לא are known by sight
 const mathOptSays = (p, id) => p.type==='mc' && !p.pics && /^g[12]\./.test(id||'') && p.opts.some(o=>hasHe(o)) ? p.opts.map(o=>heMath(o)) : null;
+// the half-solved box (solStart), a Say a line
+const mathBegunSays = (id, lines) => /^g[12]\./.test(id||'') && lines.length ? lines.map(x=>heMath(sumsLtr(x))) : null;
 function mathSays(p, id){
   const q = heMath(p.q);
   const col = p.type==='col' && colSteps(p.a, p.b, p.op).steps;
   return { q, qtap:q, hint: col ? null : heMath(mathBoxHTML(mathHintHTML(p))),
     colhint: col ? col.map(s => heMath(mathBoxHTML(mathHintHTML(p, s.hint)))) : null,
-    answer:mathAnsSay(p), example:mathExSay(p), opts:mathOptSays(p, id) };
+    answer:mathAnsSay(p), example:mathExSay(p), opts:mathOptSays(p, id), begun:mathBegunSays(id, solStart(p)) };
 }
-/* Robi reads the answers aloud, one after the other as they stand on the screen, and lights up the card he reads: every card alike, so nothing
-   hints at the right one. All of them or none (one that cannot be said here would stand out). A tap anywhere stops him, and an answer, a hint or
-   the next exercise does too (CUE). Gives read(): used after the question, and after a tap on it */
-function optReader(st, els, says){
-  let tok = 0, on = false;
+/* Robi reads what is on the stage aloud, one after the other, and lights up what he reads. groups: [elements, a Say for each] in the order they
+   are read: the half-solved box, then the answers as they stand on the screen (every card alike, so nothing hints at the right one). All of a
+   group or none (an answer that cannot be said here would stand out). A tap anywhere stops him, and an answer, a hint or the next exercise does
+   too (CUE). Gives read(): used after the question, and after a tap on it */
+function optReader(st, groups){
+  const els = groups.flatMap(g=>g[0]); let tok = 0, on = false;
   const stop = ()=>{ tok++; if(on){ on = false; els.forEach(e=>e.classList.remove('said')); hush(); } };
   const tap = ()=>{ if(els[0].isConnected) stop(); else st.removeEventListener('pointerdown', tap, true); };
   st.addEventListener('pointerdown', tap, true);
   return () => { stop(); const t = tok; return async () => { const my = CUE, live = () => t===tok && my===CUE && !!L && els[0].isConnected;
-    if(!live() || !says.every(heCan)) return; on = true;
-    for(let i=0;i<els.length && live();i++){ const e = els[i]; if(e.disabled || e.classList.contains('gone')) continue;
-      e.classList.add('said'); await sayHe(says[i]); e.classList.remove('said'); if(live()) await wait(180); }
+    for(const [es, says] of groups){ if(!live()) return; if(!says.every(heCan)) continue; on = true;
+      for(let i=0;i<es.length && live();i++){ const e = es[i]; if(e.disabled || e.classList.contains('gone')) continue;
+        e.classList.add('said'); await sayHe(says[i]); e.classList.remove('said'); if(live()) await wait(180); } }
     if(t===tok) on = false; }; };
 }
+/* a column exercise and the worked example before it do the same: both add or both take away (op: of the exercise that was missed, then of the
+   example), with no carry and no borrow at level 1 (sk.gen) and with one from level 2 up (mathStep brings that example as the child gets there) */
+const colFits = (q, op, lv) => q.type==='col' && (!op || q.op===op) && (lv<2 || colSteps(q.a, q.b, q.op).steps.some(s=>s.carry || (s.marks||[]).length));
 EX.mexample = (st, it, done) => {
   if(it.help) L.missed = [];      // a round of help comes instead of the correction round (mathHelp)
   const sk = SK[it.skill]; let p = sk.gen(it.again && it.lvl || it.lo || 1);      // a new skill's example is at its lowest level; one more look, at the level just missed
-  // a column exercise shows the method at work: an example with a carry or a borrow (level 1 of g3.col has none), at the level just missed if it had one
-  if(p.type==='col') for(let t=0;t<60;t++){ const q = sk.gen(it.lvl>1 && t<30 ? it.lvl : 2); if(q.type!=='col') continue; p = q;
-    if(colSteps(q.a, q.b, q.op).steps.some(s=>s.carry || (s.marks||[]).length)) break; }
+  if(p.type==='col'){ const lv = it.again && it.lvl || it.lo || 1; for(let t=0;t<60 && !colFits(p, it.op, lv);t++) p = sk.gen(lv); it.op = p.op; }
   const cc = it.again ? null : coach('mexample');      // the first worked example ever: what to do with it (tour.js)
   const dot = /[?!.]$/.test(sk.name) ? '' : '.';       // "מה בא אחרי?" gets no "." after it
   const again = `בוא${S.gender==='f'?'י':''} נסתכל שוב על דוגמה פתורה 👀 זה עוזר!`;
   st.appendChild(prompt(it.again ? again : cc ? `נושא חדש: <b>${sk.name}</b>${dot} ${esc(cc.t)}` : `נושא חדש: <b>${sk.name}</b>${dot} קודם דוגמה פתורה 👀`, ''));
-  if(it.help) st.appendChild(h('div','note helpnote', `🤝 עוד סיבוב קצר ביחד: דוגמה, ואחריה ${HELP_N} תרגילים קלים יותר`));
+  if(it.step) st.appendChild(h('div','note helpnote', '🚀 עולים רמה! קודם רואים איך עושים.'));
+  if(it.help) st.appendChild(h('div','note helpnote', `🤝 עוד סיבוב קצר ביחד: דוגמה, ואחריה ${HELP_N} תרגילים${it.easy ? ' קלים יותר' : ''}`));
   const c = h('div','excard');
   c.innerHTML = `<div class="mq">${p.q}</div>${p.expr?`<div class="mexpr">${XP(p.expr)}</div>`:''}${p.vis?`<div class="mvis">${p.vis}</div>`:''}${p.type==='col'?`<div class="mvis colcard">${colSolved(p)}</div>`:''}
     <div class="mhint sol"><b>ככה פותרים:</b>${(p.sol||[]).map(solLine).join('')}<div class="ans">התשובה: ${ansHTML(p)}</div></div>
     ${p.hint?`<div class="tipline">💡 ${sumsLtr(p.hint)}</div>`:''}`;
   st.appendChild(c);
   const b = h('button','btn btn-go btn-wide', G('הבנתי! עכשיו אני ⬅','הבנתי! עכשיו אני ⬅')); b.onclick=()=>{ SFX.tap(); done(true); };
-  st.appendChild(b);
+  const dock = h('div','dock exfoot'); dock.appendChild(b); st.appendChild(dock);      // always in view, over a long example too (a column one is taller than an iPad in Safari)
   if(cc) L.coach = cc;
   const spoken = cc ? `נושא חדש: ${sk.name}${dot} ${cc.t}` : !S.settings.heAudio ? '' : it.again ? again : `נושא חדש: ${sk.name}`, my = ++CUE;      // (one more look at an example is not a new topic)
   // Hebrew instructions on: a question in words is read too, with its answer, as one line in words (mathExSay; the rule of mathCue, which reads
@@ -1440,7 +1457,9 @@ EX.math = (st, it, done) => {
   // a stage's own exercise is at the child's level now (stairLv). One that comes back, or is of another stage: one level easier after a miss, never under the item's lowest
   let lvl = it.ad ? it.retry ? it.at : stairLv(it.skill, L.items.slice(0, L.i)) || it.lvl : it.lvl; if((!it.ad || it.retry) && L.lastOk===false && lvl > (it.lo||1)) lvl--;
   it.at = lvl;
-  const p = sk.gen(lvl); L.curP = p;
+  const prev = L.items[L.i-1], ex = prev && prev.t==='mexample' && prev.skill===it.skill ? prev : null;      // it comes right after a worked example
+  let p = sk.gen(lvl); if(ex && ex.op) for(let t=0;t<40 && p.type==='col' && !colFits(p, ex.op, lvl);t++) p = sk.gen(lvl);
+  if(p.type==='col') it.op = p.op; L.curP = p;
   L.mstat = L.mstat || {};
   const ms = L.mstat[it.skill] || (L.mstat[it.skill]={n:0, ok:0});
   // the first time ever of each kind of answer (the keypad, choices, a fraction...): Robi says what to do and which button to press (tour.js)
@@ -1450,8 +1469,12 @@ EX.math = (st, it, done) => {
   st.appendChild(pr);
   if(p.expr) st.appendChild(h('div','mexpr', XP(p.expr)));
   if(p.vis) st.appendChild(h('div','mvis', p.vis));
-  // right after a worked example the exercise is half solved, and the child finishes it (shown, not read aloud)
-  const prev = L.items[L.i-1], begun = prev && prev.t==='mexample' && prev.skill===it.skill && !L.gold ? solStart(p) : [];
+  // right after a worked example the exercise is half solved, and the child finishes it. In grades 1-2 its words are read after the question (sums
+  // alone are numbers and signs, known by sight), and a tap on it reads it again. A child of grade 1 who hears the instructions cannot read yet:
+  // a box in words that nothing here can say is not shown
+  let begun = ex && !L.gold ? solStart(p) : [], bsays = S.settings.heAudio ? mathBegunSays(it.skill, begun) : null;
+  const words = begun.some(x=>hasHe(x.replace(/<[^>]+>/g,'')));
+  if(bsays && !bsays.every(heCan)){ bsays = null; if(words && S.grade===1) begun = []; }
   const start = h('div','mhint begun', `<b>ההתחלה כבר פתורה:</b>${begun.map(solLine).join('')}`); if(begun.length) st.appendChild(start);
   const box = h('div','mhint'); box.hidden = true;
   box.onclick = ()=>{ if(!box.hidden && !box.classList.contains('sol') && S.settings.heAudio) sayHe(heMath(box.innerHTML)); };      // a tap says the hint again
@@ -1474,7 +1497,8 @@ EX.math = (st, it, done) => {
     over = true; ms.n++; if(ok) ms.ok++; it.won = ok;
     L.missRow = ok ? 0 : (L.missRow||0)+1; mathEarly(it);
     if(mathHelp(it)) L.missRow=0;
-    else if(L.missRow>=2){ L.missRow=0; L.items.splice(L.i+1, 0, {t:'mexample', skill:it.skill, noStar:true, again:true, lvl, lo:it.lo}); }
+    else if(L.missRow>=2){ L.missRow=0; L.items.splice(L.i+1, 0, {t:'mexample', skill:it.skill, noStar:true, again:true, lvl, lo:it.lo, ...(it.op ? {op:it.op} : {})}); }
+    else mathStep(it);
     done(ok); };
   const showSolution = () => {
     const t = document.getElementById('toast'); if(t) t.classList.remove('show');   // a "try again" toast must not sit over the solution or its button
@@ -1514,9 +1538,11 @@ EX.math = (st, it, done) => {
   if(begun.length) startFit(st, start, st.querySelector('.mexpr'));
   if(input.step){ box.hidden = false; box.classList.add('spent'); }   // the room for the column hints is kept from the start: the grid never jumps
   setPowers({ hint: ()=>{ if(!box.hidden && !box.classList.contains('spent')) return false; showHint(); }, half: input.half||null });
-  const says = S.settings.heAudio && input.els ? mathOptSays(p, it.skill) : null, reader = says && optReader(st, input.els, says);
-  if(reader) pr.querySelector('.bubble').onclick = async ()=>{ const read = reader(), my = CUE; await sayHe(heMath(p.q)); if(my===CUE) read(); };      // the question again, and its answers
-  mathCue(p, c, reader && reader());
+  const says = S.settings.heAudio && input.els ? mathOptSays(p, it.skill) : null, lines = bsays && start.isConnected ? [...start.querySelectorAll('.sl')] : [];      // (the lines there was room for: startFit)
+  const parts = [...(lines.length && words ? [[lines, bsays]] : []), ...(says ? [[input.els, says]] : [])], reader = parts.length && optReader(st, parts);
+  if(lines.length){ const again = optReader(st, [[lines, bsays]]); start.onclick = ()=>again()(); }
+  if(reader) pr.querySelector('.bubble').onclick = async ()=>{ const read = reader(), my = CUE; await sayHe(heMath(p.q)); if(my===CUE) read(); };      // the question again, and what follows it
+  mathCue(p, c, reader ? reader() : null);
   if(reader) L.ask = pr.querySelector('.bubble').onclick;      // a child who stayed (confirmExit) hears the question with its answers again
 };
 

@@ -11,7 +11,7 @@
       covers the keypad, the keyboard listener goes when the exercise ends or leaves the page;
    4. the layout on a small, a normal and a big phone and a tablet: no sideways scroll, nothing under the keypad, every column hint is
       two lines at most, the grid stays put from column to column, the question and the carry row stay in view, the solution shows
-      the whole worked grid, and the worked examples (first time and "again") show a carry or a borrow and fit their card.
+      the whole worked grid, and the worked examples (first time and "again") fit their card, with a carry or a borrow from level 2 up only.
    Usage: node col-steps.js   (prints "col steps ok") */
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -380,8 +380,9 @@ const readGrid = () => { const g = document.querySelector('.colg'), top = {}, sl
         await page.screenshot({path:`${OUT}/${W}x${H}-sol.png`}); }
       else await settle();
     }
-    // the worked examples (first time, and "again" after misses at level 1 or 3): a carry or a borrow, and the grid fits its card
-    for(const [sk, again] of [['g2.col', 0], ['g2.col', 3], ['g3.col', 0], ['g4.vmul', 0], ['g3.col', 1], ['g3.col', 3]]){
+    // the worked examples (first time, and "again" at a level): nothing is carried at level 1 of adding and taking away, as in the child's own
+    // exercises there; from level 2 up there is a carry or a borrow (tests/math-lesson.js: which example comes when). The grid fits its card
+    for(const [sk, again] of [['g2.col', 0], ['g2.col', 2], ['g2.col', 3], ['g3.col', 0], ['g4.vmul', 0], ['g4.vmul', 2], ['g3.col', 1], ['g3.col', 2], ['g3.col', 3]]){
       await page.evaluate(([sk, again]) => { if(window.__gen && window.__gen[sk]) SK[sk].gen = window.__gen[sk];
         if(!again){ delete S.math.skills[sk]; runMath(mathPath(+sk[1]).find(n=>n.skill===sk)); }
         else runLesson({id:'t', kind:'mmix', grade:3, skills:[sk]}, [{t:'mexample', skill:sk, noStar:true, again:true, lvl:again}], {finish:()=>{}, back:()=>{}, restart:()=>{}}); }, [sk, again]);
@@ -391,7 +392,7 @@ const readGrid = () => { const g = document.querySelector('.colg'), top = {}, sl
           marks: [...g.querySelectorAll('.cs')].some(x=>x.textContent.trim()) || !!g.querySelector('.cd.x, .b1'), page: document.documentElement.scrollWidth, what: g.getAttribute('aria-label') }; });
       const tag = `${W}x${H} ${sk} ${again ? 'again L'+again : 'first'} example ${e.what}`;
       if(e.sw > e.cw || e.out || e.page > W) fail(`${tag}: the grid does not fit its card (${e.sw}/${e.cw})`);
-      if(!e.marks) fail(`${tag}: no carry or borrow in the example`);
+      if(again > 1 ? !e.marks : e.marks && sk !== 'g4.vmul') fail(`${tag}: ${e.marks ? 'a carry or a borrow the child has not met yet' : 'no carry or borrow in the example'}`);
       if(W === 360 && H === 740 && !again) await page.screenshot({path:`${OUT}/example-${sk}.png`});
     }
   }
