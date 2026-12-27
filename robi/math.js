@@ -1280,7 +1280,7 @@ EX.math = (st, it, done) => {
   if(p.vis) st.appendChild(h('div','mvis', p.vis));
   const box = h('div','mhint'); box.hidden = true;
   box.onclick = ()=>{ if(!box.hidden && !box.classList.contains('sol') && S.settings.heAudio) sayHe(heMath(box.innerHTML)); };      // a tap says the hint again
-  let wrong = 0, over = false;
+  let wrong = 0, over = false; const cur = L;
   // keep the hint/solution in view above the docked keypad
   const reveal = () => { const sc = box.closest('.stage'); if(!sc) return;
     // a column exercise keeps its grid in view: with a hint, scroll only as far as the hint needs to clear the keypad, never past the top of
@@ -1295,7 +1295,8 @@ EX.math = (st, it, done) => {
     box.hidden=false; box.className='mhint';
     box.innerHTML = mathHintHTML(p, t); reveal();
     if(S.settings.heAudio){ ++CUE; sayHe(heMath(box.innerHTML)); } };      // a child who cannot read yet hears the hint (CUE: a waiting cue says nothing over it)
-  const finish = ok => { if(over) return; over = true; ms.n++; if(ok) ms.ok++;
+  const finish = ok => { if(over || L!==cur) return;      // (cur: a late timer of a lesson that was left does nothing)
+    over = true; ms.n++; if(ok) ms.ok++;
     L.missRow = ok ? 0 : (L.missRow||0)+1;
     if(L.missRow>=2){ L.missRow=0; L.items.splice(L.i+1, 0, {t:'mexample', skill:it.skill, noStar:true, again:true, lvl, lo:it.lo}); }
     done(ok); };

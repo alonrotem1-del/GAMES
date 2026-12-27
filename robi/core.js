@@ -1081,9 +1081,9 @@ function nextItem(){
   const ty = it.t.replace(/4$/, '');      // listen4 is listen with four pictures: its instruction is read once a lesson with listen's (and not after listen's first-time line)
   L.heCue = S.settings.heAudio && !L.seen.has(ty); L.seen.add(ty);
   L.pw = {}; L.struck = false; L.retryNow = !!it.retry; L.once = !!it.pl; L.idk = null; L.took = false; L.openAt = Date.now(); renderPowers();
-  let finished = false;
+  let finished = false; const cur = L;
   const done = ok => {
-    if(finished) return; finished = true;
+    if(finished || L!==cur) return; finished = true;      // (a late answer or timer of a lesson that was left never counts in the next one)
     const key = it.key || (it.w && it.w.en);
     if(key) L.res[key] = (L.res[key]!==false) && ok;
     if(it.words) it.words.forEach(w=>{ if(L.res[w.en]===undefined) L.res[w.en]=true; });
@@ -1095,8 +1095,8 @@ function nextItem(){
   // a one-try question (Robi's tower): "don't know" is an answer too, and moves on like a pick, marked and after the same pause (L.took: one
   // answer a question, a pick or this; tapTooSoon: not in the question's first moments). It sits in the powers' row, which the tower has no
   // powers for: in view on every screen, also over four big pictures on a short phone. The pause keeps its successor from coming up under the finger
-  if(it.pl){ const me = L; L.idk = async ()=>{ if(finished || L!==me || L.took || tapTooSoon()) return; L.took = true; SFX.tap(); renderPowers();
-    await wait(450); if(L===me) done(false); }; renderPowers(); }
+  if(it.pl){ L.idk = async ()=>{ if(finished || L!==cur || L.took || tapTooSoon()) return; L.took = true; SFX.tap(); renderPowers();
+    await wait(450); done(false); }; renderPowers(); }
   (EX[it.t] || EX.listen)(st, it, done);
   if(it.ctx!=null && typeof storyCtx==='function') storyCtx(st, it.ctx);      // a story's question (english-levels.js): the 📜 button opens the story again
 }
