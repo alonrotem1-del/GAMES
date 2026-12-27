@@ -5,10 +5,10 @@ const fs=require('fs'), path=require('path'), ROBI = path.join(__dirname,'..','r
 const pre = `
 const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)); const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-let S={gender:'m',grade:5,math:{skills:{},done:{},stickers:{}}}; const G=(m,f)=>S&&S.gender==='f'?f:m; const EX={}; const GRADES=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳'];
+let S={gender:'m',grade:5,math:{skills:{},done:{},stickers:{}}}; const G=(m,f)=>S&&S.gender==='f'?f:m; const EX={}; const GRADES=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳']; let L=null, GOLD_NEXT=false;
 `;
 const code = pre + fs.readFileSync(path.join(ROBI,'math.js'),'utf8') + `\n;return {SK, MUNITS, WARMUP, OLD_WARMUP, TRACKS, WARM_GATE, TRACK_OPEN, MATH_V, mathPath, mathState, mathNext, mathMigrate,
-  mathProgress, buildMath, mathDue, checkFrac, fmt, colSteps, NAMES_M, NAMES_F, FR_PL, setS: v => { S = v; }};`;
+  mathProgress, buildMath, mathDue, checkFrac, fmt, colSteps, NAMES_M, NAMES_F, FR_PL, visDots, visBlocks, solLine, mathHintHTML, clockSVG, triSides, shapeArea, barSVG2, boxSVG, solStart, stairLv, mathEarly, mathHelp, setS: v => { S = v; }, setL: v => { L = v; }, setGold: v => { GOLD_NEXT = v; }};`;
 const O = new Function(code)(), {SK, MUNITS, checkFrac, fmt, colSteps} = O;
 // the real heTime (core.js) and PD_FAMILY / pdFamily (parents.js), taken from their files
 const coreSrc = fs.readFileSync(path.join(ROBI,'core.js'),'utf8'), parSrc = fs.readFileSync(path.join(ROBI,'parents.js'),'utf8');
@@ -34,13 +34,13 @@ const giveaway = p => { const h = strip(p.hint), q = strip([p.q, p.expr].join(' 
   return false; };
 
 /* ---------- 1. every skill on the map: the generator checks (2,000 per level for the new and changed skills) ---------- */
-const NEW = ['g1.len','g1.clock','g1.day','g1.place','g1.tens','g1.word','g1.add20','g2.len','g2.solid','g2.tri','g2.time','g2.dur','g2.place','g2.as100','g3.time','g3.dur','g4.comp','g4.box','g4.fracPart','g4.units','g4.cal','g5.deg','g5.quad'];
+const NEW = ['g1.len','g1.clock','g1.day','g1.place','g1.tens','g1.word','g1.add20','g2.len','g2.solid','g2.tri','g2.time','g2.dur','g2.place','g2.as100','g2.col','g3.time','g3.dur','g4.comp','g4.box','g4.fracPart','g4.units','g4.cal','g5.deg','g5.quad'];
 const all = [...new Set(Object.values(MUNITS).flat().flatMap(u=>u.skills))], onTrack = Object.values(MUNITS).flat().filter(u=>!u.warm).flatMap(u=>u.skills);
 for(const id of Object.keys(SK)) if(!onTrack.includes(id)) bad(id, null, 'skill on no track');
 for(const id of all) if(!SK[id]) bad(id, null, 'missing skill');
 const twice = onTrack.filter((x,i)=>onTrack.indexOf(x)!==i); if(twice.length) bad('map', null, 'skill on two tracks: ' + twice.join());
 NEW.forEach(id=>{ if(!SK[id]) bad(id, null, 'new skill missing'); });
-const gave = {};
+const gave = {}; let sums = 0;
 for(const id of all){
   for(let l=1;l<=3;l++) for(let k=0;k<(NEW.includes(id)?2000:400);k++){
     total++; let p;
@@ -50,6 +50,9 @@ for(const id of all){
     if(!p.q) bad(id,l,'no q',p);
     if(!p.sol || !p.sol.length) bad(id,l,'no sol',p);
     if(!p.hint) bad(id,l,'no hint',p);
+    // every sum written in a solution is right, whatever words stand round it
+    for(const line of p.sol||[]) for(const m of strip(line).matchAll(/(?:^|[^\d.,\/:+−×] ?)((?:\d[\d,]*(?:\.\d+)?)(?: [+−×:] \d[\d,]*(?:\.\d+)?)+) = (\d[\d,]*(?:\.\d+)?)(?![\d%\/]|[.,]\d| [+−×:]| ושארית)/g)){
+      const v = eval(m[1].replace(/,/g,'').replace(/−/g,'-').replace(/×/g,'*').replace(/:/g,'/').replace(/(^|[^\d.])0+(?=\d)/g,'$1')); sums++; if(Math.abs(v - m[2].replace(/,/g,'')) > 1e-6) bad(id,l,`a wrong sum in the solution: ${m[0]}`,p); }
     if(giveaway(p)) gave[id+' L'+l] = (gave[id+' L'+l]||0) + 1;
     { const w = words(p); if(ONE_PL.test(w)) bad(id,l,'"1" with a plural noun', w); if(PV_ONE(w)) bad(id,l,'a place-value count of 1 in the singular ("1 עשרות", not "עשרת אחת")', w); if(TWO_PL.test(w)) bad(id,l,'"2 שעות/ימים/שבועות" (Hebrew says שעתיים, יומיים, שבועיים)', w); }
     if(NEW.includes(id)){
@@ -108,6 +111,86 @@ for(const id of all){
 Object.entries(gave).forEach(([k,n])=>{ const id = k.split(' ')[0]; if(NEW.includes(id) || Object.values(O.WARMUP).flat().some(x=>x[0]===id)) bad(k, null, `hint gives the answer away (${n} times)`); });
 const gaveOther = Object.entries(gave).filter(([k])=>!NEW.includes(k.split(' ')[0])).map(([k,n])=>`${k} ${n}`);
 if(gaveOther.length) console.log('hints that show a sum ending on the answer (older skills, for a look):', gaveOther.join(', '));
+
+if(sums < 100000) bad('sol', null, `only ${sums} sums were found in the solutions`);
+/* a solution shows a way: long division guesses with a round number, multiplies, takes away and puts a wrong guess right; decimals go by parts.
+   Neither starts from its answer, and the spoken hint of the tens does not end on it */
+{ const kinds = {};
+  for(const l of [1,2,3]) for(let i=0;i<3000;i++){ const p = SK['g5.div2d'].gen(l), [n,d] = strip(p.expr).replace(/,/g,'').match(/\d+/g).map(Number), q = Math.floor(n/d), r = n%d, L = p.sol.map(s=>strip(s).replace(/(\d),(?=\d{3})/g,'$1'));
+    if(l===1){ if(L.length!==2 || L[0]!==`מחלקים את שני המספרים ב-10: ${n/10} : ${d/10} = ${q}`) bad('g5.div2d', 1, 'solution', L); continue; }
+    const D = Math.round(d/10)*10, T = q-q%10, has = x => L.includes(x), at = `${n} : ${d}`;
+    if(L.length>11 || new RegExp(`(^|\\D)${q}(\\D|$)`).test(L[0].replace(String(d),'').replace(String(n),'')) && T!==q) bad('g5.div2d', l, 'the first line already has the answer, or it is too long: '+at, L);
+    if(d%10 && !L[0].startsWith(`${d} קרוב ל-${D}. `)) bad('g5.div2d', l, 'no rounding: '+at, L);
+    if(!has(`${T} × ${d} = ${T*d}`) || (q%10 && !(has(`${n} − ${T*d} = ${n-T*d}`) && has(`${q%10} × ${d} = ${q%10*d}`) && has(`${T} + ${q%10} = ${q}`)))) bad('g5.div2d', l, 'a step is missing: '+at, L);
+    if(r && !has(`${r} קטן מ-${d}, אז השארית היא ${r}.`)) bad('g5.div2d', l, 'the remainder is not explained: '+at, L);
+    for(const s of L){ let m; if((m = s.match(/(\d+) נכנס ב-(\d+) יותר מ-(\d+) פעמים, ופחות מ-(\d+)/)) && !(m[1]*m[3] < m[2] && m[1]*m[4] > m[2])) bad('g5.div2d', l, 'a wrong guess: '+at, s);
+      if((m = s.match(/(\d+), יותר מ-(\d+)\. יורדים/)) && +m[1] <= +m[2]) bad('g5.div2d', l, 'a wrong correction: '+at, s);
+      if(/יורדים|עולים/.test(s)) kinds[/יורדים/.test(s)?'down':'up'] = 1; else if(/בערך/.test(s)) kinds.near = 1; } }
+  if(!kinds.down || !kinds.up || !kinds.near) bad('g5.div2d', null, 'no guess that is put right: '+JSON.stringify(kinds));
+  for(const l of [1,2]) for(let i=0;i<3000;i++){ const p = SK['g5.decAS'].gen(l), a = fmt(p.ans); if(p.sol.length<2 && !/^\S* ?\d+ [+−] \d+/.test(strip(p.expr))) bad('g5.decAS', l, 'the solution only repeats the exercise', p); if(strip(p.sol[0]).endsWith(`= ${a}`) && p.sol.length>1) bad('g5.decAS', l, 'the solution starts from its answer', p); }
+  for(let i=0;i<500;i++){ const p = SK['g1.tens'].gen(1); if(new RegExp(`(^|\\D)${p.ans/10}(\\D|$)`).test(strip(p.hint).replace(/^\d+ עשרות ועוד \d+ עשרות\. \d+ ועוד \d+/,''))) bad('g1.tens', 1, 'the hint gives the answer away', p); } }
+
+// the columns of grade 2: two-digit numbers, up to 99; level 1 carries and borrows nothing, level 2 carries once, level 3 borrows once
+{ const ops = {}; for(const l of [1,2,3]) for(let i=0;i<3000;i++){ const p = SK['g2.col'].gen(l), k = colSteps(p.a, p.b, p.op), n = k.steps.filter(s=>s.carry || (s.marks||[]).length).length; if(l===1) ops[p.op] = 1;
+    if(p.type!=='col' || p.a<10 || p.a>99 || p.b<10 || p.b>99 || p.ans>99 || p.ans<1) bad('g2.col', l, 'not two-digit numbers up to 100', p);
+    if(n !== (l===1 ? 0 : 1) || (l===2 && p.op!=='+') || (l===3 && p.op!=='−')) bad('g2.col', l, `carries or borrows ${n} times`, p); }
+  if(!ops['+'] || !ops['−']) bad('g2.col', 1, 'not both adding and taking away'); }
+
+/* the start of a solution that the child finishes (the first exercise after an example): lines of the solution, in order, never the last one, and
+   never one that says the answer; there is one for a good part of the skills, and none for a column or for a choice of two */
+{ const val = t => strip(t).replace(/(\d),(?=\d{3})/g,'$1'), num = (t, a) => new RegExp(`(^|[^\\d.])${String(a).replace('.','\\.')}(?![\\d]|\\.\\d|\\/\\d)`).test(val(t)); let with_ = 0;
+  for(const id of all) for(const l of [1,2,3]){ let n = 0; for(let i=0;i<400;i++){ const p = SK[id].gen(l), b = O.solStart(p); if(!b.length) continue; n++;
+      if(b.some((x,j)=>x!==p.sol[j]) || b.length>=p.sol.length || b.length>4) bad(id, l, 'not the start of the solution', p);
+      if(p.type==='col' || (p.type==='mc' && p.opts.length<3)) bad(id, l, 'a start where there should be none', p);
+      if(p.type==='num' && b.some(t=>num(t, p.ans))) bad(id, l, 'the start says the answer: ' + b.map(strip).join(' / '), p);
+      if(p.type==='fields' && b.some(t=>p.fields.some(f=>num(t, f.ans)))) bad(id, l, 'the start says a part of the answer: ' + b.map(strip).join(' / '), p);
+      if(p.type==='frac' && b.some(t=>new RegExp(`(^|\\D)${p.an}/${p.ad}(?!\\d)`).test(strip(t.replace(/<span class="mw">(\d+)<\/span>/g, '$1 '))))) bad(id, l, 'the start says the answer: ' + b.map(strip).join(' / '), p);
+      if(p.type==='mc' && !p.pics && b.some(t=>strip(t).includes(strip(p.opts[p.ans])))) bad(id, l, 'the start says the right choice: ' + b.map(strip).join(' / '), p); }
+    if(n > 40) with_++; }
+  if(with_ < 80) bad('start', null, `only ${with_} levels have a start to show`); }
+
+/* no skill can be passed with one button, or by learning a few exercises by heart: no answer is right in more than 60% of a level's exercises, no
+   place among the choices either, and a level has at least 12 different exercises, but for those that are few by their nature (a shape with
+   3-5 corners, the number line up to 10...). Yes and no come first and then the number, so each is near a half */
+{ const FEW = ['g1.nl 1','g1.shape 1','g1.shape 2','g1.len 1','g1.len 2','g2.seq 1','g2.solid 2','g2.solid 3','g3.angle 3','g5.fracNL 1','g5.quad 1','g5.quad 2','g5.quad 3','g6.circle 1','g6.circle 2','g6.circle 3','g6.vol 1'];
+  for(const id of Object.keys(SK)) for(const l of [1,2,3]){ const items = new Set(), ans = {}, at = {}, N = 4000; let tp;
+    for(let i=0;i<N;i++){ const p = SK[id].gen(l); tp = p.type; items.add([p.q,p.expr,p.vis,p.a,p.op,p.b,...(p.opts||[]).slice().sort()].join('#'));
+      const a = p.pics ? '' : p.type==='mc' ? p.opts[p.ans] : p.type==='frac' ? p.an+'/'+p.ad : p.type==='fields' ? p.fields.map(f=>f.ans).join() : p.type==='col' ? p.ans : String(p.ans); if(a!=='') ans[a] = (ans[a]||0)+1;
+      if(p.type==='mc') at[p.ans] = (at[p.ans]||0)+1; }
+    const most = o => Object.entries(o).sort((a,b)=>b[1]-a[1])[0] || ['', 0], [a, n] = most(ans), [k, m] = most(at);
+    if(n/N > .6) bad(id, l, `the answer ${strip(a)} is right in ${Math.round(100*n/N)}%`); if(m/N > .6) bad(id, l, `the right answer is in place ${k} in ${Math.round(100*m/N)}%`);
+    if(tp==='yn' && (n/N > .54)) bad(id, l, `${a} is right in ${Math.round(100*n/N)}% of the yes and no questions`);
+    if(items.size < 12 && !FEW.includes(id+' '+l)) bad(id, l, `only ${items.size} different exercises`); }
+  for(const l of [1,2,3]){ let sly = 0, comp = 0; for(let i=0;i<4000;i++){ const p = SK['g4.prime'].gen(l), n = +strip(p.q).match(/\d+/)[0]; if(p.opts[p.ans]==='פריק'){ comp++; if(n%2 && n%5) sly++; } } if(sly/comp < .4) bad('g4.prime', l, `only ${Math.round(100*sly/comp)}% of the composites look prime`); }
+  let zero = 0; for(let i=0;i<4000;i++) if(/המספר 0 /.test(strip(SK['g2.parity'].gen(3).q))) zero++; if(zero < 200 || zero > 700) bad('g2.parity', 3, `0 is asked ${zero} times of 4000`);
+  for(let i=0;i<1000;i++){ const p = SK['g5.decAS'].gen(3), m = strip(p.q).match(/ב-(\d+\.\d\d) ₪ ושילמת (\d+) ₪/); if(!m || !/\.(50|90)$/.test(m[1]) || ![20,50,100].includes(+m[2]) || Math.abs(m[2]-m[1]-p.ans)>1e-9) bad('g5.decAS', 3, 'a price that no shop has, or a wrong change', p);
+    const q = SK['g5.area'].gen(3); if(new RegExp(`(^|[^\\d,])${fmt(q.ans)}(?![\\d,])`).test(strip(q.hint))) bad('g5.area', 3, 'the hint is the answer', q); } }
+
+// a sum inside a Hebrew line stands left to right, the comma or full stop after it outside
+{ const ex = h => (h.match(/<span class="ex" dir="ltr">[^]*?<\/span>(?=[^<]|<\/div>|$)/g)||[]).map(x=>x.replace(/<[^>]+>/g,''));
+  for(const [f, want] of [[O.solLine('סכום הספרות: 2 + 5 = 7'), '2 + 5 = 7'], [O.solLine('20 × 12 = 240, יותר מ-225. יורדים ל-10.'), '20 × 12 = 240'], [O.mathHintHTML({hint:'29 : 6. מה הכפולה של 6?'}), '29 : 6'], [O.mathHintHTML({hint:'מתחילים מ-1,250 : 2.'}), '1,250 : 2'], [O.solLine('73 = 7 עשרות ו-3 אחדות'), undefined]])
+    if(ex(f)[0] !== want) bad('sol', null, `the sum in a Hebrew line is "${ex(f)[0]}", should be "${want}"`, f); }
+
+/* ---------- 1b. the pictures say what the exercise says, and not its answer ---------- */
+{ const pts = svg => (svg.match(/<polygon points="([^"]+)"/)[1]).split(' ').map(x=>x.split(',').map(Number)), dist = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+  const texts = svg => [...svg.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)"[^>]*>([^<]*)<\/text>/g)].map(m=>({x:+m[1], y:+m[2], t:m[3]})), view = svg => svg.match(/viewBox="0 0 (\d+) (\d+)"/).slice(1).map(Number);
+  const inView = (id, what, svg) => { const [w,hh] = view(svg); if(texts(svg).some(t=>t.y>hh-4 || t.y<8 || t.x-t.t.length*3.2<0 || t.x+t.t.length*3.2>w)) bad(id, null, what + ': a label leaves the picture'); };
+  // a clock's numbers are drawn after its hands, and the long hand is clearly the longer one
+  for(const [hh,mm] of [[3,0],[9,30],[12,45],[8,45]]){ const v = O.clockSVG(hh,mm), len = c => { const m = v.match(new RegExp(`x2="([\\d.]+)" y2="([\\d.]+)" class="hand ${c}"`)); return dist([50,50],[+m[1],+m[2]]); };
+    if(v.lastIndexOf('class="hand') > v.indexOf('<text')) bad('clock', null, 'a hand is drawn over the numbers'); if(len('mh') < len('hh')*1.4) bad('clock', null, 'the hands are too much alike'); }
+  // a triangle's longer side is never drawn shorter, and a nearly flat one can still be seen
+  for(let a=3;a<=12;a++) for(let b=3;b<=12;b++) for(let c=Math.max(3,Math.abs(a-b)+1);c<=Math.min(15,a+b-1);c++){ const v = O.triSides(a,b,c,'ס״מ'), P = pts(v), n = texts(v).map(t=>parseInt(t.t,10)), d = [dist(P[0],P[1]), dist(P[0],P[2]), dist(P[2],P[1])];
+    if([...n].sort((x,y)=>x-y).join() !== [a,b,c].sort((x,y)=>x-y).join()) bad('g2.len', 1, `triangle ${a},${b},${c}: labels ${n}`);
+    n.forEach((x,i)=>n.forEach((y,j)=>{ if(x>y && d[i]<d[j]-.5) bad('g2.len', 1, `triangle ${a},${b},${c}: ${x} is drawn shorter than ${y}`); })); if(P[0][1]-P[2][1] < 25) bad('g2.len', 1, `triangle ${a},${b},${c} is flat`); inView('g2.len', `triangle ${a},${b},${c}`, v); }
+  // an area picture keeps the ratio of its base and height up to 1:3, and says so past that
+  for(const kind of ['para','tri']) for(let b=2;b<=18;b++) for(let hh=2;hh<=12;hh++){ const v = O.shapeArea(kind,b,hh), P = pts(v), W = P[1][0]-P[0][0], H = P[0][1]-P[2][1], r = b/hh;
+    if(r<=3 && r>=1/3 ? Math.abs(W/H-r)>.03*r : !/לא בקנה מידה/.test(v) || (W>H)!==(b>hh)) bad('g5.area', null, `${kind} ${b}x${hh} is drawn ${W.toFixed(0)}x${H.toFixed(0)}`); inView('g5.area', `${kind} ${b}x${hh}`, v); }
+  for(let a=2;a<=10;a++) for(let b=2;b<=10;b++) for(let c=2;c<=10;c++){ const v = O.boxSVG(a,b,c), P = pts(v); if(a!==c && (P[1][0]-P[0][0] > P[3][1]-P[0][1]) !== (a>c)) bad('g4.box', null, `box ${a}x${b}x${c}: the longer side is drawn shorter`); inView('g4.box', `box ${a}x${b}x${c}`, v); }
+  // the bars of a fraction sum show its two parts, each on its own bar, never the sum; the sum's apples: two kinds, first number first
+  for(let i=0;i<400;i++){ const p = SK['g5.fracAS'].gen(1); if(!p.vis) continue; const [a,b] = [...strip(p.expr).matchAll(/(\d+)\/(\d+)/g)].map(m=>+m[1]), n = c => p.vis.split(`class="${c}"`).length-1; if(n('vfill')!==a || n('vfill two')!==b) bad('g5.fracAS', 1, 'the picture is not the two parts', p); }
+  for(let i=0;i<300;i++){ const p = SK['g1.add10'].gen(1), [a,b] = p.expr.match(/\d+/g).map(Number); if(!/^<div class="vdots" dir="ltr">/.test(p.vis) || p.vis.split('🍎').length-1!==a || p.vis.split('🍏').length-1!==b || p.vis.indexOf('🍏')<p.vis.lastIndexOf('🍎')) bad('g1.add10', 1, 'the apples are not in the order of the sum', p);
+    const w = SK['g1.word'].gen(1); if(/dir="ltr"/.test(w.vis||'')) bad('g1.word', 1, 'a word problem\'s picture reads right to left', w); }
+}
 
 /* ---------- 2. every warm-up skill at its warm-up levels: the same Hebrew checks (3,000 each) ---------- */
 for(const [g,list] of Object.entries(O.WARMUP)) for(const [id,lo,hi] of list) for(let l=lo;l<=hi;l++) for(let i=0;i<3000;i++){
@@ -198,6 +281,10 @@ const GATE = O.WARM_GATE, TOPEN = O.TRACK_OPEN;
 const kid = (grade, done) => ({ grade, gender:'m', math:{ done:Object.fromEntries((done||[]).map(x=>[x,true])), skills:{}, stickers:{} } });
 const openIds = (g, P) => { O.setS(P); const st = O.mathState(g); return st.path.filter(st.open).map(n=>n.id); };
 const firstN = (list, n) => list.slice(0, n).map(x=>x.id);
+// the new stages a track may have open: TRACK_OPEN of them, and one more after each added stage at the end of them (u.added: it holds nothing)
+const wantOpen = (list, P) => { const q = list.filter(x=>!P.math.done[x.id]); let k = TOPEN; while(k<q.length && ADDED.includes(q[k-1].skill) && q[k-1].kind==='mlearn') k++; return q.slice(0, k).map(x=>x.id); };
+const ADDED = Object.values(MUNITS).flat().flatMap(u=>u.added||[]);
+if(ADDED.join()!=='g2.col') bad('map', null, 'added stages: ' + ADDED.join());
 for(const g of [1,2,3,4,5,6]){
   const P = kid(g), st = (O.setS(P), O.mathState(g)), o = openIds(g, P);
   const want = g===1 ? firstN(st.T.num, TOPEN).concat(firstN(st.T.geo, TOPEN)) : [st.warm[0].id];
@@ -255,12 +342,26 @@ for(const g of [1,2,3,4,5,6]){
   if(s2.gate) bad('boys', null, 'the grade-2 boy is held by the warm-up');
   ['m-g2.len','m-g2.time','m-g2d-x','m-g2w.g1.add20'].forEach(id=>{ const n = s2.path.find(x=>x.id===id); if(!n || !s2.open(n)) bad('boys', null, 'grade 2: not open: ' + id); });
   if(s2.next.geo.id!=='m-g2.solid') bad('boys', null, 'grade 2, shapes: next is ' + s2.next.geo.id); }
-// random saves: a done stage never locks; at most TRACK_OPEN new stages open per track and one in the warm-up; nothing new in a track
+/* a stage added in the middle of a world (g2.col) takes nothing away: whatever the map without it had open is open, the stages done stay done,
+   a world's challenge asks it only after it was played, and the ring of a child who had gone past it does not go back */
+{ const units = MUNITS[2].filter(u=>u.added), with_ = units.map(u=>u.skills), pull = on => units.forEach((u,i)=>{ u.skills = on ? with_[i] : with_[i].filter(x=>!u.added.includes(x)); });
+  for(let k=0;k<4000;k++){ pull(false); const old = O.mathPath(2), n = R(0, old.length), order = old.filter(x=>x.track==='num').concat(old.filter(x=>x.track==='geo')).map(x=>x.id);
+    const P = kid(2, k%2 ? order.slice(0, n) : order.filter(()=>Math.random()<.5)), was = openIds(2, P), next = O.mathNext(2), r0 = O.mathProgress(2); pull(true);
+    const now = openIds(2, P), st = O.mathState(2), r1 = O.mathProgress(2); was.forEach(id=>{ if(!now.includes(id)) bad('added', null, `${id} was open and is locked`, P.math.done); });
+    if(next && next.track==='num' && !st.open(st.path.find(x=>x.id===next.id))) bad('added', null, 'the stage "continue" gave is locked: ' + next.id);
+    if(P.math.done['m-g2.noCalc'] && r1.done/r1.total < r0.done/r0.total) bad('added', null, `the ring goes back: ${JSON.stringify(r0)} ${JSON.stringify(r1)}`, P.math.done); }
+  pull(true); const P = kid(2, ['m-g2w-x','m-g2.place','m-g2.order','m-g2.seq','m-g2.parity','m-g2.nl','m-g2a-x','m-g2.as100','m-g2.noCalc','m-g2.wordCmp']), o = openIds(2, P);
+  if(!o.includes('m-g2.col') || !o.includes('m-g2b-x') || o.includes('m-g2.mul')) bad('added', null, 'a child at the challenge of the world: open ' + o.join());
+  const x = O.mathPath(2).find(n=>n.id==='m-g2b-x'); for(let i=0;i<50;i++) if(O.buildMath(x).some(it=>it.skill==='g2.col')) bad('added', null, 'the challenge asks a stage the child never played');
+  P.math.skills['g2.col'] = {s:1, n:6, ok:5, due:0, up:''}; if(!O.buildMath(x).some(it=>it.skill==='g2.col')) bad('added', null, 'the challenge does not ask the columns once they were played');
+  const Q = kid(2, O.mathPath(2).filter(n=>n.skill!=='g2.col').map(n=>n.id)); O.setS(Q); const r = O.mathProgress(2); if(r.done!==r.total) bad('added', null, 'a finished grade is not finished any more: ' + JSON.stringify(r));
+  if(O.mathNext(2).id!=='m-g2.col') bad('added', null, 'continue does not offer the new stage'); }
+// random saves: a done stage never locks; TRACK_OPEN new stages open per track (and the one after an added stage) and one in the warm-up; nothing new in a track
 // while the gate holds; open() answers by id, also for nodes from another mathPath call; "continue" is always an open new stage
 { let n = 0; for(let k=0;k<20000;k++){ const g = 1 + k%6, all = O.mathPath(g), P = kid(g, all.filter(()=>Math.random() < [0,.1,.3,.6,.9][k%5]).map(x=>x.id));
     O.setS(P); const st = O.mathState(g), other = O.mathPath(g), op = other.filter(st.open);
     other.forEach(x=>{ if(P.math.done[x.id] && !st.open(x)) bad('random', null, 'a done stage is locked'); });
-    ['warm','num','geo'].forEach(t=>{ if(op.filter(x=>x.track===t && !P.math.done[x.id]).length > (t==='warm' ? 1 : TOPEN)) bad('random', null, 'too many new stages open in ' + t); });
+    ['warm','num','geo'].forEach(t=>{ const n = op.filter(x=>x.track===t && !P.math.done[x.id]).map(x=>x.id); if(t==='warm' ? n.length>1 : !st.gate && n.join()!==wantOpen(st.T[t], P).join()) bad('random', null, `the new stages open in ${t}: ${n.join()}`); });
     if(st.gate && op.some(x=>x.track!=='warm' && !P.math.done[x.id])) bad('random', null, 'a track stage opens while the warm-up holds');
     const nx = O.mathNext(g); if(nx && (!st.open(nx) || P.math.done[nx.id])) bad('random', null, 'continue is not an open new stage: ' + nx.id);
     if(!nx && other.some(x=>!P.math.done[x.id] && st.open(x))) bad('random', null, 'no continue while a stage is open');
@@ -282,9 +383,28 @@ for(const g of [1,2,3,4,5,6]){
     O.buildMath(O.mathPath(2).find(x=>x.id==='m-g2.time')).forEach(it=>{ if(it.skill==='g2.time' && it.lvl>2) bad('late', null, 'quarter hours before s ≥ 3'); });
     P.math.skills['g2.time'].s = 6; O.buildMath(O.mathPath(2).find(x=>x.id==='m-g2d-x')).forEach(it=>{ if(it.skill==='g2.time' && it.lvl>2) bad('late', null, 'quarter hours in the clock challenge'); if(![1,2,3].includes(it.lvl)) bad('late', null, 'level'); }); }
   { const P = kid(2); O.setS(P); P.math.skills['g2.time'] = {s:4, n:9, ok:9, due:0, up:''}; let q = 0;
-    for(let k=0;k<200;k++) O.buildMath(O.mathPath(2).find(x=>x.id==='m-g2.time')).forEach(it=>{ if(it.lvl===3) q++; });
+    for(let k=0;k<200;k++) O.buildMath(O.mathPath(2).find(x=>x.id==='m-g2.time')).forEach(it=>{ if(it.ad && it.lvl===2 && it.hi===3) q++; });
     if(!q) bad('late', null, 'a strong child (s ≥ 3) never meets the quarter hours'); }
   if(!u.late || !u.chal) bad('late', null, 'g2d has no late/chal'); }
+/* a lesson that adapts, 12,000 lessons of children of every strength on every stage: the level stays in the stage's range and moves one step at a
+   time, two right in a row raise it and a miss lowers it; right all the way = as many stars as with nothing left out; help comes once, only on a
+   new stage with under 60% right, and never in a gold replay; the saved level starts the next lesson. (The real screens: math-lesson.js) */
+{ let helps = 0, cuts = 0; for(let k=0;k<12000;k++){ const g = 1 + k%6, P = kid(g); O.setS(P); const nodes = O.mathPath(g).filter(n=>n.kind==='mlearn'), node = nodes[R(0, nodes.length-1)], gold = k%7===0, p = [1, .9, .7, .4, .1][k%5], done = k%3===0;
+    if(done) P.math.done[node.id] = true; node.unit.skills.forEach(x=>{ if(Math.random()<.5) P.math.skills[x] = {s:R(0,6), n:R(0,9), ok:0, due:0, up:''}; if(P.math.skills[x] && Math.random()<.5) P.math.skills[x].lv = R(1,3); });
+    const r = P.math.skills[node.skill], late = (node.unit.late||[]).includes(node.skill) && !(r && r.s>=3), [lo, hi] = node.lv || [1, late ? 2 : 3];
+    O.setGold(gold); const items = O.buildMath(node); O.setGold(false); const L = {node, items, i:0, stars:0, gold}, total = items.filter(x=>x.t==='math').length; O.setL(L);
+    if(items.some(x=>x.ad) === gold) bad(node.id, null, gold ? 'a gold replay adapts' : 'the stage does not adapt');
+    const want = r && r.n ? Math.min(hi, Math.max(lo, r.lv || (r.s>=3 ? 2 : 1))) : lo; if(!gold && items.find(x=>x.ad).lvl !== want) bad(node.id, null, `starts at ${items.find(x=>x.ad).lvl}, not ${want}: ${JSON.stringify(r)}`);
+    let prev = null, run = 0, all = true, steps = 0; for(; L.i < L.items.length; L.i++){ const it = L.items[L.i]; if(++steps > 40){ bad(node.id, null, 'a lesson with no end'); break; } if(it.t!=='math') continue;
+      const lvl = it.ad ? O.stairLv(it.skill, L.items.slice(0, L.i)) || it.lvl : it.lvl; it.at = lvl;
+      if(it.ad){ if(lvl<lo || lvl>hi) bad(node.id, null, `level ${lvl}, range ${lo}-${hi}`); if(prev!=null){ const w = !prev.ok ? Math.max(lo, prev.l-1) : run===2 ? Math.min(hi, prev.l+1) : prev.l; if(run===2) run = 0; if(lvl!==w) bad(node.id, null, `level ${lvl} after ${prev.l} ${prev.ok}, not ${w}`); } }
+      if(it.help && !(it.lvl>=lo && it.lvl<=Math.max(lo, hi-1))) bad(node.id, null, 'the help is not easier');
+      it.won = Math.random()<p; if(it.won) L.stars++; else all = false; if(it.ad){ run = it.won ? run+1 : 0; prev = {l:lvl, ok:it.won}; }
+      const own = L.items.filter(x=>x.ad), last = L.i===L.items.length-1; O.mathEarly(it); const cut = it.cut || 0; if(cut){ cuts++; if(gold || !it.won || lvl!==hi || cut>2) bad(node.id, null, 'cut short for no reason'); }
+      const h = O.mathHelp(it); if(h){ helps++; if(gold || done || !last || own.filter(x=>x.won).length/own.length >= .6 || L.items.filter(x=>x.help).length!==5) bad(node.id, null, 'help for no reason'); }
+      else if(last && !gold && !done && !L.items.some(x=>x.help) && own.filter(x=>x.won).length/own.length < .6) bad(node.id, null, 'no help under 60%'); }
+    if(all && L.stars!==total) bad(node.id, null, `all right: ${L.stars} stars of ${total}`); }
+  if(helps<800 || cuts<800) bad('adapt', null, `help ${helps}, cut ${cuts}: the check sees too little`); O.setL(null); }
 // mixed practice: at most 8 skills, the most overdue first, from both tracks
 { const P = kid(3); O.setS(P); MUNITS[3].flatMap(u=>u.skills).forEach((x,i)=>{ P.math.skills[x] = {s:2, n:3, ok:3, due:1000+i, up:''}; });
   const d = O.mathDue(3); if(d.length!==8) bad('mix', null, 'not 8: ' + d.length); if(new Set(d).size!==d.length) bad('mix', null, 'a skill twice');

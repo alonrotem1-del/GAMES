@@ -1,4 +1,4 @@
-/* Column exercises (במאונך) solved step by step: g3.col (+ and −) and g4.vmul levels 1-2 (× by one digit).
+/* Column exercises (במאונך) solved step by step: g2.col (up to 100), g3.col (+ and −) and g4.vmul levels 1-2 (× by one digit).
    1. the steps of 400 problems per level spell the answer, with the school carries and borrowing (checked without the game's own code),
       and every column hint is short and names what the child sees (the column, "after borrowing", the carried number, the multiplier);
    2. in the game: problems answered digit by digit from the ones column, through the keypad and a hardware keyboard: every right digit
@@ -68,7 +68,7 @@ const readGrid = () => { const g = document.querySelector('.colg'), top = {}, sl
   };
   const txt = h => h.replace(/<[^>]+>/g,'');
   let count = 0, kinds = {};
-  for(const [id, levels] of [['g3.col',[1,2,3]], ['g4.vmul',[1,2]]]) for(const l of levels) for(let i=0;i<400;i++){
+  for(const [id, levels] of [['g2.col',[1,2,3]], ['g3.col',[1,2,3]], ['g4.vmul',[1,2]]]) for(const l of levels) for(let i=0;i<400;i++){
     const p = M.SK[id].gen(l), k = M.colSteps(p.a, p.b, p.op), s = school(p.a, p.b, p.op); count++;
     if(p.type !== 'col'){ fail(`${id} L${l} is not a column exercise`); continue; }
     if(k.steps.map(x=>x.d).join() !== s.d.join()) fail(`${id} L${l} ${p.a} ${p.op} ${p.b}: steps ${k.steps.map(x=>x.d)} vs ${s.d}`);
@@ -213,7 +213,7 @@ const readGrid = () => { const g = document.querySelector('.colg'), top = {}, sl
 
   // many generated problems, typed in three ways; some with a wrong digit, some with a column missed twice, some with slips in two columns
   let k = 0;
-  for(const [skill, lvl, times] of [['g3.col',1,4], ['g3.col',2,8], ['g3.col',3,8], ['g4.vmul',1,4], ['g4.vmul',2,6]]) for(let t=0;t<times;t++, k++){
+  for(const [skill, lvl, times] of [['g2.col',1,3], ['g2.col',2,3], ['g2.col',3,4], ['g3.col',1,4], ['g3.col',2,8], ['g3.col',3,8], ['g4.vmul',1,4], ['g4.vmul',2,6]]) for(let t=0;t<times;t++, k++){
     const p = await start(null, skill, lvl), tag = `${skill} L${lvl} ${p.a} ${p.op} ${p.b}`;
     if(p.type !== 'col'){ fail(`${tag}: not a column exercise`); continue; }
     const n = p.steps.length, plan = [{}, {[k % n]: 1}, {}, {[k % n]: 2}, {0: 1, [n-1]: 1}, {1: 2, [n-1]: 1}][k % 6];
@@ -221,6 +221,8 @@ const readGrid = () => { const g = document.querySelector('.colg'), top = {}, sl
   }
   // the cases that matter most
   const cases = [
+    [[42,37,'−'], 'g2.col', 'two digits, a one-digit result'],
+    [[80,35,'−'], 'g2.col', 'two digits, borrowing over a 0 in the ones', {0: 2, 1: 1}],
     [[5003,1237,'−'], 'g3.col', 'borrowing across zeros'],
     [[7212,1856,'−'], 'g3.col', 'a crossed-out digit that borrows again (10)', {1: 2}],
     [[8040,3075,'−'], 'g3.col', 'a lent digit that borrows across a 0', {1: 1}],
@@ -337,7 +339,7 @@ const readGrid = () => { const g = document.querySelector('.colg'), top = {}, sl
       const r = await page.evaluate(() => { const box = document.querySelector('.stage .mhint'), keep = box.innerHTML; box.className = 'mhint'; box.style.minHeight = '0';
         const cs = getComputedStyle(box), lh = parseFloat(cs.lineHeight), pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), long = []; let n = 0;
         const probs = [[5003,1237,'−'],[8040,3075,'−'],[7212,1856,'−'],[5678,4567,'+'],[797,6,'×'],[87,7,'×'],[999,9,'×'],[9000,1,'−'],[1000,999,'−'],[5955,4155,'+']];
-        for(const [id, ls] of [['g3.col',[1,2,3]],['g4.vmul',[1,2]]]) for(const l of ls) for(let i=0;i<120;i++){ const p = (window.__gen && window.__gen[id] || SK[id].gen)(l); probs.push([p.a,p.b,p.op]); }
+        for(const [id, ls] of [['g2.col',[1,2,3]],['g3.col',[1,2,3]],['g4.vmul',[1,2]]]) for(const l of ls) for(let i=0;i<120;i++){ const p = (window.__gen && window.__gen[id] || SK[id].gen)(l); probs.push([p.a,p.b,p.op]); }
         for(const [a,b,op] of probs) colSteps(a,b,op).steps.forEach((s,c) => { box.innerHTML = '💡 ' + s.hint; n++;
           const lines = Math.round((box.getBoundingClientRect().height - pad) / lh); if(lines > 2 && long.length < 5) long.push(`${lines} lines: ${box.textContent}`); });
         box.className = 'mhint spent'; box.style.minHeight = ''; box.innerHTML = keep; return { n, long }; });
@@ -379,7 +381,7 @@ const readGrid = () => { const g = document.querySelector('.colg'), top = {}, sl
       else await settle();
     }
     // the worked examples (first time, and "again" after misses at level 1 or 3): a carry or a borrow, and the grid fits its card
-    for(const [sk, again] of [['g3.col', 0], ['g4.vmul', 0], ['g3.col', 1], ['g3.col', 3]]){
+    for(const [sk, again] of [['g2.col', 0], ['g2.col', 3], ['g3.col', 0], ['g4.vmul', 0], ['g3.col', 1], ['g3.col', 3]]){
       await page.evaluate(([sk, again]) => { if(window.__gen && window.__gen[sk]) SK[sk].gen = window.__gen[sk];
         if(!again){ delete S.math.skills[sk]; runMath(mathPath(+sk[1]).find(n=>n.skill===sk)); }
         else runLesson({id:'t', kind:'mmix', grade:3, skills:[sk]}, [{t:'mexample', skill:sk, noStar:true, again:true, lvl:again}], {finish:()=>{}, back:()=>{}, restart:()=>{}}); }, [sk, again]);

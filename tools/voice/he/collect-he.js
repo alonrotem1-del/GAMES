@@ -22,7 +22,7 @@
    for every skill, the warm-up's end lines and the voice test (all in the game page). Maths (in node, tests/lib/engine.js: the game's own
    math.js and maths speech): every skill and level a grade plays (its warm-up skills at their levels), both genders, walked like
    tests/math-voice.js: every choice path of the generator up to CAP, then N game draws and N edge draws; each problem's six speech paths
-   (mathSays: q, qtap, hint, colhint, answer, example). A sentence with no number (u null) is a sentence key; the units and fragments of the
+   (mathSays: q, qtap, hint, colhint, answer, example, opts). A sentence with no number (u null) is a sentence key; the units and fragments of the
    others are part keys.
 
    Usage (the tests folder's Playwright):
@@ -212,7 +212,7 @@ function walkMath(plan){
   const sents = new Map(), nums = new Map(), frags = new Map(), bad = [], unplanned = new Map(), cands = new Map(), planned = new Set();
   let problems = 0, says = 0, lines = 0, stitched = 0;
   const low = m => Math.log2(m & -m);
-  const keyOf = p => [p.q, p.hint || '', E.ansHTML(p), p.type, p.expr ? 1 : 0, p.pics ? 1 : 0, p.type === 'col' ? `${p.a}${p.op}${p.b}` : ''].join('\u0001');
+  const keyOf = p => [p.q, p.hint || '', E.ansHTML(p), p.type, p.expr ? 1 : 0, p.pics ? 1 : 0, p.type === 'col' ? `${p.a}${p.op}${p.b}` : p.type === 'mc' && !p.pics ? p.opts.slice().sort().join('|') : ''].join('\u0001');
   const say1 = (s, mask, src, where, mode) => {
     says++;
     if(!s.ok){ bad.push(`${where}: cannot be said: ${s.text}`); return; }
@@ -232,8 +232,8 @@ function walkMath(plan){
   for(const [job, mask] of jobs){
     const [id, ls] = job.split('|'), l = +ls, seen = new Set();
     const one = (p, g, mode) => { const k = keyOf(p); if(seen.has(k)) return; seen.add(k); problems++;
-      const S = E.mathSays(p);
-      [['q', S.q], ['qtap', S.qtap], ['hint', S.hint], ['answer', S.answer], ['example', S.example], ...(S.colhint || []).map(s => ['colhint', s])].forEach(([kind, s]) => {
+      const S = E.mathSays(p, id);
+      [['q', S.q], ['qtap', S.qtap], ['hint', S.hint], ['answer', S.answer], ['example', S.example], ...(S.colhint || []).map(s => ['colhint', s]), ...(S.opts || []).map(s => ['opts', s])].forEach(([kind, s]) => {
         if(!s) return; say1(s, mask, `math:${id}.${kind}`, `${id} L${l} ${g} ${kind}`, mode);
         if(s.ok && s.sents.some(x => x.u)){ const ck = `${job}|${kind}`; if(!cands.has(ck) || mode === 'rand' && cands.get(ck).mode !== 'rand')
           cands.set(ck, { id, l, g, kind, mode, grade:low(mask), text:s.text, sents:s.sents, screen:E.cleanHe(kind === 'answer' ? 'התשובה: ' + E.ansHTML(p) : p.q) }); } });
@@ -257,7 +257,7 @@ function walkMath(plan){
 function sampleLines(W, n){
   const byJob = new Map();
   for(const c of W.cands.values()){ const k = c.id + '|' + c.l; if(!byJob.has(k)) byJob.set(k, []); byJob.get(k).push(c); }
-  const order = ['q', 'hint', 'answer', 'example', 'colhint', 'qtap'], out = [];
+  const order = ['q', 'hint', 'answer', 'example', 'colhint', 'opts', 'qtap'], out = [];
   const lists = [...byJob.values()].map((cs, i) => { cs.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)); return cs.slice(i % cs.length).concat(cs.slice(0, i % cs.length)); });
   for(let r = 0; out.length < n - W.proto.length; r++){ let added = 0;
     for(const cs of lists){ if(r < cs.length && out.length < n - W.proto.length){ out.push(cs[r]); added++; } }

@@ -56,24 +56,27 @@ const ynP = (q, ans, o) => Object.assign({type:'yn', q, ans}, o||{});
 const nlP = (q, nl, ans, o) => Object.assign({type:'nl', q, nl, ans}, o||{});
 
 /* ---------- visuals (SVG / HTML drawn from theme tokens) ---------- */
-function visDots(a, b, e, gone){
+/* e2: the picture stands under a sum ("6 + 3"), so it goes left to right like the sum, and its second group is drawn with e2. A word problem
+   keeps the page's right to left. The plus sits with the second group: a row never ends with it */
+function visDots(a, b, e, gone, e2){
   e = e||'🍎'; gone = gone||0;
-  const grp = (n, cls, start) => `<span class="dg">${Array.from({length:n},(_,i)=>`<i class="${cls} ${start+i>=n-gone && gone?'gone':''}">${e}</i>`).join('')}</span>`;
-  if(gone) return `<div class="vdots">${grp(a,'',0)}</div>`;
-  return `<div class="vdots">${grp(a,'',0)}${b?'<b>+</b>'+grp(b,'',0):''}</div>`;
+  const grp = (n, x) => `<span class="dg">${Array.from({length:n},(_,i)=>`<i class="${gone && i>=n-gone?'gone':''}">${x}</i>`).join('')}</span>`;
+  return `<div class="vdots"${e2?' dir="ltr"':''}>${grp(a,e)}${b && !gone?`<span class="dg2"><b>+</b>${grp(b,e2||e)}</span>`:''}</div>`;
 }
-function visEmoji(a, e1, b, e2){ return `<div class="vdots"><span class="dg">${(e1).repeat(a)}</span>${b?`<b>+</b><span class="dg">${e2.repeat(b)}</span>`:''}</div>`; }
-function visBlocks(t, o){ return `<div class="blocks" dir="ltr">${'<i class="ten"></i>'.repeat(t)}<span class="ones">${'<i class="one"></i>'.repeat(o)}</span></div>`; }
+function visEmoji(a, e1, b, e2){ return `<div class="vdots"><span class="dg">${(e1).repeat(a)}</span>${b?`<span class="dg2"><b>+</b><span class="dg">${e2.repeat(b)}</span></span>`:''}</div>`; }
+/* a rod is ten real cubes, each as big as a single one (app.css --u), with a thicker line after the fifth: 5 and 5 */
+function visBlocks(t, o){ return `<div class="blocks" dir="ltr">${`<i class="ten">${'<b></b>'.repeat(10)}</i>`.repeat(t)}<span class="ones">${'<i class="one"></i>'.repeat(o)}</span></div>`; }
 function visCoins(list){ return `<div class="coins" dir="ltr">${list.map(v=>`<span class="coin c${v}">${v}<small>₪</small></span>`).join('')}</div>`; }
-/* the clock face, with an optional size (two small clocks side by side) */
+/* the clock face, with an optional size (two small clocks side by side). The numbers are drawn after the hands, with a rim of the face's colour
+   (app.css .num): the hand points at its number and never hides it */
 function clockSVG(hh, mm, w){
   w = w || 170;
   const ha = ((hh%12)+mm/60)*30*Math.PI/180, ma = mm*6*Math.PI/180;
-  let t=''; for(let i=1;i<=12;i++){ const a=i*30*Math.PI/180; t+=`<text x="${(50+37*Math.sin(a)).toFixed(1)}" y="${(50-37*Math.cos(a)+3.5).toFixed(1)}" font-size="10" text-anchor="middle">${i}</text>`; }
-  for(let i=0;i<60;i++){ if(i%5) { const a=i*6*Math.PI/180; t+=`<circle cx="${(50+44*Math.sin(a)).toFixed(1)}" cy="${(50-44*Math.cos(a)).toFixed(1)}" r=".8" class="vdot"/>`; } }
-  return `<svg class="vsvg" viewBox="0 0 100 100" width="${w}" height="${w}"><circle cx="50" cy="50" r="47" class="vface"/>${t}
-    <line x1="50" y1="50" x2="${(50+24*Math.sin(ha)).toFixed(1)}" y2="${(50-24*Math.cos(ha)).toFixed(1)}" class="hand hh"/>
-    <line x1="50" y1="50" x2="${(50+36*Math.sin(ma)).toFixed(1)}" y2="${(50-36*Math.cos(ma)).toFixed(1)}" class="hand mh"/><circle cx="50" cy="50" r="3" class="vdot"/></svg>`;
+  let t=''; for(let i=1;i<=12;i++){ const a=i*30*Math.PI/180; t+=`<text x="${(50+37*Math.sin(a)).toFixed(1)}" y="${(50-37*Math.cos(a)+3.5).toFixed(1)}" font-size="10" text-anchor="middle" class="num">${i}</text>`; }
+  let d=''; for(let i=0;i<60;i++){ if(i%5) { const a=i*6*Math.PI/180; d+=`<circle cx="${(50+44*Math.sin(a)).toFixed(1)}" cy="${(50-44*Math.cos(a)).toFixed(1)}" r=".8" class="vdot"/>`; } }
+  return `<svg class="vsvg" viewBox="0 0 100 100" width="${w}" height="${w}"><circle cx="50" cy="50" r="47" class="vface"/>${d}
+    <line x1="50" y1="50" x2="${(50+22*Math.sin(ha)).toFixed(1)}" y2="${(50-22*Math.cos(ha)).toFixed(1)}" class="hand hh"/>
+    <line x1="50" y1="50" x2="${(50+34*Math.sin(ma)).toFixed(1)}" y2="${(50-34*Math.cos(ma)).toFixed(1)}" class="hand mh"/>${t}<circle cx="50" cy="50" r="3" class="vdot"/></svg>`;
 }
 /* a digital clock showing a time as text */
 const digitalSVG = s => `<svg class="vsvg" viewBox="0 0 130 54" width="170" height="70"><rect x="3" y="3" width="124" height="48" rx="9" class="vdigi"/><text x="65" y="37" text-anchor="middle" class="vdigit">${s}</text></svg>`;
@@ -185,10 +188,16 @@ function triSVG(kind){
   const mark = kind==='right' ? '<rect x="15" y="73" width="12" height="12" class="vmark"/>' : '';
   return `<svg class="vsvg" viewBox="0 0 100 95" width="170" height="160"><polygon points="${P}" class="vshape"/>${mark}</svg>`;
 }
-/* side labels: text-anchor "middle", half a label width off the side ("start"/"end" flip in the RTL page and run back over the shape) */
+/* side labels: text-anchor "middle", half a label width off the side ("start"/"end" flip in the RTL page and run back over the shape).
+   The triangle is drawn from its real sides, the longest one at the bottom; a nearly flat triangle (3, 10, 12) is drawn a little higher, so it can be seen */
 function triSides(a,b,c,u){
-  return `<svg class="vsvg" viewBox="-28 0 172 100" width="260" height="151"><polygon points="15,85 105,85 45,15" class="vshape"/>
-    <text x="60" y="98" text-anchor="middle">${a} ${u}</text><text x="6" y="52" text-anchor="middle">${b} ${u}</text><text x="101" y="52" text-anchor="middle">${c} ${u}</text></svg>`;
+  const [B,l,r] = [Math.max(a,b,c), ...[a,b,c].sort((x,y)=>y-x).slice(1)], x = (B*B+l*l-r*r)/(2*B), hh = Math.sqrt(Math.max(0, l*l-x*x)), sc = Math.min(116/B, 74/hh);
+  const W = B*sc, H = Math.max(26, hh*sc), x0 = (200-W)/2, y0 = 12+H, tx = x0+x*sc, ty = 12;
+  // a side's label: outside, half its own width off the middle of the side
+  const lab = (n, x1, y1, x2, y2) => { const w = String(n).length*3.5+10, dx = x2-x1, dy = y2-y1, L = Math.hypot(dx,dy), nx = dy/L, ny = -dx/L, k = 7+Math.abs(nx)*w;
+    return `<text x="${((x1+x2)/2+nx*k).toFixed(1)}" y="${((y1+y2)/2+ny*k+4).toFixed(1)}" text-anchor="middle">${n} ${u}</text>`; };
+  return `<svg class="vsvg" viewBox="0 0 200 ${Math.round(y0+20)}" width="270" height="${Math.round((y0+20)*1.35)}"><polygon points="${x0.toFixed(1)},${y0.toFixed(1)} ${(x0+W).toFixed(1)},${y0.toFixed(1)} ${tx.toFixed(1)},${ty}" class="vshape"/>
+    <text x="100" y="${(y0+15).toFixed(1)}" text-anchor="middle">${B} ${u}</text>${lab(l, x0, y0, tx, ty)}${lab(r, tx, ty, x0+W, y0)}</svg>`;
 }
 function rectSVG(w, hh, o){
   o=o||{}; const sc = Math.min(180/w, 110/hh, 26), W=w*sc, H=hh*sc, x=(200-W)/2, y=8;
@@ -206,6 +215,11 @@ function barSVG(n, d){
   const w=220/d; let s=''; for(let i=0;i<d;i++) s+=`<rect x="${5+i*w}" y="5" width="${w}" height="44" class="${i<n?'vfill':'vshape'}"/>`;
   return `<svg class="vsvg" viewBox="0 0 230 54" width="270" height="64">${s}</svg>`;
 }
+/* a sum of two fractions: each one on a bar of its own, side by side as in the sum, so the picture shows the two parts and not the answer */
+function barSVG2(a, b, d){
+  const w=132/d, bar = (n, x, cls) => { let s=''; for(let i=0;i<d;i++) s+=`<rect x="${(x+i*w).toFixed(1)}" y="4" width="${w.toFixed(1)}" height="36" class="${i<n?cls:'vshape'}"/>`; return s; };
+  return `<svg class="vsvg" viewBox="0 0 300 44" width="300" height="44">${bar(a,4,'vfill')}<text x="150" y="27" text-anchor="middle" class="vlab">+</text>${bar(b,164,'vfill two')}</svg>`;
+}
 function arraySVG(r, c){
   const sp = Math.min(22, 200/c, 120/r); let s='';
   for(let i=0;i<r;i++) for(let j=0;j<c;j++) s+=`<circle cx="${12+j*sp}" cy="${12+i*sp}" r="${sp*.36}" class="vfill"/>`;
@@ -215,15 +229,24 @@ function barModel(rows){ // rows: [{label, v, show}] ; widths ∝ v
   const max = Math.max(...rows.map(r=>r.v));
   return `<div class="bmodel">${rows.map(r=>`<div class="bm"><span class="bl">${r.label}</span><span class="bb" style="width:${Math.max(14,Math.round(80*r.v/max))}%">${r.show}</span></div>`).join('')}</div>`;
 }
+/* a parallelogram or a triangle with its base and height, both drawn by the same scale (up to 1:3, with a note under it past that). The height is
+   written beside its line; where the shape is too narrow for that, on a measure line beside the shape, between the base and the top */
 function shapeArea(kind, b, hh){
-  const body = kind==='para' ? '<polygon points="40,80 190,80 220,20 70,20" class="vshape"/><line x1="70" y1="20" x2="70" y2="80" class="vline dash"/>' :
-    '<polygon points="20,80 200,80 80,15" class="vshape"/><line x1="80" y1="15" x2="80" y2="80" class="vline dash"/>';
-  return `<svg class="vsvg" viewBox="0 0 240 100" width="270" height="112">${body}<text x="115" y="96" text-anchor="middle">${b} ס״מ</text><text x="${kind==='para'?95:105}" y="54" text-anchor="middle">${hh} ס״מ</text></svg>`;
+  const k = Math.max(1/3, Math.min(3, b/hh)), note = Math.abs(k - b/hh) > .01, para = kind==='para', H = Math.min(80, 156/k), W = H*k, y = 10, y0 = y+H, sk = para ? H*.4 : W*.36;
+  const x0 = (240-W-(para?sk:0))/2, hx = x0+sk, right = x0+W+(para?sk:0), f = v => +v.toFixed(1), ins = para ? W-sk/2 > 48 : W > 108, mx = right+12;
+  const lab = `<text x="${f(ins ? hx+22 : mx+20)}" y="${f(ins && !para ? y0-H*.28 : y+H/2+4)}" text-anchor="middle">${hh} ס״מ</text>`;
+  const side = ins ? '' : `<line x1="${f(hx)}" y1="${y}" x2="${f(mx)}" y2="${y}" class="vline dash thin"/><line x1="${f(x0+W)}" y1="${f(y0)}" x2="${f(mx)}" y2="${f(y0)}" class="vline dash thin"/><line x1="${f(mx)}" y1="${y}" x2="${f(mx)}" y2="${f(y0)}" class="vline"/>`;
+  const pts = para ? `${f(x0)},${f(y0)} ${f(x0+W)},${f(y0)} ${f(right)},${y} ${f(hx)},${y}` : `${f(x0)},${f(y0)} ${f(x0+W)},${f(y0)} ${f(hx)},${y}`;
+  const hgt = Math.round(y0+20+(note?16:0));
+  return `<svg class="vsvg" viewBox="0 0 240 ${hgt}" width="270" height="${Math.round(hgt*1.125)}"><polygon points="${pts}" class="vshape"/><line x1="${f(hx)}" y1="${y}" x2="${f(hx)}" y2="${f(y0)}" class="vline dash"/>`+
+    `<path d="M${f(hx)} ${f(y0-8)} h8 v8" class="vmark"/>${side}<text x="${f(x0+W/2)}" y="${f(y0+15)}" text-anchor="middle">${b} ס״מ</text>${lab}${note?`<text x="120" y="${f(y0+31)}" text-anchor="middle" class="vnote">הציור לא בקנה מידה</text>`:''}</svg>`;
 }
 function circleSVG(lbl){ return `<svg class="vsvg" viewBox="0 0 100 100" width="150" height="150"><circle cx="50" cy="50" r="40" class="vshape"/><line x1="50" y1="50" x2="90" y2="50" class="vline"/><circle cx="50" cy="50" r="2.5" class="vdot"/><text x="70" y="44" text-anchor="middle">${lbl}</text></svg>`; }
+/* a box: its length, width (going back) and height, drawn by one scale; a very thin side is drawn a little thicker, so it can be seen */
 function boxSVG(a,b,c){
-  return `<svg class="vsvg" viewBox="0 0 160 110" width="220" height="150"><polygon points="20,40 100,40 100,100 20,100" class="vshape"/><polygon points="20,40 50,15 130,15 100,40" class="vfill"/><polygon points="100,40 130,15 130,75 100,100" class="vshape side"/>
-    <text x="60" y="108" text-anchor="middle">${a}</text><text x="125" y="95" text-anchor="middle">${b}</text><text x="10" y="72" text-anchor="middle">${c}</text></svg>`;
+  const sc = Math.min(92/(a+b*.5), 80/(c+b*.42)), W = Math.max(24,a*sc), H = Math.max(20,c*sc), D = Math.max(16,b*sc*.5), E = D*.84, x = (160-W-D)/2, y = 8+E, f = v => +v.toFixed(1), h = Math.round(y+H+22);
+  return `<svg class="vsvg" viewBox="0 0 160 ${h}" width="220" height="${Math.round(h*1.375)}"><polygon points="${f(x)},${f(y)} ${f(x+W)},${f(y)} ${f(x+W)},${f(y+H)} ${f(x)},${f(y+H)}" class="vshape"/><polygon points="${f(x)},${f(y)} ${f(x+D)},${f(y-E)} ${f(x+W+D)},${f(y-E)} ${f(x+W)},${f(y)}" class="vfill"/><polygon points="${f(x+W)},${f(y)} ${f(x+W+D)},${f(y-E)} ${f(x+W+D)},${f(y+H-E)} ${f(x+W)},${f(y+H)}" class="vshape side"/>
+    <text x="${f(x+W/2)}" y="${f(y+H+15)}" text-anchor="middle">${a}</text><text x="${f(x+W+D/2+9)}" y="${f(y+H-E/2+11)}" text-anchor="middle">${b}</text><text x="${f(x-11)}" y="${f(y+H/2+4)}" text-anchor="middle">${c}</text></svg>`;
 }
 function colVis(a, b, op){
   const A=fmt(a), B=fmt(b), w=Math.max(A.length, B.length+1);
@@ -261,8 +284,8 @@ skill('g1.nl','ישר המספרים','📏', l=>{
   const n=R(3,97); return nlP(`איפה נמצא ${n}? ${G('גע','געי')} בישר`, {min:0,max:100,step:10,labels:[0,50,100],snap:1,tol:4}, n, {hint:'כל קו הוא 10. מוצאים קודם את העשרת הקרובה.', sol:[n%10 ? `${n} נמצא בין ${Math.floor(n/10)*10} ל-${Math.floor(n/10)*10+10}` : `${n} נמצא בדיוק על הקו של ${n}`]});
 });
 skill('g1.add10','חיבור וחיסור עד 10','➕', l=>{
-  if(l===1){ const a=R(1,8), b=R(1,10-a); return num('כמה זה?', `${a} + ${b} = ?`, a+b, {vis:visDots(a,b), hint:`מתחילים מ-${Math.max(a,b)} וסופרים עוד ${Math.min(a,b)}.`, sol:[`${a} + ${b} = ${a+b}`]}); }
-  if(l===2){ const a=R(3,10), b=R(1,a); return num('כמה זה?', `${a} − ${b} = ?`, a-b, {vis:visDots(a,0,'🍎',b), hint:`מתחילים מ-${a} וסופרים ${b} אחורה.`, sol:[`${a} − ${b} = ${a-b}`]}); }
+  if(l===1){ const a=R(1,8), b=R(1,10-a); return num('כמה זה?', `${a} + ${b} = ?`, a+b, {vis:visDots(a,b,'🍎',0,'🍏'), hint:`מתחילים מ-${Math.max(a,b)} וסופרים עוד ${Math.min(a,b)}.`, sol:[`${a} + ${b} = ${a+b}`]}); }
+  if(l===2){ const a=R(3,10), b=R(1,a); return num('כמה זה?', `${a} − ${b} = ?`, a-b, {vis:visDots(a,0,'🍎',b,'🍎'), hint:`מתחילים מ-${a} וסופרים ${b} אחורה.`, sol:[`${a} − ${b} = ${a-b}`]}); }
   const c=R(5,10), a=R(1,c-1); return num('איזה מספר חסר?', `${a} + ? = ${c}`, c-a, {hint:`כמה צריך להוסיף ל-${a} כדי להגיע ל-${c}? סופרים מ-${a} עד ${c}.`, sol:[`${c} − ${a} = ${c-a}`, `${a} + ${c-a} = ${c}`]});
 });
 skill('g1.add20','חיבור וחיסור עד 20','➕', l=>{
@@ -277,17 +300,17 @@ skill('g1.add20','חיבור וחיסור עד 20','➕', l=>{
 });
 skill('g1.tens','עשרות שלמות','🔟', l=>{
   const T = n => `${n} עשרות`;
-  if(l===1){ const a=R(1,8), b=R(1,9-a); return num('כמה זה?', `${a*10} + ${b*10} = ?`, (a+b)*10, {hint:`${T(a)} ועוד ${T(b)} = ${T(a+b)}.`, sol:[`${a} + ${b} = ${a+b}`, `${a*10} + ${b*10} = ${(a+b)*10}`]}); }
+  if(l===1){ const a=R(1,8), b=R(1,9-a); return num('כמה זה?', `${a*10} + ${b*10} = ?`, (a+b)*10, {hint:`${T(a)} ועוד ${T(b)}. ${a} ועוד ${b} זה כמה?`, sol:[`${a} + ${b} = ${a+b}`, `${a*10} + ${b*10} = ${(a+b)*10}`]}); }
   if(l===2){ const a=R(3,10), b=R(1,a); return num('כמה זה?', `${a*10} − ${b*10} = ?`, (a-b)*10, {hint:`${T(a)} פחות ${T(b)}.`, sol:[`${a} − ${b} = ${a-b}`, `${a*10} − ${b*10} = ${(a-b)*10}`]}); }
   const c=R(5,10), a=R(1,c-1); return num('איזה מספר חסר?', `${a*10} + ? = ${c*10}`, (c-a)*10, {hint:'חושבים בעשרות: כמה עשרות חסרות?', sol:[`${c*10} − ${a*10} = ${(c-a)*10}`]});
 });
 skill('g1.word','שאלות סיפור','📖', l=>{
   const top = l===1?10:20, k = kid(), it = pick([['תפוחים','🍎'],['כדורים','⚽'],['מדבקות','⭐'],['עפרונות','✏️'],['סוכריות','🍬']]);
   const kind = l===3 ? 'missing' : pick(['add','sub','combine']);
-  if(kind==='add'){ const a=R(2,top-2), b=R(1,top-a); return num(`ל${k.n} יש ${a} ${it[0]}. ${k.f?'היא קיבלה':'הוא קיבל'} עוד ${N(b, it[0])}. כמה ${it[0]} יש ל${k.n} עכשיו?`, null, a+b, {vis: l===1?visDots(a,b,it[1]):null, hint:'"קיבל עוד" — מוסיפים. זה תרגיל חיבור.', sol:[`${a} + ${b} = ${a+b}`]}); }
-  if(kind==='sub'){ const a=R(3,top), b=R(1,a-1); return num(`ל${k.n} היו ${a} ${it[0]}. ${k.f?'היא נתנה':'הוא נתן'} לחברים ${N(b, it[0])}. כמה ${it[0]} נשארו ל${k.f?'ה':'ו'}?`, null, a-b, {vis: l===1?visDots(a,0,it[1],b):null, hint:'"נתן" — יורד. זה תרגיל חיסור.', sol:[`${a} − ${b} = ${a-b}`]}); }
-  if(kind==='combine'){ const a=R(2,top-2), b=R(2,top-a); return num(`בגינה יש ${a} ציפורים ו-${b} פרפרים. כמה בעלי חיים יש בגינה?`, null, a+b, {of:'בעלי חיים', vis: l===1?visEmoji(a,'🐦',b,'🦋'):null, hint:'מחברים את שתי הקבוצות.', sol:[`${a} + ${b} = ${a+b}`]}); }
-  const a=R(3,12), b=R(2,top-a); return num(`ל${k.n} היו ${a} ${it[0]}. אחרי ש${k.f?'קיבלה':'קיבל'} עוד, יש ל${k.f?'ה':'ו'} ${N(a+b, it[0])}. כמה ${k.f?'היא קיבלה':'הוא קיבל'}?`, null, b, {of:it[0], hint:`כמה חסר מ-${a} עד ${a+b}?`, sol:[`${a+b} − ${a} = ${b}`, `${a} + ${b} = ${a+b}`]});
+  if(kind==='add'){ const a=R(2,top-2), b=R(1,top-a); return num(`ל${k.n} יש ${a} ${it[0]}. ${k.f?'היא קיבלה':'הוא קיבל'} עוד ${N(b, it[0])}. כמה ${it[0]} יש ל${k.n} עכשיו?`, null, a+b, {vis: l===1?visDots(a,b,it[1]):null, hint:'"קיבל עוד" — מוסיפים. זה תרגיל חיבור.', sol:['בסוף יש יותר ממה שהיה, אז מחברים.', `${a} + ${b} = ${a+b}`]}); }
+  if(kind==='sub'){ const a=R(3,top), b=R(1,a-1); return num(`ל${k.n} היו ${a} ${it[0]}. ${k.f?'היא נתנה':'הוא נתן'} לחברים ${N(b, it[0])}. כמה ${it[0]} נשארו ל${k.f?'ה':'ו'}?`, null, a-b, {vis: l===1?visDots(a,0,it[1],b):null, hint:'"נתן" — יורד. זה תרגיל חיסור.', sol:['בסוף יש פחות ממה שהיה, אז מחסירים.', `${a} − ${b} = ${a-b}`]}); }
+  if(kind==='combine'){ const a=R(2,top-2), b=R(2,top-a); return num(`בגינה יש ${a} ציפורים ו-${b} פרפרים. כמה בעלי חיים יש בגינה?`, null, a+b, {of:'בעלי חיים', vis: l===1?visEmoji(a,'🐦',b,'🦋'):null, hint:'מחברים את שתי הקבוצות.', sol:['סופרים את כולם ביחד, אז מחברים.', `${a} + ${b} = ${a+b}`]}); }
+  const a=R(3,12), b=R(2,top-a); return num(`ל${k.n} היו ${a} ${it[0]}. אחרי ש${k.f?'קיבלה':'קיבל'} עוד, יש ל${k.f?'ה':'ו'} ${N(a+b, it[0])}. כמה ${k.f?'היא קיבלה':'הוא קיבל'}?`, null, b, {of:it[0], hint:`כמה חסר מ-${a} עד ${a+b}?`, sol:[`בהתחלה היו ${a}, ובסוף יש ${a+b}. ההפרש הוא מה שנוסף.`, `${a+b} − ${a} = ${b}`, `${a} + ${b} = ${a+b}`]});
 });
 skill('g1.shape','צורות','🔺', l=>{
   if(l<3){ const n = l===1?R(3,5):R(5,8); return num('כמה קודקודים (פינות) יש לצורה?', null, n, {vis:polySVG(n), hint:'קודקוד הוא פינה. סופרים את הפינות ומסמנים באצבע כדי לא לספור פעמיים.', sol:[`לצורה יש ${n} קודקודים ו-${n} צלעות`]}); }
@@ -357,7 +380,7 @@ skill('g2.seq','סדרות וקפיצות','🔢', l=>{
   return num('איזה מספר חסר?', shown, seq[miss], {hint:`בכל צעד ${up?'מוסיפים':'מורידים'} ${s}.`, sol:[`${seq[miss-1]} ${up?'+':'−'} ${s} = ${seq[miss]}`]});
 });
 skill('g2.parity','זוגי ואי-זוגי','🎲', l=>{
-  const n = l===1 ? R(1,20) : l===2 ? R(10,100) : pick([0, R(100,999)]);
+  const n = l===1 ? R(1,20) : l===2 ? R(10,100) : R(1,10)===1 ? 0 : R(100,999);      // 0 is even: now and then
   const ev = n%2===0;
   return mcP(`המספר ${n} הוא...`, ev?['זוגי','אי-זוגי']:['אי-זוגי','זוגי'], {hint:'מסתכלים רק על ספרת האחדות: 0, 2, 4, 6, 8 — זוגי.', sol:[`ספרת האחדות היא ${n%10}, ולכן ${n} ${ev?'זוגי':'אי-זוגי'}`]});
 });
@@ -368,6 +391,12 @@ skill('g2.as100','חיבור וחיסור עד 100','➕', l=>{
   if(l===2){ if(add){ const a=R(1,6)*10+R(5,9), b=R(1,8-Math.floor(a/10))*10+R(10-a%10,9); const t=Math.floor(b/10)*10; return num('כמה זה?', `${a} + ${b} = ?`, a+b, {hint:`מפרקים את ${b} לעשרות ואחדות: ${t} ו-${b%10}.`, sol:[`${a} + ${t} = ${a+t}`, `${a+t} + ${b%10} = ${a+b}`]}); }
     const a=R(4,9)*10+R(0,4), b=R(1,Math.floor(a/10)-2)*10+R(a%10+1,9); const t=Math.floor(b/10)*10; return num('כמה זה?', `${a} − ${b} = ?`, a-b, {hint:`מחסירים קודם ${t}, ואחר כך ${b%10}.`, sol:[`${a} − ${t} = ${a-t}`, `${a-t} − ${b%10} = ${a-b}`]}); }
   const c=R(40,99), b=R(11,c-10); return num('איזה מספר חסר?', `? + ${b} = ${c}`, c-b, {hint:'מספר חסר בחיבור = מחסירים.', sol:[`${c} − ${b} = ${c-b}`, `${c-b} + ${b} = ${c}`]});
+});
+skill('g2.col','חיבור וחיסור במאונך','🧮', l=>{
+  // up to 100. Level 1: no carrying and no borrowing; level 2: the ones make 10 or more; level 3: the ones are not enough
+  const [x,y] = [R(1,8), R(2,9)], plus = l===2 || (l===1 && Math.random()<.5);
+  if(plus){ const o = l===1 ? [x,R(1,9-x)] : [y,R(10-y,9)], t = R(1,7), u = R(1,8-t); return colP(t*10+o[0], u*10+o[1], '+', {hint:'מתחילים מהאחדות (מימין). כשיוצא 10 או יותר — מעבירים 1 לעשרות.'}); }
+  const o = l===1 ? [y,R(1,y)] : [x,R(x+1,9)], t = R(2,9), u = R(1,t-1); return colP(t*10+o[0], u*10+o[1], '−', {hint:'מתחילים מהאחדות. כשאי אפשר להחסיר — פורטים 10 אחדות מהעשרות.'});
 });
 skill('g2.noCalc','השוואה בלי לחשב','🧠', l=>{
   const a=R(20,80);
@@ -488,8 +517,8 @@ skill('g2.nl','ישר המספרים עד 1000','📏', l=>{
 
 /* ---------------- כיתה ג׳ ---------------- */
 skill('g3.place','עד 10,000, פי 10 ופי 100','🧱', l=>{
-  if(l===1){ const n=R(2,99), k=pick([10,100]); return num('כמה זה?', `${n} × ${k} = ?`, n*k, {hint:`כופלים ב-${k}: מוסיפים ${k===10?'אפס אחד':'שני אפסים'} בסוף.`, sol:[`${n} × ${k} = ${fmt(n*k)}`]}); }
-  if(l===2){ const k=pick([10,100]), n=R(2,99)*k; return num('כמה זה?', `${fmt(n)} : ${k} = ?`, n/k, {hint:`מחלקים ב-${k}: מורידים ${k===10?'אפס אחד':'שני אפסים'} מהסוף.`, sol:[`${fmt(n)} : ${k} = ${fmt(n/k)}`]}); }
+  if(l===1){ const n=R(2,99), k=pick([10,100]); return num('כמה זה?', `${n} × ${k} = ?`, n*k, {hint:`כופלים ב-${k}: מוסיפים ${k===10?'אפס אחד':'שני אפסים'} בסוף.`, sol:[k===10 ? 'כל ספרה זזה מקום אחד שמאלה: האחדות נהיות עשרות, והעשרות נהיות מאות.' : 'כל ספרה זזה שני מקומות שמאלה: האחדות נהיות מאות.', `${n} × ${k} = ${fmt(n*k)}`]}); }
+  if(l===2){ const k=pick([10,100]), n=R(2,99)*k; return num('כמה זה?', `${fmt(n)} : ${k} = ?`, n/k, {hint:`מחלקים ב-${k}: מורידים ${k===10?'אפס אחד':'שני אפסים'} מהסוף.`, sol:[k===10 ? 'כל ספרה זזה מקום אחד ימינה: העשרות נהיות אחדות, והמאות נהיות עשרות.' : 'כל ספרה זזה שני מקומות ימינה: המאות נהיות אחדות.', `${fmt(n)} : ${k} = ${fmt(n/k)}`]}); }
   const n=R(1000,9999), r=n%100; return num(r ? `${fmt(n)} = כמה מאות שלמות + ${r}?` : `${fmt(n)} = כמה מאות שלמות?`, null, Math.floor(n/100), {hint:`כמה מאות יש ב-${fmt(n)}? מסתכלים על כל מה שמשמאל לשתי הספרות האחרונות.`, sol:[`${Math.floor(n/100)} × 100 = ${fmt(Math.floor(n/100)*100)}`].concat(r ? [`${fmt(Math.floor(n/100)*100)} + ${r} = ${fmt(n)}`] : [])});
 });
 /* column arithmetic the school way (op: '+', '−', or '×' by one digit): one step per digit of the answer, from the ones (c=0) leftwards.
@@ -604,7 +633,9 @@ skill('g3.rem','חילוק עם שארית','➗', l=>{
   return fieldsP(`יש ${n} עוגיות. שמים ${d} עוגיות בכל קופסה. כמה קופסות מלאות יהיו, וכמה עוגיות יישארו?`, null, [{label:'קופסות', ans:q},{label:'נשארו', ans:r}], {hint:`${n} : ${d}. מה הכפולה של ${d} הכי קרובה ל-${n} (בלי לעבור)?`, sol});
 });
 skill('g3.div2510','התחלקות ב-2, 5, 10','🔍', l=>{
-  const k = pick([2,5,10]), n = l===1 ? R(10,99) : l===2 ? R(100,999) : R(1000,9999);
+  // yes or no first (half of each), then a number for it: for 10, often one that ends in 5
+  const k = pick([2,5,10]), yes = Math.random()<.5; let n = l===1 ? R(10,99) : l===2 ? R(100,999) : R(1000,9999); n -= n%k;
+  if(!yes) n += k===10 && Math.random()<.5 ? 5 : R(1,k-1);
   const ans = n%k===0, rule = {2:'מספר מתחלק ב-2 אם ספרת האחדות זוגית.', 5:'מספר מתחלק ב-5 אם ספרת האחדות היא 0 או 5.', 10:'מספר מתחלק ב-10 אם ספרת האחדות היא 0.'}[k];
   return ynP(`האם ${fmt(n)} מתחלק ב-${k} בלי שארית?`, ans, {hint:rule, sol:[`ספרת האחדות היא ${n%10}, אז ${ans?'כן':'לא'}`]});
 });
@@ -666,7 +697,8 @@ skill('g4.big','מספרים עד מיליון','🔢', l=>{
 skill('g4.vmul','כפל במאונך','✖️', l=>{
   const a = l===1 ? R(12,99) : l===2 ? R(102,999) : R(12,99), b = l===3 ? R(12,59) : R(3,9), hint = 'כופלים כל ספרה, מתחילים מהאחדות. מה שעובר 10 — מעבירים לעמודה הבאה.';
   if(l<3) return colP(a, b, '×', {hint});   // by one digit: solved column by column in the grid
-  const parts = [`${a} × ${b%10} = ${a*(b%10)}`, `${a} × ${b-b%10} = ${fmt(a*(b-b%10))}`, `${a*(b%10)} + ${fmt(a*(b-b%10))} = ${fmt(a*b)}`];
+  const o = b%10, t = b-o, T = `${a} × ${t} = ${fmt(a*t)}`;      // by the ones, by the tens, and both together
+  const parts = o ? [`מפרקים: ${b} = ${t} + ${o}`, `כופלים באחדות: ${a} × ${o} = ${a*o}`, `כופלים בעשרות: ${T}`, `מחברים: ${a*o} + ${fmt(a*t)} = ${fmt(a*b)}`] : [`קודם בלי האפס: ${a} × ${b/10} = ${a*b/10}`, `ועכשיו עם האפס: ${T}`];
   return num('פתרו במאונך:', null, a*b, {vis:colVis(a,b,'×'), hint, sol:parts});
 });
 skill('g4.ldiv','חילוק ארוך','➗', l=>{
@@ -687,12 +719,13 @@ skill('g4.ops','סדר פעולות עם סוגריים','🧠', l=>{
 });
 const isPrime = n => { if(n<2) return false; for(let i=2;i*i<=n;i++) if(n%i===0) return false; return true; };
 skill('g4.prime','ראשוני או פריק','🔑', l=>{
-  const top=[30,60,100][l-1]; let n; do{ n=R(2,top); } while(Math.random()<.5 ? !isPrime(n) : isPrime(n));
+  // prime or not first (half of each); half of the others look prime: odd, and not in the table of 5
+  const top=[30,60,100][l-1], prime = Math.random()<.5, sly = !prime && Math.random()<.5; let n; do{ n=R(2,top); } while(isPrime(n)!==prime || (sly && (n%2===0 || n%5===0)));
   const p=isPrime(n); let f=2; if(!p) while(n%f) f++;
   return mcP(`המספר ${n} הוא...`, p?['ראשוני','פריק']:['פריק','ראשוני'], {hint:'מספר ראשוני מתחלק רק ב-1 ובעצמו. מנסים לחלק ב-2, 3, 5, 7...', sol: p ? [`${n} מתחלק רק ב-1 ובעצמו — ראשוני`] : [`${n} = ${f} × ${n/f} — פריק`]});
 });
 skill('g4.div39','התחלקות ב-3, 6 ו-9','🔍', l=>{
-  const k = l===3 ? pick([3,6,9]) : pick([3,9]); let n=R(100, l===1?999:99999); if(Math.random()<.5) n -= n%k;
+  const k = l===3 ? pick([3,6,9]) : pick([3,9]); let n=R(109, l===1?990:99990); n -= n%k; if(Math.random()<.5) n += R(1,k-1);      // yes and no, half of each
   const ds = String(n).split('').reduce((s,d)=>s+ +d,0), ans = n%k===0;
   const rule = k===6 ? 'מתחלק ב-6 אם הוא זוגי וגם סכום הספרות מתחלק ב-3.' : `מתחלק ב-${k} אם סכום הספרות מתחלק ב-${k}.`;
   return ynP(`האם ${fmt(n)} מתחלק ב-${k}?`, ans, {hint:rule, sol:[`סכום הספרות: ${String(n).split('').join(' + ')} = ${ds}`, k===6?`זוגי? ${n%2===0?'כן':'לא'}. ${ds} מתחלק ב-3? ${ds%3===0?'כן':'לא'}.`:`${ds} ${ds%k===0?'מתחלק':'לא מתחלק'} ב-${k}`]});
@@ -787,8 +820,9 @@ skill('g5.equiv','הרחבה וצמצום','🔁', l=>{
   return fracP(`${G('צמצם','צמצמי')} עד הסוף:`, `${FR(a*k,b*k)} = ?`, a, b, {whole:false, mode:'simplest', hint:'מחפשים מספר שמחלק גם את המונה וגם את המכנה. ממשיכים עד שאי אפשר.', sol:[`${a*k} : ${k} = ${a}`, `${b*k} : ${k} = ${b}`, `${FR(a*k,b*k)} = ${FR(a,b)}`]});
 });
 skill('g5.fracCmp','השוואת שברים','⚖️', l=>{
-  if(l===1){ const same = Math.random()<.5, b=R(3,9), a=R(1,b-1); let c=a, d=b;      // the same denominator or the same numerator, never the same fraction
+  if(l===1){ const same = Math.random()<.5; let b=R(3,9), a=R(1,b-1), c=a, d=b;      // the same denominator or the same numerator, never the same fraction
     if(same) while(c===a) c=R(1,b-1); else while(d===b) d=R(a+1,10);
+    if(Math.random()<.5) [a,b,c,d] = [c,d,a,b];
     return cmpP('איזה סימן מתאים?', FR(a,b), FR(c,d), a/b, c/d, {hint: same ? 'אותו מכנה: גדול יותר מי שיש לו יותר חלקים.' : 'אותו מונה: כשמחלקים ליותר חלקים, כל חלק קטן יותר.', sol:[`${FR(a,b)} ${cmpSign(a/b,c/d)} ${FR(c,d)}`]}); }
   let b,d;
   if(l===2){ b=R(2,6); d=b*R(2,3); } else { b=R(3,9); d=R(3,9); while(d===b) d=R(3,9); }
@@ -798,22 +832,27 @@ skill('g5.fracCmp','השוואת שברים','⚖️', l=>{
   return cmpP('איזה סימן מתאים?', FR(a,b), FR(c,d), a/b, c/d, {hint:'מביאים את שני השברים לאותו מכנה, ואז משווים מונים.', sol:[`${FR(a,b)} = ${FR(a*L2/b,L2)}`, `${FR(c,d)} = ${FR(c*L2/d,L2)}`, `${FR(a,b)} ${cmpSign(a/b,c/d)} ${FR(c,d)}`]});
 });
 skill('g5.fracAS','חיבור וחיסור שברים','➕', l=>{
-  if(l===1 && Math.random()<.6){ const d=R(3,9), a=R(1,d-2), b=R(1,d-1-a); return fracP('כמה זה?', `${FR(a,d)} + ${FR(b,d)} = ?`, a+b, d, {vis:barSVG(a+b,d), hint:'אותו מכנה: מחברים רק את המונים.', sol:[`${FR(a,d)} + ${FR(b,d)} = ${FR(a+b,d)}`]}); }
+  if(l===1 && Math.random()<.6){ const d=R(3,9), a=R(1,d-2), b=R(1,d-1-a); return fracP('כמה זה?', `${FR(a,d)} + ${FR(b,d)} = ?`, a+b, d, {vis:barSVG2(a,b,d), hint:'אותו מכנה: מחברים רק את המונים.', sol:[`${FR(a,d)} + ${FR(b,d)} = ${FR(a+b,d)}`]}); }
   if(l<3){ let b,d; if(l===1){ b=R(2,4); d=b*2; } else { b=R(2,6); d=R(2,7); while(d===b||d%b===0||b%d===0) d=R(2,7); }
     let a=R(1,b-1), c=R(1,d-1); const L2=lcm(b,d); let A=a*L2/b, C=c*L2/d;
     const isAdd = Math.random()<.6 || A===C;
     if(!isAdd && A<C){ [a,b,c,d]=[c,d,a,b]; [A,C]=[C,A]; }
     const top = isAdd?A+C:A-C;
     return fracP('כמה זה?', `${FR(a,b)} ${isAdd?'+':'−'} ${FR(c,d)} = ?`, top, L2, {hint:`מכנה משותף: ${L2}. מרחיבים כל שבר ואז ${isAdd?'מחברים':'מחסירים'} מונים.`, sol:[`${FR(a,b)} = ${FR(A,L2)}`, `${FR(c,d)} = ${FR(C,L2)}`, `${FR(A,L2)} ${isAdd?'+':'−'} ${FR(C,L2)} = ${FR(top,L2)}`].concat(gcd(top,L2)>1||top>=L2?[`= ${fracShow(top,L2)}`]:[])}); }
-  const d=pick([2,4,3,6,8]), w1=R(3,6), w2=R(1,w1-1), n1=R(1,d-1), n2=R(n1+1>d-1?1:n1+1, d-1);
-  const A=w1*d+n1, B=w2*d+n2; if(A<=B) return SK['g5.fracAS'].gen(3);
-  return fracP('כמה זה?', `${MX(w1,n1,d)} − ${MX(w2,n2,d)} = ?`, A-B, d, {hint:`אם אי אפשר להחסיר את השברים — פורטים שלם אחד: 1 = ${FR(d,d)}.`, sol:[`${MX(w1,n1,d)} = ${MX(w1-1,n1+d,d)}`, `${MX(w1-1,n1+d,d)} − ${MX(w2,n2,d)} = ${fracShow(A-B,d)}`]});
+  // half of them open a whole (1/4 less 3/4), half do not
+  const d=pick([3,4,6,8]), w1=R(3,6), w2=R(1,w1-1), lo=R(1,d-2), hi=R(lo+1,d-1), open=Math.random()<.5, [n1,n2] = open ? [lo,hi] : [hi,lo], A=w1*d+n1, B=w2*d+n2;
+  return fracP('כמה זה?', `${MX(w1,n1,d)} − ${MX(w2,n2,d)} = ?`, A-B, d, {hint:`אם אי אפשר להחסיר את השברים — פורטים שלם אחד: 1 = ${FR(d,d)}.`,
+    sol: open ? [`${MX(w1,n1,d)} = ${MX(w1-1,n1+d,d)}`, `${MX(w1-1,n1+d,d)} − ${MX(w2,n2,d)} = ${fracShow(A-B,d)}`] : [`שלמים: ${w1} − ${w2} = ${w1-w2}`, `${FR(n1,d)} − ${FR(n2,d)} = ${FR(n1-n2,d)}`, `${w1-w2} + ${FR(n1-n2,d)} = ${fracShow(A-B,d)}`]});
 });
 skill('g5.decPV','ערך המקום העשרוני','🔢', l=>{
   const w=R(0,9), t=R(1,9), hd=R(1,9), x = +(w+t/10+hd/100).toFixed(2);
   if(l===1){ const pl=pick([['העשיריות',t],['המאיות',hd]]); return num(`מהי ספרת ${pl[0]} במספר ${x}?`, null, pl[1], {hint:'אחרי הנקודה: קודם עשיריות, ואחריהן מאיות.', sol:[`${x} = ${amount(w,'שלם אחד','שלמים')}, ${t} עשיריות, ${hd} מאיות`]}); }
   if(l===2) return num(`כמה מאיות יש ב-${(t/10+hd/100).toFixed(2)}?`, null, t*10+hd, {hint:'1 עשיריות = 10 מאיות.', sol:[`${t} עשיריות = ${t*10} מאיות`, `${t*10} + ${hd} = ${t*10+hd}`]});
-  const z=R(1,9); return num('איזה מספר חסר?', `${w}.0${z} = ${w} + ${FR(z,'?')}`, 100, {hint:'הספרה השנייה אחרי הנקודה היא מאיות.', sol:[`${w}.0${z} = ${w} + ${FR(z,100)}`]});
+  // the missing number: a count of tenths or of hundredths, or what the part is a part of
+  const k = pick(['hun','hun0','ten','of10','of100']), plus = (...x) => x.join(' + '), W = w ? [w] : [];
+  const [lh, rh, ans, full] = k==='hun' ? [x.toFixed(2), plus(...W, FR(t,10), FR('?',100)), hd, plus(...W, FR(t,10), FR(hd,100))] : k==='ten' ? [x.toFixed(2), plus(...W, FR('?',10), FR(hd,100)), t, plus(...W, FR(t,10), FR(hd,100))]
+    : k==='hun0' ? [`${w}.0${hd}`, plus(...W, FR('?',100)), hd, plus(...W, FR(hd,100))] : k==='of10' ? [`${w}.${t}`, plus(...W, FR(t,'?')), 10, plus(...W, FR(t,10))] : [`${w}.0${hd}`, plus(...W, FR(hd,'?')), 100, plus(...W, FR(hd,100))];
+  return num('איזה מספר חסר?', `${lh} = ${rh}`, ans, {hint: /^(ten|of10)$/.test(k) ? 'אחרי הנקודה: קודם עשיריות, ואחריהן מאיות.' : 'הספרה השנייה אחרי הנקודה היא מאיות.', sol:[`${lh} = ${full}`]});
 });
 skill('g5.decCmp','השוואת עשרוניים','⚖️', l=>{
   let a,b;
@@ -822,20 +861,53 @@ skill('g5.decCmp','השוואת עשרוניים','⚖️', l=>{
   else { const c = pick(['zero','tenth']); if(c==='zero'){ a=R(1,9)+R(1,9)/10; return cmpP('איזה סימן מתאים?', `${a.toFixed(1)}0`, a.toFixed(1), 1, 1, {hint:'אפס בסוף המספר העשרוני לא משנה את הערך.', sol:[`${a.toFixed(1)}0 = ${a.toFixed(1)}`]}); } a=0.1; b=+('0.0'+R(1,9)); if(Math.random()<.5) [a,b]=[b,a]; }
   return cmpN('איזה סימן מתאים?', a, b, {hint:'משווים קודם שלמים, אחר כך עשיריות, אחר כך מאיות. אפשר להוסיף אפס: 0.4 = 0.40.', sol:[`${fmt(a)} ${cmpSign(a,b)} ${fmt(b)}`]});
 });
+/* adding and taking away decimals by parts: the wholes, what is after the point, then both together; taking away goes down in steps, through
+   the whole number when there is less after the point than what is taken */
+function decSol(a, b, add){
+  const f = (a*10)%1>1e-9 || (b*10)%1>1e-9 ? 2 : 1, F = x => Number.isInteger(rnd6(x)) ? String(rnd6(x)) : x.toFixed(f), ia = Math.floor(a), ib = Math.floor(b), fa = rnd6(a-ia), fb = rnd6(b-ib);
+  if(add) return fa && fb ? [`השלמים: ${ia} + ${ib} = ${ia+ib}`, `אחרי הנקודה: ${F(fa)} + ${F(fb)} = ${F(fa+fb)}`, `ביחד: ${ia+ib} + ${F(fa+fb)} = ${F(a+b)}`]
+    : [`השלמים: ${ia} + ${ib} = ${ia+ib}`].concat(fa+fb ? [`ביחד: ${ia+ib} + ${F(fa+fb)} = ${F(a+b)}`] : []);
+  const x = rnd6(a-ib), out = [`קודם השלמים: ${F(a)} − ${ib} = ${F(x)}`];
+  if(!fb) return out;
+  if(!fa || fb <= fa) return out.concat(`אחר כך מה שאחרי הנקודה: ${F(x)} − ${F(fb)} = ${F(a-b)}`);
+  return out.concat(`יורדים עד השלם: ${F(x)} − ${F(fa)} = ${F(x-fa)}`, `נשאר להחסיר ${F(fb-fa)}: ${F(x-fa)} − ${F(fb-fa)} = ${F(a-b)}`);
+}
 skill('g5.decAS','חיבור וחיסור עשרוניים','➕', l=>{
-  if(l===1){ const a=R(11,89)/10, b=R(11,89)/10; return num('כמה זה?', `${a} + ${b} = ?`, rnd6(a+b), {hint:'מיישרים לפי הנקודה ומחברים כמו מספרים רגילים.', sol:[`${a} + ${b} = ${fmt(a+b)}`]}); }
-  if(l===2){ const a=R(30,99)/10, b=R(101,299)/100; const add=Math.random()<.5; return num('כמה זה?', `${a} ${add?'+':'−'} ${b} = ?`, rnd6(add?a+b:a-b), {hint:`מוסיפים אפס כדי שיהיו אותן ספרות אחרי הנקודה: ${a} = ${a.toFixed(2)}.`, sol:[`${a.toFixed(2)} ${add?'+':'−'} ${b.toFixed(2)} = ${(add?a+b:a-b).toFixed(2)}`]}); }
-  const p=R(1001,1999)/100; return num(`קנית משהו ב-${p.toFixed(2)} ₪ ושילמת 20 ₪. כמה עודף ${G('תקבל','תקבלי')}?`, null, rnd6(20-p), {unit:'₪', hint:'20 = 20.00. מחסירים לפי הנקודה.', sol:[`20.00 − ${p.toFixed(2)} = ${(20-p).toFixed(2)}`]});
+  if(l===1){ const a=R(11,89)/10, b=R(11,89)/10; return num('כמה זה?', `${a} + ${b} = ?`, rnd6(a+b), {hint:'מיישרים לפי הנקודה ומחברים כמו מספרים רגילים.', sol:decSol(a,b,true)}); }
+  if(l===2){ const a=R(30,99)/10, b=R(101,299)/100; const add=Math.random()<.5; return num('כמה זה?', `${a} ${add?'+':'−'} ${b} = ?`, rnd6(add?a+b:a-b), {hint:`מוסיפים אפס כדי שיהיו אותן ספרות אחרי הנקודה: ${a} = ${a.toFixed(2)}.`, sol:[`מוסיפים אפס: ${a} = ${a.toFixed(2)}`].concat(decSol(a,b,add))}); }
+  // prices as in a shop (…50 or …90), paid with a note of 20, 50 or 100; the change is counted up from the price
+  const pay=pick([20,50,100]), sh=R(pay===20?3:pay*.4,pay-1), ag=pick([5,9]), p=sh+ag/10, up=(1-ag/10).toFixed(2), rest=pay-sh-1;
+  return num(`קנית משהו ב-${p.toFixed(2)} ₪ ושילמת ${pay} ₪. כמה עודף ${G('תקבל','תקבלי')}?`, null, rnd6(pay-p), {unit:'₪', hint:`${pay} = ${pay}.00. מחסירים לפי הנקודה.`,
+    sol: rest ? [`משלימים מהמחיר עד ${pay}.`, `${p.toFixed(2)} + ${up} = ${sh+1}`, `${sh+1} + ${rest} = ${pay}`, `${rest} + ${up} = ${(pay-p).toFixed(2)}`] : [`משלימים מהמחיר עד ${pay}.`, `${p.toFixed(2)} + ${up} = ${pay}`]});
 });
 skill('g5.f2d','שבר ↔ עשרוני','🔁', l=>{
   if(l===1){ const [n,d]=pick([[1,2],[1,4],[3,4],[1,5],[2,5],[3,5],[4,5],[R(1,9),10]]); return num(`${G('כתוב','כתבי')} כמספר עשרוני:`, `${FR(n,d)} = ?`, rnd6(n/d), {hint:`מרחיבים למכנה 10 או 100.`, sol:[`${FR(n,d)} = ${FR(n*(100/d),100)} = ${fmt(n/d)}`]}); }
   if(l===2){ const d=pick([20,25,50]), n=R(1,d-1); return num(`${G('כתוב','כתבי')} כמספר עשרוני:`, `${FR(n,d)} = ?`, rnd6(n/d), {hint:`מרחיבים למכנה 100: כופלים ב-${100/d}.`, sol:[`${FR(n,d)} = ${FR(n*100/d,100)} = ${fmt(n/d)}`]}); }
-  const x = pick([0.5,0.25,0.75,0.2,0.4,0.6,0.8,0.1*R(1,9)]); const t=Math.round(x*100);
+  const x = rnd6(pick([.5,.25,.75,.2,.4,.6,.8,R(1,9)*.1,R(1,19)*.05])), t=Math.round(x*100);
   return fracP(`${G('כתוב','כתבי')} כשבר:`, `${fmt(x)} = ?`, t, 100, {whole:false, hint:`${fmt(x)} = ${t} מאיות. אפשר לצמצם.`, sol:[`${fmt(x)} = ${FR(t,100)} = ${fracShow(t,100)}`]});
 });
+/* long division by a two-digit number, as it is done on paper: round the divisor, guess the tens, multiply, take away, then the same for the
+   ones. A guess that is too big or too small is put right, with the reason */
+function div2dSol(n, d, q, r){
+  const D = Math.round(d/10)*10, out = [], T = q-q%10, near = d%10 ? `${d} קרוב ל-${D}. ` : '';
+  let rest = n;
+  if(q < 10 && !(n%10) && !(d%10)) return [`מחלקים את שני המספרים ב-10: ${n/10} : ${d/10} = ${q}`, `בודקים: ${q} × ${d} = ${fmt(n)}`];
+  [[T,10],[q%10,1]].forEach(([part,u], i) => { if(!part) return;
+    // the guess with the round number: down to a whole ten (or one) when that is right, else to the nearest one
+    const lo = Math.min(9*u, Math.floor(rest/D/u)*u), hi = Math.min(9*u, Math.max(u, Math.round(rest/D/u)*u)), g = lo===part || (hi!==part && lo) ? lo : hi;
+    out.push(`${i ? '' : near}` + (g===part && g===lo && !i && D*g < rest ? `${D} נכנס ב-${fmt(rest)} יותר מ-${g} פעמים, ופחות מ-${g+10}.` : `כמה פעמים ${D} נכנס ב-${fmt(rest)}? ${g===lo && g===part ? '' : 'בערך '}${amount(g,'פעם אחת','פעמים')}.`));
+    if(g > part) out.push(`${g} × ${d} = ${fmt(g*d)}, יותר מ-${fmt(rest)}. יורדים ל-${part}.`);
+    if(g < part) out.push(`${g} × ${d} = ${fmt(g*d)}, ונכנס עוד. עולים ל-${part}.`);
+    out.push(`${part} × ${d} = ${fmt(part*d)}`);
+    if(rest !== part*d) out.push(`${fmt(rest)} − ${fmt(part*d)} = ${fmt(rest-part*d)}`);
+    rest -= part*d; });
+  if(q%10) out.push(`${T} + ${q%10} = ${q}`);
+  if(r) out.push(`${r} קטן מ-${d}, אז השארית היא ${r}.`);
+  return out;
+}
 skill('g5.div2d','חילוק במחלק דו-ספרתי','➗', l=>{
   const d = l===1 ? R(2,9)*10 : R(12,45), q = l===1 ? R(2,9) : R(11,45), r = l===3 ? R(1,d-1) : 0, n=d*q+r;
-  const sol=[`אומדן: ${n} : ${d} ≈ ${Math.round(n/d)}`, `${q} × ${d} = ${fmt(q*d)}`].concat(r?[`${n} − ${q*d} = ${r}`]:[]);
+  const sol = div2dSol(n, d, q, r);
   if(l<3) return num('כמה זה?', `${fmt(n)} : ${d} = ?`, q, {hint:'מעגלים את המחלק לעשרות כדי לנחש, ובודקים בכפל.', sol});
   return fieldsP('כמה זה? (מנה ושארית)', `${fmt(n)} : ${d} = ?`, [{label:'מנה',ans:q},{label:'שארית',ans:r}], {hint:'מנחשים, כופלים, ובודקים שהשארית קטנה מהמחלק.', sol});
 });
@@ -868,7 +940,7 @@ const QUAD_INCL = [['כל ריבוע הוא מלבן',true],['כל מלבן הו
 const QUAD_DIAG = [['בכל מעוין האלכסונים מאונכים זה לזה',true],['בכל מלבן האלכסונים מאונכים זה לזה',false],['בכל מלבן האלכסונים שווים באורכם',true],
   ['בכל מעוין האלכסונים שווים באורכם',false],['בכל ריבוע האלכסונים מאונכים זה לזה',true],['בכל מקבילית האלכסונים שווים באורכם',false]];
 skill('g5.quad','מרובעים','🔷', l=>{
-  const [s,a] = pick([QUAD_PROP, QUAD_INCL, QUAD_DIAG][l-1]);
+  const yes = Math.random()<.5, [s,a] = pick([QUAD_PROP, QUAD_INCL, QUAD_DIAG][l-1].filter(x=>x[1]===yes));
   const hint = ['מלבן: כל הזוויות ישרות. מעוין: כל הצלעות שוות. מקבילית: שני זוגות של צלעות מקבילות. טרפז: זוג אחד.',
     'חושבים על ההגדרות: מלבן הוא מקבילית עם זוויות ישרות. מעוין הוא מקבילית עם צלעות שוות. ריבוע הוא גם מלבן וגם מעוין.',
     'מציירים את המרובע ואת שני האלכסונים שלו, ובודקים: הם מאונכים? הם שווים באורכם?'][l-1];
@@ -877,14 +949,18 @@ skill('g5.quad','מרובעים','🔷', l=>{
 skill('g5.area','שטח משולש ומקבילית','📐', l=>{
   if(l===1){ const b=R(4,14), hh=R(3,10); return num('מה השטח של המקבילית?', null, b*hh, {vis:shapeArea('para',b,hh), unit:'סמ״ר', hint:'שטח מקבילית = צלע × הגובה אליה.', sol:[`${b} × ${hh} = ${b*hh}`]}); }
   if(l===2){ const b=R(2,9)*2, hh=R(3,12); return num('מה השטח של המשולש?', null, b*hh/2, {vis:shapeArea('tri',b,hh), unit:'סמ״ר', hint:'שטח משולש = (צלע × גובה) : 2.', sol:[`${b} × ${hh} = ${b*hh}`, `${b*hh} : 2 = ${b*hh/2}`]}); }
-  const [q,a,hn] = pick([[`1 מ״ר = כמה סמ״ר?`,10000,'מטר = 100 ס״מ, אז מ״ר = 100 × 100 סמ״ר.'],[`1 דונם = כמה מ״ר?`,1000,'דונם הוא 1,000 מ״ר.'],[`1 דצמ״ר = כמה סמ״ר?`,100,'דצ״מ = 10 ס״מ, אז דצמ״ר = 10 × 10 סמ״ר.']]);
-  return num(q, null, a, {hint:hn, sol:[q.replace('כמה ',fmt(a)+' ').replace('?','')]});
+  const M='מטר = 100 ס״מ, אז מ״ר = 100 × 100 סמ״ר.', D='דונם הוא 1,000 מ״ר.', kind = pick(['m','m','dunam','dunam','one']), k = kind==='m' ? R(2,12) : R(2,9);
+  if(kind==='m') return num(`${fmt(k*10000)} סמ״ר = כמה מ״ר?`, null, k, {hint:M, sol:['100 × 100 = 10,000', `${fmt(k*10000)} : 10,000 = ${k}`]});
+  if(kind==='dunam') return num(`${k} דונם = כמה מ״ר?`, null, k*1000, {hint:D, sol:[`${k} × 1,000 = ${fmt(k*1000)}`]});
+  const [q,a,hn,s] = pick([['1 מ״ר = כמה סמ״ר?',10000,M,'100 × 100 = 10,000'],['1 דצמ״ר = כמה סמ״ר?',100,'דצ״מ = 10 ס״מ, אז דצמ״ר = 10 × 10 סמ״ר.','10 × 10 = 100']]);
+  return num(q, null, a, {hint:hn, sol:[s]});
 });
 skill('g5.pct','היכרות עם אחוזים','💯', l=>{
   if(l<3){ const [p,f] = l===1 ? pick([[50,2],[25,4],[10,10]]) : pick([[20,5],[75,4/3]]); const n = l===1 ? f*R(2,20) : (p===20?5*R(2,20):4*R(2,20));
     const ans = p===75 ? n/4*3 : n/f; return num(`כמה זה ${p}% מ-${n}?`, null, ans, {hint:'50% = חצי, 25% = רבע, 10% = עשירית, 20% = חמישית, 75% = שלושה רבעים.', sol: p===75 ? [`${n} : 4 = ${n/4}`, `${n/4} × 3 = ${ans}`] : [`${n} : ${f} = ${ans}`]}); }
-  const [p,n,d] = pick([[25,1,4],[50,1,2],[20,1,5],[75,3,4],[10,1,10]]);
-  return mcP(`${p}% זה איזה שבר?`, [FR(n,d), FR(1,p===10?100:p), FR(d,n+d)], {hint:`${p}% = ${p} מתוך 100.`, sol:[`${p}% = ${FR(p,100)} = ${FR(n,d)}`]});
+  // every whole 5%; the wrong ones: the percent written under the 1, and the part that is left
+  const p=R(1,19)*5, g=gcd(p,100), n=p/g, d=100/g;
+  return mcP(`${p}% זה איזה שבר?`, [FR(n,d), p===10 ? FR(1,100) : FR(1,p), p===50 ? FR(5,100) : FR(d-n,d)], {hint:`${p}% = ${p} מתוך 100.`, sol:[`${p}% = ${FR(p,100)}`].concat(g>1 ? [`${FR(p,100)} = ${FR(n,d)}`] : [])});
 });
 
 /* ---------------- כיתה ו׳ ---------------- */
@@ -898,7 +974,7 @@ skill('g6.quot','שבר כמנה','🍕', l=>{
 skill('g6.fmul','כפל שברים','✖️', l=>{
   if(l===1){ const a=R(1,4), b=R(a+1,6), c=R(1,4), d=R(c+1,7); return fracP('כמה זה?', `${FR(a,b)} × ${FR(c,d)} = ?`, a*c, b*d, {hint:'כופלים מונה במונה ומכנה במכנה.', sol:[`${FR(a+' × '+c, b+' × '+d)} = ${FR(a*c,b*d)}`].concat(gcd(a*c,b*d)>1?[`= ${fracShow(a*c,b*d)}`]:[])}); }
   if(l===2){ const d=R(3,9), n=R(1,d-1), k=d*R(1,3)+pick([0,R(1,d-1)]); return fracP('כמה זה?', `${k} × ${FR(n,d)} = ?`, k*n, d, {hint:'מספר שלם × שבר: כופלים את המונה.', sol:[`${k} × ${FR(n,d)} = ${FR(k*n,d)} = ${fracShow(k*n,d)}`]}); }
-  const [w1,n1,d1,w2,n2,d2] = pick([[1,1,2,2,2,3],[1,1,3,1,1,2],[2,1,2,1,1,5],[1,3,4,2,2,3],[1,1,4,1,1,3]]);
+  const [n1,d1,n2,d2] = pick([[1,2,2,3],[1,3,1,2],[1,2,1,5],[3,4,2,3],[1,4,1,3],[1,2,1,2],[1,3,1,4],[2,3,2,5],[1,2,3,5]]), w1=R(1,2), w2=R(1,3);
   const A=w1*d1+n1, B=w2*d2+n2;
   return fracP('כמה זה?', `${MX(w1,n1,d1)} × ${MX(w2,n2,d2)} = ?`, A*B, d1*d2, {hint:'הופכים כל מספר מעורב לשבר גדול מ-1, ואז כופלים.', sol:[`${MX(w1,n1,d1)} = ${FR(A,d1)}`, `${MX(w2,n2,d2)} = ${FR(B,d2)}`, `${FR(A,d1)} × ${FR(B,d2)} = ${FR(A*B,d1*d2)} = ${fracShow(A*B,d1*d2)}`]});
 });
@@ -937,7 +1013,8 @@ skill('g6.pct','אחוזים','💯', l=>{
 skill('g6.ratio','יחס','⚖️', l=>{
   if(l===1){ const a=R(1,4), b=R(a+1,6), k=R(2,6); return num(`היחס בין בנים לבנות בכיתה הוא ${a}:${b}. יש ${a*k} בנים. כמה בנות?`, null, b*k, {hint:`${a*k} בנים זה פי ${k} מ-${N(a, 'בנים')}. גם הבנות פי ${k}.`, sol:[`${a*k} : ${a} = ${k}`, `${b} × ${k} = ${b*k}`]}); }
   if(l===2){ const a=R(1,4), b=R(1,5), k=R(2,10); const big=Math.max(a,b); return num(`מחלקים ${(a+b)*k} ביחס ${a}:${b}. כמה מקבל החלק הגדול?`, null, big*k, {hint:`יש ${a+b} חלקים שווים. כמה שווה כל חלק?`, sol:[`${a} + ${b} = ${a+b}`, `${(a+b)*k} : ${a+b} = ${k}`, `${big} × ${k} = ${big*k}`]}); }
-  const k=R(2,10); return num(`מחלקים ${6*k} ביחס 1:2:3. כמה מקבל החלק הקטן?`, null, k, {hint:'1 + 2 + 3 = 6 חלקים.', sol:[`${6*k} : 6 = ${k}`]});
+  const [a,b,c] = pick([[1,2,3],[1,3,4],[1,3,5],[2,3,5]]), n=a+b+c, big=Math.random()<.5, x=big?c:a, k=pick([2,3,4,5,6,7,8,9,10].filter(v=>v*x!==n));      // (the hint's sum is never the answer)
+  return num(`מחלקים ${n*k} ביחס ${a}:${b}:${c}. כמה מקבל החלק ${big?'הגדול':'הקטן'}?`, null, x*k, {hint:`${a} + ${b} + ${c} = ${n} חלקים.`, sol:[`${n*k} : ${n} = ${k}`].concat(x>1 ? [`${x} × ${k} = ${x*k}`] : [])});
 });
 skill('g6.units','יחידות מידה עשרוניות','📏', l=>{
   const T = l===1 ? [['ק״מ','מ׳',1000],['מ׳','ס״מ',100],['ק״ג','גרם',1000]] : l===2 ? [['מ׳','ס״מ',1/100],['ק״ג','גרם',1/1000],['ק״מ','מ׳',1/1000]] : [['ס״מ','מ״מ',1/10],['שעות','דקות',1/60],['ליטר','מ״ל',1/1000]];
@@ -965,7 +1042,8 @@ skill('g6.vol','נפח','📦', l=>{
 /* each grade has two tracks (numbers; shapes and measures), and from grade ב׳ a warm-up before them. The map shows one track at a time */
 const TRACKS = { num:{ kid:'מספרים', name:'מספרים ופעולות', icon:'🔢' }, geo:{ kid:'צורות ומדידות', name:'גאומטריה ומדידות', icon:'📐' } };
 /* u.chal: the levels a world's challenge picks from (default [2,3,3]); u.late: skills whose level 3 comes only once the skill is strong
-   (s ≥ 3) and never in the world's challenge. Both for the clock worlds: a child stuck on the clock gets a gentle challenge */
+   (s ≥ 3) and never in the world's challenge. Both for the clock worlds: a child stuck on the clock gets a gentle challenge.
+   u.added: stages put into the middle of a world after children had played past them. They hold nothing: the stage after them is open too */
 const MUNITS = {
   1:[ {id:'g1a', track:'num', name:'סופרים ומשווים', icon:'🔢', color:'#53d3f5', skills:['g1.count','g1.cmp','g1.nl']},
       {id:'g1b', track:'num', name:'חיבור וחיסור', icon:'➕', color:'#38d88f', skills:['g1.add10','g1.add20','g1.word']},
@@ -973,7 +1051,7 @@ const MUNITS = {
       {id:'g1c', track:'geo', name:'צורות ואורך', icon:'🔺', color:'#ffc93c', skills:['g1.shape','g1.len']},
       {id:'g1d', track:'geo', name:'שעון וזמן', icon:'⏰', color:'#ffc93c', skills:['g1.clock','g1.day'], chal:[1,2,2,3]} ],
   2:[ {id:'g2a', track:'num', name:'מספרים עד 1000', icon:'🔢', color:'#53d3f5', skills:['g2.place','g2.order','g2.seq','g2.parity','g2.nl']},
-      {id:'g2b', track:'num', name:'חיבור וחיסור עד 100', icon:'➕', color:'#38d88f', skills:['g2.as100','g2.noCalc','g2.wordCmp']},
+      {id:'g2b', track:'num', name:'חיבור וחיסור עד 100', icon:'➕', color:'#38d88f', skills:['g2.as100','g2.col','g2.noCalc','g2.wordCmp'], added:['g2.col']},
       {id:'g2c', track:'num', name:'כפל וחילוק', icon:'✖️', color:'#ff8fcf', skills:['g2.mul','g2.div']},
       {id:'g2e', track:'geo', name:'גופים, אורך ומשולשים', icon:'🔺', color:'#ffc93c', skills:['g2.solid','g2.len','g2.tri']},
       {id:'g2d', track:'geo', name:'שעון', icon:'⏰', color:'#ffc93c', skills:['g2.time','g2.dur'], chal:[1,2,2,3], late:['g2.time']} ],
@@ -1011,7 +1089,7 @@ const OLD_WARMUP = { 2:['g1.add20','g1.tens','g1.cmp'], 3:['g2.as100','g2.mul','
 /* a warm-up stage has its own id (m-g5w.g4.fracPart): the same skill is also a stage of the grade below, with its own mark */
 function mathPath(g){
   const p=[]; MUNITS[g].forEach(u=>{
-    u.skills.forEach(s=>p.push(u.warm ? {id:'m-'+u.id+'.'+s, kind:'mlearn', skill:s, unit:u, grade:g, track:'warm', lv:u.lv[s]} : {id:'m-'+s, kind:'mlearn', skill:s, unit:u, grade:g, track:u.track}));
+    u.skills.forEach(s=>p.push(u.warm ? {id:'m-'+u.id+'.'+s, kind:'mlearn', skill:s, unit:u, grade:g, track:'warm', lv:u.lv[s]} : {id:'m-'+s, kind:'mlearn', skill:s, unit:u, grade:g, track:u.track, added:!!u.added && u.added.includes(s)}));
     p.push({id:'m-'+u.id+'-x', kind:'mchal', unit:u, grade:g, track:u.track});
   });
   return p;
@@ -1032,7 +1110,9 @@ function mathState(g, P){
   const gate = warm.length>0 && !vet && warm.filter(done).length < Math.min(WARM_GATE, warm.length);
   const todo = t => gate && t!=='warm' ? [] : T[t].filter(n=>!done(n) && (typeof freeStage!=='function' || freeStage(n, P)));      // a stage of the full game never opens in the free part (core.js)
   const next = { warm: todo('warm')[0] || null, num: todo('num')[0] || null, geo: todo('geo')[0] || null };
-  const ids = new Set([next.warm, ...todo('num').slice(0,TRACK_OPEN), ...todo('geo').slice(0,TRACK_OPEN)].filter(Boolean).map(n=>n.id));
+  // an added stage (u.added) does not hold the one after it: what an old save had open stays open
+  const ahead = t => { const q = todo(t); let k = TRACK_OPEN; while(k<q.length && q[k-1].added) k++; return q.slice(0,k); };
+  const ids = new Set([next.warm, ...ahead('num'), ...ahead('geo')].filter(Boolean).map(n=>n.id));
   const open = n => done(n) || ids.has(n.id);
   const frac = t => T[t].length ? T[t].filter(done).length / T[t].length : 1;
   return { path, warm, T, vet, gate, next, open, frac, done };
@@ -1049,7 +1129,9 @@ function mathNext(g){
 /* the hub ring: the track stages, and the warm-up's while it holds the tracks or once each one is done (an optional review never
    makes the ring go back) */
 function mathProgress(g){
-  const st = mathState(g), cnt = st.path.filter(n=>n.track!=='warm' || st.gate || st.done(n));
+  // an added stage behind the child counts once it is done: the ring of an old save never goes back
+  const st = mathState(g), past = n => n.added && st.T[n.track].slice(st.T[n.track].indexOf(n)).some(st.done);
+  const cnt = st.path.filter(n=>st.done(n) || (n.track==='warm' ? st.gate : !past(n)));
   return { done: cnt.filter(st.done).length, total: cnt.length };
 }
 /* old saves: a warm-up stage that the old map showed as done stays done in the new warm-up (and keeps its stars). Runs once (math.v) */
@@ -1142,7 +1224,9 @@ const MATH_LOOK = {
    ========================================================= */
 /* a warm-up skill plays only its own [lo, hi]; a "late" skill (u.late) plays level 3 only once it is strong (s ≥ 3) and never in its
    world's challenge; a world's challenge picks from u.chal. Every item carries lo: the level drop after a miss (EX.math) stops at lo,
-   and the worked example starts at lo */
+   and the worked example starts at lo.
+   A stage's own exercises adapt to the child (ad): the first is at the level of the end of the last lesson (skills[id].lv), and from there the
+   level moves between lo and hi (stairLv). A gold replay does not: it is the same challenge for everyone, on the fixed ramp */
 function buildMath(node){
   const items=[], late = (u, x) => !!(u && u.late && u.late.includes(x));
   const range = (u, x) => { if(u && u.lv && u.lv[x]) return u.lv[x]; const r=S.math.skills[x]; return [1, late(u,x) && !(r && r.s>=3) ? 2 : 3]; };
@@ -1150,12 +1234,12 @@ function buildMath(node){
     const r=S.math.skills[node.skill], s=r?r.s:0, first = !r || !r.n;
     const [lo,hi] = range(node.unit, node.skill), cl = l => Math.min(hi, Math.max(lo, l));
     if(first) items.push({t:'mexample', skill:node.skill, noStar:true, lo});
-    const ramp = first ? [1,1,1,1,2,2] : s>=3 ? [2,2,2,3,3,3,3,3] : [1,1,2,2,2,3,3];
-    ramp.forEach(l=>items.push({t:'math', skill:node.skill, lvl:cl(l), key:node.skill, lo}));
+    const ramp = first ? [1,1,1,1,2,2] : s>=3 ? [2,2,2,3,3,3,3,3] : [1,1,2,2,2,3,3], start = cl(!first && r.lv || ramp[0]);
+    ramp.forEach(l=>items.push(GOLD_NEXT ? {t:'math', skill:node.skill, lvl:cl(l), key:node.skill, lo} : {t:'math', skill:node.skill, lvl:start, key:node.skill, lo, hi, ad:1}));
     const others = node.unit.skills.filter(x=>x!==node.skill && S.math.skills[x] && S.math.skills[x].n);
     shuffle(others).slice(0,2).forEach(x=>{ const [a,b]=range(node.unit,x); items.push({t:'math', skill:x, lvl:Math.min(b,Math.max(a,2)), key:x, lo:a}); });
   } else if(node.kind==='mchal'){
-    const u=node.unit, sk=u.skills;
+    const u=node.unit, sk=u.skills.filter(x=>!(u.added && u.added.includes(x)) || (S.math.skills[x] && S.math.skills[x].n));      // an added stage the child has not played is not asked
     for(let i=0;i<10;i++){ const x=sk[i%sk.length], v=u.lv && u.lv[x], lvl = v ? pick([v[0],v[1],v[1]]) : Math.min(late(u,x) ? 2 : 3, pick(u.chal || [2,3,3]));
       items.push({t:'math', skill:x, lvl, lo: v ? v[0] : 1, key:x, kick:i%3===2}); }
     return shuffle(items);
@@ -1167,6 +1251,58 @@ function buildMath(node){
   }
   return items;
 }
+/* ---------- a lesson that adapts ----------
+   Two exercises in a row right at the first try: one level up. A miss: one level down. It is all worked out from the exercises already answered
+   (it.at: the level it was played at, it.won: right at the first try), so nothing but the lesson's items has to be kept. The exercises that
+   come back in the correction round do not count. 0: none of this skill was answered yet */
+function stairLv(skill, items){
+  let lv = 0, run = 0;
+  items.forEach(x=>{ if(!x.ad || x.retry || x.skill!==skill || x.won==null) return;
+    if(!x.won){ lv = Math.max(x.lo, x.at-1); run = 0; } else if(++run===2){ lv = Math.min(x.hi, x.at+1); run = 0; } else lv = x.at; });
+  return lv;
+}
+const EARLY_RUN = 6, EARLY_CUT = 2, HELP_UNDER = .6, HELP_N = 4;
+/* six right in a row, the last one at the top level: the lesson ends two exercises early (of its own, else of the other stages'), and their two
+   stars are given all the same, so that a strong child never gets less for it */
+function mathEarly(it){
+  const past = L.items.slice(0, L.i+1).filter(x=>x.t==='math' && !x.retry).slice(-EARLY_RUN);
+  if(!it.ad || it.retry || it.at<it.hi || past.length<EARLY_RUN || !past.every(x=>x.won) || L.items.some(x=>x.cut)) return;
+  const left = L.items.slice(L.i+1).filter(x=>x.t==='math'), out = left.filter(x=>x.ad).concat(left.filter(x=>!x.ad)).slice(0, EARLY_CUT);
+  if(out.length){ L.items = L.items.filter(x=>!out.includes(x)); it.cut = out.length; L.stars += out.length; }
+}
+/* the last exercise of a new stage was answered, and fewer than 60% of the stage's were right at the first try: a short round of help comes before
+   the stage closes, a worked example and four exercises one level easier. It takes the place of the correction round (EX.mexample): the same
+   hard ones again would only make the lesson longer. Once a lesson, and the stage closes after it however it went */
+function mathHelp(it){
+  const n = L.node, own = L.items.filter(x=>x.ad && !x.retry);
+  if(L.gold || n.kind!=='mlearn' || S.math.done[n.id] || !own.length || it.retry || L.i<L.items.length-1 || L.items.some(x=>x.help) || own.filter(x=>x.won).length >= own.length*HELP_UNDER) return false;
+  const {skill, lo} = own[0], lvl = Math.max(lo, stairLv(skill, own)-1);
+  L.items.push({t:'mexample', skill, noStar:true, again:true, help:1, lvl, lo});
+  for(let i=0;i<HELP_N;i++) L.items.push({t:'math', skill, lvl, lo, help:1});
+  return true;
+}
+/* the first exercise after a worked example comes half solved: every line of its solution but the last. Only lines that do not say the answer
+   (its number, a fraction worth the same, a word or a number that only the right choice has), and not in a column exercise, where every column has
+   its own help, nor for a choice of two, where a word about one of them settles it */
+function solStart(p){
+  if(p.type==='col' || (p.type==='mc' && p.opts.length<3)) return [];
+  const text = t => String(t).replace(/<span class="mw">(\d+)<\/span>/g,'$1 ').replace(/<span class="fr"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g,'$1/$2').replace(/<[^>]+>/g,'');
+  const vals = t => [...text(t).replace(/(\d),(?=\d{3})/g,'$1').matchAll(/(?:(\d+) )?(\d+)\/(\d+)|\d+(?:\.\d+)?/g)].map(m=>m[3] ? +(m[1]||0) + m[2]/m[3] : +m[0]);
+  const ans = p.type==='fields' ? p.fields.map(f=>f.ans) : p.type==='frac' ? [p.an/p.ad] : /^(num|nl)$/.test(p.type) ? [p.ans] : [];
+  const toks = t => text(t).split(/[^\u05d0-\u05ea\d.,\/]+/).map(x=>x.replace(/[.,]$/,'')).filter(Boolean), wrong = p.type==='mc' && !p.pics ? p.opts.filter((_,i)=>i!==p.ans).flatMap(toks) : [];
+  const own = p.type==='mc' && !p.pics ? toks(p.opts[p.ans]).filter(x=>!wrong.includes(x)) : [];
+  const says = t => ans.some(a=>vals(t).some(v=>Math.abs(v-a)<1e-9)) || (own.length ? toks(t).some(x=>own.includes(x)) : p.type==='mc' && !p.pics && text(t).includes(text(p.opts[p.ans])));
+  const lines = (p.sol||[]).slice(0,-1), k = lines.findIndex(says);
+  return (k<0 ? lines : lines.slice(0,k)).slice(0,4);      // (a long division has eight: its first steps are enough)
+}
+/* the lines take only the room there is above the keypad (or with all the answers in view): the last ones go until they fit. An exercise written
+   as a sum may move up to the top of the screen, over "כמה זה?"; one that is told in the question stays under its question */
+function startFit(st, start, sum){
+  const dock = st.querySelector('.dock'), low = dock ? start : st.lastElementChild, y = e => e.offsetTop - (e.offsetParent===st ? 0 : st.offsetTop);
+  const over = () => y(low) + low.offsetHeight + 14 - (st.clientHeight - (dock ? dock.offsetHeight : 0)), spare = sum ? Math.max(0, y(sum) - 4) : 0;
+  while(over() > spare){ const l = start.querySelectorAll('.sl'); if(l.length<2){ start.remove(); return; } l[l.length-1].remove(); }
+  st.scrollTop = Math.max(0, over());
+}
 function mathFinish(L){
   const n=L.node, now=Date.now(), t=today();
   Object.entries(L.mstat||{}).forEach(([id,st])=>{
@@ -1175,6 +1311,12 @@ function mathFinish(L){
     else { r.s=Math.max(1, r.s-1); r.due=now+DAY_MS(1)/2; }
     r.up=t;
   });
+  // where the next lesson of this stage starts. A lesson that stops below level 3 (a warm-up) does not take a higher level away
+  const own = L.items.find(x=>x.ad), lv = own ? stairLv(own.skill, L.items) : 0;
+  if(lv){ const r = srec(own.skill); if(!(lv===own.hi && r.lv>lv)) r.lv = lv; }
+  // the parents' record (parents.js) knows a miss by its copy in the correction round: a miss with none (help came instead) gets one here
+  const miss = {}; L.items.forEach(x=>{ if(x.t==='math' && x.won!=null) miss[x.skill] = (miss[x.skill]||0) + (x.retry ? x.retry===1 ? -1 : 0 : x.won ? 0 : 1); });
+  Object.entries(miss).forEach(([skill, k])=>{ while(k-->0) L.items.push({t:'math', skill, retry:1}); });
   let bonus=0, sticker=null, pack=false;
   const ms0 = mathState(n.grade), wasGate = n.kind!=='mmix' && ms0.gate, warmAll = () => ms0.warm.length && ms0.warm.every(x=>S.math.done[x.id]), wasWarm = warmAll();
   const fresh = n.kind!=='mmix' && !S.math.done[n.id];
@@ -1188,6 +1330,7 @@ function mathFinish(L){
   const got = rewardLesson(bonus, fresh);
   const stats = Object.entries(L.mstat||{}).map(([id,st])=>`<span class="chip">${SK[id].icon} ${SK[id].name} · ${st.ok}/${st.n}</span>`).join('');
   const spoke = celebrate({ stars:got, title: S.gender==='f' ? 'כל הכבוד, אלופה!' : 'כל הכבוד, אלוף!', sticker, pack,
+    effort: L.items.some(x=>x.cut) ? 'הלכת כל כך טוב שקיצרנו את השיעור! 🚀' : '',
     chips: (stats?`<div class="chips">${stats}</div>`:'') + (opened ? `<p class="note opened">${opened}</p>` : ''), back: ()=>mathMap(n.grade) });
   if(said && S.settings.heAudio && !spoke) setTimeout(()=>{ if(document.querySelector('.opened')) sayHe(said); }, 900);
 }
@@ -1195,7 +1338,12 @@ function mathFinish(L){
 /* =========================================================
    EXERCISES
    ========================================================= */
-const solLine = s => hasHe(s.replace(/<[^>]+>/g,'')) ? `<div class="sl he">${s}</div>` : `<div class="sl">${XP(s)}</div>`;
+/* a sum inside a Hebrew line ("סכום הספרות: 2 + 5 = 7", "22 : 2") stands left to right, as sums are written: the Hebrew line round it would turn
+   it over ("2 : 22"). A line that marked its own sums (XP) stays as it is */
+const SUM_RUN = (() => { const fr = '<span class="fr"><span>[^<]*</span><span>[^<]*</span></span>', x = `(?:\\d+(?:,\\d{3})*(?:\\.\\d+)?%?|\\?|<span class="mx" dir="ltr">(?:<span class="mw">\\d+</span>)?(?:${fr})?</span>|${fr})`;
+  return new RegExp(`${x}(?: [+−×:=≈] ${x})+`, 'g'); })();
+const sumsLtr = s => /class="ex"/.test(s) ? s : s.replace(SUM_RUN, m => / [+−×:] /.test(m) ? `<span class="ex" dir="ltr">${m}</span>` : m);
+const solLine = s => hasHe(s.replace(/<[^>]+>/g,'')) ? `<div class="sl he">${sumsLtr(s)}</div>` : `<div class="sl">${XP(s)}</div>`;
 function ansHTML(p){
   if(p.type==='num' || p.type==='col') return XP(fmt(p.ans)) + (p.unit?` ${p.unit}`:'');
   if(p.type==='fields') return p.fields.map(f=>`${f.label}: ${XP(fmt(f.ans))}`).join(' · ');
@@ -1208,15 +1356,16 @@ function ansHTML(p){
 }
 /* ---------- what Robi says (docs/math-voice/plan.md §2.1) ----------
    A maths line is said from a Say (core.js heMath: the line in Hebrew words, and the clips it is made of). The game builds the Says of its six
-   speech paths with the functions here, and mathSays(p) gives all six for tests/math-voice.js (and the voice collector):
+   speech paths with the functions here, and mathSays(p, id) gives all of them for tests/math-voice.js (and the voice collector):
      q        the question, read when Hebrew instructions are on (core.js mathCue: heMath(p.q))
      qtap     a tap on the question bubble: the same Say (prompt's 4th argument)
      hint     the hint box after a miss, and a tap on it: said from the box's innerHTML (null for a column exercise: its box has a column's hint)
      colhint  a column exercise: the hint of each column, in the same box (one Say a column; null for other exercises)
      answer   after the second miss: "התשובה: …", said only when its Say is ok; null when it is not read at all (mathAnsSaid)
      example  the worked example: the question with its answer, as one line; null when the question is not read (an expression line)
+     opts     grades 1-2: the answers to choose from, when they are words, read one by one after the question (one Say an answer; else null)
    A question, hint or example whose Say is not ok is said by the device voice in today's words; the coverage test fails on any of them */
-const mathHintHTML = (p, t) => t ? `💡 ${t}` : `<b>💡 רמז:</b> ${p.hint || 'קוראים שוב את השאלה לאט.'}`;
+const mathHintHTML = (p, t) => t ? `💡 ${t}` : `<b>💡 רמז:</b> ${p.hint ? sumsLtr(p.hint) : 'קוראים שוב את השאלה לאט.'}`;
 // the hint box's HTML as the page holds it (its innerHTML, with the browser's own escaping): what the hint is said from
 const mathBoxHTML = html => { const d = document.createElement('div'); d.innerHTML = html; return d.innerHTML; };
 // the answer is read unless it is a picture, a comparison sign or a quotient with its remainder (owner decision D9)
@@ -1233,30 +1382,49 @@ const mathExSay = p => p.expr || !cleanHe(p.q) ? null
 // the topic line of a worked example ("נושא חדש: …") where it does not play from its recording (the skill names are recorded as written,
 // "כפל ב-2, 4, 5, 10"): a name with a number goes to the device voice in words ("כפל בשתיים, ארבע, חמש, עשר"; "× ו-:" is כפול וחלקי)
 const mathTopicDev = t => /\d/.test(t) ? heMath(t.replace(/ ו-: /g, ' וחלקי ')) : t;
-function mathSays(p){
+// "יום שני", "אי-זוגי", "שעתיים וחצי": a child of grades 1-2 may not read them yet. Numbers, signs and כן / לא are known by sight
+const mathOptSays = (p, id) => p.type==='mc' && !p.pics && /^g[12]\./.test(id||'') && p.opts.some(o=>hasHe(o)) ? p.opts.map(o=>heMath(o)) : null;
+function mathSays(p, id){
   const q = heMath(p.q);
   const col = p.type==='col' && colSteps(p.a, p.b, p.op).steps;
   return { q, qtap:q, hint: col ? null : heMath(mathBoxHTML(mathHintHTML(p))),
     colhint: col ? col.map(s => heMath(mathBoxHTML(mathHintHTML(p, s.hint)))) : null,
-    answer:mathAnsSay(p), example:mathExSay(p) };
+    answer:mathAnsSay(p), example:mathExSay(p), opts:mathOptSays(p, id) };
+}
+/* Robi reads the answers aloud, one after the other as they stand on the screen, and lights up the card he reads: every card alike, so nothing
+   hints at the right one. All of them or none (one that cannot be said here would stand out). A tap anywhere stops him, and an answer, a hint or
+   the next exercise does too (CUE). Gives read(): used after the question, and after a tap on it */
+function optReader(st, els, says){
+  let tok = 0, on = false;
+  const stop = ()=>{ tok++; if(on){ on = false; els.forEach(e=>e.classList.remove('said')); hush(); } };
+  const tap = ()=>{ if(els[0].isConnected) stop(); else st.removeEventListener('pointerdown', tap, true); };
+  st.addEventListener('pointerdown', tap, true);
+  return () => { stop(); const t = tok; return async () => { const my = CUE, live = () => t===tok && my===CUE && !!L && els[0].isConnected;
+    if(!live() || !says.every(heCan)) return; on = true;
+    for(let i=0;i<els.length && live();i++){ const e = els[i]; if(e.disabled || e.classList.contains('gone')) continue;
+      e.classList.add('said'); await sayHe(says[i]); e.classList.remove('said'); if(live()) await wait(180); }
+    if(t===tok) on = false; }; };
 }
 EX.mexample = (st, it, done) => {
-  const sk = SK[it.skill]; let p = sk.gen(it.lo||1);      // a warm-up skill's example starts at its lowest level
+  if(it.help) L.missed = [];      // a round of help comes instead of the correction round (mathHelp)
+  const sk = SK[it.skill]; let p = sk.gen(it.again && it.lvl || it.lo || 1);      // a new skill's example is at its lowest level; one more look, at the level just missed
   // a column exercise shows the method at work: an example with a carry or a borrow (level 1 of g3.col has none), at the level just missed if it had one
   if(p.type==='col') for(let t=0;t<60;t++){ const q = sk.gen(it.lvl>1 && t<30 ? it.lvl : 2); if(q.type!=='col') continue; p = q;
     if(colSteps(q.a, q.b, q.op).steps.some(s=>s.carry || (s.marks||[]).length)) break; }
   const cc = it.again ? null : coach('mexample');      // the first worked example ever: what to do with it (tour.js)
   const dot = /[?!.]$/.test(sk.name) ? '' : '.';       // "מה בא אחרי?" gets no "." after it
-  st.appendChild(prompt(it.again ? `בוא${S.gender==='f'?'י':''} נסתכל שוב על דוגמה פתורה 👀 זה עוזר!` : cc ? `נושא חדש: <b>${sk.name}</b>${dot} ${esc(cc.t)}` : `נושא חדש: <b>${sk.name}</b>${dot} קודם דוגמה פתורה 👀`, ''));
+  const again = `בוא${S.gender==='f'?'י':''} נסתכל שוב על דוגמה פתורה 👀 זה עוזר!`;
+  st.appendChild(prompt(it.again ? again : cc ? `נושא חדש: <b>${sk.name}</b>${dot} ${esc(cc.t)}` : `נושא חדש: <b>${sk.name}</b>${dot} קודם דוגמה פתורה 👀`, ''));
+  if(it.help) st.appendChild(h('div','note helpnote', `🤝 עוד סיבוב קצר ביחד: דוגמה, ואחריה ${HELP_N} תרגילים קלים יותר`));
   const c = h('div','excard');
   c.innerHTML = `<div class="mq">${p.q}</div>${p.expr?`<div class="mexpr">${XP(p.expr)}</div>`:''}${p.vis?`<div class="mvis">${p.vis}</div>`:''}${p.type==='col'?`<div class="mvis colcard">${colSolved(p)}</div>`:''}
     <div class="mhint sol"><b>ככה פותרים:</b>${(p.sol||[]).map(solLine).join('')}<div class="ans">התשובה: ${ansHTML(p)}</div></div>
-    ${p.hint?`<div class="tipline">💡 ${p.hint}</div>`:''}`;
+    ${p.hint?`<div class="tipline">💡 ${sumsLtr(p.hint)}</div>`:''}`;
   st.appendChild(c);
   const b = h('button','btn btn-go btn-wide', G('הבנתי! עכשיו אני ⬅','הבנתי! עכשיו אני ⬅')); b.onclick=()=>{ SFX.tap(); done(true); };
   st.appendChild(b);
   if(cc) L.coach = cc;
-  const spoken = cc ? `נושא חדש: ${sk.name}${dot} ${cc.t}` : S.settings.heAudio ? `נושא חדש: ${sk.name}` : '', my = ++CUE;
+  const spoken = cc ? `נושא חדש: ${sk.name}${dot} ${cc.t}` : !S.settings.heAudio ? '' : it.again ? again : `נושא חדש: ${sk.name}`, my = ++CUE;      // (one more look at an example is not a new topic)
   // Hebrew instructions on: a question in words is read too, with its answer, as one line in words (mathExSay; the rule of mathCue, which reads
   // the questions after it). Where nothing here can say that line (no Hebrew voice, and its numbers are not recorded) but the question alone is
   // recorded, the question plays alone, as before the answers were read
@@ -1268,7 +1436,9 @@ EX.mexample = (st, it, done) => {
 };
 EX.math = (st, it, done) => {
   const sk = SK[it.skill];
-  let lvl = it.lvl; if(L.lastOk===false && lvl > (it.lo||1)) lvl--;      // one level easier after a miss, never under the item's lowest
+  // a stage's own exercise is at the child's level now (stairLv). One that comes back, or is of another stage: one level easier after a miss, never under the item's lowest
+  let lvl = it.ad ? it.retry ? it.at : stairLv(it.skill, L.items.slice(0, L.i)) || it.lvl : it.lvl; if((!it.ad || it.retry) && L.lastOk===false && lvl > (it.lo||1)) lvl--;
+  it.at = lvl;
   const p = sk.gen(lvl); L.curP = p;
   L.mstat = L.mstat || {};
   const ms = L.mstat[it.skill] || (L.mstat[it.skill]={n:0, ok:0});
@@ -1279,6 +1449,9 @@ EX.math = (st, it, done) => {
   st.appendChild(pr);
   if(p.expr) st.appendChild(h('div','mexpr', XP(p.expr)));
   if(p.vis) st.appendChild(h('div','mvis', p.vis));
+  // right after a worked example the exercise is half solved, and the child finishes it (shown, not read aloud)
+  const prev = L.items[L.i-1], begun = prev && prev.t==='mexample' && prev.skill===it.skill && !L.gold ? solStart(p) : [];
+  const start = h('div','mhint begun', `<b>ההתחלה כבר פתורה:</b>${begun.map(solLine).join('')}`); if(begun.length) st.appendChild(start);
   const box = h('div','mhint'); box.hidden = true;
   box.onclick = ()=>{ if(!box.hidden && !box.classList.contains('sol') && S.settings.heAudio) sayHe(heMath(box.innerHTML)); };      // a tap says the hint again
   let wrong = 0, over = false; const cur = L;
@@ -1297,13 +1470,14 @@ EX.math = (st, it, done) => {
     box.innerHTML = mathHintHTML(p, t); reveal();
     if(S.settings.heAudio){ ++CUE; sayHe(heMath(box.innerHTML)); } };      // a child who cannot read yet hears the hint (CUE: a waiting cue says nothing over it)
   const finish = ok => { if(over || L!==cur) return;      // (cur: a late timer of a lesson that was left does nothing)
-    over = true; ms.n++; if(ok) ms.ok++;
-    L.missRow = ok ? 0 : (L.missRow||0)+1;
-    if(L.missRow>=2){ L.missRow=0; L.items.splice(L.i+1, 0, {t:'mexample', skill:it.skill, noStar:true, again:true, lvl, lo:it.lo}); }
+    over = true; ms.n++; if(ok) ms.ok++; it.won = ok;
+    L.missRow = ok ? 0 : (L.missRow||0)+1; mathEarly(it);
+    if(mathHelp(it)) L.missRow=0;
+    else if(L.missRow>=2){ L.missRow=0; L.items.splice(L.i+1, 0, {t:'mexample', skill:it.skill, noStar:true, again:true, lvl, lo:it.lo}); }
     done(ok); };
   const showSolution = () => {
     const t = document.getElementById('toast'); if(t) t.classList.remove('show');   // a "try again" toast must not sit over the solution or its button
-    box.hidden=false; box.className='mhint sol'; box.style.minHeight='';
+    box.hidden=false; box.className='mhint sol'; box.style.minHeight=''; start.remove();
     const sc = coach('msol');      // the first worked solution ever: read it, then the green button (tour.js)
     box.innerHTML = `${sc ? `<p class="coach">${esc(sc.t)}</p>` : ''}<b>ככה פותרים:</b>${(p.sol||[]).map(solLine).join('')}<div class="ans">התשובה: ${ansHTML(p)}</div>`;
     input.reveal(); setPowers({});
@@ -1336,9 +1510,13 @@ EX.math = (st, it, done) => {
   };
   st.appendChild(box);                       // hint / solution sit above the keypad
   const input = MATH_INPUT[p.type](st, p, cb, it);
+  if(begun.length) startFit(st, start, st.querySelector('.mexpr'));
   if(input.step){ box.hidden = false; box.classList.add('spent'); }   // the room for the column hints is kept from the start: the grid never jumps
   setPowers({ hint: ()=>{ if(!box.hidden && !box.classList.contains('spent')) return false; showHint(); }, half: input.half||null });
-  mathCue(p, c);
+  const says = S.settings.heAudio && input.els ? mathOptSays(p, it.skill) : null, reader = says && optReader(st, input.els, says);
+  if(reader) pr.querySelector('.bubble').onclick = async ()=>{ const read = reader(), my = CUE; await sayHe(heMath(p.q)); if(my===CUE) read(); };      // the question again, and its answers
+  mathCue(p, c, reader && reader());
+  if(reader) L.ask = pr.querySelector('.bubble').onclick;      // a child who stayed (confirmExit) hears the question with its answers again
 };
 
 /* ---------- answer inputs ---------- */
@@ -1346,8 +1524,8 @@ const MATH_INPUT = {};
 function checkFrac(p, v){
   const w = v.w===''||v.w==null ? 0 : +v.w, hasN = v.n!=='' && v.n!=null, hasD = v.d!=='' && v.d!=null;
   if(!hasN && !hasD){ if(v.w===''||v.w==null) return {empty:true}; return (w*p.ad === p.an) ? (p.mode==='improper' ? {almost:'נכון! אבל כאן צריך לכתוב כשבר, בלי שלמים'} : true) : false; }
-  if(hasN && !hasD) return {almost:'חסר מכנה (המספר למטה)'};
-  if(!hasN && hasD) return {almost:'חסר מונה (המספר למעלה)'};
+  if(hasN && !hasD) return {almost:'חסר מכנה (המספר למטה)', box:2};
+  if(!hasN && hasD) return {almost:'חסר מונה (המספר למעלה)', box:1};
   const n=+v.n, d=+v.d; if(d===0) return false;
   if((w*d+n)*p.ad !== p.an*d) return false;
   if(p.mode==='mixed' && (n>=d || !w)) return {almost:'נכון! אבל צריך מספר מעורב: שלמים בתיבה הגדולה, ושבר קטן מ-1'};
@@ -1355,11 +1533,25 @@ function checkFrac(p, v){
   if(p.mode==='simplest' && gcd(n,d)!==1) return {almost:'נכון! אבל אפשר לצמצם עוד 🙂'};
   return true;
 }
+/* A hardware keyboard types into the exercise on screen (a column exercise, the number pad): one listener at most. press(key) gives back true
+   when the key was used. Off while a dialog covers the lesson; when el leaves the page the listener goes, and gone() stops what is left of
+   the exercise. Returns the off switch, for when the exercise ends */
+let padKeys = null;
+const padKeydown = e => { if(padKeys && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('.overlay') && padKeys(e.key)) e.preventDefault(); };
+function padKeyboard(el, press, gone){
+  const mo = new MutationObserver(() => { if(!el.isConnected){ off(); if(gone) gone(); } }),
+    off = () => { mo.disconnect(); if(padKeys === press){ padKeys = null; document.removeEventListener('keydown', padKeydown); } };
+  padKeys = press; document.addEventListener('keydown', padKeydown); mo.observe(app, {childList:true, subtree:true});
+  return off;
+}
+/* the answer boxes and their keypad. After a wrong answer every box waits to be rewritten (stale): the next digit typed in it replaces what is
+   there, and ⌫ still takes one digit off (125 -> 126). A box the child does not touch keeps its number, so the right half of a fraction or
+   of a two-box answer stays. check(vals) -> true | false | {empty} | {almost: words, box?: the box still missing} | {wrong:[which boxes]} */
 function numpad(st, p, cb, fields, layout, check){
   const disp = h('div','mfields '+layout); disp.setAttribute('dir','ltr');
-  const vals = fields.map(()=>''), boxes = [];
+  const vals = fields.map(()=>''), stale = fields.map(()=>false), boxes = [];
   let active = Math.max(0, fields.findIndex(f=>!f.hide)), locked = false;
-  const paint = () => boxes.forEach((b,i)=>{ b.classList.toggle('on', i===active); b.querySelector('.v').textContent = vals[i] || (fields[i].ph||'?'); b.classList.toggle('ph', !vals[i]); });
+  const paint = () => boxes.forEach((b,i)=>{ b.classList.toggle('on', i===active); b.querySelector('.v').textContent = vals[i] || (fields[i].ph||'?'); b.classList.toggle('ph', !vals[i]); b.classList.toggle('stale', stale[i] && !!vals[i]); });
   fields.forEach((f,i)=>{
     const b = h('button','fbox '+(f.cls||''), `${f.label?`<small>${f.label}</small>`:''}<span class="v"></span>`); b.type='button';
     b.onclick=()=>{ if(locked) return; active=i; SFX.tap(); paint(); };
@@ -1374,23 +1566,36 @@ function numpad(st, p, cb, fields, layout, check){
   const dock = h('div','dock'); dock.appendChild(disp); st.appendChild(dock);
   const pad = h('div','numpad'); pad.setAttribute('dir','ltr');
   const keys = ['1','2','3','⌫','4','5','6','0','7','8','9', p.dec?'.':''];
-  keys.forEach(k=>{ const b=h('button','key'+(k?'':' blank'), k); b.type='button'; if(!k){ b.disabled=true; } else b.onclick=()=>{ if(locked) return; SFX.tap();
-      if(k==='⌫') vals[active]=vals[active].slice(0,-1);
-      else if(k==='.'){ if(!vals[active].includes('.')) vals[active] = (vals[active]||'0')+'.'; }
-      else if(vals[active].length<9) vals[active]+=k;
-      paint(); }; pad.appendChild(b); });
+  const type = k => { if(locked) return; SFX.tap();
+    const v = vals[active], old = stale[active]; stale[active] = false;
+    if(k==='⌫') vals[active] = v.slice(0,-1);
+    else if(k==='.'){ if(!v.includes('.')) vals[active] = (v||'0')+'.'; else if(old) vals[active] = '0.'; }      // 3 was wrong: "." makes it 3.
+    else if(old) vals[active] = k;
+    else if(v.length<9) vals[active] += k;
+    paint(); };
+  keys.forEach(k=>{ const b=h('button','key'+(k?'':' blank'), k); b.type='button'; if(!k){ b.disabled=true; } else b.onclick=()=>type(k); pad.appendChild(b); });
   dock.appendChild(pad);
   const go = h('button','btn btn-go btn-wide check','בדיקה ✓'); dock.appendChild(go);
   go.onclick = ()=>{
     if(locked) return;
     const r = check(vals);
     if(r && r.empty){ SFX.soft(); disp.classList.remove('shake'); void disp.offsetWidth; disp.classList.add('shake'); return; }
-    if(r && r.almost){ cb.almost(r.almost); return; }
+    // almost: a box that is still empty gets the frame; otherwise the numbers are to be written again
+    if(r && r.almost){ if(r.box!=null) active = r.box; else stale.fill(true); paint(); cb.almost(r.almost); return; }
     if(r===true){ boxes.forEach(b=>b.classList.add('right')); cb.ok(disp); }
-    else { boxes.forEach(b=>{ b.classList.remove('bad'); void b.offsetWidth; b.classList.add('bad'); }); cb.bad(); }
+    else { const bad = r.wrong || fields.map(()=>true); stale.fill(true);      // a wrong box shakes, and the frame goes to the first one
+      if(r.wrong && !bad[active]) active = bad.indexOf(true);
+      boxes.forEach((b,i)=>{ b.classList.remove('bad'); void b.offsetWidth; b.classList.toggle('bad', bad[i]); }); paint(); cb.bad(); }
   };
+  // a computer's keyboard: digits, the point where there is one, Backspace, Enter to check, Tab to the next box
+  const open = fields.map((f,i)=>i).filter(i=>!fields[i].hide), off = padKeyboard(disp, k => {
+    if(locked) return false;
+    if(/^[0-9]$/.test(k)) type(k); else if(k==='Backspace') type('⌫'); else if(k==='Enter') go.click();
+    else if(/^[.,]$/.test(k) && p.dec) type('.'); else if(k==='Tab' && open.length>1){ active = open[(open.indexOf(active)+1) % open.length]; paint(); }
+    else return false;
+    return true; }, ()=>{ locked = true; });
   paint();
-  return { lock(){ locked=true; go.disabled=true; }, reveal(){ locked=true; dock.hidden=true; }, vals };
+  return { lock(){ locked=true; go.disabled=true; off(); }, reveal(){ locked=true; dock.hidden=true; off(); }, vals };
 }
 MATH_INPUT.num = (st, p, cb) => numpad(st, p, cb, [{}], 'one', v=>{
   if(v[0]==='' || v[0]==='.') return {empty:true};
@@ -1398,7 +1603,8 @@ MATH_INPUT.num = (st, p, cb) => numpad(st, p, cb, [{}], 'one', v=>{
 });
 MATH_INPUT.fields = (st, p, cb) => numpad(st, p, cb, p.fields.map(f=>({label:f.label})), 'many', v=>{
   if(v.some(x=>x==='')) return {empty:true};
-  return p.fields.every((f,i)=>Math.abs(parseFloat(v[i])-f.ans)<1e-9);
+  const wrong = p.fields.map((f,i)=>Math.abs(parseFloat(v[i])-f.ans)>=1e-9);
+  return wrong.includes(true) ? {wrong} : true;
 });
 MATH_INPUT.frac = (st, p, cb) => numpad(st, Object.assign({}, p, {dec:false}), cb,
   [{label:'שלמים', cls:'whole', ph:' ', hide: p.whole===false}, {cls:'num'}, {cls:'den'}], 'frac',
@@ -1411,8 +1617,6 @@ MATH_INPUT.frac = (st, p, cb) => numpad(st, Object.assign({}, p, {dec:false}), c
    for the next column. A double tap is one press: taps do nothing for DTAP ms after a right digit, and no key works while a wrong digit
    shakes and clears. */
 const DTAP = 350, CLEAR = 600, SHOWN = 900;
-let colKeys = null;   // the column exercise that a hardware keyboard types into: one listener at most, removed when the exercise ends or leaves the page
-const colKeydown = e => { if(colKeys && /^[0-9]$/.test(e.key) && !e.repeat && !document.querySelector('.overlay')){ e.preventDefault(); colKeys(e.key, true); } };
 MATH_INPUT.col = (st, p, cb) => {
   const k = colSteps(p.a, p.b, p.op), s = {slot:{}, x:{}, cur:{}, b1:{}}, card = h('div','mvis colcard', colGridHTML(p, k, s));
   st.insertBefore(card, st.querySelector(':scope > .mhint'));   // the hint bubble comes between the grid and the keypad
@@ -1446,8 +1650,7 @@ MATH_INPUT.col = (st, p, cb) => {
   dock.appendChild(pad); st.appendChild(dock);
   // a hardware keyboard works too, while this grid is on screen
   // (when the grid leaves the page, its timers stop too: nothing of it runs on a screen that is gone)
-  const mo = new MutationObserver(() => { if(!g.isConnected){ locked = over = true; clearTimeout(tm); off(); } }), off = () => { mo.disconnect(); if(colKeys === press){ colKeys = null; document.removeEventListener('keydown', colKeydown); } };
-  colKeys = press; document.addEventListener('keydown', colKeydown); mo.observe(app, {childList:true, subtree:true});
+  const off = padKeyboard(g, k => /^[0-9]$/.test(k) && (press(k, true), true), () => { locked = over = true; clearTimeout(tm); });
   focus();
   return {
     step: true,   // checked digit by digit: EX.math gives each column's hint, and the input itself fills a column missed twice
@@ -1469,14 +1672,14 @@ function choiceButtons(st, p, cb, opts, rightIdx, cls){
     grid.appendChild(b);
   });
   const pw = powersFor(els, e=>e._i===rightIdx);
-  return { lock(){ locked=true; }, reveal(){ locked=true; els.forEach(e=>{ if(e._i===rightIdx) e.classList.add('hint'); e.disabled=true; }); }, half: els.length>2 ? pw.half : null };
+  return { els, lock(){ locked=true; }, reveal(){ locked=true; els.forEach(e=>{ if(e._i===rightIdx) e.classList.add('hint'); e.disabled=true; }); }, half: els.length>2 ? pw.half : null };
 }
 const optHTML = o => hasHe(o) || /<svg|class=/.test(o) ? o : XP(o);
 MATH_INPUT.mc = (st, p, cb, it) => {
   if(it && it.kick && p.opts.length===3 && !p.pics){
     let locked=false; const els = kickGame(st, { items:p.opts.map((o,i)=>({o,i})), isRight:x=>x.i===p.ans, render:x=>`<span class="kt">${optHTML(x.o)}</span>`,
       onGoal: async b=>{ locked=true; cb.ok(b); }, onSaved: ()=>cb.bad() });
-    return { lock(){ locked=true; }, reveal(){ els.forEach(e=>{ if(e._o.i===p.ans) e.classList.add('hint'); e.disabled=true; }); } };
+    return { els, lock(){ locked=true; }, reveal(){ els.forEach(e=>{ if(e._o.i===p.ans) e.classList.add('hint'); e.disabled=true; }); } };
   }
   return choiceButtons(st, p, cb, p.opts.map(optHTML), p.ans, p.pics ? 'pics' : (p.opts.every(o=>String(o).length<14) ? (p.opts.length===3 ? 'c3' : '') : 'words'));      // c3: the third answer in the middle, as in English
 };
@@ -1513,7 +1716,7 @@ function mathReport(P){
   const part = (title, t, nodes) => { const sk = [...new Set(nodes.filter(n=>n.kind==='mlearn').map(n=>n.skill))];
     return sk.length ? `<h4>${title}${t ? ` <small>${nodes.filter(st.done).length} מתוך ${nodes.length} שלבים</small>` : ''}</h4>${sk.map(row).join('')}` : ''; };
   const body = part(`🔥 חימום: חזרה מכיתה ${GRADES[P.grade-2]||''}`, false, st.warm) + part(`${TRACKS.num.icon} ${TRACKS.num.name}`, true, st.T.num) + part(`${TRACKS.geo.icon} ${TRACKS.geo.name}`, true, st.T.geo);
-  return `<details class="report"><summary>📈 חשבון כיתה ${X}: מצב לפי נושא</summary>${body}<p class="note">הנקודות מראות כמה הנושא כבר חזק (עד 6). האחוז הוא אחוז התשובות הנכונות, כולל תיקונים.</p></details>`;
+  return `<details class="report"><summary>📈 חשבון כיתה ${X}: מצב לפי נושא</summary>${body}<p class="note">הנקודות מראות כמה הנושא כבר חזק (עד 6). האחוז הוא אחוז התשובות הנכונות, כולל תיקונים. התרגילים נעשים קשים יותר כשמצליחים, ולכן גם 80% הם הישג יפה.</p></details>`;
 }
 
 /* old saves: the warm-up marks move once to the new warm-up ids. Guarded: the tests load this file alone, with no STORE; one bad profile
