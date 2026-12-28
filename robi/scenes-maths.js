@@ -142,7 +142,7 @@ addEventListener('resize', () => { const st = document.getElementById('stage'); 
 function mathNames(st, names){ delete st.dataset.tight; st.dataset.mx = names.filter(Boolean).join(' '); }
 /* a maths exercise in the scene (EX.math, once its keypad or its choices are there) */
 function sceneMaths(st, p, input, cb){
-  if(!SCENE || SCENE.kind!=='maths'){ delete st.dataset.mx; return; }
+  if(typeof SCENE==='undefined' || !SCENE || SCENE.kind!=='maths'){ delete st.dataset.mx; return; }
   const bad = cb.bad; cb.bad = () => { sceneMood('try'); bad(); };      // the keypad and the choices ask cb for it at each mistake
   const pad = st.querySelector('.dock .numpad');
   if(pad) pad.querySelectorAll('.key').forEach(b => { const k = b.textContent;      // the light keypad's order (scenes-maths.css draws it five in a row): 0 after 9
@@ -189,7 +189,7 @@ function sceneMaths(st, p, input, cb){
 }
 /* the worked example before an exercise, in the scene (EX.mexample, once its button is there) */
 function sceneExample(st){
-  if(!SCENE || SCENE.kind!=='maths'){ delete st.dataset.mx; return; }
+  if(typeof SCENE==='undefined' || !SCENE || SCENE.kind!=='maths'){ delete st.dataset.mx; return; }
   const c = st.querySelector('.excard'), ex = c.querySelector(':scope > .mexpr'), vis = c.querySelector(':scope > .mvis:not(.colcard)');
   mathNames(st, ['example', vis && 'pic', c.querySelector('.colcard') && 'col', st.querySelector('.helpnote') && 'help']);
   // two halves: the exercise, and how it is solved (side by side on a screen held sideways, the tip under the exercise)
