@@ -478,6 +478,18 @@ function voicePack(sp){
   return VOICE.packs[sp] || (VOICE.packs[sp] = fetch('voice/' + f).then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
     .then(b=>{ VOICE.ready[sp] = true; delete VOICE.failed[sp]; return b; }, e=>{ delete VOICE.packs[sp]; VOICE.failed[sp] = Date.now(); throw e; }));
 }
+/* one sentence of a file that is still on its way (web): only its own few KB are asked for, so a child who taps the speaker hears the word
+   now and not when 3-5 MB have arrived. A host that sends the whole file instead is cut off: the file itself is already coming */
+function voiceBit(id, off, len){
+  if(NATIVE || !window.fetch || !window.AbortController) return Promise.reject(new Error('whole files only'));
+  const stop = new AbortController();
+  return fetch('voice/' + voiceFile(id), { headers:{ Range:`bytes=${off}-${off + len - 1}` }, cache:'no-store', signal:stop.signal }).then(r=>{
+    if(r.status !== 206){ stop.abort(); throw new Error('no parts: ' + r.status); }
+    return r.arrayBuffer(); }).then(b=>{ if(b.byteLength !== len) throw new Error('not that part'); return b; });
+}
+// the file, or the sentence alone when it comes first; an error only when neither came
+const voiceBytes = (id, off, len) => { const all = voicePack(id).then(b=>b.slice(off, off + len)); if(VOICE.ready[id]) return all;
+  return new Promise((res, rej)=>{ let left = 2; const no = e=>{ if(!--left) rej(e); }; all.then(res, no); voiceBit(id, off, len).then(res, no); }); };
 /* a decoded sentence (he 'p': a part of a stitched Hebrew sentence, VOICE_HE.parts); the decoded ones kept are capped by their length
    (a Hebrew sentence is seconds long, and decoded sound is big) and their count (a stitched line needs 3-12 parts of about half a second) */
 function voiceClip(sp, key, he){
@@ -485,14 +497,16 @@ function voiceClip(sp, key, he){
   if(have){ VOICE.bufs.delete(id); VOICE.bufs.set(id, have); return Promise.resolve(have); }
   const row = he === 'p' ? window.VOICE_HE.parts[key] : he ? window.VOICE_HE.lines[key] : window.VOICE_INDEX.lines[key], pack = he ? row[0] : sp;
   const off = he ? row[1] : row[sp==='s' ? 2 : 0], len = he ? row[2] : row[sp==='s' ? 3 : 1];
-  return voicePack(pack).then(buf=>new Promise((res, rej)=>ac().decodeAudioData(buf.slice(off, off + len), res, rej))).then(b=>{
+  return voiceBytes(pack, off, len).then(buf=>new Promise((res, rej)=>ac().decodeAudioData(buf, res, rej))).then(b=>{
     const was = VOICE.bufs.get(id); if(was){ VOICE.secs -= was.duration; VOICE.bufs.delete(id); }
     VOICE.bufs.set(id, b); VOICE.secs += b.duration;
     while(VOICE.bufs.size > 1 && (VOICE.secs > 120 || VOICE.bufs.size > 400)){ const k = VOICE.bufs.keys().next().value; VOICE.secs -= VOICE.bufs.get(k).duration; VOICE.bufs.delete(k); }
     return b; });
 }
+// a ring turns around the speaker while its sound is on the way (app.css)
+const voiceWaits = on => document.documentElement.classList.toggle('vwait', on);
 function voiceStop(){
-  VOICE.seq++;
+  VOICE.seq++; voiceWaits(false);
   VOICE.nodes.forEach(n=>{ try{ n.onended = null; n.stop(); }catch(e){} }); VOICE.nodes = [];
   if(VOICE.done){ const d = VOICE.done; VOICE.done = null; d(); }
 }
@@ -509,13 +523,15 @@ async function playVoice(text, rate, he, quick){
   // no voice of the device to say it instead (many computers, some phones): wait for the recording rather than say nothing.
   // Hebrew waits so only once for each file (with no device voice it was silent before): a slow or stuck download holds up one line, not every line
   const noDev = !quick && (he ? !heVoice : NATIVE ? !!ttsError : !(window.speechSynthesis && (voice || (pickVoices(), voice))));
-  if((!noDev || he) && packs.some(id=>!VOICE.ready[id] && VOICE.waited[id])){ packs.forEach(id=>voicePack(id).catch(()=>{})); return false; }   // still downloading: don't keep the child waiting
-  packs.forEach(id=>{ VOICE.waited[id] = true; });            // each file: wait once
-  let bufs = null;
+  if((!noDev || he) && packs.some(id=>!VOICE.ready[id] && VOICE.waited[id] && (he || Date.now() - VOICE.waited[id] < 8000))){ packs.forEach(id=>voicePack(id).catch(()=>{})); return false; }   // still downloading: don't keep the child waiting
+  let bufs = null; const show = setTimeout(()=>{ if(my === VOICE.seq) voiceWaits(true); }, 450);      // the speaker shows that the sound is on its way
   try{ bufs = await Promise.race([ Promise.all(parts.map(p=>!he ? voiceClip(sp, p.k) : p.parts ? heStitch(ctx, p) : voiceClip(sp, p.whole, true))),
     wait(noDev ? 15000 : 2500).then(()=>null) ]); }catch(e){}
-  if(my !== VOICE.seq) return true;
-  if(!bufs) return false;
+  clearTimeout(show); if(my !== VOICE.seq) return true;
+  voiceWaits(false);
+  if(!bufs){ packs.forEach(id=>{ if(!VOICE.ready[id]) VOICE.waited[id] = Date.now(); });      // each file: wait in vain once (English: again after a while, the connection may be back)
+    if(noDev && !he && Date.now() - (VOICE.told || 0) > 20000){ VOICE.told = Date.now(); toastLite('הקול עוד לא הגיע. כדאי לבדוק את החיבור לאינטרנט'); }      // never a silent speaker with no word about it
+    return false; }
   // iPad: also 'interrupted' (a call, Siri, another app), not only 'suspended'. A resume that never comes doesn't hold the line up
   if(ctx.state !== 'running'){ try{ await Promise.race([ctx.resume(), wait(2000)]); }catch(e){} }
   if(my !== VOICE.seq) return true;
@@ -563,8 +579,9 @@ const heTourDue = p => !p || !isObj(p.tips) || !p.tips.tour || !p.tips.gift;
 // as the game opens: the tour's Hebrew (a new child hears it first), the rest of the Hebrew, then the normal-speed English,
 // so the first words of the first lesson are already there
 addEventListener('load', ()=>setTimeout(()=>{
-  (!STORE.profiles.length || STORE.profiles.some(heTourDue) ? Promise.race([heFetch('t'), wait(20000)]) : Promise.resolve()).then(()=>heFetch('c'))   // a stuck download doesn't hold up the next
-    .then(()=>{ if(window.VOICE_INDEX) voicePack('n').catch(()=>{}); });
+  const en = ()=>window.VOICE_INDEX ? voicePack('n').catch(()=>{}) : null, ps = STORE.profiles;
+  (!ps.length || ps.some(heTourDue) ? Promise.race([heFetch('t'), wait(20000)]) : Promise.resolve())   // a stuck download doesn't hold up the next
+    .then(()=>ps.length && !ps.some(p=>p.settings.heAudio) ? en() : heFetch('c').then(en));      // (no child here has the Hebrew read aloud: the English comes first)
 }, 800));
 function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
 const cleanHe = t => String(t).replace(/<span class="n"[^>]*>([^<]*)<\/span>/g,'$1').replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/[\u200e\u200f\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();      // bidi marks are for the screen only (ltrRuns, english-levels.js)
@@ -1582,7 +1599,7 @@ function kickGame(st, opts){
     goal.classList.add('shake');
   };
   opts.items.forEach(o => {
-    const b = h('button','target', opts.render(o)); b._o = o; b.setAttribute('aria-label','לכוון לכאן'); els.push(b);
+    const b = h('button','target', opts.render(o)); b._o = o; if(!b.textContent.trim()) b.setAttribute('aria-label','לכוון לכאן'); els.push(b);      // (its name is what stands on it)
     b.onclick = async () => {
       if(busy || locked || b.disabled) return; busy = true;
       if(opts.isRight(o)){
@@ -2063,7 +2080,8 @@ function enterProfile(p){
   // start loading this child's voice, one file after another as the game opens (they would share a slow connection): the tour's Hebrew
   // if it is still due, then the rest of the Hebrew, then the English at the child's speed
   const tour = heTourDue(p) && Promise.race([heFetch('t'), wait(20000)]);      // a stuck download doesn't hold up the next
-  (tour || Promise.resolve()).then(()=>heFetch('c')).then(()=>voicePack(voiceSpeed(p.settings.rate)).catch(()=>{}));
+  const en = ()=>voicePack(voiceSpeed(p.settings.rate)).catch(()=>{});
+  (tour || Promise.resolve()).then(()=>p.settings.heAudio ? heFetch('c').then(en) : en().then(()=>heFetch('c')));      // no Hebrew read aloud: the English comes first
   // while the tour's Hebrew is still loading on the web, a device with an English voice says the greeting itself (the recording would load now)
   Promise.race([tour && !NATIVE && !VOICE.ready.t && VOICE.packs.t && (voice || (pickVoices(), voice)) ? deviceSpeak('Hello!', 'en') : say('Hello!'), wait(1500)]);
   hub(); if(owed) toastLite(`${owed===1 ? 'כוכב אחד מהשיעור הקודם נשמר' : heStars(owed) + ' מהשיעור הקודם נשמרו'}!`);
@@ -2509,7 +2527,7 @@ function parents(pid){
   document.getElementById('s-rate').value = String(st.rate);
   document.getElementById('s-break').value = String(st.breakMin);
   const upd = ()=>{ st.he=document.getElementById('s-he').checked; st.tr=document.getElementById('s-tr').checked; const mic=document.getElementById('s-mic'); if(mic) st.mic=mic.checked;
-    st.heAudio=document.getElementById('s-heaudio').checked; st.rate=+document.getElementById('s-rate').value; st.breakMin=+document.getElementById('s-break').value; save();
+    st.heAudio=document.getElementById('s-heaudio').checked; st.rate=+document.getElementById('s-rate').value || st.rate; st.breakMin=+document.getElementById('s-break').value; save();
     voicePack(voiceSpeed(st.rate)).catch(()=>{}); };          // a new speed: start loading its recordings
   document.getElementById('sf').addEventListener('change', upd);
   document.getElementById('sf').addEventListener('submit', e=>e.preventDefault());

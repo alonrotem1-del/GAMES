@@ -15,7 +15,7 @@
        large), buttons for a finger (48 px), and the button that goes on in view; also for a boy without translations, and with the first-time lines
    (h) a phone held sideways is asked to turn, and nothing is lost; not a tablet, not in the parents' screen
    (e) every text reads at 4.5:1 at least on what is behind it; with reduced motion nothing in the scene moves, and without it nothing moves that
-       must be laid out or painted again
+       must be laid out or painted again, answers never fade in and out for ever, and nothing moves in an exercise that a question covers
    Usage: node scenes.js   ("scenes ok" at the end; screenshots in tests/out) */
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
@@ -260,7 +260,13 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
     (await p.evaluate(async () => { const out = new Set(), wait = ms => new Promise(r => setTimeout(r, ms)), see = k => document.getAnimations().forEach(a => { const t = a.effect.target, on = String(t.className.baseVal == null ? t.className : t.className.baseVal), bad = [...new Set(a.effect.getKeyframes().flatMap(Object.keys))].filter(x => !/^(offset|computedOffset|easing|composite|transform|translate|opacity|visibility)$/.test(x)); if(bad.length || t.ownerSVGElement || !t.getClientRects().length) out.add(`${k}: "${on}" moves by ${bad.join() || (t.ownerSVGElement ? 'a part of a drawing' : 'an animation with no box, which keeps the page busy in every frame')}`); });
       for(const k of [...ENG, 'exit', 'end', 'the break']){ KIND[k](); await wait(30); see(k); } const tap = ok => [...document.querySelectorAll('#stage .choice,#stage .target,#stage .bub')].find(b => (b._o === L.items[0].w) === ok).click();
       for(const k of ['listen', 'kick']) for(const ok of [false, true]){ KIND[k](); await wait(60); tap(ok); for(let i = 0; i < 6; i++){ await wait(90); see(k + (ok ? ' right' : ' wrong')); } }
-      return [...out]; })).slice(0, 12).forEach(fail); await p.context().close(); }
+      return [...out]; })).slice(0, 12).forEach(fail);
+    // the first time a child meets an exercise its answers glow: they never fade out again and again. And behind a question or a break the exercise rests
+    await p.evaluate(`(${setup})({ coach:true })`);
+    (await p.evaluate(async () => { const out = []; KIND.compare = () => { L = null; delete S.tips['c.cmp']; runLesson({ id:'t', kind:'mlearn', grade:1, skill:'g1.cmp', unit:MUNITS[1][0] }, [{ t:'math', skill:'g1.cmp', lvl:1, key:'k' }, { t:'zz' }], {}); }; const on = s => document.getAnimations().filter(a => a.playState === 'running' && a.effect.getTiming().iterations === Infinity && a.effect.target.closest(s));
+      for(const k of [...ENG, 'compare']){ KIND[k](); if(on('#stage').some(a => a.effect.target.querySelector('button') && a.effect.getKeyframes().some(f => f.opacity !== undefined && f.opacity < .9))) out.push(k + ', the first time: its answers fade out and in for ever'); }
+      if(!document.querySelector('#stage .tour-glow')) out.push('the first time the answers do not glow'); KIND.bubbles(); confirmExit(); await new Promise(r => setTimeout(r, 60)); if(on('#stage').length) out.push(`behind the question at the X ${on('#stage').length} things still move`);
+      return out; })).slice(0, 12).forEach(fail); await p.context().close(); }
   await browser.close();
   errs.forEach(e => console.log('X ' + e)); console.log(errs.length ? `scenes: ${errs.length} problems` : 'scenes ok'); process.exit(errs.length ? 1 : 0);
 })();

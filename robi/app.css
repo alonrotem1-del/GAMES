@@ -127,6 +127,12 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .saybig{align-self:center;width:104px;height:104px;border-radius:50%;border:none;background:var(--sun);font-size:48px;box-shadow:0 7px 0 var(--sun-deep);display:grid;place-items:center}
 .saybig:active{transform:translateY(5px);box-shadow:0 2px 0 var(--sun-deep)}
 .saybig.ping{animation:ping .5s ease}
+/* its sound is still downloading (core.js voiceWaits) */
+.saybig{position:relative}
+.vwait .saybig::after{content:'';position:absolute;inset:6px;border-radius:50%;border:5px solid rgba(28,18,80,.22);border-top-color:#1c1250;animation:vwait 1s linear infinite;pointer-events:none}
+.vwait .saybig .ic{opacity:.45}
+@keyframes vwait{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.vwait .saybig::after{animation-duration:3s}}
 @keyframes ping{50%{transform:scale(1.12)}}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .choices.c3 .choice:last-child{grid-column:1 / -1;justify-self:center;width:calc(50% - 6px)}

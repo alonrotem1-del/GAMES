@@ -2,7 +2,7 @@
    the fonts load, a lesson plays, and the service worker opens the game from the saved copy when the server answers 404, is offline or never
    answers. An update (a new sw.js, or changed files with the same sw.js) is saved whole beside the copy in use: one visit never mixes files of
    two versions, the next opening is the new one (at once when only the list of children is on the screen), and the recordings that did not change
-   are kept, from the version before too (robi-web-v11). When a file cannot run or did not arrive, or core.js is older than the lessons, a plain message
+   are kept, from the version before too (robi-web-v11). With two windows open the newer files wait whole for one to close. When a file cannot run or did not arrive, or core.js is older than the lessons, a plain message
    shows (check.js); the whole older game goes on playing.
    The recorded Hebrew packs are saved on first use; the maths map loads its grade's packs, and with recorded numbers (he.js parts) the
    number clips d1 (d2 from grade 3) and the lower grades' maths, all saved for offline.
@@ -77,6 +77,18 @@ async function updates(browser, base, { fail, names, until, VF }){
   if(!await until(async () => !(await p.evaluate(n => caches.has(n), CACHE)))) fail('updates: the old files were not deleted');
   hits = []; const sound = await p.evaluate(async ([a, b]) => [await (await fetch(a.slice(1))).text(), await (await fetch(b.slice(1))).text()].join(), [VF('n'), VF('t')]);
   if(sound !== 'english,hebrew' || hits.some(f => f.endsWith('.mp3'))) fail('updates: a new sw.js lost recordings that did not change');
+  await p.context().close();
+
+  // two windows of the game are open: the new version waits for one to close, its files stay whole meanwhile, and are saved again when they went
+  // (the versions up to v12 deleted them): the next opening, with no connection, is the new version
+  p = await mk(); site(1); await p.goto(base); await ready(p); await open(p); const q = await p.context().newPage(); await q.goto(base); await q.waitForSelector('#app *');
+  site(2, SW.replaceAll(CACHE, V13)); await open(p); const waits = () => p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => !!r.waiting));
+  if(!await until(waits)) fail('updates: with two windows the new version did not wait');
+  for(const w of [p, q]) await open(w); await new Promise(r => setTimeout(r, 800));
+  if(!await waits() || (await names(p, V13)).length < CORE.length - ABSENT.length) fail('updates: the version in use deleted the files of the one that waits: ' + (await names(p, V13)).length);
+  await p.evaluate(n => caches.delete(n), V13); await q.close(); await p.evaluate(() => sessionStorage.setItem('robi-newer', Date.now())); await open(p);
+  if(!await until(async () => (await names(p, V13 + '-next')).some(f => f.includes('whole-set')))) fail('updates: a version whose files were deleted did not save them again');
+  stuck = true; const off = await open(p).then(() => ver(p), () => 'the game did not open'); stuck = false; if(off !== '2/2') fail('updates: after two windows, with no connection: ' + off);
   await p.context().close();
 
   // 3. from the version before (robi-web-v11, everything in one store, network first): its recordings move over, and only then does it go
