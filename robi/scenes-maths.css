@@ -15,7 +15,7 @@
   grid-template-rows:auto auto 1fr;padding-block:0 10px}
 .k-maths~#stage>*,.k-maths~#stage .bubble{animation-name:sc-in} @keyframes sc-in{from{opacity:0;transform:translateY(9px)}}      /* (less than the stage's bottom padding, or the page can be scrolled by the difference afterwards) */
 .k-maths~#stage .prompt .robi{align-self:start}      /* (from the top: a hint that is longer than he is tall moves only what is under it) */
-.k-maths~#stage .bubble{grid-area:1/2/3/3;align-self:start;justify-self:start;margin-top:6px} .k-maths~#stage .bubble::before{top:50%;bottom:auto;margin-top:-10px}
+.k-maths~#stage .bubble{grid-area:1/2/3/3;align-self:start;justify-self:start;margin-top:6px} .k-maths~#stage .bubble .nb{white-space:nowrap} .k-maths~#stage .bubble::before{top:50%;bottom:auto;margin-top:-10px}
 /* what stands under Robi */
 .k-maths~#stage[data-mx~=pad]{grid-template-rows:auto auto minmax(max-content,1fr) max-content} .k-maths~#stage[data-mx~=pad][data-mx~=pic]{grid-template-rows:auto auto max-content minmax(max-content,1fr)}
 .k-maths~#stage[data-mx~=pad]:has(> .mat,> .fit,> .box){grid-template-rows:auto auto max-content minmax(var(--pmin),1fr)}

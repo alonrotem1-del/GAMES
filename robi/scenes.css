@@ -23,7 +23,7 @@
 .lscene~.ltop .fill{background:linear-gradient(270deg,#ffc93c,#ffdf83);transform-origin:100% 50%} .lscene~.ltop .fill,.lscene~.ltop .rk{transition:none}      /* they glide by transform (sceneBar) */
 .lscene~.pwbar .pw{background:#24267f;box-shadow:0 3px 0 rgba(11,12,60,.55)}
 .lscene~.pwbar .pw:disabled{opacity:1;color:rgba(255,255,255,.74)} .lscene~.pwbar .pw:disabled b{color:rgba(255,223,131,.85)}
-.lscene~.pwbar .pw.active{background:var(--sun)}
+.lscene~.pwbar .pw.active,.lscene~.pwbar .pw.active b{color:var(--on-sun)} .lscene~.pwbar .pw.active{background:var(--sun)}
 /* small things take a finger on 48px: the room round them is part of the button */
 .lscene~.ltop .iconbtn,.lscene~.pwbar .pw,.lscene~.pwbar .idk,.lscene~#stage>.skip{position:relative}
 .lscene~.pwbar .pw::after,.lscene~.pwbar .idk::after,.lscene~#stage>.skip::after,.lscene~.ltop .iconbtn::after,.lscene~#stage .bubble::after{content:"";position:absolute;inset:-9px -3px} .lscene~.ltop .iconbtn::after{inset:-6px -3px} .lscene~#stage .bubble::after{inset:-9px 0 0}

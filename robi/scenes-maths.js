@@ -152,6 +152,7 @@ function sceneMaths(st, p, input, cb){
   if(ch) ch.style.setProperty('--ln', Math.max(1, ...[...ch.querySelectorAll('.choice,.target')].flatMap(b => { const t = b.textContent.trim(); return [...t.split(/\s+|-/).map(w => w.length), ch.matches('.choices') && t.length < 12 ? t.length*.78 : 0]; })));
   const vis = st.querySelector(':scope > .mvis:not(.colcard)'), box = st.querySelector('.dock .mfields'), line = st.querySelector('.bubble'), colv = vis && vis.querySelector('.colv .qb');
   let ex = st.querySelector(':scope > .mexpr'), mat = null;
+  if(line) line.querySelectorAll('.fr').forEach(f => { const t = f.nextSibling, m = t && t.nodeType===3 && /^[?.,:!]+/.exec(t.nodeValue); if(m){ t.splitText(m[0].length); const w = h('span','nb'); f.before(w); w.append(f, t); } });      // a "?" stays with its fraction at the end of a line
   if(vis){ mathPic(vis); dotsFit(vis); boxPic(vis); }
   colRows(st);
   if(vis && box && !colv) picAsk(vis, box);
