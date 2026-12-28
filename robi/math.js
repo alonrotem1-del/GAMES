@@ -1541,6 +1541,7 @@ EX.math = (st, it, done) => {
   const input = MATH_INPUT[p.type](st, p, cb, it);
   if(begun.length) startFit(st, start, st.querySelector('.mexpr'));
   if(input.step){ box.hidden = false; box.classList.add('spent'); }   // the room for the column hints is kept from the start: the grid never jumps
+  if(typeof sceneMaths==='function') sceneMaths(st, p, input, cb);      // a scene: the answer inside the sum, and the mat of tens and ones (scenes.js)
   setPowers({ hint: ()=>{ if(!box.hidden && !box.classList.contains('spent')) return false; showHint(); }, half: input.half||null });
   const says = S.settings.heAudio && input.els ? mathOptSays(p, it.skill) : null, lines = bsays && start.isConnected ? [...start.querySelectorAll('.sl')] : [];      // (the lines there was room for: startFit)
   const parts = [...(lines.length && words ? [[lines, bsays]] : []), ...(says ? [[input.els, says]] : [])], reader = parts.length && optReader(st, parts);

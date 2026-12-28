@@ -411,6 +411,8 @@ function album(tab, back){
 const flyE = () => !L ? '⭐' : L.node.kind==='snd' ? SND_UNIT.fly : (L.node.kind==='learn'||L.node.kind==='challenge'||L.node.kind==='story') ? unitOf(L.node).fly : '⭐';
 const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
 
+/* a word's picture in an exercise: its emoji, or its framed drawing in a world that has a scene (scenes.js; bare: with no frame) */
+const picOf = (w, bare) => typeof scenePic==='function' ? scenePic(w, bare) : w.e;
 function introCards(st, it, done, list, render){
   let k = 0;
   const show = () => {
@@ -433,7 +435,7 @@ function introCards(st, it, done, list, render){
 /* a level-3 sentence (w.kind 's'): its own lines, and a smaller font for the sentence */
 EX.intro = (st, it, done) => introCards(st, it, done, it.words, (w,k)=>{
   const c = h('div','card'), snd = it.snd!=null ? SND[it.snd] : null, s = w.kind==='s';
-  c.innerHTML = `<button class="pic" aria-label="שמע">${w.e}</button>
+  c.innerHTML = `<button class="pic" aria-label="שמע">${picOf(w)}</button>
     <div class="word en${s ? ' sent' : ''}">${snd && snd.hi ? hiHTML(w.en, snd.hi) : s ? esc(w.en) : w.en}</div>
     ${S.settings.he ? `<div class="he">${heOf(w)}</div>` : ''}
     ${S.settings.tr && w.tr && !snd && !(w.lvl>1) ? `<div class="tr">אומרים: ${w.tr}</div>` : ''}`;
@@ -449,7 +451,7 @@ EX.abcintro = (st, it, done) => introCards(st, it, done, it.letters, (Lt,k)=>{
   const c = h('div','card');
   c.innerHTML = `<div class="word en" style="font-size:84px">${Lt}${Lt.toLowerCase()}</div>
     <div class="tr">קוראים לה: ${heName}</div>
-    <button class="pic" aria-label="שמע">${e}</button>
+    <button class="pic" aria-label="שמע">${picOf({ en:word, e })}</button>
     <div class="word en" style="font-size:40px">${Lt==='X' ? word : wordHTML(word,true)}</div>
     <div class="he">${line}</div>`;
   const sentence = `${sayName}... ${word}!`;
@@ -464,7 +466,7 @@ function listenGame(st, it, done, n){
   st.appendChild(prompt(it.pair ? G('הקשב טוב! המילים דומות 👂','הקשיבי טוב! המילים דומות 👂') : G('הקשב 👂 ובחר את התמונה הנכונה','הקשיבי 👂 ובחרי את התמונה הנכונה'), '', coach('listen', w.kind==='s' ? 's' : '')));      // it.pair: two words that sound almost the same; a level-3 sentence: its own first-time line
   st.appendChild(sayButton(line));
   const grid = h('div', 'choices c'+opts.length); st.appendChild(grid);
-  choices(grid, opts, w, o=>o.e, null, b=>success(b, null, {fly:flyE()}), ()=>tryAgain(line), done);
+  choices(grid, opts, w, o=>picOf(o), null, b=>success(b, null, {fly:flyE()}), ()=>tryAgain(line), done);
   cue(line);
 }
 EX.listen = (st,it,done) => listenGame(st,it,done,it.n||3);
@@ -473,7 +475,7 @@ EX.listen4 = (st,it,done) => listenGame(st,it,done,4);
 EX.picword = (st, it, done) => {
   const w = it.w; const opts = shuffle([w, ...distractors(w, 2, it.prefer)]);
   st.appendChild(prompt(G('איך כותבים את זה באנגלית? לחץ על המילה','איך כותבים את זה באנגלית? לחצי על המילה'), '', coach('picword')));
-  st.appendChild(h('div', bigCls(w), w.e));
+  st.appendChild(h('div', bigCls(w), picOf(w)));
   const grid = h('div','choices words'); st.appendChild(grid);
   choices(grid, opts, w, o=>`<span class="en">${o.en}</span>`, o=>{ if(o!==w) say(o.en); },
     b=>success(b, `${cap(w.en)}! Great job!`, {fly:flyE()}), ()=>tryAgain(), done);
@@ -486,7 +488,7 @@ EX.kick = (st, it, done) => {
   const A = arena();
   st.appendChild(prompt(G(A.he[0], A.he[1]), '', coach('kick')));
   const sb = sayButton(w.en); sb.classList.add('mid'); st.appendChild(sb);
-  kickGame(st, { items:opts, isRight:o=>o===w, render:o=>o.e,
+  kickGame(st, { items:opts, isRight:o=>o===w, render:o=>picOf(o),
     onGoal: async (b, wrong)=>{ await success(b, `${A.say} Great job!`, {noFly:true}); done(wrong===0); },
     onSaved: ()=>tryAgain(w.en) });
   cue(w.en);
@@ -500,7 +502,7 @@ EX.bubbles = (st, it, done) => {
   let wrong=0, locked=false; const els=[];
   const slots = shuffle([0, .33, .66, 1]);
   opts.forEach((o,i)=>{
-    const b = h('button','bub', `<span>${o.e}</span>`); b._o=o; els.push(b);
+    const b = h('button','bub', `<span>${picOf(o, true)}</span>`); b._o=o; els.push(b);
     const d = 7 + Math.random()*3;
     b.style.left = `calc((100% - 98px) * ${slots[i]} + 2px)`;
     b.style.setProperty('--d', d+'s'); b.style.setProperty('--delay', (-(0.12 + i*0.2 + Math.random()*0.05)*d)+'s');
@@ -526,7 +528,7 @@ EX.yesno = (st, it, done) => {
   const shown = it.shown || (isYes ? w : distractors(w,1,pool)[0]);
   const q = qText(w);
   st.appendChild(prompt('רובי שואל באנגלית. התשובה <bdi class="en-in">Yes</bdi> או <bdi class="en-in">No</bdi>?', q, coach('yesno')));
-  st.appendChild(h('div', bigCls(shown), shown.e));
+  st.appendChild(h('div', bigCls(shown), picOf(shown)));
   const yn = h('div','yn');
   yn.innerHTML = `<button class="btn yes"><span class="e">👍</span><span class="en">Yes</span></button><button class="btn no"><span class="e">👎</span><span class="en">No</span></button>`;
   st.appendChild(yn);
@@ -545,8 +547,8 @@ EX.yesno = (st, it, done) => {
 
 EX.memory = (st, it, done) => {
   let pairs;
-  if(it.letters) pairs = it.letters.map(Lt=>{ const [word,e,,sn]=LETTERS[Lt]; return {id:Lt, a:{html:`${Lt}${Lt.toLowerCase()}`, txt:true, say:sn}, b:{html:e, say:word}}; });
-  else pairs = it.words.map(w=>({id:w.en, a:{html:w.e, say:w.en}, b:{html:w.en, txt:true, say:w.en}}));
+  if(it.letters) pairs = it.letters.map(Lt=>{ const [word,e,,sn]=LETTERS[Lt]; return {id:Lt, a:{html:`${Lt}${Lt.toLowerCase()}`, txt:true, say:sn}, b:{html:picOf({ en:word, e }), say:word}}; });
+  else pairs = it.words.map(w=>({id:w.en, a:{html:picOf(w), say:w.en}, b:{html:w.en, txt:true, say:w.en}}));
   st.appendChild(prompt(G('מצא את הזוגות! 🃏 תמונה ומילה','מצאי את הזוגות! 🃏 תמונה ומילה'), '', coach('memory', it.letters ? 'abc' : '')));
   /* Only a real mistake counts: picking wrong when the matching card had already been seen,
      or turning over a card already seen that isn't the pair. Early blind flips are just luck. */
@@ -607,7 +609,7 @@ EX.robot = (st, it, done) => {
 EX.speak = (st, it, done) => {
   const w = it.w; const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   st.appendChild(prompt(G('עכשיו תורך! לחץ על המיקרופון ואמור:','עכשיו תורך! לחצי על המיקרופון ואמרי:'), '', coach('speak')));
-  const c = h('div','card', `<div class="pic">${w.e}</div><div class="word en">${w.en}</div>`); c.appendChild(sayButton(w.en)); st.appendChild(c);
+  const c = h('div','card', `<div class="pic">${picOf(w)}</div><div class="word en">${w.en}</div>`); c.appendChild(sayButton(w.en)); st.appendChild(c);
   const mic = h('button','mic','🎤'); mic.setAttribute('aria-label','מיקרופון'); st.appendChild(mic);
   const heard = h('div','heard',''); st.appendChild(heard);
   const skip = h('button','skip', G('דלג על התרגיל','דלגי על התרגיל')); st.appendChild(skip);
@@ -659,7 +661,7 @@ EX.letterPic = (st, it, done) => {
   const big = h('button','bigpic letter', `<span class="en">${Lt}${Lt.toLowerCase()}</span>`); big.onclick=()=>say(sn); st.appendChild(big);
   const opts = letterOpts(Lt, it.pool, 3);
   const grid = h('div','choices c3'); st.appendChild(grid);
-  choices(grid, opts, Lt, o=>LETTERS[o][1], o=>{ if(o!==Lt) say(LETTERS[o][0]); },
+  choices(grid, opts, Lt, o=>picOf({ en:LETTERS[o][0], e:LETTERS[o][1] }), o=>{ if(o!==Lt) say(LETTERS[o][0]); },
     b=>success(b, `${sn}... ${word}!`), ()=>tryAgain(sn), done);
   cue(sn);
 };

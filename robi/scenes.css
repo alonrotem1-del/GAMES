@@ -1,0 +1,189 @@
+/* =========================================================
+   ROBI SCENES — how a lesson with a scene looks (scenes.js puts .lscene in #app; every rule here hangs on it, so a lesson without a
+   scene is exactly as before). The parts are the same elements the exercises always build: the grid only gives them other places.
+   Upright: Robi on the right, his line and the thing asked about (the speaker, the picture) beside him, the answers under them.
+   Sideways: the question and Robi on the right, the big answers on the left.
+   ========================================================= */
+#app:has(> .lscene){isolation:isolate}
+.lscene{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;contain:strict}
+.lscene.k-animals{background:#2c8f72} .lscene.k-food{background:#a5597a} .lscene.k-maths{background:#5a50c8}      /* under the drawing, before its first frame */
+.sc-land{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+/* the moon follows Robi's head from exercise to exercise */
+.sc-moon{position:absolute;left:0;top:0;will-change:transform;transition:transform .9s cubic-bezier(.4,0,.3,1)}
+/* the few things that move: small pieces of their own, transform only, slow */
+.sc-mv{position:absolute;will-change:transform}
+.sc-c1{width:calc(96px * var(--sk,1));top:calc(var(--hz,300px) - 128px * var(--sk,1));left:4%;opacity:.3;animation:sc-drift 75s ease-in-out infinite alternate}
+.sc-c2{width:calc(64px * var(--sk,1));top:calc(var(--hz,300px) - 74px * var(--sk,1));left:32%;opacity:.24;animation:sc-drift 110s ease-in-out -30s infinite alternate-reverse}
+.k-maths .sc-c1{opacity:.24} .k-maths .sc-c2{opacity:.18}
+.sc-fly{width:calc(27px * var(--sk,1));bottom:calc(104px * var(--sk,1));left:30%;animation:sc-fly 26s ease-in-out infinite}
+@keyframes sc-drift{from{transform:translateX(-24px)}to{transform:translateX(90px)}}
+@keyframes sc-fly{0%,100%{transform:translate(0,0) rotate(-14deg)}25%{transform:translate(38px,-16px) rotate(10deg)}50%{transform:translate(84px,2px) rotate(-6deg)}75%{transform:translate(40px,12px) rotate(-20deg)}}
+
+/* ---------- the top bar ---------- */
+.lscene~.ltop .iconbtn{background:rgba(20,22,92,.78);box-shadow:0 4px 0 rgba(11,12,60,.7)}
+.lscene~.ltop .bar{background:#14155a;box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
+.lscene~.ltop .fill{background:linear-gradient(270deg,#ffc93c,#ffdf83)}
+.lscene~.pwbar .pw{background:#24267f;box-shadow:0 3px 0 rgba(11,12,60,.55)}
+.lscene~.pwbar .pw:disabled{opacity:1;color:rgba(255,255,255,.74)} .lscene~.pwbar .pw:disabled b{color:rgba(255,223,131,.85)}
+.lscene~.pwbar .pw.active{background:var(--sun)}
+
+/* ---------- the lesson: Robi, his line, the question, the answers ---------- */
+.lscene~#stage{--rw:min(38vw,clamp(96px,var(--H)*.19,176px));--gapy:min(16px,10px + var(--H)*.005);display:grid;grid-template-columns:var(--rw) minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:var(--gapy) 12px;padding-block:2px 16px;scrollbar-width:none}
+.lscene~#stage>*{margin:0;grid-column:1/-1;min-width:0}
+.lscene~#stage>.prompt{display:contents}
+.lscene~#stage .prompt .robi{grid-area:1/1/3/2;width:100%;height:auto;align-self:end;justify-self:center}
+.lscene~#stage .bubble{grid-area:1/2;align-self:center;border-radius:22px;padding:12px 16px;font:600 min(20px,16px + var(--H)*.0045)/1.32 var(--display);box-shadow:0 5px 0 var(--paper-deep);text-wrap:balance;animation:in .35s ease both}
+.lscene~#stage .bubble::before{top:auto;bottom:15px;inset-inline-start:-13px;margin:0;border-width:10px;border-inline-end-width:14px;border-inline-start:0}
+.lscene~#stage>.saybig,.lscene~#stage>.bigpic,.lscene~#stage>.misses,.lscene~#stage>.tilehead{grid-area:2/2;justify-self:center;align-self:center}
+.lscene~#stage .saybig{width:min(124px,72px + var(--H)*.04);height:min(124px,72px + var(--H)*.04);font-size:min(56px,34px + var(--H)*.018);margin:12px;box-shadow:0 7px 0 var(--sun-deep),0 0 0 11px rgba(255,214,110,.26),0 0 0 22px rgba(255,214,110,.13)}
+.lscene~#stage>.saybig:active{box-shadow:0 2px 0 var(--sun-deep),0 0 0 11px rgba(255,214,110,.26)}
+.lscene~#stage>.misses{background:rgba(20,22,92,.8);color:#fff;border-radius:18px;padding:7px 14px} .lscene~#stage>.misses small{color:#dcdcff} .lscene~#stage>.misses i.used{color:#ffa79c}
+.lscene~#stage .dots{justify-self:center;background:rgba(20,22,92,.55);border-radius:99px;padding:6px 12px} .lscene~#stage .dots i{background:rgba(255,255,255,.45)} .lscene~#stage .dots i.on{background:var(--sun)}
+.lscene~#stage .btn-go{box-shadow:0 7px 0 var(--mint-deep),0 12px 18px rgba(9,20,60,.28)}
+/* the picture and its frame */
+.spc{position:relative;display:block;width:100%;height:100%;border-radius:23px;overflow:hidden;isolation:isolate}
+.spc svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.spc .pfg{inset:5% 5% 6%;width:90%;height:89%}
+.spc .pfg text{font-family:var(--emoji,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif)}
+.pce{position:absolute;inset:0;display:grid;place-items:center}
+.pcb{width:72px;height:72px;display:block}
+/* the answers: paper cards, the brightest thing on the screen */
+.lscene~#stage .choices{gap:min(18px,10px + var(--H)*.007);grid-auto-rows:1fr;align-self:stretch}
+.lscene~#stage .choices.c3 .choice:last-child{width:calc(50% - min(9px,5px + var(--H)*.0035))}
+.lscene~#stage .choice{background:#fffaf0;box-shadow:0 7px 0 #e4d3b4,0 13px 18px rgba(9,30,60,.26);border-radius:30px;min-height:0}
+.lscene~#stage .choice:has(.spc){padding:7px;place-items:stretch;min-height:104px;max-height:290px}
+.lscene~#stage .choice.right{background:var(--mint);box-shadow:0 7px 0 var(--mint-deep),0 0 0 5px rgba(56,216,143,.45)}
+.lscene~#stage .choice.wrong{background:var(--wrong-bg);opacity:.62}
+.lscene~#stage .choice.word{font-size:min(40px,24px + var(--H)*.017);min-height:58px;max-height:112px;align-self:center;width:100%;height:100%;text-shadow:none}
+.lscene~#stage .bigpic{width:min(100%,clamp(118px,var(--H)*.2,190px));height:auto;aspect-ratio:1;padding:7px;border-radius:30px;background:#fffaf0;box-shadow:0 7px 0 #e4d3b4,0 13px 18px rgba(9,30,60,.26)}
+.lscene~#stage .yn{align-self:start;gap:14px} .lscene~#stage .yn button{min-height:min(220px,72px + var(--H)*.14);font-size:min(44px,24px + var(--H)*.018);border-radius:30px;box-shadow:0 7px 0 var(--mint-deep),0 13px 18px rgba(9,30,60,.26)}
+.lscene~#stage .yn .no{color:#3d0f0a;box-shadow:0 7px 0 var(--coral-deep),0 13px 18px rgba(9,30,60,.26)}
+.lscene~#stage .yn .e{font-size:min(56px,24px + var(--H)*.028)}
+/* a new word: its picture, its name, its sound */
+.lscene~#stage .card{background:#fffaf0;box-shadow:0 8px 0 #e4d3b4,0 14px 20px rgba(9,30,60,.26);padding:10px 10px 14px;gap:4px;align-self:stretch;justify-content:center;position:relative}
+.lscene~#stage .card .pic:has(.spc){width:100%;flex:1 1 92px;min-height:92px;max-height:330px;padding:0}
+.lscene~#stage .card .saybig{position:absolute;inset-inline-end:16px;bottom:20px;width:min(84px,50px + var(--H)*.035);height:min(84px,50px + var(--H)*.035);margin:0;box-shadow:0 6px 0 var(--sun-deep)}      /* beside the word, so the picture gets the height */
+/* a letter and its pictures */
+.lscene~#stage .card>.word:first-child{font-size:min(84px,28px + var(--H)*.052)!important;line-height:1} .lscene~#stage .card>.word:first-child~.word{font-size:min(40px,22px + var(--H)*.016)!important;padding-bottom:7px} .lscene~#stage .card>.word:first-child~.he{font-size:min(24px,14px + var(--H)*.01);margin:0}
+.lscene~#stage .bigpic.letter{font-size:clamp(56px,var(--H)*.1,96px)}
+/* saying a word: the card, the microphone, and what Robi heard */
+.lscene~#stage>.mic{justify-self:center;width:min(116px,60px + var(--H)*.07);height:min(116px,60px + var(--H)*.07);font-size:min(54px,28px + var(--H)*.032)} .lscene~#stage>.heard:not(:empty),.lscene~#stage>.skip{justify-self:center;background:rgba(20,22,92,.8);color:#fff;border-radius:18px;padding:7px 16px} .lscene~#stage>.heard:empty{min-height:0}
+/* spelling: the picture and the speaker side by side beside Robi */
+@media (orientation:portrait){ .lscene~#stage:has(> .tiles){grid-template-rows:auto auto auto auto 1fr} } .lscene~#stage>.tilehead{gap:14px} .lscene~#stage .tilehead .saybig{margin:0;box-shadow:0 6px 0 var(--sun-deep);width:64px;height:64px;font-size:30px;flex:none} .lscene~#stage .tilehead .tpic{width:min(112px,24vw);height:min(112px,24vw);font-size:min(74px,16vw)}
+/* memory */
+.lscene~#stage .mem{align-self:center;max-height:100%} .lscene~#stage .mcard .front:has(.spc){padding:5px 5px 9px} .lscene~#stage .mcard .spc{border-radius:16px} .lscene~#stage .mcard .back{box-shadow:inset 0 -6px 0 var(--lilac-deep),0 5px 10px rgba(9,30,60,.25)}
+/* the pitch and the bubbles */
+.lscene~#stage .pitch{height:auto;min-height:250px;max-height:none;align-self:stretch;box-shadow:0 13px 18px rgba(9,30,60,.26)} .lscene~#stage .target:has(.spc){padding:4px;place-items:stretch;background:#fffaf0} .lscene~#stage .target .spc{border-radius:14px} .lscene~#stage .target.right{background:var(--mint)}
+.lscene~#stage .pond{height:auto;min-height:250px;max-height:none;align-self:stretch;background:linear-gradient(180deg,rgba(44,52,150,.62),rgba(20,24,96,.72));border-color:rgba(255,255,255,.3)}
+.lscene~#stage .bub:has(.pcb){background:radial-gradient(circle at 30% 26%,#fff 0 9%,rgba(232,248,255,.95) 26%,rgba(186,228,250,.9) 68%,rgba(147,196,240,.95));border-color:#fff}
+
+/* ---------- Robi's moods: every arm, eye and mouth is in the drawing, the mood shows its own ---------- */
+.srobi .p{opacity:0;transition:opacity .2s}
+.srobi .head{transform-origin:60px 90px;transition:transform .35s ease} .srobi .pup{transition:transform .35s ease}
+.srobi .lids{transform-origin:60px 54px;animation:blink 5.5s infinite}
+.srobi:not(.happy){animation:sc-breathe 5.5s ease-in-out infinite}
+@keyframes sc-breathe{50%{transform:translateY(-3px)}}
+.m-listen .a-l0,.m-listen .a-re,.m-listen .e-open,.m-listen .o-smile,.m-think .a-l0,.m-think .a-rt,.m-think .e-open,.m-think .o-hm,.m-happy .a-lw,.m-happy .a-r0,.m-happy .e-open,.m-happy .o-open,.m-cheer .a-lw,.m-cheer .a-rw,.m-cheer .e-joy,.m-cheer .o-open,.m-help .a-lh,.m-help .a-r0,.m-help .e-open,.m-help .o-smile{opacity:1}
+.m-listen .head{transform:rotate(5deg)} .m-think .head{transform:rotate(-4deg)} .m-think .pup{transform:translate(-2.4px,-3px)} .m-help .head{transform:rotate(-5deg)} .m-help .pup{transform:translate(-2.6px,1px)}
+
+/* ---------- maths ---------- */
+.lscene~#stage .qb{color:#b3301f;border-color:#d4513f}
+.k-maths~#stage .bubble{align-self:start;justify-self:start;margin-top:6px} .k-maths~#stage .bubble::before{top:50%;bottom:auto;margin-top:-10px}
+@media (orientation:portrait){ .sc-toys{display:none} @media (min-height:641px){ #app:has(> #stage > .insum):not(:has(.prompt .coach)) .sc-toys{display:inline} .k-maths~#stage>.mvis:not(.colcard){zoom:1.3} } .k-maths~#stage:has(> .mvis):not(:has(> .mexpr)){grid-template-rows:auto auto minmax(max-content,1fr)} }      /* the toy blocks stand where a longer question would cover them */
+.k-maths~#stage{--rw:min(29vw,clamp(76px,var(--H)*.14,128px));--gapy:min(12px,5px + var(--H)*.008);padding-block:0 14px}
+.k-maths~#stage:has(> .mexpr){grid-template-rows:auto auto auto minmax(104px,1fr)}
+.lscene~#stage .mexpr{align-self:center;justify-self:center;background:#fffaf0;box-shadow:0 6px 0 #e4d3b4,0 12px 16px rgba(9,20,60,.24);border-radius:24px}
+.lscene~#stage .insum{width:100%;padding:min(12px,3px + var(--H)*.01) 8px;overflow:visible;font:700 min(46px,24px + var(--H)*.025,11.4vw)/1 var(--display)}
+.insum .ex{display:flex;align-items:center;justify-content:center;gap:.28em;direction:ltr;font-variant-numeric:tabular-nums} .insum .ex .na{color:#14709f} .insum .ex .nb{color:#c23f31}
+.insum .ex .mfields{display:flex;gap:0}
+.lscene~#stage .insum .fbox{height:min(66px,34px + var(--H)*.036);min-width:1.9em;width:auto;padding:0 .2em;font:700 1em/1 var(--display);border:4px solid #e0a012;border-radius:18px;background:#fff3cd;color:#6f4e00;box-shadow:none}
+.lscene~#stage .fbox.ph .v{color:#8a6a10;opacity:1} .lscene~#stage .fbox.on{border-color:#e0a012;box-shadow:0 0 0 5px rgba(255,201,60,.35)}
+.lscene~#stage .insum .fbox.right{border-color:var(--mint-deep);background:#c8f7df;color:#0d4a30} .lscene~#stage .insum .fbox.shown{border-color:#6f5bd8;background:#ece8ff;color:#3b2f90}
+.k-maths~#stage .choices{align-self:center} .k-maths~#stage .choice{min-height:min(150px,64px + var(--H)*.07);max-height:none} .k-maths~#stage>.mvis{align-self:center;justify-self:center;border-radius:24px} .k-maths~#stage>.excard{align-self:start;background:#fffaf0}
+/* the mat */
+.mat{align-self:stretch;justify-self:center;display:grid;place-items:center;position:relative;width:100%;height:100%;min-height:0;border:none;padding:0;background:none;touch-action:manipulation}
+.mat>svg:first-child{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 5px 0 rgba(20,22,92,.38))}
+.mat text{font-family:var(--display);font-weight:700}
+.mb{transition:transform .8s cubic-bezier(.45,.05,.3,1),opacity .5s} .mat .m0{transition:opacity .3s} .mat:not([data-s="0"]) .m0{opacity:0}
+.mhand{animation:sc-tap 2.4s ease-in-out 6} .lscene~#stage:has(.prompt .coach) .mhand,.mat.seen .mhand,.mat:not([data-s="0"]) .mhand{display:none}
+@keyframes sc-tap{0%,55%,100%{transform:none}70%{transform:translate(-5px,-9px) scale(.94)}}
+.mat.bar{max-height:190px;align-self:center}
+/* the light keypad: five in a row, the way a child counts */
+.lscene~#stage .dock:not([hidden]){position:static;background:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:min(10px,5px + var(--H)*.005) 8px;direction:ltr}
+.lscene~#stage .dock .numpad{display:contents} .lscene~#stage .dock .mfields{order:0;grid-column:1/-1}
+.lscene~#stage .dock .key{background:#fffdf8;color:#2a2560;box-shadow:0 5px 0 #b9aede;border-radius:18px;height:min(62px,26px + var(--H)*.042);font-size:min(32px,20px + var(--H)*.013)}
+.lscene~#stage .dock .key:active{transform:translateY(4px);box-shadow:0 1px 0 #b9aede}
+.lscene~#stage .dock .key.blank{display:none} .lscene~#stage .key.del{background:#ddd6ff;display:grid;place-items:center;padding:0} .lscene~#stage .key.del svg{width:34px;height:26px;display:block}
+.lscene~#stage .dock .check{order:14;grid-column:span 4;width:auto;margin:0;padding:0;height:min(62px,26px + var(--H)*.042);font-size:min(25px,17px + var(--H)*.009);border-radius:18px;box-shadow:0 5px 0 var(--mint-deep)} .lscene~#stage .numpad:has(.key:nth-child(12):not(.blank))~.check{grid-column:span 3}
+.lscene~#stage .mhint{box-shadow:0 5px 0 rgba(20,22,92,.3)}
+/* a sum's hint is Robi's next line: it takes the place of the question, so nothing moves and the sum and the mat stay in view */
+.lscene~#stage:has(> .insum)>.mhint:not(.sol):not([hidden]){grid-area:1/2;align-self:center;position:relative;border-radius:22px;padding:10px 14px;font:600 min(18px,14px + var(--H)*.004)/1.32 var(--display);background:#fff3cd;box-shadow:0 5px 0 #e3c877}
+.lscene~#stage:has(> .insum)>.mhint:not(.sol):not([hidden])::before{content:"";position:absolute;top:50%;inset-inline-start:-13px;margin-top:-10px;border:10px solid transparent;border-inline-end:14px solid #fff3cd;border-inline-start:0}
+.lscene~#stage .bubble.off{visibility:hidden;animation:none}
+/* another question's hint can be longer than the screen: its keypad stays pinned over a plain band */
+.k-maths~#stage:not(:has(> .insum)):has(> .mhint:not([hidden])) .dock:not([hidden]){position:sticky;bottom:-10px;margin-inline:-16px;padding:10px 16px;background:#37319a}
+
+/* ---------- where the feedback line goes: under the answers when the screen has room for it, else over the top bar ---------- */
+#app:has(> .lscene) .toast{bottom:auto;top:8px;transform:translateY(-160%);z-index:21;max-width:560px;margin-inline:auto;box-shadow:0 8px 22px rgba(9,20,60,.35)} #app:has(> .lscene) .toast.show{transform:none}
+@media (orientation:portrait) and (min-height:741px){
+  .lscene~#stage:not(:has(.dock)){padding-bottom:98px}      /* the landscape's own strip: grass, flowers, the snail, and the room of the feedback line */
+  .lscene~#stage:has(> .btn:last-child){padding-bottom:44px}      /* a card with its own button: no feedback line comes here */
+  #app:has(> .lscene):not(:has(.dock)) .toast{top:auto;bottom:14px;transform:translateY(160%)} #app:has(> .lscene):not(:has(.dock)) .toast.show{transform:none}
+}
+@media (min-height:800px) and (max-aspect-ratio:1/2){ .lscene~#stage>.mem{align-self:stretch} }      /* memory in two columns (app.css) fills the height */
+/* a short phone */
+@media (max-height:640px){
+  .lscene~.ltop{padding-block:6px 4px} .lscene~.ltop .iconbtn{width:42px;height:42px} .lscene~.pwbar{min-height:32px;padding-bottom:2px}
+  .lscene~#stage .bubble{padding:8px 12px;border-radius:18px;font-size:16px} .lscene~#stage .choice,.lscene~#stage .bigpic{border-radius:24px} .lscene~#stage .spc{border-radius:18px}
+  .lscene~#stage .card>.word:first-child~.pic{min-height:64px;flex-basis:64px} .lscene~#stage .card>.word:first-child~.tr,.lscene~#stage .card>.word:first-child~.he{font-size:16px;line-height:1.2} .lscene~#stage .card .word::after{height:4px}
+  .k-maths~#stage>.mvis:not(.colcard){zoom:.8}
+  .lscene~#stage .card{padding:8px 12px 10px} .lscene~#stage .card .word{font-size:34px;padding-bottom:6px} .lscene~#stage .card .he{font-size:20px;margin:0} .lscene~#stage .card .saybig{font-size:28px;bottom:14px} .lscene~#stage .btn-wide{padding-block:12px;font-size:21px}
+}
+
+@media (max-height:700px){ .lscene~#stage:has(> .card>.word:first-child){--gapy:7px;padding-bottom:8px} .lscene~#stage .card:has(> .word:first-child){gap:1px;padding-block:6px 8px} .lscene~#stage:has(> .mic) .pic{max-height:104px} .lscene~#stage:has(.prompt .coach){--rw:min(26vw,92px)} .lscene~#stage .bubble.coach,.lscene~#stage .bubble .coach{font-size:15px;line-height:1.28} }      /* Robi's first-time line is long: he makes room for it */
+@media (max-height:600px){
+  .lscene~#stage .bubble.coach,.lscene~#stage .bubble .coach{font-size:14.5px} .lscene~#stage:has(.prompt .coach) .bubble{font-size:15px;padding:7px 11px} .lscene~#stage:has(.prompt .coach) .saybig{margin:4px 12px} .lscene~#stage .choice:has(.spc){min-height:92px}
+  @media (orientation:portrait){ .k-maths~#stage:has(.prompt .coach){--gapy:6px;grid-template-rows:auto auto auto minmax(76px,1fr)} }
+  .lscene~#stage .pitch,.lscene~#stage .pond{min-height:220px} .lscene~#stage>.misses{font-size:14px;letter-spacing:0;padding:6px 10px} .lscene~#stage>.misses small{font-size:13px}
+}
+
+/* ---------- a tablet on its side: two parts ---------- */
+@media (orientation:landscape) and (min-width:640px){
+  #app:has(> .lscene){max-width:none;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);--padx:clamp(16px,2.6vw,34px)}
+  .lscene~.ltop{grid-area:1/1;padding-inline:var(--padx) 14px} .lscene~.pwbar{grid-area:1/2;align-items:center;padding-inline:0 var(--padx);padding-block:0;min-height:0}
+  .lscene~#stage{--rw:clamp(130px,min(26vw,var(--H)*.42),340px);--qw:clamp(120px,14.5vw,200px);grid-area:2/1/3/3;grid-template-columns:var(--rw) var(--qw) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto;gap:14px 16px;padding:6px var(--padx) clamp(12px,var(--H)*.04,34px)}
+  .lscene~#stage .bubble{grid-area:1/1/2/3;align-self:end;margin-bottom:6px;font-size:clamp(18px,var(--H)*.034,28px);padding:14px 20px} .lscene~#stage .bubble::before{top:100%;bottom:auto;margin:-1px 0 0;inset-inline-start:calc(var(--rw)*.5 - 12px);border:12px solid transparent;border-top:16px solid var(--paper);border-bottom:0}
+  .lscene~#stage .prompt .robi{grid-area:2/1/5/2;height:auto;width:100%}
+  .lscene~#stage:has(> .bigpic){--rw:clamp(120px,min(23vw,var(--H)*.38),300px);--qw:clamp(130px,20vw,250px)}
+  .lscene~#stage>.saybig,.lscene~#stage>.bigpic,.lscene~#stage>.tilehead{grid-area:2/2/5/3;align-self:end;margin-bottom:clamp(8px,var(--H)*.06,54px)}
+  .lscene~#stage>.saybig{width:clamp(96px,13vw,156px);height:clamp(96px,13vw,156px);font-size:clamp(44px,6vw,72px);align-self:center} .lscene~#stage>.bigpic{width:100%;align-self:center;margin:0}
+  .lscene~#stage>:not(.prompt):not(.saybig):not(.bigpic):not(.tilehead){grid-column:3;margin-inline-start:clamp(6px,1.6vw,26px)}
+  .lscene~#stage>.choices,.lscene~#stage>.yn,.lscene~#stage>.pitch,.lscene~#stage>.pond{grid-row:1/5} .lscene~#stage>.mem{grid-row:1/4} .lscene~#stage>.misses{grid-row:4;justify-self:center}
+  /* spelling: the picture and the speaker beside Robi, the slots over the letters */
+  .lscene~#stage>.tilehead{flex-direction:column-reverse} .lscene~#stage>.tslots{grid-row:1/2;align-self:end} .lscene~#stage>.tiles{grid-row:2/4;align-self:center} .lscene~#stage .tile:not(.words .tile){height:min(92px,var(--H)*.13);min-width:min(84px,var(--H)*.12);font-size:min(50px,var(--H)*.07)} .lscene~#stage .tslots:not(.words) .tslot{height:min(88px,var(--H)*.12);flex-basis:min(74px,var(--H)*.1);font-size:min(46px,var(--H)*.065)} .lscene~#stage .tilehead .tpic{width:min(160px,14vw);height:min(160px,14vw);font-size:min(106px,9vw)}
+  .lscene~#stage .pitch .target{max-height:clamp(96px,30cqh,180px)}
+  .lscene~#stage>.choices .choice:has(.spc){max-height:none}
+  .lscene~#stage>.choices.words{align-content:center;grid-auto-rows:min(128px,var(--H)*.17)} .lscene~#stage .choice.word{font-size:min(50px,var(--H)*.066);max-height:none}
+  .lscene~#stage>.yn{align-self:center} .lscene~#stage>.yn button{min-height:min(330px,var(--H)*.42);font-size:min(56px,var(--H)*.07)} .lscene~#stage .yn .e{font-size:min(92px,var(--H)*.12)}
+  .lscene~#stage .choice.letter{font-size:min(110px,var(--H)*.15)}
+  .lscene~#stage>.mem{align-self:center;justify-self:center;width:min(100%,(var(--H) - 110px)*1.22)} .lscene~#stage .mcard .front.txt{font-size:calc(var(--fs,22px)*1.3)}
+  .lscene~#stage>.card,.lscene~#stage>.excard{grid-row:1/3} .lscene~#stage>.card .pic:has(.spc){max-height:none}
+  .lscene~#stage>.dots{grid-row:3} .lscene~#stage>.btn{grid-row:4;width:auto}
+  #app:has(> .lscene):not(:has(> .k-maths)) .toast{top:64px;left:auto;right:var(--padx);width:min(480px,40vw);margin:0}      /* in the sky over Robi: never over an answer */
+  /* maths: the sum and the mat under Robi, the keypad on the left where a hand rests */
+  .k-maths~#stage{--rw:clamp(84px,var(--H)*.2,150px);grid-template-columns:var(--rw) minmax(0,1fr) clamp(260px,36vw,440px);gap:min(20px,var(--H)*.024) 18px}
+  .k-maths~#stage,.k-maths~#stage:has(> .mexpr){grid-template-rows:auto auto minmax(0,1fr) auto}
+  .k-maths~#stage .prompt .robi{grid-area:1/1;max-height:none;height:auto} .k-maths~#stage .bubble{grid-area:1/2;align-self:center} .k-maths~#stage .bubble::before{top:50%;bottom:auto;margin:-10px 0 0;inset-inline-start:-13px;border:10px solid transparent;border-inline-end:14px solid var(--paper);border-inline-start:0}
+  .k-maths~#stage>.mexpr{grid-area:2/1/3/3!important;margin:0!important} .k-maths~#stage>.mat,.k-maths~#stage>.mvis{grid-area:3/1/4/3!important;margin:0!important}
+  .k-maths~#stage:has(> .insum)>.mhint:not(.sol):not([hidden]){grid-area:1/2!important;margin:0!important;font-size:min(22px,var(--H)*.03)}
+  .k-maths~#stage>.mhint:not(.sol){grid-area:4/1/5/3!important;margin:0!important;font-size:min(22px,var(--H)*.03)} .k-maths~#stage:not(:has(> .insum)):has(> .mhint:not([hidden])) .dock:not([hidden]){position:static;padding:0;background:none;margin-inline-end:0}
+  .k-maths~#stage>.mhint.sol{grid-row:1/4;align-self:center;font-size:20px} .k-maths~#stage>.sol-go{grid-row:4}
+  .k-maths~#stage>.mexpr:not(.insum){font-size:min(60px,var(--H)*.075,5.2vw)} .k-maths~#stage>.mvis:not(.colcard){zoom:1.5}
+  .k-maths~#stage:has(> .choices){grid-template-columns:var(--rw) minmax(0,1fr) minmax(260px,44vw)} .k-maths~#stage>.choices{grid-row:1/5} .k-maths~#stage .choice{min-height:min(200px,var(--H)*.27)} .k-maths~#stage .choices.words .choice{min-height:min(110px,var(--H)*.14)} .k-maths~#stage .choices.cmp3 .choice{font-size:72px}
+  .k-maths~#stage:has(> .excard){--rw:clamp(130px,min(24vw,var(--H)*.4),320px);grid-template-columns:var(--rw) clamp(70px,9vw,130px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto} .k-maths~#stage:has(> .excard) .prompt .robi{grid-area:2/1/5/3;width:var(--rw);justify-self:start}
+  .k-maths~#stage:has(> .excard) .bubble{grid-area:1/1/2/3;align-self:end;margin:0 0 6px} .k-maths~#stage:has(> .excard) .bubble::before{top:100%;bottom:auto;margin:-1px 0 0;inset-inline-start:calc(var(--rw)*.5 - 12px);border:12px solid transparent;border-top:16px solid var(--paper);border-bottom:0}
+  .k-maths~#stage>.excard{align-self:center;font-size:20px} .k-maths~#stage>.excard .mexpr{font-size:min(54px,var(--H)*.07)} .k-maths~#stage>.excard .mq{font-size:22px} .k-maths~#stage>.excard .sl{font-size:26px}
+  .k-maths~#stage>.insum{font-size:min(60px,var(--H)*.075)} .k-maths~#stage .insum .fbox{height:min(86px,var(--H)*.11)}
+  .k-maths~#stage>.dock:not([hidden]){grid-area:1/3/5/4;align-self:end;gap:12px 10px} .k-maths~#stage .dock .key,.k-maths~#stage .dock .check{height:min(124px,var(--H)*.145);font-size:min(46px,var(--H)*.058);border-radius:24px} .k-maths~#stage .dock .check{font-size:min(34px,var(--H)*.044)}
+}
+@media (prefers-reduced-motion:reduce){ .sc-mv,.srobi,.srobi:not(.happy),.srobi .lids,.mhand{animation:none} .sc-moon{transition:none} .srobi .p,.srobi .head,.srobi .pup,.mb,.mat .m0{transition:none} }

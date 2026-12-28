@@ -158,7 +158,7 @@ const towerView = () => { const H = innerHeight, W = innerWidth, it = L && L.ite
 const overflow = () => { const W = innerWidth, out = []; const hasScrollParent = el => { for(let p=el.parentElement;p;p=p.parentElement){ const o=getComputedStyle(p).overflowX; if(o==='auto'||o==='scroll') return true; } return false; };
   if(document.documentElement.scrollWidth > W + 1) out.push(`the page scrolls sideways by ${document.documentElement.scrollWidth - W}px`);
   for (const el of document.querySelectorAll('#app *')) { const r = el.getBoundingClientRect(); if (!r.width || getComputedStyle(el).visibility==='hidden') continue;
-    if ((r.right > W + 1 || r.left < -1) && !el.closest('.pitch,.ship2,#fx,.ballfly') && !hasScrollParent(el)) out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} x:${Math.round(r.left)}..${Math.round(r.right)}`);
+    if ((r.right > W + 1 || r.left < -1) && !el.closest('.pitch,.ship2,#fx,.ballfly,.lscene') && !hasScrollParent(el)) out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} x:${Math.round(r.left)}..${Math.round(r.right)}`);
     // (a name that ends in … on purpose, as in the top bar of a 320 px phone, is not clipped)
     if (el.children.length===0 && el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow==='hidden' && getComputedStyle(el).textOverflow!=='ellipsis') out.push(`clipped ${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${el.textContent.slice(0,20)}"`); }
   return [...new Set(out)].slice(0,6); };
@@ -366,7 +366,7 @@ const fullCheck = () => { const out = [], w = s => { const e = document.querySel
       await page.waitForTimeout(700);
       const bad = await page.evaluate(() => { const W = innerWidth, out = []; const hasScrollParent = el => { for(let p=el.parentElement;p;p=p.parentElement){ const o=getComputedStyle(p).overflowX; if(o==='auto'||o==='scroll') return true; } return false; };
         for (const el of document.querySelectorAll('#app *')) { const r = el.getBoundingClientRect(); if (!r.width || getComputedStyle(el).visibility==='hidden') continue;
-          if ((r.right > W + 1 || r.left < -1) && !el.closest('.pitch,.ship2,#fx,.ballfly') && !hasScrollParent(el)) out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} x:${Math.round(r.left)}..${Math.round(r.right)}`);
+          if ((r.right > W + 1 || r.left < -1) && !el.closest('.pitch,.ship2,#fx,.ballfly,.lscene') && !hasScrollParent(el)) out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} x:${Math.round(r.left)}..${Math.round(r.right)}`);
           if (el.children.length===0 && el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow==='hidden') out.push(`clipped ${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${el.textContent.slice(0,20)}"`); }
         return [...new Set(out)].slice(0,6); });
       bad.forEach(b => issues.push(`${sz} ${name}: ${b}`));
