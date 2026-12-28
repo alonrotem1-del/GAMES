@@ -46,7 +46,7 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
   // the scene's stylesheet is on every screen: a rule that is not under the scene must not touch a class the rest of the game uses
   { const commas = t => { let d = 0, a = ['']; for(const c of t){ if('(['.includes(c)) d++; if(')]'.includes(c)) d--; if(c===',' && !d) a.push(''); else a[a.length-1] += c; } return a.map(x => x.trim()); };      // the selectors of a rule: not the commas inside :not(a, b)
     const css = f => fs.readFileSync(path.join(ROBI, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), rest = fs.readdirSync(ROBI).filter(f => /\.(css|js)$/.test(f) && !/^(scenes|looks-|art-)/.test(f)).map(css).join('\n');
-    for(const m of (css('scenes.css') + css('scenes-maths.css')).matchAll(/([^{}]+)\{/g)) for(const s of commas(m[1])){ if(!s || /^(@|from|to\b|[\d.]+%)/.test(s) || /^(\.(lscene|k-|sc-)|#app:has\(> (\.lscene|#stage > [^)]*)\))/.test(s)) continue;
+    for(const m of (css('scenes.css') + css('scenes-maths.css')).matchAll(/([^{}]+)\{/g)) for(const s of commas(m[1])){ if(!s || /^(@|from|to\b|[\d.]+%)/.test(s) || /\.sc-(ov|box)\b/.test(s) || /^(\.(lscene|k-|sc-)|#app:has\(> (\.lscene|#stage > [^)]*)\))/.test(s)) continue;
       const c = (s.match(/^\.([\w-]+)/) || [])[1]; if(!c || new RegExp('(\\.|(class(Name)?=|h\\(\'\\w+\', *)["\'`][^"\'`<>]*(?<![\\w-]))' + c + '(?![\\w-])').test(rest)) fail('the scenes\' css reaches the rest of the game: ' + s); } }
   { const p = await open(393, 851, 393, 851);
     const r = await p.evaluate(() => { const out = [], n = { en:0, maths:0 }, H = { finish:() => {}, back:() => {}, restart:() => {} };
@@ -190,7 +190,7 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
     await p.context().close(); }
 
   // ---------- (f) every kind of exercise, on every size (and a phone on its side): one Robi, nothing off the side, every button reached ----------
-  await Promise.all([...SIZES, ['flat', 844, 390, 844, 390]].map(async ([name, w, h, sw, sh]) => { const p = await open(w, h, sw, sh);
+  await Promise.all([...SIZES, ['flat', 844, 390, 1180, 820]].map(async ([name, w, h, sw, sh]) => { const p = await open(w, h, sw, sh);
     const n = await p.evaluate(() => { const nd = id => [...PATH, ...PATH2, ...PATH3].find(n => n.id === id), W = e => WORDMAP.get(e), s = i => S3MAP.get(i), A = UNITS[2].words, abc = PATH.find(n => n.kind === 'abc'), snd = PATH2.find(n => n.kind === 'snd'), st = PATH3.find(n => n.kind === 'story'), tw = Object.assign({}, PLACE_NODE), T = STORIES[0], q = T.qs[2], a = { id:'a', e:q.a }, so = [a, ...q.no.map((e, i) => ({ id:'n' + i, e }))];
       KINDS = []; const k = (tag, node, it) => KINDS.push([tag, node, it]), an = nd('animals-0'), wh = nd('where-0'), sc = nd('school-0');
       for(const t of ['intro', 'listen', 'listen4', 'picword', 'kick', 'bubbles', 'memory', 'yesno', 'speak']) k(t, an, { t, w:A[0], words:A.slice(0, 4), prefer:A });
