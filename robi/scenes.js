@@ -63,7 +63,7 @@ const scTight = s => s.replace(/>\s+</g, '><');      // no line breaks between t
 const scArt = (k, e) => { if(k) try { return scTight(WORD_ART[k]()); } catch(x){ console.error('drawing ' + k, x); } return scText(e); };
 /* a composed picture: a thing on, in, under or next to a place (english-levels.js SC), or a thing one to five times (CNT). Its parts stand with no
    frame of their own. PIC_AT says where things go in a place's own 200 x 200 box, and every part of it may be left out:
-     on: the height (y) of the top things stand on; onx: where along it (100: the middle)
+     on: the height (y) of the top things stand on; onx: where along it (100: the middle); shut: how the place is drawn then, when that is not as its word is (a shut box)
      rim: the height of the edge a thing peeps out of (a bath, a box, a bag): the thing is drawn behind the place; or in: [x, y, scale], in front of it (a tree's leaves)
      under: [x, y, scale]: in front of its foot (a tree); with none the place stands higher and the thing is below it; legs: [x, x] and leg: colour: its legs then reach the floor.
      top: the highest point of the drawing, when that is over "on" (a sofa's back) */
@@ -77,7 +77,7 @@ function scCompose(p){
   const at = kb && hasKey(PIC_AT, kb) ? PIC_AT[kb] : {}, s = p.rel==='on' ? Math.min(.92, 90/(182 - (at.on || 50))) : p.rel==='in' && at.rim ? Math.min(.95, 118/(182 - at.rim)) : .92, to = (x, y) => [100 + (x-100)*s, 182 - (182-y)*s];
   const up = Math.min(.74, 96/(182 - (at.top || at.on || (kind(kb) ? 14 : 36))));      // over a thing that is under it: as big as fits
   let art;
-  if(p.rel==='on') art = put(b(), 100, 182, s) + put(a(), ...to(at.onx || 100, (at.on || 50) + 3), .47);
+  if(p.rel==='on') art = put(at.shut ? scTight(at.shut()) : b(), 100, 182, s) + put(a(), ...to(at.onx || 100, (at.on || 50) + 3), .47);
   else if(p.rel==='in') art = at.rim ? put(a(), 100, to(100, at.rim)[1] + 34, .5) + put(b(), 100, 182, s) : put(b(), 100, 182, s) + put(a(), ...to(...(at.in || [100, 158])), (at.in || [])[2] || .42);
   else if(p.rel==='next') art = put(a(), 48, 182, .46) + put(b(), 138, 182, .58);
   else if(at.under) art = put(b(), 100, 182, s) + put(a(), ...to(...at.under), at.under[2] || .4);

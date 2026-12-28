@@ -11,6 +11,10 @@ const atStar = (x, y, r, c, w = r*.24) => `<path d="M${Array.from({ length:10 },
 const atWheel = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#2a2350"/><circle cx="${x}" cy="${y}" r="${(r*.56).toFixed(1)}" fill="#cfd3ff"/><circle cx="${x}" cy="${y}" r="${(r*.22).toFixed(1)}" fill="#6f74b8"/><path d="M${x-r*.72} ${y-r*.24} Q${x-r*.6} ${y-r*.62} ${x-r*.2} ${y-r*.74}" stroke="#8b90c9" stroke-width="3" stroke-linecap="round" fill="none"/>`;
 /* the water a boat sits in: the same blue as the place behind it (bay) */
 const atSea = '<path d="M10 176 q15 -14 30 -2 t30 0 t30 0 t30 0 t30 0 t30 0 V186 Q190 192 184 192 H16 Q10 192 10 186Z" fill="#6cbdec"/><path d="M28 184 q9 -6 18 0 M92 185 q9 -6 18 0 M150 184 q9 -6 18 0" stroke="#d8f2ff" stroke-width="4" stroke-linecap="round" fill="none"/>';
+/* a box: open, as the word is drawn, or shut, for a thing that stands on it (PIC_AT's shut): on an open one the cat seems to be in it */
+const boxOf = shut => (shut ? '<path d="M36 68 L56 42 H144 L164 68Z" fill="#f0bd85"/><path d="M92 42 H108 L112 68 H88Z" fill="#fff0d4"/>' :
+    '<path d="M42 70 L13 55 Q9 52 13 48 L25 38 Q28 36 32 38 L56 58Z" fill="#c98a52"/><path d="M158 70 L187 55 Q191 52 187 48 L175 38 Q172 36 168 38 L144 58Z" fill="#a8692f"/>') + atIn('M36 66 H164 V174 Q164 183 155 183 H45 Q36 183 36 174Z', '#dfa266', `<path d="M138 60 H170 V190 H132Z" fill="#c98a52"/><path d="M88 60 H112 V120 L106 114 L100 121 L94 114 L88 120Z" fill="#ffe3b8"/>${shut ? '' : '<path d="M36 66 H164 L156 85 H44Z" fill="#f0bd85"/><path d="M88 66 H112 V85 H88Z" fill="#fff0d4"/><path d="M44 87 H156" stroke="#b9763f" stroke-width="4" opacity=".6"/>'}`) +
+    `<path d="M60 164 V142 M52 150 L60 141 L68 150 M82 164 V142 M74 150 L82 141 L90 150" stroke="#8a5a35" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
 Object.assign(WORD_ART, {
   /* ---------- football ---------- */
   ball: () => atIn('M24 106 A76 76 0 0 1 176 106 A76 76 0 0 1 24 106Z', '#fffdf8', `<path d="M82 69Q79 56 78 47M63 93Q49 94 40 96M109 109Q121 119 132 127M80 118Q76 132 73 145M110 79Q123 71 134 67M54 50Q43 60 35 74M93 30Q103 30 113 35M102 35Q116 37 130 45M25 118Q26 129 33 138M33 123Q39 136 50 147M26 88Q28 81 36 77M141 45Q148 45 150 50M50 162Q52 167 59 167M125 154Q111 161 96 163M156 115Q159 100 157 85M145 159Q142 168 136 173M164 135Q172 131 174 124M87 177Q97 182 107 182M167 74Q174 83 175 94" stroke="#bdb6d8" stroke-width="3.4" stroke-linecap="round" fill="none"/>
@@ -124,8 +128,7 @@ Object.assign(WORD_ART, {
     atIn('M34 134 A49 49 0 0 1 132 134 A49 49 0 0 1 34 134Z', '#4fa8f0', '<path d="M116 80 Q126 150 64 182 L150 190 V80Z" fill="#3b92e2"/><circle cx="83" cy="134" r="32" fill="#ffd23f"/><path d="M103 109 A32 32 0 0 1 68 162 Q104 150 103 109Z" fill="#f5b81f"/><path d="M44 126 Q47 108 60 99" stroke="#bfe7ff" stroke-width="6.5" stroke-linecap="round" fill="none"/>') + atStar(83, 135, 17, '#ff6f61'),
   umbrella: () => { const d = 'M12 104 Q16 28 100 26 Q184 28 188 104 Q174 90 159 104 Q144 90 129.5 104 Q115 90 100 104 Q85 90 70.5 104 Q56 90 41 104 Q26 90 12 104Z'; return `<path d="M100 96 V160 Q100 178 85 178 Q71 178 71 163" stroke="#8a5a35" stroke-width="10" stroke-linecap="round" fill="none"/><path d="M100 96 V132" stroke="#8b90c9" stroke-width="8"/><path d="M100 18 V30" stroke="#8b90c9" stroke-width="8" stroke-linecap="round"/>` +
     atIn(d, '#ff6f9c', '<path d="M100 20 Q44 50 41 110 H71 Q76 50 100 20Z M100 20 Q156 50 159 110 H129 Q124 50 100 20Z" fill="#ffd23f"/><path d="M100 20 Q150 50 159 110 H129 Q124 50 100 20Z" fill="#f5b81f"/><path d="M100 20 Q176 40 190 110 H159 Q150 50 100 20Z" fill="#dd4c80"/><path d="M28 82 Q34 56 54 44" stroke="#ffc4d8" stroke-width="7" stroke-linecap="round" fill="none"/>'); },
-  box: () => `<path d="M42 70 L13 55 Q9 52 13 48 L25 38 Q28 36 32 38 L56 58Z" fill="#c98a52"/><path d="M158 70 L187 55 Q191 52 187 48 L175 38 Q172 36 168 38 L144 58Z" fill="#a8692f"/>` + atIn('M36 66 H164 V174 Q164 183 155 183 H45 Q36 183 36 174Z', '#dfa266', '<path d="M138 60 H170 V190 H132Z" fill="#c98a52"/><path d="M88 60 H112 V120 L106 114 L100 121 L94 114 L88 120Z" fill="#ffe3b8"/><path d="M36 66 H164 L156 85 H44Z" fill="#f0bd85"/><path d="M88 66 H112 V85 H88Z" fill="#fff0d4"/><path d="M44 87 H156" stroke="#b9763f" stroke-width="4" opacity=".6"/>') +
-    `<path d="M60 164 V142 M52 150 L60 141 L68 150 M82 164 V142 M74 150 L82 141 L90 150" stroke="#8a5a35" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+  box: () => boxOf(),
 });
 /* the places behind them: the football words stand on the pitch, a train on its rails, a boat in the bay */
 Object.assign(PIC_BACK, {
@@ -145,4 +148,4 @@ atOn('road', 'car bus truck bike van'); atOn('rail', 'train'); atOn('high', 'pla
 atOn('night', 'sun moon star rocket planet earth alien astronaut');
 atOn('desk', 'book pencil pen bag ruler scissors notebook computer map'); atOn('plain', 'yo-yo umbrella'); atOn('room', 'box');
 /* where another thing goes on, in or under a place, for "The cat is on the box" (scenes.js PIC_AT) */
-Object.assign(PIC_AT, { ball:{ on:32 }, box:{ on:64, top:34, rim:66 }, bag:{ on:42, top:16, in:[100, 137, .47] } });
+Object.assign(PIC_AT, { ball:{ on:32 }, box:{ on:58, top:34, rim:66, shut:() => boxOf(true) }, bag:{ on:42, top:16, in:[100, 137, .47] } });
