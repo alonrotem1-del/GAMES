@@ -58,8 +58,9 @@ function scWordOf(e){
 }
 const scKey = w => !w.sc && !w.cnt && [w.id, w.en, scWordOf(w.e)].find(k => k && hasKey(WORD_ART, k)) || null;
 const scText = (t, day) => `<text x="100" y="${day ? 104 : 106}" font-size="${day ? 132 : 124}" text-anchor="middle" dominant-baseline="central"${day ? ' class="dy" fill="#3b2f90"' : ''}>${t}</text>`;
+const scTight = s => s.replace(/>\s+</g, '><');      // no line breaks between the shapes: a picture's text is its hidden name alone
 /* a drawing by its key; one with a mistake in it must not stop a lesson */
-const scArt = (k, e) => { if(k) try { return WORD_ART[k](); } catch(x){ console.error('drawing ' + k, x); } return scText(e); };
+const scArt = (k, e) => { if(k) try { return scTight(WORD_ART[k]()); } catch(x){ console.error('drawing ' + k, x); } return scText(e); };
 /* a composed picture: a thing on, in, under or next to a place (english-levels.js SC), or a thing one to five times (CNT). Its parts stand with no
    frame of their own. PIC_AT says where things go in a place's own 200 x 200 box, and every part of it may be left out:
      on: the height (y) of the top things stand on; onx: where along it (100: the middle)
@@ -92,11 +93,12 @@ function scenePic(w, bare){
   if(html) return w.e;
   if(bare && !k && !p) return w.e;
   const art = c ? c.art : k ? scArt(k, w.e) : scText(w.e, w.day);
-  if(bare) return `<svg class="pcb" viewBox="8 14 184 178" aria-hidden="true">${art}</svg>`;
+  const name = k || p ? `<b class="pce">${p ? p.n ? p.a.repeat(p.n) : p.a + p.b : w.e}</b>` : '';      // the emoji stays as hidden text: a button's name for a screen reader
+  if(bare) return `<svg class="pcb" viewBox="8 14 184 178" aria-hidden="true">${art}</svg>${name}`;
   let back = c ? c.back : k ? PIC_ON[k] || 'table' : 'plain'; if(!hasKey(PIC_BACK, back)) back = 'plain';
   const sh = (k || c) && hasKey(SC_SHADE, back) ? SC_SHADE[back] : null;
-  return `<span class="spc" data-art="${k || (p ? p.n ? p.a + ' x' + p.n : [p.a, p.rel, p.b].join(' ') : '')}"><svg class="pbg" viewBox="0 0 200 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${PIC_BACK[back](scId('p'))}</svg>` +
-    `<svg class="pfg" viewBox="8 14 184 178" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${sh ? `<ellipse cx="100" cy="183" rx="${sh[1]}" ry="7" fill="${sh[0]}" opacity=".26"/>` : ''}${art}</svg></span>`;
+  return `<span class="spc" data-art="${k || (p ? p.n ? p.a + ' x' + p.n : [p.a, p.rel, p.b].join(' ') : '')}"><svg class="pbg" viewBox="0 0 200 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${scTight(PIC_BACK[back](scId('p')))}</svg>` +
+    `<svg class="pfg" viewBox="8 14 184 178" preserveAspectRatio="xMidYMax meet"${name ? ' aria-hidden="true"' : ''}>${sh ? `<ellipse cx="100" cy="183" rx="${sh[1]}" ry="7" fill="${sh[0]}" opacity=".26"/>` : ''}${art}</svg>${name}</span>`;
 }
 
 /* ---------- Robi in the scene: the child's own Robi (colour, hat, glasses), with a mood ----------

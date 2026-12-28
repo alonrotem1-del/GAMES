@@ -78,6 +78,7 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
       // which drawing shows a picture
       const n = PATH.find(x => x.id === 'animals-0'), pic = w => { const d = h('div', '', scenePic(w)); return d; }, was = WORD_ART.robot; delete WORD_ART.robot; one(n, { t:'listen', w:WORDMAP.get('dog'), prefer:UNITS[2].words });
       if(pic(WORDMAP.get('robot')).querySelector('.spc text').textContent !== WORDMAP.get('robot').e) bad.push('a word with no drawing: its emoji is not in the frame'); if(was) WORD_ART.robot = was;
+      if(pic(WORDMAP.get('dog')).textContent !== '🐶' || pic({ e:CNT('🐶', 3) }).textContent !== '🐶🐶🐶') bad.push('a drawing has no name for a screen reader');
       if(!pic(WORDMAP.get('dog')).querySelector('.spc[data-art="dog"]') || !pic({ e:'🐶' }).querySelector('.spc[data-art="dog"]')) bad.push('a drawing is not found by its word, or by its emoji');
       WORD_ART['ican-3'] = WORD_ART['ican-3'] || WORD_ART.frog; if(!pic(S3MAP.get('ican-3')).querySelector('.spc[data-art="ican-3"]')) bad.push('a drawing is not found by its sentence');
       for(const [e, n] of [[SC('🐱', 'on', '📦'), 2], [SC('🐱', 'in', '📦'), 2], [SC('🐱', 'under', '📦'), 2], [SC('🐱', 'next', '📦'), 2], [CNT('🍎', 3), 3], [CNT('🐶', 5), 5]]){ const d = pic({ e }), gs = d.querySelectorAll('.pfg > g'); if(gs.length !== n || !d.querySelector('.pfg path') || d.querySelector('.scn,.scount')) bad.push('a composed picture: ' + e); if(!/^<svg class="pcb"/.test(scenePic({ e }, true))) bad.push('a composed picture with no frame'); }

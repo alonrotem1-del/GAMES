@@ -672,7 +672,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
         if(t === 'kick'){ const b = all('.target').find(x => x._o === target); if(!b || b.disabled) return 'wait'; b.click(); return t; }
         if(t === 'bubbles'){ const bs = all('.bub'); if(!bs.length || bs.some(b => b.classList.contains('popped'))) return 'wait';
           if(miss){ wrongFirst.add(t); bs.find(b => b._o !== target).click(); } bs.find(b => b._o === target).click(); return t; }
-        if(t === 'yesno'){ const y = one('.yn .yes'), n = one('.yn .no'); if(!y) return 'wait'; const yes = one('.bigpic').textContent === it.w.e;
+        if(t === 'yesno'){ const y = one('.yn .yes'), n = one('.yn .no'); if(!y) return 'wait'; const yes = (one('.bigpic .pce') || one('.bigpic')).textContent === it.w.e;
           if(miss){ wrongFirst.add(t); (yes ? n : y).click(); } (yes ? y : n).click(); return t; }
         if(t === 'spell' || t === 'order'){ const ts = all('.tile'); if(!ts.length || ts.some(b => b.disabled)) return 'wait';
           if(miss){ wrongFirst.add(t); const k0 = ts.find(b => b.dataset.k === '0'), w = ts.find(b => b.dataset.k == null) || ts.find(b => b.dataset.k != null && b.textContent !== k0.textContent); w.click(); }
@@ -745,7 +745,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
         if(t === 'intro' || t === 'robot' || t === 'story' || t === 'placeintro' || t === 'floor'){ const b = one('.btn-go'); if(!b || b.disabled) return 'wait'; b.click(); return t; }
         if(t === 'memory'){ const left = all('.mcard:not(.matched)'); if(!left.length || all('.mcard.open:not(.matched)').length) return 'wait';
           left[0].click(); left.find(b => b !== left[0] && b.dataset.id === left[0].dataset.id).click(); return t; }
-        if(t === 'yesno'){ const y = one('.yn .yes'), n = one('.yn .no'); if(!y) return 'wait'; const yes = it.tf ? it.isYes : one('.bigpic').textContent === it.w.e;
+        if(t === 'yesno'){ const y = one('.yn .yes'), n = one('.yn .no'); if(!y) return 'wait'; const yes = it.tf ? it.isYes : (one('.bigpic .pce') || one('.bigpic')).textContent === it.w.e;
           if(miss){ wrongFirst.add(kind); (yes ? n : y).click(); } (yes ? y : n).click(); return t; }
         if(t === 'spell' || t === 'order'){ const ts = all('.tile'); if(!ts.length || ts.some(b => b.disabled)) return 'wait';
           if(miss){ wrongFirst.add(kind); const k0 = ts.find(b => b.dataset.k === '0'), w = ts.find(b => b.dataset.k == null) || ts.find(b => b.dataset.k != null && b.textContent !== k0.textContent); if(w) w.click(); }
@@ -1579,7 +1579,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       const pairs = [['lamp', 'sofa'], ['sofa', 'lamp'], ['shower', 'bath'], ['bath', 'shower'], ['cloudy', 'rainy'], ['cloudy', 'stormy']];
       for(const [a, b] of pairs) for(let i = 0; i < 300; i++) if(distractors(WORDMAP.get(a), 3).some(x => x.en === b)) { o.opts.push(a + '+' + b); break; }
       const st = document.getElementById('stage') || document.body.appendChild(Object.assign(document.createElement('div'), { id:'stage' }));
-      const shownOf = w => { st.innerHTML = ''; EX.yesno(st, { t:'yesno', w, yes:false }, () => {}); const e = st.querySelector('.bigpic').textContent; return UNITS2.flatMap(u => u.words).find(x => x.e === e); };
+      const shownOf = w => { st.innerHTML = ''; EX.yesno(st, { t:'yesno', w, yes:false }, () => {}); const e = (st.querySelector('.bigpic .pce') || st.querySelector('.bigpic')).textContent; return UNITS2.flatMap(u => u.words).find(x => x.e === e); };
       for(const en of ['cloudy', 'lamp', 'sofa', 'bath', 'shower', 'book', 'notebook']) for(let i = 0; i < 150; i++){ const s = shownOf(WORDMAP.get(en)); if(s && lookalike(s.e, [WORDMAP.get(en).e])){ o.yn.push(en + ' over ' + s.en); break; } }
       for(const w of UNITS2.find(u => u.id === 'jobs').words) for(let i = 0; i < 60; i++){ const s = shownOf(w); o.n++; if(!s || s.who !== w.who) o.who++; }
       CUE++; hush(); return o; });
