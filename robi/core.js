@@ -530,7 +530,7 @@ async function playVoice(text, rate, he, quick){
   clearTimeout(show); if(my !== VOICE.seq) return true;
   voiceWaits(false);
   if(!bufs){ packs.forEach(id=>{ if(!VOICE.ready[id]) VOICE.waited[id] = Date.now(); });      // each file: wait in vain once (English: again after a while, the connection may be back)
-    if(noDev && !he && Date.now() - (VOICE.told || 0) > 20000){ VOICE.told = Date.now(); toastLite('הקול עוד לא הגיע. כדאי לבדוק את החיבור לאינטרנט'); }      // never a silent speaker with no word about it
+    if(noDev && !he && Date.now() - (VOICE.told || 0) > 20000 && !document.querySelector('.toast.show')){ VOICE.told = Date.now(); toastLite('הקול עוד לא הגיע. כדאי לבדוק את החיבור לאינטרנט', true); }      // never a silent speaker with no word about it (but not over another message)
     return false; }
   // iPad: also 'interrupted' (a call, Siri, another app), not only 'suspended'. A resume that never comes doesn't hold the line up
   if(ctx.state !== 'running'){ try{ await Promise.race([ctx.resume(), wait(2000)]); }catch(e){} }
@@ -1170,10 +1170,12 @@ function flyTo(target, emoji){
 function clearFx(){ fx.innerHTML=''; }
 /* best 1–3 star rating of a map node (empty when never rated) */
 function nodeStars(id, inline){ const r = (S.rate||{})[id]; if(!r) return ''; const st = [1,2,3].map(i=>`<i class="${i<=r?'on':''}">★</i>`).join(''); return inline ? `<span class="nst">${st}</span>` : `<div class="nstars">${st}</div>`; }
-function toastLite(text){
-  const t = h('div','toast try show pad'), sp = document.createElement('span'); sp.textContent = text; t.appendChild(sp); app.appendChild(t);   // plain text, never HTML
+/* note: the line about a sound that did not come (playVoice): it leaves when any other message comes */
+function toastLite(text, note){
+  noteOff(); const t = h('div','toast try show pad'+(note?' nosound':'')), sp = document.createElement('span'); sp.textContent = text; t.appendChild(sp); app.appendChild(t);   // plain text, never HTML
   setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),400); }, 2200);
 }
+const noteOff = () => document.querySelectorAll('.toast.nosound').forEach(t=>t.remove());
 function topbar(title, back, extra){
   const el = h('div','ptitle pad', `<button class="iconbtn" id="back" aria-label="חזרה">${ICON.back}</button><h2>${title}</h2>${extra||''}<div class="pill">${ICON.star}<span>${+S.stars||0}</span></div>`);
   el.querySelector('#back').onclick = ()=>{ SFX.tap(); back(); };
@@ -1386,7 +1388,7 @@ function powersFor(els, isRight){
 const PRAISE = [['Great job!','כל הכבוד!'],['Good listening!','הקשבת טוב!'],['You got it!','הצלחת!'],['Super!','סוּפֶּר!']];
 const PRAISE_HE = ['כל הכבוד!','מצוין!','בדיוק!','יפה מאוד!','מעולה!','נכון!'];
 function toast(kind, html, ms){
-  const t=document.getElementById('toast'); if(!t) return;
+  const t=document.getElementById('toast'); if(!t) return; noteOff();
   t.className='toast pad show '+kind; t.innerHTML=html;
   clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'), ms||1400);
 }

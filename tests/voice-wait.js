@@ -32,7 +32,14 @@ const serve = host => new Promise(ok => { const s = http.createServer((q, a) => 
       if(await p.evaluate(() => __dev.length)) fail(id + 'the device voice talked too'); }
     if(name === 'noParts'){ await tap(); await wait(900); if(!await ring()) fail(id + 'no ring around the speaker while the sound is on its way');
       await wait(4500); if(await heard() !== 1) fail(id + 'the word was not heard when the file came'); if(await ring()) fail(id + 'the ring stays'); }
-    if(name === 'dead'){ await tap(); await wait(900); if(!await ring()) fail(id + 'no ring'); await wait(14800); if(!await p.evaluate(() => /הקול עוד לא הגיע/.test(document.body.innerText))) fail(id + 'nothing on the screen says that the sound did not come'); if(await ring()) fail(id + 'the ring stays'); }
+    if(name === 'dead'){ await tap(); await wait(900); if(!await ring()) fail(id + 'no ring'); await wait(14800); if(!await p.evaluate(() => /הקול עוד לא הגיע/.test(document.body.innerText))) fail(id + 'nothing on the screen says that the sound did not come'); if(await ring()) fail(id + 'the ring stays');
+      // that line and another message are never one over the other: it leaves when one comes, and does not come while one is there
+      const two = await p.evaluate(async () => { const o = [], q = window.fetch, on = () => [...document.querySelectorAll('.toast.show')].map(t => /הקול עוד לא הגיע/.test(t.textContent) ? 'sound' : t.textContent).join('+'),
+          clear = () => { document.querySelectorAll('.toast').forEach(t => t.id ? t.classList.remove('show') : t.remove()); VOICE.packs = {}; VOICE.told = 0; }, dumb = () => playVoice('dog', .8);
+        window.fetch = () => Promise.reject(new Error('no connection')); hush();
+        clear(); await dumb(); o.push(on()); toastLite('A'); o.push(on()); clear(); await dumb(); toast('good', 'B'); o.push(on());
+        clear(); toastLite('C'); await dumb(); o.push(on()); window.fetch = q; return o.join(' | '); });
+      if(two !== 'sound | A | B | C') fail(id + 'the line about the sound and another message: ' + two); }
     await c.close(); s.closeAllConnections && s.closeAllConnections(); s.close(); };
   await Promise.all([run('slow', false), run('slow', true), run('noParts', false), run('dead', false)]);
   await browser.close(); if(!process.exitCode) console.log('voice wait ok');
