@@ -1080,7 +1080,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
     const dots = [...document.querySelectorAll('.tour-dots:not([hidden]) i')].map(d => Math.round(box(d).top)); if(new Set(dots).size > 1) out.push('the dots wrap');
     document.querySelectorAll('.tour button').forEach(b => { const r = box(b); if(r.width && (r.width < 44 || r.height < 44)) out.push(`a button under 44px (${b.className} ${Math.round(r.width)}x${Math.round(r.height)})`); });
     return out; };
-  for(const [name, vp] of Object.entries({ s320:{width:320, height:568}, p360:{width:360, height:740}, p412:{width:412, height:915}, tab:{width:768, height:1024}, ipad:IPAD, l740:{width:740, height:360} })){
+  for(const [name, vp] of Object.entries({ s320:{width:320, height:568}, p360:{width:360, height:740}, p412:{width:412, height:915}, tab:{width:768, height:1024}, ipad:IPAD, l740:{width:740, height:360, screen:{width:1180, height:820}} })){
     await check(`(v) ${name}`, async () => {
       const p = await mk({ vp });
       await form(p, { grade:2, gender:name==='p360' ? 'f' : 'm' });
