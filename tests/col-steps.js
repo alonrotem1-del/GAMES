@@ -328,10 +328,10 @@ const readGrid = () => { const g = document.querySelector('.colg'), top = {}, sl
   // missed twice, then the rest: the worked grid)
   const geo = () => page.evaluate(() => { const R = s => { const e = document.querySelector(s); if(!e) return null; const r = e.getBoundingClientRect(); return {t:r.top, b:r.bottom, l:r.left, r:r.right}; };
     const hint = document.querySelector('.stage .mhint'); return { sw: document.documentElement.scrollWidth, grid: R('.colg'), card: R('.colcard'), cs: R('.colg .cs'), row: [...document.querySelectorAll('.colg .cbox')].map(e=>{ const r=e.getBoundingClientRect(); return {t:r.top,b:r.bottom,l:r.left,r:r.right,w:r.width}; }),
-      pad: document.querySelector('.dock') && !document.querySelector('.dock').hidden ? R('.dock .numpad') : null, stage: R('.stage'), bubble: R('.stage .bubble'), hint: hint && !hint.hidden && getComputedStyle(hint).visibility !== 'hidden' ? R('.stage .mhint') : null,
+      pad: document.querySelector('.dock') && !document.querySelector('.dock').hidden ? R('.dock .numpad .key') : null, stage: R('.stage'), bubble: R('.stage .bubble'), hint: hint && !hint.hidden && getComputedStyle(hint).visibility !== 'hidden' ? R('.stage .mhint') : null,
       digit: parseFloat(getComputedStyle(document.querySelector('.colg .cd')).fontSize) }; });
   const still = () => page.waitForFunction(() => new Promise(res => { const st = document.querySelector('.stage'), a = st.scrollTop; setTimeout(() => res(st.scrollTop === a), 150); }), null, {timeout:3000}).catch(()=>{});
-  const hintUp = () => page.waitForFunction(() => { const h = document.querySelector('.stage .mhint'), k = document.querySelector('.dock .numpad'); return h && !h.hidden && getComputedStyle(h).visibility !== 'hidden' && h.getBoundingClientRect().bottom <= k.getBoundingClientRect().top + 1; }, null, {timeout:3000}).catch(()=>{});
+  const hintUp = () => page.waitForFunction(() => { const h = document.querySelector('.stage .mhint'), k = document.querySelector('.dock .numpad .key'); return h && !h.hidden && getComputedStyle(h).visibility !== 'hidden' && h.getBoundingClientRect().bottom <= k.getBoundingClientRect().top + 1; }, null, {timeout:3000}).catch(()=>{});
   for(const [W,H] of [[320,568],[360,640],[360,740],[390,844],[412,915],[800,1280]]){
     await page.setViewportSize({width:W, height:H});
     // every column hint of many problems, in the lesson's hint box: two lines at most

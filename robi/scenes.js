@@ -95,7 +95,7 @@ function scenePic(w, bare){
   if(bare) return `<svg class="pcb" viewBox="8 14 184 178" aria-hidden="true">${art}</svg>`;
   let back = c ? c.back : k ? PIC_ON[k] || 'table' : 'plain'; if(!hasKey(PIC_BACK, back)) back = 'plain';
   const sh = (k || c) && hasKey(SC_SHADE, back) ? SC_SHADE[back] : null;
-  return `<span class="spc" data-art="${k || (c ? 'parts' : '')}"><svg class="pbg" viewBox="0 0 200 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${PIC_BACK[back](scId('p'))}</svg>` +
+  return `<span class="spc" data-art="${k || (p ? p.n ? p.a + ' x' + p.n : [p.a, p.rel, p.b].join(' ') : '')}"><svg class="pbg" viewBox="0 0 200 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${PIC_BACK[back](scId('p'))}</svg>` +
     `<svg class="pfg" viewBox="8 14 184 178" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${sh ? `<ellipse cx="100" cy="183" rx="${sh[1]}" ry="7" fill="${sh[0]}" opacity=".26"/>` : ''}${art}</svg></span>`;
 }
 

@@ -163,7 +163,8 @@ const errs = [], fail = m => { if(errs.length < 40) console.log('✗', m); errs.
       const bad = await p.evaluate(async () => { const out = [], fr = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 30))); let shown = 0;
         for(const [id, l] of [['g5.div2d', 2], ['g5.fracCmp', 3], ['g1.word', 1], ['g5.decAS', 3], ['g3.ops', 3], ['g4.box', 2], ['g2.time', 1], ['g5.fracAS', 2]]) for(let i = 0; i < 3; i++){
           document.querySelectorAll('.overlay').forEach(x => x.remove()); runLesson({ id:'t', kind:'mlearn', grade:5, skill:id }, [{ t:'mexample', skill:id, noStar:true }, { t:'math', skill:id, lvl:l, key:id }], { finish(){}, back(){} }); L.i = 1; nextItem(); await fr();
-          const st = document.getElementById('stage'), b = st.querySelector('.begun'); if(!b) continue; shown++; const R = e => e.getBoundingClientRect(), d = st.querySelector('.dock'), x = st.querySelector('.mexpr') || st.querySelector('.prompt');
+          const st = document.getElementById('stage'), b = st.querySelector('.begun'); if(!b) continue; shown++; const R = e => e.getBoundingClientRect(), d = st.querySelector('.dock'), x = st.querySelector('.mexpr') || [st.querySelector('.prompt'), ...st.querySelectorAll('.prompt > :not(.srobi)')].find(e => R(e).height > 2);      // (in a scene .prompt itself has no box: its question has)
+         
           if(R(b).bottom > (d ? R(d).top : R(st).bottom) + 1 || R(x).top < R(st).top - 1) out.push(`${id} L${l}: ${Math.round(R(b).bottom)} / ${Math.round(d ? R(d).top : R(st).bottom)}, the exercise at ${Math.round(R(x).top)} / ${Math.round(R(st).top)}`); }
         L = null; hub(); return { out, shown }; });
       bad.out.forEach(x => fail(`${w}x${ht}: the start of the solution is not in view: ${x}`)); if(bad.shown < 6) fail(`${w}x${ht}: only ${bad.shown} exercises are half solved`); }

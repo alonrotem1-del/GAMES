@@ -551,6 +551,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       speak = (t, lang) => { if(lang === 'en') said.push(t); return Promise.resolve(); };
       const $$ = s => [...document.querySelectorAll('#stage ' + s)], txt = s => { const e = document.querySelector('#stage ' + s); return e ? e.textContent.trim() : null; };
       const pickC = (o, right) => { const b = $$('.choice').find(x => right ? x._o === o : x._o !== o); b.click(); return b; };
+      const parts = () => $$('.choice .spc').map(x => x.dataset.art.split(' '));      // a composed picture in a lesson's scene: "🐱 on 📦", "⭐ x5" (robi/scenes.js scenePic)
       const tiles = () => { for(let k = 0; k < $$('.tile[data-k]').length; k++) document.querySelector(`#stage .tile[data-k="${k}"]`).click(); };
       const run = async (name, it, act, node) => { let ok = null, keys = null; said.length = 0;
         runLesson(Object.assign({ id:'t3-' + name, kind:'test' }, node || {}), [it], { finish: L => { keys = Object.keys(L.res); }, back: () => {}, after: (x, k) => { ok = k; } });
@@ -559,11 +560,11 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
         said.length = 0; const x = await act(o, it); await wait(1700); Object.assign(o, { ok, said: said.slice(), keys }, x || {}); out[name] = o; return o; };
       const cat = S3('where-0'), dog = S3('where-3'), bird = S3('where-4'), stars = S3('thereis-5'), home = S3('wh-6'), name = S3('wh-0'), happy = S3('iam-0'), beach = S3('past-1');
       // a scene heard, its three pictures (the same two things in three places), a miss
-      await run('listen', { t:'listen', w:cat, opts:picOpts(cat), key:'s.where-0' }, o => { o.scn = $$('.choice .scn').length; o.rels = $$('.choice .scn').map(x => x.classList[1]).sort().join(); pickC(cat, true); });
+      await run('listen', { t:'listen', w:cat, opts:picOpts(cat), key:'s.where-0' }, o => { o.scn = parts().length; o.rels = parts().map(x => x[1]).sort().join(); pickC(cat, true); });
       await run('listenMiss', { t:'listen', w:cat, opts:picOpts(cat), key:'s.where-0' }, async () => { pickC(cat, false); await wait(500); pickC(cat, true); });
-      await run('count', { t:'listen', w:stars, opts:picOpts(stars), key:'s.thereis-5' }, o => { o.counts = $$('.choice .scount').map(x => x.querySelectorAll('i').length); pickC(stars, true); });
+      await run('count', { t:'listen', w:stars, opts:picOpts(stars), key:'s.thereis-5' }, o => { o.counts = parts().map(x => +x[1].slice(1)); pickC(stars, true); });
       // a sentence read (nothing said first), its picture; the bird is never drawn on the tree as a wrong picture
-      await run('read', { t:'read', w:bird, opts:picOpts(bird), key:'s.where-4' }, o => { o.rels = $$('.choice .scn').map(x => x.classList[1]).sort().join(); pickC(bird, true); });
+      await run('read', { t:'read', w:bird, opts:picOpts(bird), key:'s.where-4' }, o => { o.rels = parts().map(x => x[1]).sort().join(); pickC(bird, true); });
       await run('readMiss', { t:'read', w:bird, opts:picOpts(bird), key:'s.where-4' }, async () => { pickC(bird, false); await wait(500); pickC(bird, true); });
       // the gap: a blank in the sentence, three words, the whole sentence said and the blank filled; a question's answer under it
       await run('gap', { t:'gap', w:dog, key:'s.where-3' }, async (o, it) => { o.blank = $$('.gapline .blank').length; o.empty = txt('.gapline .blank'); pickC(it.ans, true); await wait(150); return { filled: txt('.gapline .blank') }; });
@@ -615,7 +616,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     want('listen', r.listen.ok === true && r.listen.start.join() === 'The cat is on the box.' && r.listen.n === 3 && r.listen.scn === 3 && r.listen.rels.split(',').length === 3 && new Set(r.listen.rels.split(',')).size === 3 && r.listen.rels.includes('on'), 'a scene heard');
     want('listenMiss', r.listenMiss.ok === false && has('listenMiss', 'Try again! The cat is on the box.'), 'a miss');
     want('count', r.count.ok === true && r.count.counts.length === 3 && r.count.counts.includes(5) && new Set(r.count.counts).size === 3, 'a count heard');
-    want('read', r.read.ok === true && !r.read.start.length && r.read.readme === 'The bird is in the tree.' && has('read', 'The bird is in the tree.') && !r.read.rels.split(',').includes('on'), 'a sentence read');
+    want('read', r.read.ok === true && !r.read.start.length && r.read.readme === 'The bird is in the tree.' && has('read', 'The bird is in the tree.') && r.read.rels.split(',').length === 3 && !r.read.rels.split(',').includes('on'), 'a sentence read');
     want('readMiss', r.readMiss.ok === false && has('readMiss', 'Try again!'), 'a miss');
     want('gap', r.gap.ok === true && !r.gap.start.length && r.gap.blank === 1 && r.gap.empty === '' && r.gap.filled === 'next to' && r.gap.n === 3 && r.gap.opts.slice().sort().join() === 'in,next to,under' && has('gap', 'The dog is next to the door.') && r.gap.keys.join() === 's.where-3', 'the gap');
     want('gapMiss', r.gapMiss.ok === false && has('gapMiss', 'Try again!'), 'a miss');
@@ -623,8 +624,8 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     want('chat', r.chat.ok === true && r.chat.start.join() === 'What is your name?' && r.chat.n === 3 && r.chat.opts.includes('My name is Robi.') && has('chat', 'My name is Robi.') && r.chat.readme === 'What is your name?'
       && r.chat.bubble === 'שואלים את רובי באנגלית. מה הוא עונה?', 'Robi is asked, and answers');
     want('chatMiss', r.chatMiss.ok === false && has('chatMiss', 'Try again! What is your name?'), 'a miss');
-    want('tfYes', r.tfYes.ok === true && r.tfYes.isYes === true && has('tfYes', 'Yes! I am happy.') && r.tfYes.readme === 'I am happy.' && /😀/.test(r.tfYes.pic) && r.tfYes.bubble.includes('קראי את המשפט'), 'true');
-    want('tfNo', r.tfNo.ok === false && r.tfNo.isYes === false && /class="scn (in|under|next)"/.test(r.tfNo.pic) && has('tfNo', 'Try again!') && has('tfNo', 'No!'), 'false, a scene elsewhere');
+    want('tfYes', r.tfYes.ok === true && r.tfYes.isYes === true && has('tfYes', 'Yes! I am happy.') && r.tfYes.readme === 'I am happy.' && /😀|data-art="iam-0"/.test(r.tfYes.pic) && r.tfYes.bubble.includes('קראי את המשפט'), 'true');
+    want('tfNo', r.tfNo.ok === false && r.tfNo.isYes === false && /data-art="\S+ (in|under|next) \S+"/.test(r.tfNo.pic) && has('tfNo', 'Try again!') && has('tfNo', 'No!'), 'false, a scene elsewhere');
     want('order', r.order.ok === true && r.order.built === 'Yesterday I went to the beach.' && r.order.tiles.includes('yesterday') && !r.order.tiles.some(t => /[.?!]$/.test(t)) && r.order.he === 'אתמול הלכתי לחוף הים.' && has('order', 'Yesterday I went to the beach.'), 'a sentence built');
     want('intro', r.intro.ok === true && r.intro.sent === 1 && r.intro.he1 === 'החתול על הקופסה.' && /^משפטים חדשים!/.test(r.intro.bubble) && /^עוד משפט!/.test(r.intro.b2) && r.intro.start.join() === 'The cat is on the box.', 'the sentence cards');
     want('story', r.story.ok === true && r.story.start.join() === "Maya's Cat" && r.story.lines === 6 && r.story.tap.join() === 'She is ten.' && r.story.on === 1 && r.story.all.join() === r.story.want && r.story.title === "Maya's Cat", 'the story');

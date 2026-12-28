@@ -1487,7 +1487,7 @@ EX.math = (st, it, done) => {
   const reveal = () => { const sc = box.closest('.stage'); if(!sc) return;
     // a column exercise keeps its grid in view: with a hint, scroll only as far as the hint needs to clear the keypad, never past the top of
     // the grid (its carry row); with the solution, show the worked grid from its top, with the solution lines under it
-    const card = p.type==='col' && sc.querySelector('.colcard'), pad = card && !box.classList.contains('sol') && sc.querySelector('.dock .numpad');
+    const card = p.type==='col' && sc.querySelector('.colcard'), pad = card && !box.classList.contains('sol') && sc.querySelector('.dock .numpad .key');      // (its first key: in a scene the pad itself has no box)
     const top = card && card.getBoundingClientRect().top - sc.getBoundingClientRect().top - 6;
     const y = !card ? box.offsetTop - 90 : pad ? sc.scrollTop + Math.min(Math.max(0, box.getBoundingClientRect().bottom - pad.getBoundingClientRect().top + 10), top) : sc.scrollTop + top;
     sc.scrollTo({top: Math.max(0, y), behavior: reduced?'auto':'smooth'}); };

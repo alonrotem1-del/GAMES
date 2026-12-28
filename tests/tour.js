@@ -980,7 +980,7 @@ const sentences = t => t.split(/[.!?]/).map(x => x.replace(/[^א-תA-Za-z ]/g, '
       // a stale line: the child answers while the first-time line is still read; the old English word is never said once the next exercise is up
       await p.evaluate(() => { delete S.tips['c.listen']; window.__slow = 1500; window.__spoken.length = 0; __en([{ t:'listen', w:__W[0], n:3, prefer:__W }, { t:'picword', w:__W[1], prefer:__W }]); });
       await p.waitForTimeout(700);
-      const tap = await p.evaluate(() => { window.__cut.length = 0; [...document.querySelectorAll('#stage .choice')].find(b => b.textContent.includes(__W[0].e)).click(); return window.__spoken.length; });
+      const tap = await p.evaluate(() => { window.__cut.length = 0; [...document.querySelectorAll('#stage .choice')].find(b => b._o === __W[0]).click(); return window.__spoken.length; });
       await p.waitForSelector('#stage .choices.words', { timeout:8000 }); const mark = await p.evaluate(() => window.__spoken.length); await p.waitForTimeout(1800);
       const late = await p.evaluate(m => window.__spoken.slice(m), mark), after = await p.evaluate(m => ({ said:window.__spoken.slice(m), cut:window.__cut.filter(x => x.startsWith('en')) }), tap);
       if(late.includes('en-US: ' + w0)) fail(`(s) ${g} stale: the old word was said over the next exercise: ` + JSON.stringify(late));
