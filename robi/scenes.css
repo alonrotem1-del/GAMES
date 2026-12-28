@@ -245,7 +245,7 @@
    The evening stays, the exercise steps aside. Robi, and one panel under him (sideways: beside him). A panel longer than the screen scrolls
    inside itself, so the green button is always in view */
 .overlay.sc-ov{--ov:transparent;background:none;box-shadow:none;--rob:clamp(104px,var(--H)*.21,190px)}
-#app:has(> .overlay.sc-ov)>:is(#stage,.ltop,.pwbar),.overlay.sc-ov:has(~ .sc-ov){visibility:hidden;opacity:0;pointer-events:none}
+#app:has(> .overlay.sc-ov)>:is(#stage,.ltop,.pwbar,#toast),.overlay.sc-ov:has(~ .sc-ov){visibility:hidden;opacity:0;pointer-events:none}
 .overlay.sc-ov{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,auto) auto;align-content:center;justify-items:center;gap:0;overflow:hidden;padding-block:14px 16px}
 .sc-who{display:flex;align-items:flex-end;justify-content:center;gap:4px;margin:0 0 -4px;position:relative;z-index:1} .overlay.sc-ov .sc-who .srobi{width:auto;height:var(--rob);aspect-ratio:136/160;margin:0} .srobi.sc-party:not(.happy){animation:sc-dance 1.5s ease-in-out infinite;transform-origin:50% 92%}
 .sc-box{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,500px);min-height:0;max-height:100%;background:#fffaf0;color:var(--ink);border-radius:34px;box-shadow:0 8px 0 #e4d3b4,0 16px 24px rgba(9,30,60,.3);padding:24px 20px 26px}
