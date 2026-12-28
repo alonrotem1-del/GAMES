@@ -465,7 +465,7 @@ EX.read = (st, it, done) => {
   const rm = h(ask ? 'button' : 'div', 'readme en' + (sent ? ' sent' : ''), esc(text)); st.appendChild(rm);
   if(ask) rm.onclick = ()=>{ SFX.tap(); say(ask); };
   const grid = h('div','choices c'+opts.length); st.appendChild(grid);
-  choices(grid, opts, right, o=>o.e, null, b=>success(b, ask ? null : sent ? text : `${cap(w.en)}! Great job!`, {fly:flyE()}), ()=>tryAgain(), done);
+  choices(grid, opts, right, o=>picOf(o), null, b=>success(b, ask ? null : sent ? text : `${cap(w.en)}! Great job!`, {fly:flyE()}), ()=>tryAgain(), done);
   cue(ask);
 };
 /* sound: hear a word, pick how it is written (its two foils are spellings that sound close, never said) */
@@ -522,7 +522,7 @@ function tileGame(st, it, done, parts, decoys, line, target, face){
 EX.spell = (st, it, done) => {
   const w = it.w, parts = [...w.en], decoys = shuffle([...'abcdefghijklmnopqrstuvwxyz'].filter(c=>!parts.includes(c))).slice(0,2);
   st.appendChild(prompt(G('הקשב ובנה את המילה מהאותיות 🔤','הקשיבי ובני את המילה מהאותיות 🔤'), '', coach('spell')));
-  tileHead(st, w.e, w.en);
+  tileHead(st, picOf(w), w.en);
   tileGame(st, it, done, parts, decoys, `${cap(w.en)}! Great job!`, w.en);
   cue(w.en);
 };
@@ -533,7 +533,7 @@ const tileWord = (p, k, n) => { const t = k===n-1 ? p.replace(/[.?!]+$/, '') : p
 EX.order = (st, it, done) => {
   const w = it.w, line = it.text || w.en, parts = line.split(/\s+/), face = parts.map((p,k)=>tileWord(p, k, parts.length));
   st.appendChild(prompt('בונים את המשפט 🧩', '', coach('order')));      // the same for a boy and a girl: the voice's בנה and בני sounded alike
-  tileHead(st, w.e, line, it.text ? frameHe(w) : heOf(w));
+  tileHead(st, picOf(w), line, it.text ? frameHe(w) : heOf(w));
   tileGame(st, it, done, parts, [], line, line, face);
   cue(line);
 };
@@ -551,7 +551,7 @@ EX.gap = (st, it, done) => {
   const s = it.w, [pre, post] = gapSplit(s) || [s.en + ' ', ''], right = { en:s.gap }, opts = shuffle([right, ...s.no.map(en=>({en}))]);
   it.ans = right;
   st.appendChild(prompt('איזו מילה חסרה במשפט?', '', coach('gap')));
-  st.appendChild(h('div','gpic', s.e));
+  st.appendChild(h('div','gpic', picOf(s)));
   const line = h('div','readme en sent gapline', `${esc(pre)}<span class="blank"></span>${esc(post)}`); st.appendChild(line);
   if(s.a) st.appendChild(h('div','reply en', '— ' + esc(s.a)));
   const grid = h('div','choices c3 gapw'); st.appendChild(grid);
@@ -580,7 +580,7 @@ EX.chat = (st, it, done) => {
    the others, and one button opens or closes them all */
 function storyCard(T, he){
   const c = h('div', 'story' + (T.mail ? ' mail' : ''));
-  const hd = h('button', 'shead', `<span class="sicon">${T.icon}</span><span class="stitle en">${esc(T.title)}</span>`); hd.type = 'button';
+  const hd = h('button', 'shead', `<span class="sicon">${picOf({ e:T.icon }, true)}</span><span class="stitle en">${esc(T.title)}</span>`); hd.type = 'button';
   hd.onclick = ()=>{ SFX.tap(); say(T.title); }; c.appendChild(hd);
   const rows = T.lines.map(([en, heT])=>{ const b = h('button', 'sl', `<span class="en">${esc(en)}</span>`); b.type = 'button';
     b.onclick = ()=>{ SFX.tap(); c.querySelectorAll('.sl.on').forEach(x=>x.classList.remove('on')); b.classList.add('on'); say(en); };
@@ -599,11 +599,11 @@ function storyCard(T, he){
 EX.hear = (st, it, done) => {
   const T = STORIES[it.story], all = T.lines.map(l=>l[0]).join(' ') + ' ' + it.ask;
   st.appendChild(prompt(G('הקשב 👂 ובחר את התמונה הנכונה','הקשיבי 👂 ובחרי את התמונה הנכונה')));
-  const c = h('div','story hearcard' + (T.mail ? ' mail' : ''), `<div class="shead"><span class="sicon">${T.icon}</span><span class="stitle en">${esc(T.title)}</span></div>`), sb = sayButton(all);
+  const c = h('div','story hearcard' + (T.mail ? ' mail' : ''), `<div class="shead"><span class="sicon">${picOf({ e:T.icon }, true)}</span><span class="stitle en">${esc(T.title)}</span></div>`), sb = sayButton(all);
   sb.classList.add('mid'); c.appendChild(sb); st.appendChild(c);
   const rm = h('button','readme en sent', esc(it.ask)); rm.type = 'button'; rm.onclick = ()=>{ SFX.tap(); say(it.ask); }; st.appendChild(rm);
   const grid = h('div','choices hear'); st.appendChild(grid);
-  choices(grid, shuffle(it.opts.slice()), it.ans, o=>o.e, null, b=>success(b, null, {fly:flyE()}), ()=>tryAgain(), done);
+  choices(grid, shuffle(it.opts.slice()), it.ans, o=>picOf(o), null, b=>success(b, null, {fly:flyE()}), ()=>tryAgain(), done);
   cue(all);
 };
 /* story: read it (no star), then on to its questions */
@@ -630,7 +630,7 @@ function yesnoTF(st, it, done){
   const w = it.w, isYes = 'yes' in it ? it.yes : Math.random()<0.5, shown = it.shown || (isYes ? w : picOpts(w)[1]);
   it.isYes = isYes;      // the right answer, for the tests (the picture alone does not tell it: a scene's text is its two emoji)
   st.appendChild(prompt(it.story ? 'לפי הסיפור: זה נכון?' : G('קרא את המשפט. הוא מתאים לתמונה?','קראי את המשפט. הוא מתאים לתמונה?'), '', coach('yesno', it.story ? 'st' : 'tf')));
-  st.appendChild(h('div', 'bigpic tfpic', shown.e));
+  st.appendChild(h('div', 'bigpic tfpic', picOf(shown)));
   st.appendChild(h('div', 'readme en sent', esc(w.en)));
   const yn = h('div','yn');
   yn.innerHTML = `<button class="btn yes"><span class="e">👍</span><span class="en">Yes</span></button><button class="btn no"><span class="e">👎</span><span class="en">No</span></button>`;

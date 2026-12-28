@@ -598,7 +598,7 @@ EX.robot = (st, it, done) => {
   const w = it.w; const cmd = w.cmd || `${cap(w.en)}!`;
   st.appendChild(prompt(G('רובי אומר... עכשיו עשה את זה בגוף! 🤖','רובי אומר... עכשיו עשי את זה בגוף! 🤖'), '', coach('robot')));
   const cmdHe = (S.gender==='f' ? CMD_HE_F[w.en] : CMD_HE[w.en]) || w.he;
-  st.appendChild(h('div','simon', `${robiSVG('dance')}<div class="cmd en">${cmd}</div><div class="pic">${w.e}</div><div>${cmdHe}</div>`));
+  st.appendChild(h('div','simon', `${typeof sceneOn==='function' && sceneOn() ? '' : robiSVG('dance')}<div class="cmd en">${cmd}</div><div class="pic">${picOf(w)}</div><div>${cmdHe}</div>`));      // in a scene the big Robi does it himself (scenes.js, mood 'act')
   st.appendChild(sayButton(cmd));
   const ok = h('button','btn btn-go btn-wide','עשיתי! ✅');
   ok.onclick = async ()=>{ ok.disabled=true; SFX.good(); confetti(20); toast('good', `<span class="big">🤩</span><span><span class="en">Great job!</span>כל הכבוד!</span>`); await say('Great job!'); await wait(300); done(true); };

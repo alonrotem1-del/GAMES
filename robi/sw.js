@@ -8,8 +8,10 @@ const CACHE = 'robi-web-v13', VOICES = 'robi-web-voice', NEXT = CACHE + '-next';
 const DONE = 'whole-set';      // written last into NEXT: without it the set was cut in the middle
 const FONTS = [500, 600, 700].flatMap(w => [`fredoka-hebrew-${w}`, `fredoka-latin-${w}`]).concat('varela-round-hebrew-400', 'varela-round-latin-400')
   .map(f => `fonts/${f}-normal.woff2`).concat('fonts/OFL-Fredoka.txt', 'fonts/OFL-VarelaRound.txt');
-const CORE = ['./', 'index.html', 'fonts.css', 'app.css', 'creatures.css', 'slime.css', 'parents.css', 'tour.css', 'scenes.css', 'check.js', 'core.js', 'rewards.js', 'creatures.js',
-  'english.js', 'english-levels.js', 'math.js', 'scenes.js', 'slime.js', 'tour.js', 'keep.js', 'parents.js', 'privacy.html', 'licenses.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'voice/index.js', 'voice/he.js'].concat(FONTS);
+const CORE = ['./', 'index.html', 'fonts.css', 'app.css', 'creatures.css', 'slime.css', 'parents.css', 'tour.css', 'scenes.css', 'scenes-maths.css', 'check.js', 'core.js', 'rewards.js', 'creatures.js',
+  'english.js', 'english-levels.js', 'math.js', 'scenes.js', 'scenes-maths.js', 'looks-a.js', 'looks-b.js', 'looks-maths.js',
+  'art-animals.js', 'art-home.js', 'art-people.js', 'art-doing.js', 'art-things.js', 'art-signs.js',
+  'slime.js', 'tour.js', 'keep.js', 'parents.js', 'privacy.html', 'licenses.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'voice/index.js', 'voice/he.js'].concat(FONTS);
 /* the recorded Hebrew index is saved when there is one: without it the game uses the device's Hebrew voice, so it never stops the install */
 const OPTIONAL = ['voice/he.js'];
 const NET_WAIT = 2500;         // ms a page waits for the network before the saved game opens instead
