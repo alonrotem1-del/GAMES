@@ -236,7 +236,7 @@ function sceneDraw(el){
   front.innerHTML = `<defs>${G(c, hz - 30*k, hz + 90*k, look.far)}${G(d, hz + 10*k, hz + 190*k, look.mid)}${G(e, hz + 90*k, h, look.near)}</defs>
     <path d="${scRidge(far, h)}" fill="url(#${c})"/><path d="${scRidge(mid, h)}" fill="url(#${d})"/>${crest(mid, 0, .6)}${look.mids ? `<g class="sc-mids">${look.mids(q)}</g>` : ''}
     <path d="${scRidge(near, h)}" fill="url(#${e})"/>${crest(near, 1, .45)}<path d="${scRidge(fg, h)}" fill="${look.fg}"/>${crest(fg, 2, .35)}${look.fgs ? `<g class="sc-front">${look.fgs(q)}</g>` : ''}`;
-  el.style.setProperty('--sk', k); el.style.setProperty('--hz', hz + 'px');
+  el.style.setProperty('--sk', k); el.style.setProperty('--hz', hz + 'px'); if(el.parentElement) el.parentElement.style.setProperty('--sc-fg', look.fg);      // the ground in front: a long page's button stands on it
 }
 /* ---------- which landscape ----------
    English: the world's own; a level-2 or level-3 world with none of its own takes the one of the level-1 world it is drawn like (its .look). The stages between the
