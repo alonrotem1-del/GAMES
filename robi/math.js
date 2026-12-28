@@ -1587,7 +1587,7 @@ function numpad(st, p, cb, fields, layout, check){
   let active = Math.max(0, fields.findIndex(f=>!f.hide)), locked = false;
   const paint = () => boxes.forEach((b,i)=>{ b.classList.toggle('on', i===active); b.querySelector('.v').textContent = vals[i] || (fields[i].ph||'?'); b.classList.toggle('ph', !vals[i]); b.classList.toggle('stale', stale[i] && !!vals[i]); });
   fields.forEach((f,i)=>{
-    const b = h('button','fbox '+(f.cls||''), `${f.label?`<small>${f.label}</small>`:''}<span class="v"></span>`); b.type='button';
+    const b = h('button','fbox '+(f.cls||''), `${f.label?`<small>${f.label}</small>`:''}<span class="v"></span>`); b.type='button'; if(/^(num|den)$/.test(f.cls)) b.title = f.cls==='num' ? 'מונה' : 'מכנה';      // (empty, they had no name for a screen reader)
     b.onclick=()=>{ if(locked) return; active=i; SFX.tap(); paint(); };
     boxes.push(b);
   });

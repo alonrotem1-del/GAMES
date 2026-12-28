@@ -1582,7 +1582,7 @@ function kickGame(st, opts){
     goal.classList.add('shake');
   };
   opts.items.forEach(o => {
-    const b = h('button','target', opts.render(o)); b._o = o; b.setAttribute('aria-label','לכוון לכאן'); els.push(b);
+    const b = h('button','target', opts.render(o)); b._o = o; if(!b.textContent.trim()) b.setAttribute('aria-label','לכוון לכאן'); els.push(b);      // (its name is what stands on it)
     b.onclick = async () => {
       if(busy || locked || b.disabled) return; busy = true;
       if(opts.isRight(o)){
