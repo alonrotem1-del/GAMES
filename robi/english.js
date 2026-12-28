@@ -504,9 +504,9 @@ EX.bubbles = (st, it, done) => {
   opts.forEach((o,i)=>{
     const b = h('button','bub', `<span>${picOf(o, true)}</span>`); b._o=o; els.push(b);
     const d = 7 + Math.random()*3;
-    b.style.left = `calc((100% - 98px) * ${slots[i]} + 2px)`;
+    b.style.left = `calc((100% - var(--bub,94px) - 4px) * ${slots[i]} + 2px)`;      // --bub: the bubble's size, where the scene has bigger ones
     b.style.setProperty('--d', d+'s'); b.style.setProperty('--delay', (-(0.12 + i*0.2 + Math.random()*0.05)*d)+'s');
-    if(reduced){ b.style.bottom = (30+ (i%2)*120)+'px'; }
+    if(reduced){ b.style.bottom = (12 + Math.round(slots[i]*3)%2*40)+'%'; }      // (no rising: neighbours at two heights, apart)
     b.onclick = async ()=>{
       if(locked || b.disabled) return;
       if(o===w){ locked=true; setPowers({}); SFX.pop(); b.classList.add('popped'); await success(b, null, {fly:flyE()}); done(wrong===0); }

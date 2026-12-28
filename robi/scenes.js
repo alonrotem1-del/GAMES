@@ -113,7 +113,8 @@ function sceneRobi(){
   if(!SCENE) return '';
   const p = S || {}, c = (COLORS[p.color] || COLORS.blue)[0], dk = scMix(c, '#0d1f6e', .3), lt = scMix(c, '#ffffff', .36), hk = p.hat || 'none', fk = p.face || 'none', g = scId('r'), g2 = scId('r');
   requestAnimationFrame(() => sceneMoon());      // once this exercise is laid out
-  const it = L && L.items[L.i], mood = it && SC_MOOD[it.t.replace(/4$/, '')] || 'happy', act = mood==='act' ? ` act-${String(it.w.en).replace(/\W/g, '')}` : '';
+  const it = L && L.items[L.i], sc = document.querySelector('#app > .lscene'); if(sc && it) sc.dataset.x = it.t + (it.tf ? ' tf' : '') + (it.ctx!=null ? ' ctx' : '');      // which exercise is on: its layout (scenes.css)
+  const mood = it && SC_MOOD[it.t.replace(/4$/, '')] || 'happy', act = mood==='act' ? ` act-${String(it.w.en).replace(/\W/g, '')}` : '';
   const arm = (cls, x, a, len) => `<g class="p ${cls}"><g transform="rotate(${a} ${x} 101)"><rect x="${x-8}" y="95" width="16" height="${len}" rx="8" fill="${c}"/><circle cx="${x}" cy="${95+len-6}" r="9.5" fill="${lt}"/></g></g>`;
   const down = (cls, x) => `<g class="p ${cls}"><rect x="${x-8}" y="95" width="16" height="34" rx="8" fill="${c}"/><circle cx="${x}" cy="126" r="8.8" fill="${lt}"/></g>`;
   const eye = x => `<ellipse cx="${x}" cy="54" rx="8.4" ry="9" fill="#7ff5ff"/><g class="pup"><ellipse cx="${x}" cy="54" rx="4.1" ry="4.8" fill="#1c7fa6" opacity=".55"/><circle cx="${x+1.8}" cy="51" r="2.7" fill="#fff"/></g>`, arc = (cls, y) => x => `<path class="p ${cls}" d="M${x-8} ${y[0]} Q${x} ${y[1]} ${x+8} ${y[0]}" stroke="#7ff5ff" stroke-width="5" stroke-linecap="round" fill="none"/>`, joy = arc('e-joy', [57, 44]), shut = arc('e-shut', [52, 62]);
