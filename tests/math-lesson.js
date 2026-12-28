@@ -254,7 +254,7 @@ const errs = [], fail = m => { if(errs.length < 40) console.log('✗', m); errs.
   });
   await check('the button of an example', async () => {
     // in view over the longest example on every screen, and nothing of the example shows under it
-    for(const [w, ht] of [[320, 568], [393, 851], [820, 1086], [1180, 726]]){ await p.setViewportSize({ width:w, height:ht }); await wait(200);
+    for(const [w, ht] of [[320, 568], [393, 851], [820, 1086], [1180, 726], [1180, 820]]){ await p.setViewportSize({ width:w, height:ht }); await wait(200);
       const r = await p.evaluate(async () => { S.grade = 3; const out = []; for(const [id, o] of [['g2.col', { lo:1 }], ['g3.col', { lo:1, again:true, help:1, lvl:3 }], ['g4.vmul', { lo:1, again:true, lvl:2 }], ['g1.word', { lo:1 }]]){ document.querySelectorAll('.overlay').forEach(x => x.remove()); runLesson({ id:'t', kind:'mlearn', grade:3, skill:id }, [{ t:'mexample', skill:id, noStar:true, ...o }], { finish(){}, back(){} });
           await new Promise(r => setTimeout(r, 450)); const b = document.querySelector('.stage .btn-go').getBoundingClientRect(), s = document.getElementById('stage'), at = document.elementFromPoint(b.left + b.width/2, b.bottom + 6); s.scrollTop = 9999; await new Promise(r => setTimeout(r, 30)); const c = document.querySelector('.excard').getBoundingClientRect(), b2 = document.querySelector('.stage .btn-go').getBoundingClientRect();
           out.push([id, b.top > 0 && b.bottom <= innerHeight, !(at && at.closest('.excard')), c.bottom <= b2.top + 2]); } L = null; hub(); return out; });

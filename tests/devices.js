@@ -2,7 +2,7 @@
 const GAME = 'file://' + require('path').join(__dirname, '..', 'robi', 'index.html');
 const { chromium } = require('playwright'), { touch, IPAD, IPAD_SIDE } = require('./lib/device.js');
 const OUT = require('path').join(__dirname, 'out', 'devices'); require('fs').mkdirSync(OUT, {recursive:true});
-const SIZES = { small:{width:360,height:640}, phone:{width:405,height:760}, big:{width:412,height:915}, tablet:{width:800,height:1280}, ipad:IPAD, ipadside:IPAD_SIDE };
+const SIZES = { small:{width:360,height:640}, phone:{width:405,height:760}, big:{width:412,height:915}, tablet:{width:800,height:1280}, ipad:IPAD, ipadside:IPAD_SIDE, ipadapp:{width:1180,height:820,screen:{width:1180,height:820}} };      // ipadapp: opened from its icon, with no bars of the browser
 const SCREENS = {
   '01-profiles': async p => { await p.evaluate(()=>splash()); },
   '02-hub':      async p => { await p.click('.pbtn'); await p.waitForSelector('.hub'); },
@@ -94,7 +94,7 @@ const MATH_SCREENS = {
 /* a grade-א׳ picture on small and big phones and on an iPad in Safari, held both ways (the bars take part of the screen): a rod is ten cubes, as
    high as ten single ones, and the apples stand in the order of the sum, the plus never alone at the end of a row */
 const PIC_SIZES = { w320:{ viewport:{width:320,height:568} }, w390:{ viewport:{width:390,height:664} }, w393:{ viewport:{width:393,height:851} },
-  ipad:{ viewport:{width:820,height:1086}, screen:{width:820,height:1180} }, ipadl:{ viewport:{width:1180,height:726}, screen:{width:1180,height:820} } };
+  ipad:{ viewport:{width:820,height:1086}, screen:{width:820,height:1180} }, ipadl:{ viewport:{width:1180,height:726}, screen:{width:1180,height:820} }, ipadapp:{ viewport:{width:1180,height:820}, screen:{width:1180,height:820} } };
 const pictures = () => { const out = [], box = e => e.getBoundingClientRect(), node = { id:'t', kind:'mlearn', grade:1, skill:'t.pic', unit:MUNITS[1][0] };
   const show = p => { L = null; SK['t.pic'] = { id:'t.pic', name:'ציור', icon:'🧊', gen:() => p }; runLesson(node, [{ t:'math', skill:'t.pic', lvl:1, key:'t.pic', lo:1 }], { finish:()=>{}, back:()=>{}, restart:()=>{} }); };
   for(const [t, o] of [[4, 2], [9, 9]]){ show(num('כמה קוביות יש בסך הכול?', null, t*10+o, { vis:visBlocks(t, o), hint:'x', sol:['x'] }));
@@ -176,7 +176,7 @@ const lines = () => { const n = (el, from) => { const r = document.createRange()
    the players' list with 0-8 children, every button of it reachable; the end of every kind of lesson, its buttons in view with no scrolling and a
    bonus drawn "+5", its plus on the left; on a phone, the start bubble inside the map at every stage of level 1, boy and girl, with its tail on the
    stage; the rocket never on the X; a third short answer in the middle; and on an iPad upright, a lesson, the maps and the home screen from edge to edge */
-const TIGHT = { w320:{width:320,height:568}, w360:{width:360,height:640}, iphone:{width:390,height:664}, phone:{width:393,height:851}, side:{width:851,height:393,screen:{width:1180,height:820}}, ipad:IPAD, ipadside:IPAD_SIDE };
+const TIGHT = { w320:{width:320,height:568}, w360:{width:360,height:640}, iphone:{width:390,height:664}, phone:{width:393,height:851}, side:{width:851,height:393,screen:{width:1180,height:820}}, ipad:IPAD, ipadside:IPAD_SIDE, ipadapp:{width:1180,height:820,screen:{width:1180,height:820}} };      // ipadapp: opened from its icon, with no bars of the browser
 const listCheck = n => { const N = ['נועם','יעל','איתי','נועה-לי','בנימין','דני','אבשלום הגדול','מאיה'], keep = STORE.profiles;
   STORE.profiles = N.slice(0, n).map((name, i) => newProfile({ name, grade:1 + i % 6, stars:340 * i })); splash();
   const s = document.querySelector('.splash'), all = [...s.querySelectorAll('button')], bad = all.filter(b => { b.scrollIntoView({ block:'nearest' }); const r = b.getBoundingClientRect(); return r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1; }).map(b => b.textContent.slice(0, 16));
