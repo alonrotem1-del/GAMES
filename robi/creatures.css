@@ -39,8 +39,8 @@
 .crnest b{font-family:var(--display);font-size:20px;line-height:1.1}
 .crnest small{font-size:15px;color:var(--ink-soft);line-height:1.2;text-align:center}
 .crnest.egg{background:var(--sky-lift);border-color:var(--sky-line);box-shadow:0 4px 0 var(--sky-deep);color:var(--fg);min-height:180px;justify-content:center}
-.crnest.egg .cregg{width:70px;height:88px;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;display:grid;place-items:center;font-family:var(--display);font-size:36px;font-weight:700;color:var(--fg);
-  background:repeating-linear-gradient(45deg,var(--lilac) 0 9px,var(--lilac-deep) 9px 18px);border:3px solid var(--paper)}
+.crnest.egg .cregg{width:70px;height:88px;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;display:grid;place-items:center;font-family:var(--display);font-size:36px;font-weight:700;color:var(--ink);
+  background:repeating-linear-gradient(45deg,var(--lilac) 0 9px,#9787f4 9px 18px);border:3px solid var(--paper)}
 .crnest.egg small{color:var(--fg-soft)}
 .crnest.hop .crn-art{animation:crhop .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes crhop{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-14px) scale(1.06,.94)}100%{transform:translateY(0) scale(1)}}
@@ -75,7 +75,7 @@
 .crnest.shegg .cregg{background:repeating-linear-gradient(45deg,#ffd23f 0 9px,#e0a500 9px 18px);font-size:30px}
 /* teaching a creature, and "בחן את ההורים" (creatures.js) */
 .teachbtn,.quizbtn{width:min(100%,340px)}
-.teachbtn small{color:var(--sun)}
+.teachbtn small{background:var(--sun);color:var(--on-sun);border-radius:99px;padding:2px 9px;font-size:.8em}
 .quizbtn{margin-top:10px;width:100%}
 .overlay.teach{--ov:rgba(11,12,59,.78);justify-content:center;overflow-y:auto}
 .teach-card{width:100%;max-width:420px;background:var(--paper);color:var(--ink);border-radius:26px;padding:18px 16px;display:grid;justify-items:center;gap:10px;text-align:center;box-shadow:0 6px 0 var(--paper-deep)}
@@ -95,6 +95,7 @@
 .teach-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
 .teach-opts .btn{font-size:26px;min-height:62px;padding:10px 4px;color:var(--ink);background:#fff;box-shadow:inset 0 0 0 2px var(--paper-deep),0 4px 0 var(--paper-deep)}
 .teach-opts .btn.big{font-size:36px}
+.teach-opts .btn:has(.pcb){display:grid;place-items:center;padding:5px 4px}.teach-opts .pcb{width:64px;height:64px}.teach-bub .pcb{width:38px;height:38px;margin-block:-8px;display:inline-block;vertical-align:middle}
 .teach-opts .btn.right{background:var(--mint);color:var(--on-mint);box-shadow:0 4px 0 var(--mint-deep)}
 .teach-opts .btn.wrong{background:var(--coral);color:var(--on-coral)}
 .teach-card .teach-end{font-family:var(--display);font-size:22px;font-weight:700;color:var(--ink)}

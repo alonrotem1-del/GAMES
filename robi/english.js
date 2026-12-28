@@ -258,7 +258,7 @@ function runEnglish(node){ if(node.kind==='place') return runPlace();      // Ro
 /* ---------- the English map: every unit is a planet with its own colour and landscape ---------- */
 const WORLD_LOOK = {   // field colour, darker landscape colour, text colour, landscape kind
   hello:['#ffcf4a','#f0a92a','#3d2600','sun'],      colors:['#ff9fd2','#e86fb4','#4a0f33','rainbow'], animals:['#46c97a','#2e9e5c','#062b16','hills'],
-  football:['#2fae5d','#26954f','#ffffff','pitch'], numbers:['#8f7cf0','#7564e0','#ffffff','digits'],  space:['#4b3aa8','#3a2c88','#ffffff','space'],
+  football:['#2fae5d','#26954f','#04240f','pitch'], numbers:['#8f7cf0','#7564e0','#1c1250','digits'],  space:['#4b3aa8','#3a2c88','#ffffff','space'],
   body:['#ffb59a','#f08d6c','#4a1606','steps'],     food:['#ffa94d','#f08a1f','#3d1d00','picnic'],    family:['#7fd3ff','#4fb3e8','#06324a','houses'],
   actions:['#3fd0c0','#22ada0','#04312c','bounce'], wild:['#f2b94b','#d99a2b','#3b2400','savanna'],   feelings:['#c9a7ff','#a988f0','#2d1660','clouds'],
   go:['#5cc98b','#3fae6f','#06301a','road']
@@ -295,7 +295,7 @@ function englishMap(){
       here = first && first!==road[0] && nodes.includes(first) && !nodes.some(x=>S.done[x.n.id]);      // never on the road's first world: there is nothing before it
     const sec = worldSection({ look: WORLD_LOOK[u.look||u.id], icon:u.icon, title:u.name, sub:`<span class="en">${u.en}</span>`, prog: paid ? '🔒 במשחק המלא' : locked ? 'נפתח בהמשך' : here ? 'מכאן ⬇️' : d+'/'+learn.length, locked,
       nodes: nodes.map(x => { const n = x.n; return { id: n.id,
-        face: n.kind==='learn' ? u.words[n.idx[0]].e : n.kind==='challenge' ? '🏆' : n.kind==='snd' ? `<span class="en">${SND[n.group].face}</span>` : n.kind==='story' ? '📜' : `<span class="en">${ABC_GROUPS[n.group].join('')}</span>`,
+        face: n.kind==='learn' ? wordPic(u.words[n.idx[0]]) : n.kind==='challenge' ? '🏆' : n.kind==='snd' ? `<span class="en">${SND[n.group].face}</span>` : n.kind==='story' ? '📜' : `<span class="en">${ABC_GROUPS[n.group].join('')}</span>`,
         cls: n.kind==='challenge' ? 'boss' : n.kind==='abc' ? 'abc' : n.kind==='snd' ? 'abc snd' : n.kind==='story' ? 'story' : '', done: !!S.done[n.id], cur: x.k===lv && x.i===cur && freeStage(n), lock: after(x) || !freeStage(n) && !S.done[n.id], paid: !freeStage(n) && !S.done[n.id], rate: (S.rate||{})[n.id], gold: gm[n.id],
         aria: n.kind==='abc' ? 'אותיות' : n.kind==='snd' ? 'צלילים' : n.kind==='story' ? 'סיפור' : n.kind==='challenge' ? 'אתגר '+u.name : 'שיעור '+u.name,
         go: ()=>runEnglish(n), lockMsg: 'קודם מסיימים את השלב המסומן' }; }) });
@@ -325,9 +325,9 @@ function englishFinish(L){
   const words = n.kind==='learn' ? n.idx.map(i=>unitOf(n).words[i]) : n.kind==='snd' ? SND[n.group].words.map(en=>WORDMAP.get(en)) : [];
   const coplay = (n.kind==='challenge' || (n.kind==='learn' && firstTime && n.idx[0]===0)) ? unitOf(n).home : null;
   let chips = '';
-  if(words.length) chips = `<div class="chips">${words.map(w=>w.kind==='s' ? `<button class="chip s" data-w="${esc(w.en)}">${w.e} <span class="en">${esc(w.en)}</span></button>`      // a level-3 sentence
-    : `<button class="chip" data-w="${w.en}">${w.e} <span class="en">${w.en}</span></button>`).join('')}</div>`;
-  if(n.kind==='abc') chips = `<div class="chips" dir="ltr">${ABC_GROUPS[n.group].map(Lt=>`<button class="chip" data-l="${Lt}"><span class="en">${Lt}${Lt.toLowerCase()}</span> ${LETTERS[Lt][1]}</button>`).join('')}</div>`;
+  if(words.length) chips = `<div class="chips">${words.map(w=>w.kind==='s' ? `<button class="chip s" data-w="${esc(w.en)}">${wordPic(w)} <span class="en">${esc(w.en)}</span></button>`      // a level-3 sentence
+    : `<button class="chip" data-w="${w.en}">${wordPic(w)} <span class="en">${w.en}</span></button>`).join('')}</div>`;
+  if(n.kind==='abc') chips = `<div class="chips" dir="ltr">${ABC_GROUPS[n.group].map(Lt=>`<button class="chip" data-l="${Lt}"><span class="en">${Lt}${Lt.toLowerCase()}</span> ${wordPic({ en:LETTERS[Lt][0], e:LETTERS[Lt][1] })}</button>`).join('')}</div>`;
   if(n.kind==='story'){ const T = STORIES[n.group];      // the story read: its title, a tap says it
     chips = `<div class="chips"><button class="chip s" data-w="${esc(T.title)}">📜 <span class="en">${esc(T.title)}</span></button></div>`; }
   const spoke = celebrate({ stars:got, title:'<span class="en">You did it!</span><br><span class="sub">הצלחת!</span>', sticker, stickerSmall: !!sticker && n.kind!=='story' && (sticker.length>2 || n.kind==='snd' && /[a-z]/.test(sticker)),
@@ -348,7 +348,7 @@ function album(tab, back){
   clearFx(); back = back || englishMap;
   app.innerHTML = ''; app.appendChild(topbar('האלבום שלי', back));
   app.insertAdjacentHTML('beforeend', `<div class="tabs pad"><button id="t1" class="${tab==='stickers'?'on':''}">📒 אנגלית</button><button id="t3" class="${tab==='math'?'on':''}">📒 חשבון</button><button id="t2" class="${tab==='words'?'on':''}">🔤 המילים שלי</button></div>
-    <div class="panel pad" id="pn"></div>`);
+    <div class="panel pad wide p-album" id="pn"></div>`);
   document.getElementById('t1').onclick = ()=>album('stickers', back);
   document.getElementById('t2').onclick = ()=>album('words', back);
   document.getElementById('t3').onclick = ()=>album('math', back);
@@ -396,7 +396,7 @@ function album(tab, back){
     UNITS.concat(UNITS2, [SND_UNIT]).forEach(u=>{      // grouped by world, in the road's order (the sounds' own words last)
       const ws = u.words.filter(w=>S.words[w.en]&&S.words[w.en].s>0); if(!ws.length) return;
       const g = h('div','wgroup', `<h3>${u.icon} ${u.name}</h3>`); const l=h('div','wlist');
-      ws.forEach(w=>{ const s=S.words[w.en].s; const b=h('button','wrow', `<span class="e">${w.e}</span><span class="he">${w.he}</span><span class="en">${w.en}</span><span class="lvl">${[1,2,3,4,5].map(i=>`<i class="${i<=s?'on':''}"></i>`).join('')}</span>`);
+      ws.forEach(w=>{ const s=S.words[w.en].s; const b=h('button','wrow', `<span class="e">${wordPic(w)}</span><span class="he">${w.he}</span><span class="en">${w.en}</span><span class="lvl">${[1,2,3,4,5].map(i=>`<i class="${i<=s?'on':''}"></i>`).join('')}</span>`);
         b.onclick=()=>say(w.en); l.appendChild(b); });
       g.appendChild(l); pn.appendChild(g);
     });
@@ -413,6 +413,11 @@ const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
 
 /* a word's picture in an exercise: its emoji, or its framed drawing in a world that has a scene (scenes.js; bare: with no frame) */
 const picOf = (w, bare) => typeof scenePic==='function' ? scenePic(w, bare) : w.e;
+/* the same drawing outside a lesson, where there is no scene: in the album, on the map, on the home card, at the end of a lesson. With no frame; the emoji for a word with no drawing */
+function wordPic(w){
+  if(typeof scenePic!=='function' || SCENE) return picOf(w, true);
+  try { SCENE = {}; return scenePic(w, true); } finally { SCENE = null; }
+}
 function introCards(st, it, done, list, render){
   let k = 0;
   const show = () => {

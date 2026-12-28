@@ -16,8 +16,10 @@
    (k) the hub's tiles: every name in one line; the pet as big on its tile whatever its stage, and inside it (a grown pet's sparkle too)
    (l) the tab row: all six tabs in view on a phone, none under 44 px; each tab's picture is its tile's (the aids' bulb, the ship's porthole)
    (m) the open part's tab does nothing: tapped, the screen and its Back stay (the slime lab opened from the creatures' home goes back there)
-   (n) the hub's six tiles are in view with no scrolling on a tablet; a pack is one low row (under 70 px), so the child's cards are near; the wardrobe
-       shows what the child has the stars for in full colour, and only the rest dimmed; a price on yellow has a dark drawn star, not the yellow emoji
+   (n) the hub's six tiles are in view with no scrolling on a tablet; a pack is one low row (under 70 px), so the child's cards are near; the
+       wardrobe's three states, all in full colour: a yellow price for what the child has the stars for; a muted price and a bar (as long as the
+       child's part of the price) for what is still too dear; a mint outline and a tick for what is his; a price on yellow has a dark drawn star,
+       not the yellow emoji. The same three states on the ship's, the packs' and the aids' shelves
    Usage: node shop-hub.js   (prints "shop hub ok" when every check passes) */
 const path = require('path');
 const { chromium } = require('playwright'), { touch, IPAD, IPAD_SMALL, IPAD_SIDE } = require('./lib/device.js');
@@ -316,13 +318,17 @@ const sideways = () => { const W = innerWidth, out = [], de = document.documentE
       ({ ctx, p } = await open(vp, 'ball', false)); const sz = `${vp.width}x${vp.height}`;
       const n = await p.evaluate(async () => { const o = {}; shop('cards'); await document.fonts.ready;
         const rows = [...document.querySelectorAll('.packbtn')]; o.rows = rows.length; o.tall = Math.round(Math.max(...rows.map(r => r.getBoundingClientRect().height)));
-        S.stars = 60; shop('robi'); const it = [...document.querySelectorAll('.sitem')].map(b => { const m = b.querySelector('.mini'); return { cls:b.className, cost:+(b.querySelector('.cost').textContent.match(/\d+/) || [0])[0],
-          op:+getComputedStyle(b).opacity * (m ? +getComputedStyle(m).opacity : 1) }; }).filter(x => x.cost);
-        o.can = it.filter(x => x.cost <= 60 && (x.op < 1 || !/ can/.test(x.cls))).length; o.not = it.filter(x => x.cost > 60 && (x.op === 1 || / can/.test(x.cls))).length; o.kinds = [it.filter(x => x.cost <= 60).length, it.filter(x => x.cost > 60).length];
+        S.stars = 60; const all = [], YEL = 'rgb(255, 201, 60)', MINT = 'rgb(56, 216, 143)';
+        for(const t of ['robi', 'ship', 'cards', 'power']){ shop(t); all.push(...[...document.querySelectorAll('.sitem, .shrow, .packbtn, .prow')].map(b => { const m = b.querySelector('.mini'), tag = b.querySelector('.ptag, .prow .btn'), bar = b.querySelector('.nbar i'), S1 = getComputedStyle(b);
+          let dim = 1, flt = 0; for(const e of [b, m].filter(Boolean)){ dim *= +getComputedStyle(e).opacity; flt += getComputedStyle(e).filter !== 'none' ? 1 : 0; }
+          return { t, dim:dim < 1 || flt > 0, cost:tag ? +tag.textContent.match(/\d+/)[0] : 0, yellow:!!tag && getComputedStyle(tag).backgroundColor === YEL, bar:bar ? parseFloat(bar.style.width) : null, tick:!!b.querySelector('.otick'), mint:S1.boxShadow.includes(MINT) }; })); }
+        const can = all.filter(x => x.cost && x.cost <= 60), near = all.filter(x => x.cost > 60), own = all.filter(x => !x.cost);
+        o.kinds = [can.length, near.length, own.length]; o.dim = all.filter(x => x.dim).length; o.can = can.filter(x => !x.yellow || x.bar != null || x.tick || x.mint).length;
+        o.near = near.filter(x => x.yellow || x.bar == null || Math.abs(x.bar - 6000/x.cost) > 1 || x.tick || x.mint).length; o.own = own.filter(x => !x.tick || !x.mint).length;
         S.stars = 900; const star = []; for(const t of ['cards', 'robi', 'power', 'ship']){ shop(t); star.push(...document.querySelectorAll('.packbtn .pc, .sitem.can .cost, .prow .btn-sun')); }
         o.star = star.length; o.emoji = star.filter(e => /⭐/.test(e.textContent) || !e.querySelector('.price svg')).length; return o; });
       if(n.rows !== 7 || n.tall >= 70) fail(`(n) ${sz}: ${n.rows} packs, the tallest row ${n.tall}px`);
-      if(n.can || n.not || !n.kinds[0] || !n.kinds[1]) fail(`(n) ${sz}: the wardrobe: ` + JSON.stringify(n));
+      if(n.can || n.near || n.own || n.dim || n.kinds.some(x => !x)) fail(`(n) ${sz}: the shelves' three states: ` + JSON.stringify(n));
       if(!n.star || n.emoji) fail(`(n) ${sz}: ${n.emoji} of ${n.star} prices on yellow with no dark star`);
       await ctx.close();
     }

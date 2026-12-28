@@ -26,27 +26,29 @@
   box-shadow:inset 0 -5px 0 rgba(40,20,90,.22),0 0 0 3px var(--paper),0 0 0 5px transparent;transition:transform .1s}
 .sl-chip::after{content:"";position:absolute;left:24%;top:18%;width:30%;height:20%;border-radius:50%;background:rgba(255,255,255,.75);transform:rotate(-25deg)}
 .sl-chip[aria-pressed=true]{box-shadow:inset 0 -5px 0 rgba(40,20,90,.22),0 0 0 3px var(--paper),0 0 0 6px var(--ink);transform:scale(1.06)}
-.sl-chip.locked{filter:saturate(.55) brightness(.95)}
-.sl-chip .sl-lock{position:absolute;inset:0;display:grid;place-items:center;z-index:1}
-.sl-chip .sl-lock svg{width:20px;height:20px;opacity:.7}
-.sl-chip .sl-price{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font:600 13px var(--display);color:var(--sun-deep);white-space:nowrap}
-.sl-chips:has(.locked){padding-bottom:14px}
+/* what is not bought yet: in full colour, its price under it (rewards.js priceTag: yellow with the stars for it, else quiet with a thin bar) */
+.sl-panel,.ws-card{--few:#ece2cf}
+.sl-panel .ptag.few,.ws-card .ptag.few{color:#5b5580;box-shadow:inset 0 0 0 1.5px #d6c8ab}
+.sl-panel .ptag.few .ic path,.ws-card .ptag.few .ic path{fill:#a86f00}
+.sl-panel .nbar,.ws-card .nbar{background:#d9cdb6}.sl-panel .nbar i,.ws-card .nbar i{background:var(--sun-deep)}
+.sl-chip .sl-price{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.sl-chip .ptag{font-size:14px;padding:1px 7px}.sl-chip .nbar{width:36px;height:5px;margin-top:3px}
+.sl-chips:has(.locked){row-gap:38px;padding-bottom:32px}
 .sl-chip:active{transform:scale(.92)}
 .sl-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .sl-col{display:grid;gap:10px;width:100%}
-.sl-btn{min-height:48px;border:none;border-radius:16px;padding:8px 18px;font-family:var(--display);font-weight:700;font-size:18px;background:var(--lilac);color:var(--ink);box-shadow:0 4px 0 var(--lilac-deep);transition:transform .08s}
+.sl-btn{min-height:48px;border:none;border-radius:16px;padding:8px 18px;font-family:var(--display);font-weight:700;font-size:18px;background:var(--lilac);color:var(--ink);box-shadow:0 4px 0 var(--lilac-deep),inset 0 0 0 2px var(--lilac-deep);transition:transform .08s}
 .sl-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--lilac-deep)}
-.sl-btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--paper-deep)}
+.sl-btn.ghost{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px #8783b4}
 .sl-btn.save{background:var(--mint);color:var(--on-mint);box-shadow:0 4px 0 var(--mint-deep)}
 .sl-btn.danger{background:var(--coral);color:var(--on-coral);box-shadow:0 4px 0 var(--coral-deep)}
-.sl-btn.off{opacity:.75}
+.sl-btn.off{background:#e3ddf6;box-shadow:0 4px 0 #b9afe6,inset 0 0 0 2px #8783b4}
 .sl-note{font-size:15px;color:var(--ink-soft)}
 .sl-adds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .sl-add{min-height:88px;border:none;border-radius:16px;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--paper-deep);display:grid;justify-items:center;align-content:center;gap:2px;padding:8px 4px;font:15px/1.2 var(--body);transition:transform .08s}
-.sl-add svg{width:32px;height:32px}
+.sl-add svg{width:32px;height:32px}.sl-add .ptag .ic{width:17px;height:17px}
 .sl-add .pr{font-family:var(--display);font-weight:600;color:var(--ink-soft);font-size:15px}
-.sl-add.locked .pr{color:var(--sun-deep)}
-.sl-add.locked svg{filter:saturate(.6)}
+.sl-add .ptag{color:var(--on-sun);margin-top:2px}
 .sl-add[aria-pressed=true]{background:color-mix(in srgb,var(--mint) 22%,#fff);box-shadow:inset 0 0 0 3px var(--mint)}
 .sl-add[aria-pressed=true] .pr{color:var(--mint-deep)}
 .sl-add:active{transform:scale(.95)}
@@ -89,7 +91,7 @@
 .ws-opt .ws-e{font-size:30px;line-height:1.1}
 .ws-opt b{font-family:var(--display);font-size:17px}
 .ws-opt small{color:var(--ink-soft);font-size:14px}
-.ws-opt .pr{font-family:var(--display);font-weight:600;color:var(--sun-deep);font-size:15px}
+.ws-opt .pr{font:600 15px var(--display);color:#7a5200}.ws-opt .ptag{color:var(--on-sun);margin-top:2px}
 .ws-opt:active{transform:scale(.95)}
 .ws-res{width:100%;display:grid;place-items:center}
 .ws-res canvas{display:block;width:170px;height:120px}

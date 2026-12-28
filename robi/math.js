@@ -1212,7 +1212,7 @@ function mathMap(g){
 /* the look of each maths world: field colour, darker colour, text colour, landscape */
 const MATH_LOOK = {
   '🔢':['#5ac8f0','#2fa3cf','#06324a','digits'], '➕':['#46c97a','#2e9e5c','#062b16','signs'], '✖️':['#ff9fd2','#e86fb4','#4a0f33','dots'],
-  '🧠':['#8f7cf0','#7564e0','#ffffff','signs'],   '🔑':['#8f7cf0','#7564e0','#ffffff','dots'],  '🍕':['#ffa94d','#f08a1f','#3d1d00','pies'],
+  '🧠':['#8f7cf0','#7564e0','#1c1250','signs'],   '🔑':['#8f7cf0','#7564e0','#1c1250','dots'],  '🍕':['#ffa94d','#f08a1f','#3d1d00','pies'],
   '📊':['#3fd0c0','#22ada0','#04312c','bars'],    '💯':['#3fd0c0','#22ada0','#04312c','bars'],   '📏':['#ffcf4a','#f0a92a','#3d2600','ruler'],
   '🔺':['#ffcf4a','#f0a92a','#3d2600','shapes'],  '📐':['#ffcf4a','#f0a92a','#3d2600','shapes'], '📦':['#ffcf4a','#f0a92a','#3d2600','shapes'],
   '🔷':['#ffcf4a','#f0a92a','#3d2600','shapes'],  '⭕':['#ffcf4a','#f0a92a','#3d2600','shapes'], warm:['#ff9a3c','#e07a1f','#3d1d00','sun'],

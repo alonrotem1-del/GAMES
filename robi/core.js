@@ -1485,7 +1485,7 @@ function worldSection(o){
       if(n.cur){
         const side = p.x > tw/2 ? -1 : 1, rb = h('div','here', robiSVG('bob', S.color, S.hat, S.face));
         rb.style.left = (p.x + side*100 - 40)+'px'; rb.style.top = (p.y-26)+'px'; trail.appendChild(rb);
-        if(!n.label){ const bub = h('div','startbub', (n.id && pausedAt(n.id) ? 'ממשיכים!' : G('התחל!','התחילי!')) + (n.done||n.fresh===false ? '' : ` <span class="sbb">${gain(NEW_STEP_BONUS)}</span>`)); bub.style.top = (p.y-70)+'px'; trail.appendChild(bub);
+        if(!n.label){ const bub = h('div','startbub', (n.id && pausedAt(n.id) ? 'ממשיכים!' : G('התחל!','התחילי!')) + (n.done||n.fresh===false ? '' : ` <span class="sbb">${gain(NEW_STEP_BONUS, true)}</span>`)); bub.style.top = (p.y-70)+'px'; trail.appendChild(bub);
           // the whole bubble stays 8 px inside the world; only its tail goes on pointing at the stage. Placed by its left edge, with no
           // translateX(-50%): the bobbing animation sets transform itself, and pushed the bubble half its width to the side
           const w = bub.offsetWidth/2, off = trail.offsetLeft, x = Math.max(8 + w - off, Math.min(sw - 8 - w - off, p.x));
@@ -2041,7 +2041,7 @@ function splash(){
   </div>`;
   const list = document.getElementById('plist');
   ps.forEach(p=>{
-    const b = h('button','pbtn', `${robiSVG('', p.color, p.hat, p.face)}<span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[p.grade-1]||''} · <span class="gain">⭐ ${+p.stars||0}</span></small></span>`);
+    const b = h('button','pbtn', `${robiSVG('', p.color, p.hat, p.face)}<span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[p.grade-1]||''} · <span class="gain">${ICON.star} ${+p.stars||0}</span></small></span>`);
     b.onclick = ()=>enterProfile(p);
     list.appendChild(b);
   });
@@ -2201,12 +2201,12 @@ function enCard(en){
   if(en.kind==='place') return { subj:'en', node:en, sub:'אנגלית · המגדל של רובי', title:'המגדל של רובי', name:'המגדל של רובי', where:'אנגלית', chips:['🏢'] };      // no level, no test: a climb
   const u = unitOf(en), Pn = levelPath(en.lvl||1);
   if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', name:'מסע האותיות', where:'אנגלית · אותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
-  if(en.kind==='snd'){ const g = SND[en.group]; return { subj:'en', node:en, sub:'אנגלית · צלילים', title:g.name, name:g.name, where:'אנגלית · צלילים', chips:g.words.slice(0,3).map(w=>WORDMAP.get(w).e) }; }
+  if(en.kind==='snd'){ const g = SND[en.group]; return { subj:'en', node:en, sub:'אנגלית · צלילים', title:g.name, name:g.name, where:'אנגלית · צלילים', chips:g.words.slice(0,3).map(w=>wordPic(WORDMAP.get(w))) }; }
   if(en.kind==='story'){ const t = STORIES[en.group]; return { subj:'en', node:en, sub:'אנגלית · סיפור', title:t.he, name:t.he, where:'אנגלית · סיפור', chips:[t.icon,'📜'] }; }      // level 3
   if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר '+wOf(u), name:'האתגר '+wOf(u), where:'אנגלית', chips:['🏆'] };      // (level 3's names are questions: wOf)
   const nth = Pn.filter(p=>p.unit===en.unit && p.kind==='learn').indexOf(en) + 1;
   return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, name:u.name, where:`אנגלית · שיעור ${nth}`,
-    chips: en.lvl===3 ? [u.icon,'💬'] : en.idx.slice(0,4).map(i=>u.words[i].e) };      // level 3's pictures are scenes and counts: the world's own icon
+    chips: en.lvl===3 ? [u.icon,'💬'] : en.idx.slice(0,4).map(i=>wordPic(u.words[i])) };      // level 3's pictures are scenes and counts: the world's own icon
 }
 function mathCard(ma){
   if(ma.kind==='mmix') return { subj:'ma', node:ma, sub:'חשבון · חזרה', title:'תרגול מעורב', name:'תרגול מעורב', where:'חשבון · חזרה', chips:[ICON.review] };
