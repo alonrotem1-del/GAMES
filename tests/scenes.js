@@ -26,7 +26,7 @@ const GAME = 'file://' + ROBI + '/index.html';
 const OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recursive:true });
 const errs = [], fail = m => { if(!errs.includes(m)) errs.push(m); };
 const TIPS = { tour:true, gift:true, team:true, match5:true, slime:true, pet:true, crea:true, v143:true, cele:true, chooser:true, flip:true };
-const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['upright', 820, 1086, 820, 1180], ['side', 1180, 726, 1180, 820]];
+const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['upright', 820, 1086, 820, 1180], ['side', 1180, 726, 1180, 820], ['app', 1180, 820, 1180, 820], ['app2', 1024, 768, 1024, 768], ['appUp', 820, 1180, 820, 1180]];      // app: opened from an icon on the home screen, with no bars of the browser: higher than in Safari
 
 (async () => {
   const browser = await chromium.launch();

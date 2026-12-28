@@ -102,7 +102,7 @@
 }
 @media (min-height:741px) and (orientation:portrait) and (max-width:529px){ .lscene~#stage~.toast{padding:7px 14px;font-size:18px;line-height:1.18} .lscene~#stage~.toast .en{font-size:20px} .lscene~#stage:not(:has(.dock))~.toast{bottom:8px} }
 @media (max-height:740px) and (orientation:portrait){ .lscene~#stage~.toast{top:5px;padding:5px 14px;gap:10px;font-size:16px;line-height:1.18;border-radius:20px} .lscene~#stage~.toast .big{font-size:27px;line-height:1.1} .lscene~#stage~.toast .en{font-size:19px} }      /* no taller than the top bar and the helpers: the question under them stays in view */
-@media (orientation:portrait){ .lscene~#stage:not(:has(.dock))~.sc-ov~.toast,.lscene~#stage~.sc-ov~.toast{top:8px;bottom:auto} }      /* at the end of a lesson the button stands where a line about the last sound would come: it comes in the sky */
+@media (orientation:portrait){ .lscene~#stage:not(:has(.dock))~.sc-ov~.toast,.lscene~#stage~.sc-ov~.toast,.lscene~#stage:not(:has(.dock)):has(> .btn:last-child)~.toast{top:8px;bottom:auto} }      /* where a button stands at the bottom (new words, a story, the end of a lesson) a line comes in the sky, not over it */
 /* a short phone */
 @media (max-height:640px){
   .lscene~.ltop{padding-block:6px 4px} .lscene~.ltop .iconbtn{width:42px;height:42px} .lscene~.pwbar{min-height:32px;padding-bottom:2px}
@@ -113,7 +113,7 @@
 
 /* ---------- a tablet on its side: two parts ---------- */
 @media (orientation:landscape) and (min-width:640px){
-  #app:has(> .lscene){max-width:none;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);--padx:clamp(16px,2.6vw,34px)}
+  #app:has(> .lscene):has(> #stage){max-width:none;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);--padx:clamp(16px,2.6vw,34px)}
   .lscene~.ltop{grid-area:1/1;padding-inline:var(--padx) 14px} .lscene~.pwbar{grid-area:1/2;align-items:center;padding-inline:0 var(--padx);padding-block:0;min-height:0}
   .lscene~#stage{--rw:clamp(130px,min(26vw,var(--H)*.42),340px);--qw:clamp(120px,14.5vw,200px);grid-area:2/1/3/3;grid-template-columns:var(--rw) var(--qw) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto;gap:14px 16px;padding:6px var(--padx) clamp(12px,var(--H)*.04,34px)}
   .lscene~#stage .bubble{grid-area:1/1/2/3;align-self:end;margin-bottom:6px;font-size:clamp(18px,var(--H)*.034,28px);padding:14px 20px} .lscene~#stage .bubble::before{top:100%;bottom:auto;margin:-1px 0 0;inset-inline-start:calc(var(--rw)*.5 - 12px);border:12px solid transparent;border-top:16px solid var(--paper);border-bottom:0}

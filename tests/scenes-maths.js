@@ -16,7 +16,7 @@
 const path = require('path');
 const { chromium } = require('playwright');
 const ROBI = process.env.ROBI_DIR || path.join(__dirname, '..', 'robi'), N = +process.argv[2] || 1, OVER = !!process.env.OVER, ALL = OVER || !!process.env.SIZE || !!process.env.ALL;
-const SIZES = [['small', 320, 568, 320, 568], ['s360', 360, 640, 360, 640], ['phone', 393, 851, 393, 851], ['big', 412, 915, 412, 915], ['upright', 820, 1086, 820, 1180], ['mini', 744, 1026, 744, 1133], ['side', 1180, 726, 1180, 820], ['side2', 1080, 700, 1080, 810]].filter(s => !process.env.SIZE || process.env.SIZE.split(',').includes(s[0]));
+const SIZES = [['small', 320, 568, 320, 568], ['s360', 360, 640, 360, 640], ['phone', 393, 851, 393, 851], ['big', 412, 915, 412, 915], ['upright', 820, 1086, 820, 1180], ['mini', 744, 1026, 744, 1133], ['side', 1180, 726, 1180, 820], ['side2', 1080, 700, 1080, 810], ['app', 1180, 820, 1180, 820], ['app2', 1024, 768, 1024, 768]].filter(s => !process.env.SIZE || process.env.SIZE.split(',').includes(s[0]));
 
 const errs = [], fail = m => { if(!errs.includes(m)) errs.push(m); }, over = {};
 
