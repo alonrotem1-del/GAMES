@@ -172,11 +172,11 @@ const lines = () => { const n = (el, from) => { const r = document.createRange()
   const g = document.querySelector('#h-go small'), tabs = [...document.querySelectorAll('.mtabs button')];
   return { tabs: tabs.map(b=>[b.firstChild.textContent.trim(), n(b.firstChild)]),
     go: g && { text:g.textContent, lines:n(g, true), cut:g.scrollWidth > g.clientWidth + 1 || g.getBoundingClientRect().left < g.closest('button').getBoundingClientRect().left - 1 } }; };
-/* Checks with no pictures, on the tightest sizes (an iPhone and an iPad in Safari too, with its bars):
+/* Checks with no pictures, on the tightest sizes (an iPhone and an iPad in Safari too, with its bars; side is a low window of a tablet: a phone held so is asked to turn, scenes.js):
    the players' list with 0-8 children, every button of it reachable; the end of every kind of lesson, its buttons in view with no scrolling and a
    bonus drawn "+5", its plus on the left; on a phone, the start bubble inside the map at every stage of level 1, boy and girl, with its tail on the
    stage; the rocket never on the X; a third short answer in the middle; and on an iPad upright, a lesson, the maps and the home screen from edge to edge */
-const TIGHT = { w320:{width:320,height:568}, w360:{width:360,height:640}, iphone:{width:390,height:664}, phone:{width:393,height:851}, side:{width:851,height:393}, ipad:IPAD, ipadside:IPAD_SIDE };
+const TIGHT = { w320:{width:320,height:568}, w360:{width:360,height:640}, iphone:{width:390,height:664}, phone:{width:393,height:851}, side:{width:851,height:393,screen:{width:1180,height:820}}, ipad:IPAD, ipadside:IPAD_SIDE };
 const listCheck = n => { const N = ['נועם','יעל','איתי','נועה-לי','בנימין','דני','אבשלום הגדול','מאיה'], keep = STORE.profiles;
   STORE.profiles = N.slice(0, n).map((name, i) => newProfile({ name, grade:1 + i % 6, stars:340 * i })); splash();
   const s = document.querySelector('.splash'), all = [...s.querySelectorAll('button')], bad = all.filter(b => { b.scrollIntoView({ block:'nearest' }); const r = b.getBoundingClientRect(); return r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1; }).map(b => b.textContent.slice(0, 16));
