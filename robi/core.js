@@ -2041,7 +2041,7 @@ function splash(){
   </div>`;
   const list = document.getElementById('plist');
   ps.forEach(p=>{
-    const b = h('button','pbtn', `${robiSVG('', p.color, p.hat, p.face)}<span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[p.grade-1]||''} · <span class="gain">${ICON.star} ${+p.stars||0}</span></small></span>`);
+    const b = h('button','pbtn', `${robiSVG('', p.color, p.hat, p.face)}<span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[p.grade-1]||''} · ${starPrice(+p.stars||0)}</small></span>`);
     b.onclick = ()=>enterProfile(p);
     list.appendChild(b);
   });

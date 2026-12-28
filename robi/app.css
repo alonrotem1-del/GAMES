@@ -278,10 +278,13 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .wrow{display:flex;align-items:center;gap:12px;background:var(--paper);color:var(--ink);border:none;border-radius:var(--r-m);padding:8px 12px;width:100%;text-align:start}
 .wrow .e{font-size:30px}
 /* a word's drawing outside the lessons (english.js wordPic), in the place of the emoji */
-.wrow .e .pcb{width:46px;height:46px;margin-block:-4px}
-.wnode .pcb{width:54px;height:54px}
-.chip .pcb{width:38px;height:38px;margin-inline-start:-5px;flex:none}.chip.s .pcb{width:52px;height:52px}
-.go .gw .pcb{width:86%;height:86%}
+.wpic{display:block}.wpic text{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.wname{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);font-size:1px;white-space:nowrap;pointer-events:none}      /* its emoji, only for a screen reader; inside its own button, so it never stretches the screen */
+.chip,.wrow,.go .gw i,.drill-opts .btn,.teach-opts .btn{position:relative}
+.wrow .e .wpic{width:46px;height:46px;margin-block:-4px}
+.wnode .wpic{width:54px;height:54px}
+.chip .wpic{width:36px;height:36px;margin-block:-3px;margin-inline:-7px -3px;flex:none}.chip.s .wpic{width:52px;height:52px}
+.go .gw .wpic{width:86%;height:86%}
 .wgroup{content-visibility:auto;contain-intrinsic-size:auto 400px}
 .wrow .en{font-size:22px;font-weight:600;flex:1;text-align:left}
 .wrow .he{font-size:16px;color:var(--ink-soft)}
@@ -295,11 +298,11 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .sgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}      /* minmax: a 320 px phone's four columns stay inside the screen */
 .sitem{border:none;border-radius:var(--r-m);background:var(--sky-lift);min-height:86px;padding-block:8px;color:var(--fg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:30px;position:relative}
 .sitem .sw{width:38px;height:38px;border-radius:50%}
-.sitem .cost{font:700 15px/1.15 var(--display);color:var(--fg);text-wrap:balance;overflow-wrap:anywhere}
+.sitem .cost{font:700 15px/1.15 var(--display);color:var(--fg);text-wrap:balance;overflow-wrap:anywhere;padding-inline:5px}
 /* the shelves' three states (rewards.js priceTag): a yellow price: the child has the stars; a quiet price and a thin bar: this is how close; a mint
    outline and a tick: the child's own (.on: worn now, a thicker one) */
 .ptag{display:inline-flex;align-items:center;justify-content:center;font:700 16px/1.25 var(--display);border-radius:99px;padding:2px 10px;white-space:nowrap;color:var(--on-sun);background:var(--sun)}
-.sitem .ptag{font-size:16px;color:var(--on-sun)}
+.sitem .ptag{font-size:16px;color:var(--on-sun);padding-inline:10px}
 .ptag.few,.sitem .ptag.few{color:var(--fg);background:var(--few,#3f449f);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2)}
 .ptag.few .ic path,.btn-few .ic path{fill:var(--sun)}
 .nbar{display:block;width:min(58px,86%);height:6px;border-radius:99px;background:rgba(9,10,50,.62);overflow:hidden;margin-top:4px}
@@ -832,6 +835,7 @@ button.readme{border:none;font-family:inherit}
 .pp .psvg{width:80%;height:auto}
 .pp b{font-family:var(--display);font-size:17px}
 .pp .ptag{margin-top:4px}
+@media (max-width:359px){ .pp{padding:4px 4px 7px} .pp .psvg{width:66%} .pp .ptag{font-size:15px;line-height:1.2;margin-top:0} .pp .nbar{height:5px;margin-top:3px} }      /* the smallest phone: all six eggs stay clear of the tour's card */
 .petstage{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;padding-top:6px;
   background:radial-gradient(60% 30% at 50% 92%,color-mix(in srgb,var(--mint) 35%,transparent),transparent 70%)}
 .petbig{border:none;background:none;padding:0}
@@ -1384,7 +1388,7 @@ button.readme{border:none;font-family:inherit}
 .match .drill-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
 .match .drill-opts .btn{font-size:26px;padding:12px 4px;min-height:64px}
 .match .drill-opts .btn.big{font-size:38px}
-.match .drill-opts .btn:has(.pcb){background:#fffaf0;padding:6px 4px;place-items:center;display:grid}.drill-opts .pcb{width:66px;height:66px}
+.match .drill-opts .btn:has(.wpic){background:#fffaf0;padding:6px 4px;place-items:center;display:grid}.drill-opts .wpic{width:66px;height:66px}
 .match .drill-opts .btn.right{background:var(--mint);color:var(--on-mint);box-shadow:0 4px 0 var(--mint-deep)}
 .match .drill-opts .btn.wrong{background:var(--coral);color:var(--on-coral);opacity:.85}
 .match .drill-end{font-family:var(--display);font-size:24px;text-align:center}

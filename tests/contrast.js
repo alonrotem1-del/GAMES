@@ -44,7 +44,7 @@ const list = () => {
   const clip = (r, e) => { let b = { l:Math.max(0, r.left), t:Math.max(0, r.top), r:Math.min(innerWidth, r.right), b:Math.min(innerHeight, r.bottom) };
     for(let p = e; p && p !== document.body; p = p.parentElement){ const o = css(p); if(o.overflowX === 'visible' && o.overflowY === 'visible') continue; const q = p.getBoundingClientRect(); b = { l:Math.max(b.l, q.left), t:Math.max(b.t, q.top), r:Math.min(b.r, q.right), b:Math.min(b.b, q.bottom) }; } return b; };
   const path = e => { const o = []; for(let p = e; p && p !== root && o.length < 3; p = p.parentElement){ const c = typeof p.className === 'string' ? p.className.trim().split(/\s+/).filter(Boolean).slice(0, 3).join('.') : ''; o.unshift(p.tagName.toLowerCase() + (c ? '.' + c : '')); } return o.join(' > '); };
-  for(let n; (n = w.nextNode());){ const e = n.parentElement, t = n.textContent.replace(PIC, ''), star = n.textContent.includes('⭐'); if(!t && !star || e.closest('svg,.pce,[hidden]')) continue;
+  for(let n; (n = w.nextNode());){ const e = n.parentElement, t = n.textContent.replace(PIC, ''), star = n.textContent.includes('⭐'); if(!t && !star || e.closest('svg,.pce,.wname,[hidden]')) continue;
     const s = css(e), fs = parseFloat(s.fontSize); if(s.visibility === 'hidden' || !fs) continue; const g = document.createRange(); g.selectNodeContents(n);
     let op = 1, flt = ''; for(let p = e; p; p = p.parentElement){ const c = css(p); op *= +c.opacity; if(c.filter !== 'none' && /brightness|saturate|grayscale/.test(c.filter)) flt += ' ' + c.filter; } if(op < .02) continue;
     for(const r of g.getClientRects()){ const b = clip(r, e); if(b.r - b.l < 3 || b.b - b.t < r.height * .7) continue;

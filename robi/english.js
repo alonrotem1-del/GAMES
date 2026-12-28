@@ -413,10 +413,12 @@ const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
 
 /* a word's picture in an exercise: its emoji, or its framed drawing in a world that has a scene (scenes.js; bare: with no frame) */
 const picOf = (w, bare) => typeof scenePic==='function' ? scenePic(w, bare) : w.e;
-/* the same drawing outside a lesson, where there is no scene: in the album, on the map, on the home card, at the end of a lesson. With no frame; the emoji for a word with no drawing */
+/* the same drawing outside a lesson, where there is no scene: in the album, on the map, on the home card, at the end of a lesson. With no frame; the emoji for a word with no drawing.
+   Its classes are its own (app.css): the lessons' css does not reach here */
 function wordPic(w){
-  if(typeof scenePic!=='function' || SCENE) return picOf(w, true);
-  try { SCENE = {}; return scenePic(w, true); } finally { SCENE = null; }
+  const own = s => String(s).replace('"pcb"', '"wpic"').replace('"pce"', '"wname"');
+  if(typeof scenePic!=='function' || SCENE) return own(picOf(w, true));
+  try { SCENE = {}; return own(scenePic(w, true)); } finally { SCENE = null; }
 }
 function introCards(st, it, done, list, render){
   let k = 0;
