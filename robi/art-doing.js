@@ -34,7 +34,7 @@ const leg = (w, a, b, c, o = {}) => { const col = o.c || w.p[o.back ? 1 : 0], e 
   if(o.bare) return ln(bend(a, b, c), 12, sk) + foot(sh('M-6 -5 H6 Q8 2 15 4 Q22 6 21 11 Q20 14 16 14 H-5 Q-10 10 -6 -5Z', sk)) + sleeve(a, b, .8, 8, 10.5, col);      // in the water, on the sand
   return (w.z ? '' : ln(`M${P(e)} L${P(c)}`, 10, '#fffdf8')) + foot(shoe(o.back ? scMix(w.f, '#7a2348', .28) : w.f, w.z)) + `<path d="${bend(a, b, w.z ? c : e)}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="butt"/>`; };
 /* a shirt, hanging from the neck at (0,0), 46 high, and the trousers' top under it */
-const body = (w, x, y, r, o = {}) => at(x, y, r, 1, (o.np ? sh(`M-21 40 H21 V${o.np} H-21Z`, w.t[0]) + sh(`M9 40 H21 V${o.np} H5Z`, w.t[1]) : sh('M-19 36 H19 Q21 50 17 55 Q0 59 -17 55 Q-21 50 -19 36Z', w.p[0])) + sh('M-12 -1 Q-22 1 -23 13 L-21.5 45 Q0 50 21.5 45 L23 13 Q22 1 12 -1 Q0 6 -12 -1Z', w.t[0]) +
+const body = (w, x, y, r, o = {}) => at(x, y, r, 1, (o.np ? sh(`M-21.5 44 H21.5 V${o.np} H-21.5Z`, w.t[0]) + sh(`M9.5 44 H21.5 V${o.np} H6Z`, w.t[1]) : sh('M-19 36 H19 Q21 50 17 55 Q0 59 -17 55 Q-21 50 -19 36Z', w.p[0])) + sh('M-12 -1 Q-22 1 -23 13 L-21.5 45 Q0 50 21.5 45 L23 13 Q22 1 12 -1 Q0 6 -12 -1Z', w.t[0]) +
     sh('M12 -1 Q22 1 23 13 L21.5 45 Q16 46.5 9 47 Q17 22 12 -1Z', w.t[1]) + (o.in || ''));
 const neck = (w, x, y, r) => at(x, y, r, 1, sh('M-7 -8 H7 V2 Q0 7 -7 2Z', w.k));
 /* hair: [behind the head, over the forehead]; d: how far the face is turned */
@@ -93,7 +93,7 @@ const note = (x, y, c, s = 1, r = 0) => `<g transform="translate(${x} ${y}) rota
 const openBook = (x, y, c, k) => at(x, y, 0, 1, sh('M0 -36 Q-18 -47 -37 -41 V-3 Q-18 -9 0 1 Q18 -9 37 -3 V-41 Q18 -47 0 -36Z', '#fffdf8') + sh('M0 -31 Q-20 -41 -40 -35 V3 Q-20 -4 0 6Z', c) + sh('M0 -31 Q20 -41 40 -35 V3 Q20 -4 0 6Z', k) + sh('M-20 -28 l3 6.5 7 .8 -5 5 1.2 7 -6.2 -3.3 -6.2 3.3 1.2 -7 -5 -5 7 -.8Z', '#ffc93c'));
 const fists = (w, x1, x2, y) => [x1, x2].map(x => `<ellipse cx="${x}" cy="${y}" rx="8" ry="7" fill="${w.s}"/>`).join('');
 const mic = (x, y, r) => at(x, y, r, 1, sh('M-4.5 6 H4.5 L3 34 Q0 37 -3 34Z', '#4d4470') + '<circle r="9.5" fill="#8b90c9"/>' + ln('M-5 8H5', 5, '#ffc93c') + ln('M-4 -4 Q-1 -7 3 -6', 2.8, '#dfe3f7'));
-const palm = (x, y, r, c, t) => at(x, y, r, 1.12, sh('M-7 5 Q-9 -8 -6.5 -20 Q-5 -27 0 -27 Q6 -27 7 -20 Q9 -6 7 5 Q0 11 -7 5Z', c) + (t ? ln('M5 -2 L13 -11', 6.4, c) : ''));
+const palm = (x, y, r, c, t) => at(x, y, r, 1.12, dots([[0, 3]], 15, c) + sh('M-7 5 Q-9 -8 -6.5 -20 Q-5 -27 0 -27 Q6 -27 7 -20 Q9 -6 7 5 Q0 11 -7 5Z', c) + (t ? ln('M5 -2 L13 -11', 6.4, c) : ''));
 const goggles = (d, b) => ln(`M-36 0 L${-26+d} 2 M36 0 L${26+d} 2`, 4.5, b ? '#2f7fd0' : '#ff6f61') + `<g fill="#bfe7ff" fill-opacity=".35" stroke="${b ? '#2f7fd0' : '#ff6f61'}" stroke-width="4"><circle cx="${-15.5+d}" cy="3" r="12.5"/><circle cx="${15.5+d}" cy="3" r="12.5"/></g>`;
 
 const ball = (x, y, r) => { const g = scId('b'); return at(x, y, 0, r/20, `<defs><clipPath id="${g}"><circle r="20"/></clipPath></defs><circle r="20" fill="#fffdf8"/><g clip-path="url(#${g})">` + sh('M4 20 Q22 4 14 -16 L24 -10 V20Z', '#d9dcef') + sh('M0 -8 8 -2 5 7H-5L-8 -2ZM-22 -8 -13 -9 -11 -17 -22 -20ZM22 -8 13 -9 11 -17 22 -20ZM-20 8 -12 12 -13 22H-22ZM20 8 12 12 13 22H22Z', '#4d4470') + ln('M0 -8V-16M8 -2 15 -6M5 7 10 13M-5 7-10 13M-8 -2-15 -6', 1.8, '#4d4470') + '</g>'); };
@@ -124,7 +124,7 @@ const frogJump = () => { const l = f => `<g${f < 0 ? '' : ' transform="translate
 const ART = {
   clap: () => { const w = WHO.maya; return leg(w, [109,132], [107,150], [104,169], { toe:-1 }) + leg(w, [127,132], [129,150], [132,169]) + neck(w, 118, 89) + body(w, 118, 88, 0) + head(w, 116, 58, { d:-7, m:'open', e:'happy' }) +
     ln(bend([102,98], [84,120], [60,106]), 11.5, w.k) + palm(56, 100, -42, w.k) + sleeve([102,98], [84,120], .7, 7.6, 9.6, w.t[0]) + ln(bend([133,97], [112,130], [66,114]), 11.5, w.s) + palm(64, 108, -8, w.s, 1) + sleeve([133,97], [112,130], .6, 7.6, 9.6, w.t[1]) +
-    ln('M46 54 L42 40 M22 66 L12 58 M20 92 H9', 5.5, '#ff9635'); },
+    ln('M46 54 L42 41 M26 66 L17 58 M23 91 H13', 5.5, '#ff9635'); },
   jump: () => { const w = WHO.maya; return `<ellipse cx="100" cy="183" rx="34" ry="5" fill="#3f4468" opacity=".22"/>` +
     leg(w, [92,126], [72,136], [58,153], { r:42, toe:-1, back:1 }) + leg(w, [109,126], [130,132], [143,150], { r:-40 }) + arm(w, [83,86], [62,80], [48,56], { up:-1 }) + arm(w, [117,86], [138,80], [152,56]) +
     neck(w, 100, 81) + body(w, 100, 80, 0) + head(w, 100, 57, { m:'open' }) + ln('M88 162 V172 M100 158 V173 M112 162 V172', 4.5, '#9db4e6'); },
