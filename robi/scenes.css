@@ -102,6 +102,7 @@
 }
 @media (min-height:741px) and (orientation:portrait) and (max-width:529px){ .lscene~#stage~.toast{padding:7px 14px;font-size:18px;line-height:1.18} .lscene~#stage~.toast .en{font-size:20px} .lscene~#stage:not(:has(.dock))~.toast{bottom:8px} }
 @media (max-height:740px) and (orientation:portrait){ .lscene~#stage~.toast{top:5px;padding:5px 14px;gap:10px;font-size:16px;line-height:1.18;border-radius:20px} .lscene~#stage~.toast .big{font-size:27px;line-height:1.1} .lscene~#stage~.toast .en{font-size:19px} }      /* no taller than the top bar and the helpers: the question under them stays in view */
+@media (orientation:portrait){ .lscene~#stage:not(:has(.dock))~.sc-ov~.toast,.lscene~#stage~.sc-ov~.toast{top:8px;bottom:auto} }      /* at the end of a lesson the button stands where a line about the last sound would come: it comes in the sky */
 /* a short phone */
 @media (max-height:640px){
   .lscene~.ltop{padding-block:6px 4px} .lscene~.ltop .iconbtn{width:42px;height:42px} .lscene~.pwbar{min-height:32px;padding-bottom:2px}
