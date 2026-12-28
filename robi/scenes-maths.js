@@ -112,16 +112,16 @@ function dotsArt(d){
   const all = gs.map(of); for(const e of new Set(all.flat())){ const k = e==='🍏' ? 'apple' : scWordOf(e), s = k && hasKey(WORD_ART, k) ? e==='🍏' ? scGreen(scArt(k, e)) : scArt(k, e) : null; art[e] = s; }
   const drawn = Object.values(art).every(Boolean);
   gs.forEach((g, i) => { if(!g.children.length) g.innerHTML = all[i].map(e => `<i>${e}</i>`).join('');
-    [...g.children].forEach((x, j) => { const e = all[i][j]; x.innerHTML = drawn ? `<span class="vd"><svg class="pcb" viewBox="20 22 160 164" aria-hidden="true">${art[e]}</svg></span><b class="pce">${e}</b>` : `<span class="vd">${e}</span>`; }); });
+    [...g.children].forEach((x, j) => { const e = all[i][j]; x.innerHTML = drawn ? `<span class="vd"><svg class="pcb" viewBox="20 22 160 164" aria-hidden="true">${art[e]}</svg></span><span class="pce">${e}</span>` : `<span class="vd">${e}</span>`; }); });
 }
 /* things to count, as big as their card has room for: they are few, or many; at most five to a row, and a group of up to five is never broken */
 function dotsFit(card){
   const d = card.querySelector('.vdots'); if(!d) return; dotsArt(d); let last = '';
   const many = [...d.querySelectorAll('.dg')].map(g => g.children.length), across = Math.max(...many.map(n => Math.min(5, n))), rows = many.reduce((s, n) => s + Math.ceil(n/5), 0), op = d.querySelector('b') ? 1.2 : 0;
   const go = () => { const W = card.clientWidth - 30, wide = innerWidth > innerHeight, key = W + ' ' + innerHeight; if(key===last || W < 40) return; last = key;
-    const one = many.reduce((s, n) => s + Math.min(5, n)*1.42, op), f = Math.min(wide ? 74 : 62, W/(across*1.42)), H = innerHeight*(wide ? .4 : .2), side = (W - (op ? 24 : 0))/one, stack = !!op && side < 35;      // one: all the groups beside each other
-    const px = Math.floor(Math.max(20, Math.min(f, stack || !op ? Math.max(side, H/((rows + (stack ? .8 : 0))*1.35)) : side))); d.style.fontSize = px + 'px';
-    d.classList.toggle('stack', stack && px > side); d.style.setProperty('--ac', across); };      // two groups that do not fit beside each other: one over the other, from the same edge, the plus between them
+    const one = many.reduce((s, n) => s + Math.min(5, n)*1.42, op), f = Math.min(wide ? 74 : 62, W/(across*1.42 + op)), H = innerHeight*(wide ? .4 : .2), side = (W - (op ? 24 : 0))/one, stack = !!op && side < 35;      // one: all the groups beside each other
+    const px = Math.floor(Math.max(20, Math.min(f, stack || !op ? Math.max(side, H/((rows + (stack ? .35 : 0))*1.35)) : side))); d.style.fontSize = px + 'px';
+    d.classList.toggle('stack', stack && px > side); d.style.setProperty('--ac', across); };      // two groups that do not fit beside each other: one over the other, from the same edge, the plus beside the second
   go(); if(window.ResizeObserver) new ResizeObserver((_, ro) => { if(card.isConnected) go(); else ro.disconnect(); }).observe(card);
 }
 /* the sum's numbers as big as its card has room for (--fit), again when what is typed makes the box wider. Too small in one line: the answer goes

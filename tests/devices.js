@@ -297,9 +297,9 @@ const fullCheck = () => { const out = [], w = s => { const e = document.querySel
       // the story's speaker is a round button, in the stage and in the 📜 overlay (which is not in the stage: its tall-screen sizes need their own --g)
       if(/story$|story-again|story-mail|story-coach/.test(name)){ const sb = await page.evaluate(()=>{ const b = document.querySelector('.storyov .story .saybig') || document.querySelector('#stage .story .saybig'); if(!b) return null; const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
         if(!sb || sb[0] < 60 || Math.abs(sb[0] - sb[1]) > 2) issues.push(`${sz} ${name}: the story's speaker is ${JSON.stringify(sb)}`); }
-      // a story heard first: its three pictures in one row, all in view
+      // a story heard first: its three pictures in one row, all in view (on a phone two and one, so that each is big)
       if(name === 'l3-27-hear'){ const hp = await page.evaluate(()=>[...document.querySelectorAll('#stage .choices.hear .choice')].map(e=>e.getBoundingClientRect()).map(r=>[Math.round(r.top), Math.round(r.bottom), innerHeight]));
-        if(hp.length !== 3 || new Set(hp.map(x=>x[0])).size !== 1 || hp.some(x=>x[1] > x[2])) issues.push(`${sz} ${name}: the pictures ${JSON.stringify(hp)}`); }
+        if(hp.length !== 3 || new Set(hp.map(x=>x[0])).size > (sz.startsWith("w") ? 2 : 1) || hp.some(x=>x[1] > x[2])) issues.push(`${sz} ${name}: the pictures ${JSON.stringify(hp)}`); }
       // true or false: the Yes and No words in view with no scroll (a two-line sentence, a story's 📜 button)
       if(/-tf/.test(name)){ const yn = await page.evaluate(()=>[...document.querySelectorAll('#stage .yn .en')].map(e=>Math.round(e.getBoundingClientRect().bottom)).concat(innerHeight));
         if(yn.length !== 3 || yn.slice(0, 2).some(b => b > yn[2])) issues.push(`${sz} ${name}: Yes / No below the screen ${JSON.stringify(yn)}`); }
