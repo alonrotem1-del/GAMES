@@ -581,7 +581,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
       // the sentence intro cards: their own bubbles and font
       await run('intro', { t:'intro', words:[cat, dog], noStar:true }, async o => { o.sent = $$('.card .word.en.sent').length; o.he1 = txt('.card .he'); document.querySelector('#stage .btn-go').click(); await wait(100);
         o.b2 = txt('.prompt .bubble'); document.querySelector('#stage .btn-go').click(); });
-      // a story heard first: its title and picture, no line of it on the screen; the speaker tells all of it, then the question (a tap on it says it); three pictures
+      // a story heard first: its title and picture, no line of it on the screen; the speaker tells all of it, then the question (a tap on it says it); three pictures, all in view (on a phone two and one, so each is big)
       const H0 = buildStory(PATH3.find(n => n.kind === 'story' && n.group === 0))[0], H3s = buildStory(PATH3.find(n => n.kind === 'story' && n.group === 3))[0];
       await run('hear', H0, async (o, it) => { const T = STORIES[0], all = document.getElementById('stage').textContent; o.title = txt('.stitle'); o.text = T.lines.filter(l => all.includes(l[0]) || all.includes(l[1])).length; o.want = T.lines.map(l => l[0]).join(' ') + ' Where is Pepper?'; o.ctx = !!document.querySelector('#stage .ctxbtn, #stage .slhe, #stage .he');
         const tops = $$('.choice').map(b => Math.round(b.getBoundingClientRect().top)); o.row = new Set(tops).size; o.fit = Math.max(...$$('.choice').map(b => b.getBoundingClientRect().bottom)) <= innerHeight;
@@ -631,7 +631,7 @@ let heListC = null; const heListAll = () => heListC || (heListC = new Set(tool('
     want('story', r.story.ok === true && r.story.start.join() === "Maya's Cat" && r.story.lines === 6 && r.story.tap.join() === 'She is ten.' && r.story.on === 1 && r.story.all.join() === r.story.want && r.story.title === "Maya's Cat", 'the story');
     want('story', r.story.he.join() === '000000,010000,000010,000000,111111,011111,111111,000000' && r.story.line1 && r.story.exp === 'true' && !r.story.hsaid && r.story.all4 === 'להסתיר את העברית' && r.story.big, "the lines' Hebrew opens only from its own button, and all of it from one");
     want('storyOff', r.storyOff.bare, 'the Hebrew off in the settings');
-    want('hear', r.hear.ok === true && r.hear.start.join() === r.hear.want && r.hear.again.join() === r.hear.want && r.hear.title === "Maya's Cat" && r.hear.text === 0 && !r.hear.ctx && r.hear.readme === 'Where is Pepper?' && r.hear.ask.join() === 'Where is Pepper?' && r.hear.n === 3 && r.hear.row === 1 && r.hear.fit
+    want('hear', r.hear.ok === true && r.hear.start.join() === r.hear.want && r.hear.again.join() === r.hear.want && r.hear.title === "Maya's Cat" && r.hear.text === 0 && !r.hear.ctx && r.hear.readme === 'Where is Pepper?' && r.hear.ask.join() === 'Where is Pepper?' && r.hear.n === 3 && r.hear.row <= 2 && r.hear.fit
       && r.hear.bubble === 'הקשיבי 👂 ובחרי את התמונה הנכונה' && r.hear.keys.join() === 'st.0.2', 'a story heard before it is read');
     want('hearMiss', r.hearMiss.ok === false && has('hearMiss', 'Try again!'), 'a miss');
     want('stChat', r.stChat.ctx && r.stChat.ov && r.stChat.ovLines === 6 && !r.stChat.ovHe && r.stChat.ovGone, "a story's question and the 📜 button: the story in English only");

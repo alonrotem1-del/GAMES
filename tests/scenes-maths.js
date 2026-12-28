@@ -7,6 +7,9 @@
    (c) the hint does not cover the exercise, and does not move the keypad
    (d) the seven landscapes: every world of every grade has its theme's own
    (e) every text at 4.5:1 at least on what is behind it
+   (f) what is shown after an answer: only the wrong part of a fraction is red, and nothing once it is right; a mixed number reads whole first; the known part
+       of a bar stands on its side of the sum; things to count are as many as asked, all drawn or all emoji; the numbers in a drawing are 12 px high or more;
+       the message of a first mistake covers no part
    Usage: node scenes-maths.js [draws of each exercise, 1]   ("scenes-maths ok" at the end). Every skill is on every
    screen, each time at one of its three levels, so all levels are seen in about a minute; ALL=1 (four minutes), or SIZE=phone,side, for all three on each.
    ROBI_DIR=... for another copy of the game; OVER=1 prints what scrolls, and does not judge */
@@ -24,7 +27,7 @@ const errs = [], fail = m => { if(!errs.includes(m)) errs.push(m); }, over = {};
     await p.addInitScript(() => { window.SpeechSynthesisUtterance = class { constructor(t){ this.text = t; } }; const ss = window.speechSynthesis; if(ss){ ss.getVoices = () => []; ss.speak = u => setTimeout(() => u.onend && u.onend(), 5); ss.cancel = () => {}; } });
     p.on('pageerror', e => fail(`${name}: page error: ${e.message}`)); await p.goto('file://' + ROBI + '/index.html'); await p.waitForTimeout(250);
     await p.evaluate(() => { localStorage.clear(); const q = newProfile({ name:'x', gender:'f', grade:4, tips:Object.assign(coachMarks(), { tour:true, gift:true, team:true, match5:true, slime:true, pet:true, crea:true, v143:true, cele:true, chooser:true, flip:true }) }); q.power = { hint:3, half:2, double:1 };
-      STORE = { profiles:[q], cur:q.id }; S = q; save(); EX.zz = () => {}; toast = () => {};
+      STORE = { profiles:[q], cur:q.id }; S = q; save(); EX.zz = () => {}; message = toast; toast = () => {};
       LIST = []; for(const g in MUNITS) for(const u of MUNITS[g]) if(!u.warm) for(const s of u.skills) for(const l of [1, 2, 3]) LIST.push([+g, u, s, l]);
       const box = e => e.getBoundingClientRect(), $$ = (s, r) => [...(r || document.getElementById('stage')).querySelectorAll(s)], seen = e => { const r = box(e), c = getComputedStyle(e); return r.width > 1 && r.height > 1 && c.visibility !== 'hidden' && c.display !== 'none' && +c.opacity > .05; };
       const nm = e => (e.className.baseVal ?? e.className).toString().split(' ').slice(0, 3).join('.') + (e.textContent.trim() ? ` "${e.textContent.trim().slice(0, 14)}"` : '');
@@ -50,6 +53,8 @@ const errs = [], fail = m => { if(!errs.includes(m)) errs.push(m); }, over = {};
         for(const c of $$('.mexpr,.mvis,.choice,.target,.sl,.ans,.bubble,.mhint,.excard,.bb,.fbox,.key,.btn')){ if(!seen(c)) continue; const r = box(c); if(c.scrollWidth > c.clientWidth + 2 && !c.matches('.mvis,.key') && getComputedStyle(c).display !== 'inline') out.push('cut: ' + nm(c));
           for(const k of c.matches('.mvis,.choice') ? $$('svg > *:not(defs),svg text,.vdots i,.blocks > *,.coin,.bb,.bl,.colv > *,.clk span', c) : c.matches('.mexpr') ? $$('.ex > *,.fbox,.fr > *', c) : c.matches('.target') ? $$('.kt', c) : []) if(seen(k) && !(k.matches('rect') && k.getAttribute('fill') === 'none') && !inside(k, r, 1.5)) { out.push(`${nm(k) || k.tagName} is cut by ${nm(c)}`); break; } }
         const asks = $$('.fbox .v,.qb,.mvis text,.mat text,.bb').filter(e => e.textContent.trim() === '?' && seen(e) && !e.closest('.mhint') && !(e.matches('.qb') && e.querySelector('.fbox')));
+        const tiny = innerWidth < 350 || rolls ? [] : $$('.mvis svg text,.choice svg text,.mat text,.nlwrap text').filter(t => seen(t) && t.textContent.trim()).map(t => { const m = t.getScreenCTM(); return [parseFloat(getComputedStyle(t).fontSize)*Math.hypot(m.a, m.b), t.textContent.trim()]; }).filter(x => x[0] < 12).sort((a, b) => a[0] - b[0]);
+        if(tiny.length) out.push(`small numbers in the drawing (${tiny[0][0].toFixed(1)} px): ${tiny[0][1]}`);
         if(asks.length > 1) out.push(`${asks.length} question marks: ` + asks.map(nm).join(' '));
         return { over:hi, out:[...new Set(out)] }; };
       // the darkest and the lightest of what can be behind the page: the landscape of this lesson
@@ -85,6 +90,22 @@ const errs = [], fail = m => { if(!errs.includes(m)) errs.push(m); }, over = {};
   // (d) the landscapes
   if(!OVER){ const p = await open('phone', 393, 851, 393, 851); (await p.evaluate(() => { const out = []; const T = ['mnum', 'maths', 'mmul', 'mgeo', 'mtime', 'mfrac', 'mwarm']; T.forEach(t => { if(!SC_LOOK[t]) out.push('no landscape: ' + t); });
       for(const g in MUNITS) for(const u of MUNITS[g]){ const id = lookOf({ kind:'mlearn', grade:+g, skill:u.skills[0], unit:u }), want = u.warm ? 'mwarm' : T.find(t => (SC_THEME[t] || '').split(' ').includes(u.id)); if(id !== want && id !== u.id) out.push(`${u.id}: the landscape is ${id}, not ${want}`); } return out; })).forEach(fail); await p.context().close(); }
+  // (f) what is shown after an answer
+  if(!OVER) for(const [name, w, h, sw, sh] of [['phone', 393, 851, 393, 851], ['side', 1180, 726, 1180, 820]]){ const p = await open(name, w, h, sw, sh); (await p.evaluate(async () => {
+      const out = [], wait = ms => new Promise(r => setTimeout(r, ms)), $ = s => document.querySelector('#stage ' + s), all = s => [...document.querySelectorAll('#stage ' + s)], box = e => e.getBoundingClientRect();
+      const ex = async (s, l, k, ok) => { for(let j = k; j < k + 60; j++){ start(LIST.find(x => x[2] === s && x[3] === l), '', j); await wait(20); if(!ok || ok(L.curP)) return L.curP; } out.push(`no such exercise: ${s}@${l}`); return L.curP; };
+      const key = t => all('.key').find(k => k.textContent === t), put = (c, v) => { $('.fbox.' + c).click(); for(let i = 0; i < 4; i++) key('⌫').click(); for(const d of String(v)) key(d).click(); }, check = async () => { $('.check').click(); await wait(30); };
+      const red = () => all('.fbox').filter(b => b.matches('.bad:not(.right)')).map(b => b.className.match(/whole|num|den/)[0]).join(), frac = p => p.type === 'frac' && !/mixed|improper|simplest/.test(p.mode) && p.whole !== false && p.an < p.ad, before = () => box($('.fbox.whole')).right <= box($('.fbox.num')).left + 1;
+      let P = await ex('g5.fracAS', 2, 0, frac); if(!$('.fbox.num.on')) out.push('a fraction does not start at its numerator'); if(!before()) out.push('the whole part is not on the left of its fraction');
+      put('num', P.an + 1); put('den', P.ad); await check(); if(red() !== 'num') out.push('a wrong numerator: red is ' + red()); put('num', P.an); if(red()) out.push('red while it is being put right: ' + red()); await check(); if(red() || !$('.fbox.num.right')) out.push('red after the right answer: ' + red());
+      P = await ex('g5.fracAS', 2, 7, p => frac(p) && p.an > 1); put('num', P.an); put('den', P.ad + 1); await check(); if(red() !== 'den') out.push('a wrong denominator: red is ' + red());
+      P = await ex('g6.quot', 3, 0, p => p.an > p.ad && p.an % p.ad); if(!before()) out.push('a mixed number is written backwards'); put('whole', Math.floor(P.an/P.ad) + 1); put('num', P.an % P.ad); put('den', P.ad); await check(); if(red() !== 'whole') out.push('a wrong whole part: red is ' + red());
+      for(const s of ['g1.tens', 'g1.add10']){ P = await ex(s, 3, 0, p => /^(\d+ \+ \?|\? \+ \d+) =/.test(p.expr || '')); const known = P.expr.match(/\d+/)[0], t = all('.mat.bar text').find(t => t.textContent === known), g = $('.mat.bar .mir'); if(!t || !g || +t.getAttribute('x') < +g.getAttribute('x') !== /^\d/.test(P.expr)) out.push(`the bar of ${P.expr}: its known part is on the wrong side`); }
+      for(let k = 0; k < 6; k++) for(const s of ['g1.add10', 'g1.word']){ P = await ex(s, 1, k*9, p => /vdots/.test(p.vis || '')); const d = document.createElement('div'); d.innerHTML = P.vis; const n = [...d.querySelectorAll('.dg')].filter(g => !g.querySelector('.dg')).reduce((a, g) => a + (g.children.length || [...new Intl.Segmenter('en').segment(g.textContent)].length), 0), i = all('.vdots i'), art = i.filter(e => e.querySelector('svg')).length, x = d.querySelectorAll('.gone').length;
+        if(i.length !== n || art && art !== n || all('.vdots i.gone').length !== x || i.some(e => !/\p{Extended_Pictographic}/u.test(e.textContent))) out.push(`${s}: ${i.length} things (${art} drawn, ${all('.vdots i.gone').length} crossed out), not ${n} (${x})`); }
+      for(const [s, l] of [['g1.clock', 1], ['g2.time', 2], ['g4.cal', 2], ['g5.pct', 3], ['g1.shape', 3], ['g6.quot', 3], ['g4.comp', 2], ['g1.add20', 2]]){ await ex(s, l, 0); miss(); await wait(40); message('try', '<span class="big">💡</span><span>כמעט! הנה רמז</span>', 1600); await wait(30); settle(); const t = box(document.getElementById('toast'));
+        for(const e of all('.bubble,.mhint,.choice,.key,.mexpr,.mvis,.mat')){ const r = box(e), x = Math.min(t.right, r.right) - Math.max(t.left, r.left), y = Math.min(t.bottom, r.bottom) - Math.max(t.top, r.top); if(getComputedStyle(e).visibility !== 'hidden' && x > 3 && y > 3){ out.push(`${s}@${l}: the message covers ${Math.round(y)} px of ${e.className}`); break; } } }
+      return out; })).forEach(m => fail(name + ': ' + m)); await p.context().close(); }
   await browser.close();
   if(OVER){ console.log(JSON.stringify(over)); return; }
   // what may scroll: a long example or solution on a short phone (its button stays in view: math-lesson.js)
