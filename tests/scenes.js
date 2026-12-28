@@ -50,8 +50,9 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
 
   // ---------- (a) where the scene is ----------
   // the scene's stylesheet is on every screen: a rule that is not under the scene must not touch a class the rest of the game uses
-  { const css = f => fs.readFileSync(path.join(ROBI, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), rest = fs.readdirSync(ROBI).filter(f => /\.(css|js)$/.test(f) && !/^(scenes|looks-|art-)/.test(f)).map(css).join('\n');
-    for(const m of (css('scenes.css') + css('scenes-maths.css')).matchAll(/([^{}]+)\{/g)) for(const s of m[1].split(/,(?![^()]*\))/).map(x => x.trim())){ if(!s || /^(@|from|to\b|[\d.]+%)/.test(s) || /\.sc-(ov|box)\b/.test(s) || /^(\.(lscene|k-|sc-)|#app:has\(> (\.lscene|#stage > [^)]*)\))/.test(s)) continue;
+  { const commas = t => { let d = 0, a = ['']; for(const c of t){ if('(['.includes(c)) d++; if(')]'.includes(c)) d--; if(c===',' && !d) a.push(''); else a[a.length-1] += c; } return a.map(x => x.trim()); };      // the selectors of a rule: not the commas inside :not(a, b)
+    const css = f => fs.readFileSync(path.join(ROBI, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), rest = fs.readdirSync(ROBI).filter(f => /\.(css|js)$/.test(f) && !/^(scenes|looks-|art-)/.test(f)).map(css).join('\n');
+    for(const m of (css('scenes.css') + css('scenes-maths.css')).matchAll(/([^{}]+)\{/g)) for(const s of commas(m[1])){ if(!s || /^(@|from|to\b|[\d.]+%)/.test(s) || /\.sc-(ov|box)\b/.test(s) || /^(\.(lscene|k-|sc-)|#app:has\(> (\.lscene|#stage > [^)]*)\))/.test(s)) continue;
       const c = (s.match(/^\.([\w-]+)/) || [])[1]; if(!c || new RegExp('(\\.|(class(Name)?=|h\\(\'\\w+\', *)["\'`][^"\'`<>]*(?<![\\w-]))' + c + '(?![\\w-])').test(rest)) fail('the scenes\' css reaches the rest of the game: ' + s); } }
   { const p = await open(393, 851, 393, 851);
     const r = await p.evaluate(() => { const out = [], n = { en:0, maths:0 }, H = { finish:() => {}, back:() => {}, restart:() => {} };
@@ -180,7 +181,10 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
     if(await p.evaluate(() => document.querySelector('.insum .fbox .v').textContent) !== '63') fail(`${name}: the solution does not put the answer in the sum`);
     await sum(0, '', 0); await p.waitForTimeout(30); await check(p, name + ' a missing number');
     const mis = await p.evaluate(() => { const q = L.curP; return [q.expr, !!document.querySelector('.insum .fbox'), [...document.querySelectorAll('.mat.bar text')].map(t => t.textContent).join()]; });
-    if(!mis[1] || !/\?/.test(mis[2]) || mis[2].split(',').length !== 3) fail(`${name}: a missing number: ${mis}`);
+    // one question mark: the bar's missing part is empty, and takes the digits as they are typed
+    await p.evaluate(() => [...document.querySelectorAll('.numpad .key')].find(k => k.textContent === '4').click()); await p.waitForTimeout(30);
+    const typed = await p.evaluate(() => [...document.querySelectorAll('.mat.bar text')].map(t => t.textContent).join());
+    if(!mis[1] || mis[2].split(',').length !== 3 || mis[2].split(',')[1] !== '' || typed.split(',')[1] !== '4') fail(`${name}: a missing number: ${mis} | ${typed}`);
     await p.context().close(); }
 
   // ---------- (f) every kind of exercise, on every size (and a phone on its side): one Robi, nothing off the side, every button reached ----------
