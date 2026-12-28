@@ -102,24 +102,39 @@ function scenePic(w, bare){
 }
 
 /* ---------- Robi in the scene: the child's own Robi (colour, hat, glasses), with a mood ----------
-   Every mood's arms and mouth are in the drawing, and a class (m-listen...) shows one set: a change of mood redraws nothing. Glasses can
+   The arms and mouths he may need are in the drawing, and a class (m-listen...) shows one set: a change of mood redraws nothing. Glasses can
    cover the eyes, so each mood also reads from the mouth, the arms and the tilt of the head.
    listen: a hand at the ear · think: a hand at the chin · happy: a wave · cheer: arms up (a right answer) · help: an open hand towards
    the answers, a soft smile (after a mistake: never sad) · act: "Robi says", he does it himself, and act-<word> can change how (scenes.css) */
 const SC_MOOD = { listen:'listen', kick:'listen', bubbles:'listen', letterListen:'listen', speak:'listen', sound:'listen', spell:'listen', hear:'listen', story:'listen', chat:'listen',
   picword:'think', yesno:'think', memory:'think', letterPic:'think', math:'think', read:'think', order:'think', gap:'think', robot:'act' };
+const SC_FACE = { listen:'a-l0 a-re e-open o-smile', think:'a-l0 a-rt e-open o-hm', happy:'a-lw a-r0 e-open o-open', cheer:'a-lw a-rw e-joy o-open', help:'a-lh a-r0 e-open o-smile', act:'a-lw a-rw e-joy o-open', shut:'a-l0 a-r0 e-shut o-smile' };      // as the moods in scenes.css
 let scMoodT = 0;
 function sceneRobi(){
   if(!SCENE) return '';
-  requestAnimationFrame(() => sceneMoon());      // once this exercise is laid out
+  requestAnimationFrame(() => { sceneBar(); sceneMoon(); });      // once this exercise is laid out
   const it = L && L.items[L.i], sc = document.querySelector('#app > .lscene'); if(sc && it) sc.dataset.x = it.t + (it.tf ? ' tf' : '') + (it.ctx!=null ? ' ctx' : '');      // which exercise is on: its layout (scenes.css)
   const mood = it && SC_MOOD[it.t.replace(/4$/, '')] || 'happy'; return scRobi(mood, mood==='act' ? `act-${String(it.w.en).replace(/\W/g, '')}` : '');
 }
+/* he blinks while he is on the screen: two paints every few seconds, where an animation would cost one in every frame */
+let scWinkT = 0;
+function scWink(){
+  clearTimeout(scWinkT); if(reduced) return;
+  scWinkT = setTimeout(() => { const e = document.querySelectorAll('.srobi .lids'); if(!e.length) return; if(!document.hidden){ e.forEach(x => x.classList.add('wink')); setTimeout(() => e.forEach(x => x.classList.remove('wink')), 130); } scWink(); }, 3600 + Math.random()*2600);
+}
+/* the rocket and the gold behind it glide to their new place: the bar has it already (setProgress), this only plays the way there */
+function sceneBar(){
+  const f = document.getElementById('fill'), r = document.getElementById('rk'), w = f && f.parentElement.clientWidth, to = f ? parseFloat(f.style.width) || 0 : 0, was = f && f._p || 0; if(!w || !r || to===was) return; f._p = to;
+  if(reduced || !f.animate) return; const o = { duration:450, easing:'ease' };
+  f.animate([{ transform:`scaleX(${was/to})` }, { transform:'none' }], o); r.animate([{ translate:`${(to - was)/100*(w - r.offsetWidth)}px 0` }, { translate:'0 0' }], o);
+}
 function scRobi(mood, cls){
-  const p = S || {}, c = (COLORS[p.color] || COLORS.blue)[0], dk = scMix(c, '#0d1f6e', .3), lt = scMix(c, '#ffffff', .36), hk = p.hat || 'none', fk = p.face || 'none', g = scId('r'), g2 = scId('r');
-  const arm = (cls, x, a, len) => `<g class="p ${cls}"><g transform="rotate(${a} ${x} 101)"><rect x="${x-8}" y="95" width="16" height="${len}" rx="8" fill="${c}"/><circle cx="${x}" cy="${95+len-6}" r="9.5" fill="${lt}"/></g></g>`;
-  const down = (cls, x) => `<g class="p ${cls}"><rect x="${x-8}" y="95" width="16" height="34" rx="8" fill="${c}"/><circle cx="${x}" cy="126" r="8.8" fill="${lt}"/></g>`;
-  const eye = x => `<ellipse cx="${x}" cy="54" rx="8.4" ry="9" fill="#7ff5ff"/><g class="pup"><ellipse cx="${x}" cy="54" rx="4.1" ry="4.8" fill="#1c7fa6" opacity=".55"/><circle cx="${x+1.8}" cy="51" r="2.7" fill="#fff"/></g>`, arc = (cls, y) => x => `<path class="p ${cls}" d="M${x-8} ${y[0]} Q${x} ${y[1]} ${x+8} ${y[0]}" stroke="#7ff5ff" stroke-width="5" stroke-linecap="round" fill="none"/>`, joy = arc('e-joy', [57, 44]), shut = arc('e-shut', [52, 62]);
+  scWink(); const p = S || {}, c = (COLORS[p.color] || COLORS.blue)[0], dk = scMix(c, '#0d1f6e', .3), lt = scMix(c, '#ffffff', .36), hk = p.hat || 'none', fk = p.face || 'none', g = scId('r'), g2 = scId('r');
+  // only the arms, eyes and mouths he can need here: his mood's, and those of a right answer and of a mistake. A drawing is as slow to open as it has shapes
+  const need = new Set(((SC_FACE[/act-(sleep|eyes)/.test(cls) ? 'shut' : mood] || SC_FACE.happy) + ' ' + SC_FACE.cheer + ' ' + SC_FACE.help).split(' ')), on = k => need.has(k);
+  const arm = (cls, x, a, len) => !on(cls) ? '' : `<g class="p ${cls}" transform="rotate(${a} ${x} 101)"><rect x="${x-8}" y="95" width="16" height="${len}" rx="8" fill="${c}"/><circle cx="${x}" cy="${95+len-6}" r="9.5" fill="${lt}"/></g>`;
+  const down = (cls, x) => !on(cls) ? '' : `<g class="p ${cls}"><rect x="${x-8}" y="95" width="16" height="34" rx="8" fill="${c}"/><circle cx="${x}" cy="126" r="8.8" fill="${lt}"/></g>`;
+  const eye = x => `<ellipse cx="${x}" cy="54" rx="8.4" ry="9" fill="#7ff5ff"/><g class="pup"><ellipse cx="${x}" cy="54" rx="4.1" ry="4.8" fill="#1c7fa6" opacity=".55"/><circle cx="${x+1.8}" cy="51" r="2.7" fill="#fff"/></g>`, arc = (cls, y) => x => !on(cls) ? '' : `<path class="p ${cls}" d="M${x-8} ${y[0]} Q${x} ${y[1]} ${x+8} ${y[0]}" stroke="#7ff5ff" stroke-width="5" stroke-linecap="round" fill="none"/>`, joy = arc('e-joy', [57, 44]), shut = arc('e-shut', [52, 62]);
   const covered = ['tophat','helmet','grad','rocket','crown'].includes(hk);      // as robiSVG (core.js): these sit where the antenna is
   const stick = '<line x1="60" y1="10" x2="60" y2="26" stroke="#cfd3ff" stroke-width="4" stroke-linecap="round"/>', ball = '<circle cx="60" cy="8" r="13" fill="#ffc93c" opacity=".22"/><circle cx="60" cy="8" r="7.5" fill="#ffc93c"/><circle cx="57.5" cy="5.5" r="2.2" fill="#fff" opacity=".85"/>';
   return `<svg class="robi srobi m-${mood}${cls ? ' ' + cls : ''}" data-mood="${mood}" viewBox="-6 -6 136 160" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><defs>
@@ -133,9 +148,9 @@ function scRobi(mood, cls){
       <rect x="7" y="45" width="13" height="23" rx="6" fill="#8b90c9"/><rect x="100" y="45" width="13" height="23" rx="6" fill="#8b90c9"/>
       <rect x="15" y="23" width="90" height="67" rx="25" fill="url(#${g})"/><path d="M30 31 Q42 26.5 60 26.5" stroke="#fff" stroke-width="4.5" stroke-linecap="round" fill="none" opacity=".45"/>
       <rect x="25" y="34" width="70" height="46" rx="18" fill="url(#${g2})"/><g class="p e-open"><g class="lids">${eye(45)}${eye(75)}</g></g>${joy(45)}${joy(75)}${shut(45)}${shut(75)}
-      <path class="p o-smile" d="M50 67 Q60 75 70 67" stroke="#7ff5ff" stroke-width="4" fill="none" stroke-linecap="round"/><path class="p o-open" d="M48 66 Q60 80 72 66 Q60 69.5 48 66Z" fill="#7ff5ff" stroke="#7ff5ff" stroke-width="3" stroke-linejoin="round"/><path class="p o-hm" d="M52 69 Q60 73 68 68" stroke="#7ff5ff" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path class="p o-smile" d="M50 67 Q60 75 70 67" stroke="#7ff5ff" stroke-width="4" fill="none" stroke-linecap="round"/><path class="p o-open" d="M48 66 Q60 80 72 66 Q60 69.5 48 66Z" fill="#7ff5ff" stroke="#7ff5ff" stroke-width="3" stroke-linejoin="round"/>${on('o-hm') ? '<path class="p o-hm" d="M52 69 Q60 73 68 68" stroke="#7ff5ff" stroke-width="4" fill="none" stroke-linecap="round"/>' : ''}
       <circle cx="33.5" cy="67" r="4.6" fill="#ff8fcf" opacity=".75"/><circle cx="86.5" cy="67" r="4.6" fill="#ff8fcf" opacity=".75"/>${robiFace(fk)}${robiHat(hk, p.color)}${hk==='cap' ? ball : hk==='headphones' ? stick + ball : ''}</g>
-    ${arm('a-re', 100, -157, 44)}<g class="p a-rt"><path d="M99 103 L109 119 L84 92" stroke="${c}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="81" cy="89" r="9" fill="${lt}"/></g></svg>`;
+    ${arm('a-re', 100, -157, 44)}${on('a-rt') ? `<g class="p a-rt"><path d="M99 103 L109 119 L84 92" stroke="${c}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="81" cy="89" r="9" fill="${lt}"/></g>` : ''}</svg>`;
 }
 /* what just happened: 'good' (a right answer) or 'try' (a mistake, a hint). Then back to the exercise's own mood */
 function sceneMood(kind, ms){

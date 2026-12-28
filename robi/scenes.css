@@ -20,7 +20,7 @@
 /* ---------- the top bar ---------- */
 .lscene~.ltop .iconbtn{background:rgba(20,22,92,.78);box-shadow:0 4px 0 rgba(11,12,60,.7)}
 .lscene~.ltop .bar{background:#14155a;box-shadow:inset 0 0 0 2px rgba(255,255,255,.18)}
-.lscene~.ltop .fill{background:linear-gradient(270deg,#ffc93c,#ffdf83)}
+.lscene~.ltop .fill{background:linear-gradient(270deg,#ffc93c,#ffdf83);transform-origin:100% 50%} .lscene~.ltop .fill,.lscene~.ltop .rk{transition:none}      /* they glide by transform (sceneBar) */
 .lscene~.pwbar .pw{background:#24267f;box-shadow:0 3px 0 rgba(11,12,60,.55)}
 .lscene~.pwbar .pw:disabled{opacity:1;color:rgba(255,255,255,.74)} .lscene~.pwbar .pw:disabled b{color:rgba(255,223,131,.85)}
 .lscene~.pwbar .pw.active{background:var(--sun)}
@@ -51,7 +51,7 @@
 /* the answers: paper cards, the brightest thing on the screen */
 .lscene~#stage .choices{--gc:min(18px,10px + var(--H)*.007);gap:var(--gc);grid-auto-rows:1fr;align-self:stretch}
 .lscene~#stage .choices.c3 .choice:last-child{width:calc(50% - min(9px,5px + var(--H)*.0035))}
-.lscene~#stage .choice{background:#fffaf0;box-shadow:0 7px 0 #e4d3b4,0 13px 18px rgba(9,30,60,.26);border-radius:30px;min-height:0}
+.lscene~#stage .choice{transition:transform .08s;background:#fffaf0;box-shadow:0 7px 0 #e4d3b4,0 13px 18px rgba(9,30,60,.26);border-radius:30px;min-height:0}
 .lscene~#stage .choice:has(.spc){padding:7px;place-items:stretch;min-height:104px;max-height:290px}
 .lscene~#stage .choice.right{background:var(--mint);box-shadow:0 7px 0 var(--mint-deep),0 0 0 5px rgba(56,216,143,.45)}
 .lscene~#stage .choice.wrong{background:var(--wrong-bg);opacity:.62}
@@ -62,11 +62,13 @@
 .lscene~#stage .yn .no{color:#3d0f0a;box-shadow:0 7px 0 var(--coral-deep),0 13px 18px rgba(9,30,60,.26)}
 .lscene~#stage .yn .e{font-size:min(60px,20px + var(--H)*.036)}
 
-/* ---------- Robi's moods: every arm, eye and mouth is in the drawing, the mood shows its own ---------- */
-.srobi .p{opacity:0;transition:opacity .2s}
-.srobi .head{transform-origin:60px 90px;transition:transform .35s ease} .srobi .pup{transition:transform .35s ease}
-.srobi .lids{transform-origin:60px 54px;animation:blink 5.5s infinite}
+/* ---------- Robi's moods: the arms, eyes and mouths he may need are in the drawing, the mood shows its own ---------- */
+/* he takes a pose at once, and only the whole drawing moves: a part that moves inside a drawing is painted again in every frame. His blink is one frame shut and one open (scWink) */
+.srobi .p{opacity:0} .srobi .head{transform-origin:60px 90px} .srobi .lids{transform-origin:60px 54px} .srobi .lids.wink{transform:scaleY(.12)}
 .srobi:not(.happy){animation:sc-breathe 5.5s ease-in-out infinite}
+.srobi.m-help:not(.happy){animation:sc-nod .5s ease-out,sc-breathe 5.5s ease-in-out .5s infinite}
+.lscene~#stage .tower .robi *{animation:none}      /* the small one that climbs the tower */
+@keyframes sc-nod{0%{transform:translateY(0) scale(1)}35%{transform:translateY(2%) scale(1.03,.96)}100%{transform:translateY(0) scale(1)}}
 @keyframes sc-breathe{50%{transform:translateY(-3px)}}
 .m-listen .a-l0,.m-listen .a-re,.m-listen .e-open,.m-listen .o-smile,.m-think .a-l0,.m-think .a-rt,.m-think .e-open,.m-think .o-hm,.m-happy .a-lw,.m-happy .a-r0,.m-happy .e-open,.m-happy .o-open,.m-cheer .a-lw,.m-cheer .a-rw,.m-cheer .e-joy,.m-cheer .o-open,.m-help .a-lh,.m-help .a-r0,.m-help .e-open,.m-help .o-smile,.m-act .a-lw,.m-act .a-rw,.m-act .e-joy,.m-act .o-open{opacity:1}
 .m-listen .head{transform:rotate(5deg)} .m-think .head{transform:rotate(-4deg)} .m-think .pup{transform:translate(-2.4px,-3px)} .m-help .head{transform:rotate(-5deg)} .m-help .pup{transform:translate(-2.6px,1px)}
@@ -89,7 +91,7 @@
 /* a short phone */
 @media (max-height:640px){
   .lscene~.ltop{padding-block:6px 4px} .lscene~.ltop .iconbtn{width:42px;height:42px} .lscene~.pwbar{min-height:32px;padding-bottom:2px}
-  .lscene~#stage .bubble{padding:8px 12px;border-radius:18px;font-size:16px} .lscene~#stage .choice,.lscene~#stage .bigpic{border-radius:24px} .lscene~#stage .spc{border-radius:18px} .lscene~#stage .btn-wide{padding-block:12px;font-size:21px}
+  .lscene~#stage .bubble{padding:8px 12px;border-radius:18px;font-size:16px;min-height:40px;align-content:center} .lscene~#stage .choice,.lscene~#stage .bigpic{border-radius:24px} .lscene~#stage .spc{border-radius:18px} .lscene~#stage .btn-wide{padding-block:12px;font-size:21px}
 }
 @media (max-height:700px) and (orientation:portrait){ .lscene~#stage:has(.prompt .coach){--rw:min(26vw,92px)} .lscene~#stage .bubble.coach,.lscene~#stage .bubble .coach{font-size:15px;line-height:1.28} }      /* Robi's first-time line is long: he makes room for it */
 @media (max-height:600px) and (orientation:portrait){ .lscene~#stage .bubble.coach,.lscene~#stage .bubble .coach{font-size:14.5px} .lscene~#stage:has(.prompt .coach) .bubble{font-size:15px;padding:7px 11px} .lscene~#stage:has(.prompt .coach) .saybig{margin:4px 12px} .lscene~#stage .choice:has(.spc){min-height:92px} }
@@ -189,7 +191,7 @@
 }
 @media not all and (orientation:landscape) and (min-width:640px){ @media (min-height:640px){ .k-eng~#stage>.towercard .tower{zoom:1.55} } @media (min-height:830px){ .k-eng~#stage>.towercard .tower{zoom:1.8} } }
 /* a phone: memory's eight cards in two columns, so a word and a picture are wide enough to read */
-@media (orientation:portrait) and (max-width:529px){ .k-eng~#stage>.mem{grid-template-columns:repeat(2,minmax(0,1fr));max-height:660px} .k-eng~#stage .mcard .front.txt{font-size:calc(var(--fs,22px)*1.2)} .k-eng~#stage .mcard .back{font-size:min(40px,20px + var(--H)*.02)} }
+@media (orientation:portrait) and (max-width:529px){ .k-eng~#stage>.mem{grid-template-columns:repeat(2,minmax(0,1fr));max-height:660px} .k-eng~#stage .mcard .front.txt{font-size:calc(var(--fs,22px)*1.55)} .k-eng~#stage .mcard .back{font-size:min(40px,20px + var(--H)*.02)} }
 /* a tablet upright: bigger words, bubbles and pictures */
 @media (orientation:portrait) and (min-width:530px){
   .k-eng~#stage>.pond{--bub:134px}
@@ -201,7 +203,7 @@
 @media (max-height:640px) and (orientation:portrait){
   .k-eng~#stage{--gapy:9px;padding-bottom:12px} .k-eng~#stage>.choices.hear{gap:9px;max-height:124px} .k-eng~#stage>.choices.hear .choice{min-height:88px;padding:5px;border-radius:20px} .k-eng~#stage .choices.hear .spc{border-radius:15px}
   .k-eng[data-x~=chat][data-x~=ctx]~#stage>.saybig{width:72px;height:72px;margin:5px 12px} .k-eng:is([data-x~=intro],[data-x~=abcintro],[data-x~=placeintro],[data-x~=floor],[data-x~=speak])~#stage{--rw:min(34vw,96px)} .k-eng~#stage .card .pic:has(.spc){min-height:76px;margin-bottom:4px} .k-eng~#stage>.card{padding:6px 6px 10px}
-  .k-eng~#stage>.dots{padding:4px 10px} .k-eng~#stage>.mic{width:84px;height:84px;font-size:40px}
+  .k-eng[data-x~=order]~#stage{--gapy:8px} .k-eng~#stage>.dots{padding:4px 10px} .k-eng~#stage>.mic{width:84px;height:84px;font-size:40px}
   .k-eng~#stage>:is(.card,.simon,.story,.pitch,.pond){border-radius:24px} .k-eng~#stage :is(.card,.simon) .spc{border-radius:18px} .k-eng~#stage .mcard .f{border-radius:18px} .k-eng~#stage .mcard .spc{border-radius:13px} .k-eng~#stage :is(.tile,.tslot){border-radius:15px}
   .k-eng~#stage .bubble{line-height:1.25} .k-eng~#stage>.saybig{margin:8px 12px;box-shadow:0 6px 0 var(--sun-deep),0 0 0 8px rgba(255,214,110,.26)}
 }
@@ -272,4 +274,4 @@
 .sc-tt{position:relative;background:#fffaf0;color:var(--ink);border-radius:32px;box-shadow:0 8px 0 #e4d3b4,0 14px 22px rgba(9,30,60,.3);padding:14px 30px 20px;max-width:400px} .sc-tt h2{font-family:var(--display);font-size:min(30px,4.5vw);line-height:1.2;white-space:nowrap} .sc-tt p{font-size:min(19px,3.1vw);text-wrap:balance;margin-top:4px;color:#4c4f8c} .sc-ph{width:116px;height:116px;display:block;margin:0 auto 4px;background:#1f2178;border-radius:50%;padding:6px}
 .sc-pt{transform-origin:60px 64px;transform-box:view-box;animation:sc-turn 3.6s cubic-bezier(.5,0,.3,1) infinite} @keyframes sc-turn{0%,18%{transform:rotate(-90deg)}48%,92%{transform:none}100%{transform:none}}
 
-@media (prefers-reduced-motion:reduce){ .sc-mv,.sc-pt,.srobi,.srobi:not(.happy),.srobi.sc-party:not(.happy),.srobi.m-act:not(.happy),.srobi .lids{animation:none} .sc-moon{transition:none} .srobi .p,.srobi .head,.srobi .pup{transition:none} }
+@media (prefers-reduced-motion:reduce){ .sc-mv,.sc-pt,.srobi,.srobi:not(.happy),.srobi.sc-party:not(.happy),.srobi.m-act:not(.happy),.srobi.m-help:not(.happy){animation:none} .sc-moon{transition:none} }

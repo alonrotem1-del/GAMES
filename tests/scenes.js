@@ -10,10 +10,16 @@
    (d) maths: the digits are typed inside the sum, a hint keeps the sum, the mat and the keypad in view, the mat never writes the answer and
        shows the right number of tens and ones in every step
    (f) every kind of exercise of the three levels, the tower and every maths skill: one Robi, nothing off the side, every button can be reached
-   (e) every text reads at 4.5:1 at least on what is behind it; with reduced motion nothing in the scene moves
+   (g) English, every kind and what stands around a lesson (the X, a right answer and a mistake, the help round, the break, every celebration) on
+       eight screens: nothing on another thing, nothing cut or to scroll, no words straight on the landscape or under 14 px or 4.5:1 (3:1 when
+       large), buttons for a finger (48 px), and the button that goes on in view; also for a boy without translations, and with the first-time lines
+   (h) a phone held sideways is asked to turn, and nothing is lost; not a tablet, not in the parents' screen
+   (e) every text reads at 4.5:1 at least on what is behind it; with reduced motion nothing in the scene moves, and without it nothing moves that
+       must be laid out or painted again
    Usage: node scenes.js   ("scenes ok" at the end; screenshots in tests/out) */
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
+const { setup, look } = require('./lib/lesson-look');
 const ROBI = process.env.ROBI_DIR || path.join(__dirname, '..', 'robi');
 const GAME = 'file://' + ROBI + '/index.html';
 const OUT = path.join(__dirname, 'out'); fs.mkdirSync(OUT, { recursive:true });
@@ -33,12 +39,12 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
     await p.goto(GAME); await p.waitForTimeout(250);
     // what comes in or fades has done so (on a busy machine even the .01ms of reduced motion waits for its frame)
     await p.evaluate(() => { settle = () => document.getAnimations().forEach(a => { try{ a.finish(); }catch(e){} }); });
-    await p.evaluate(([tips, coach]) => { localStorage.clear(); const q = newProfile({ name:'x', gender:'f', grade:2, stars:90, tips:{ ...tips } });
-      if(!coach) q.tips = Object.assign({}, q.tips, coachMarks()); q.power = { hint:3, half:2, double:1 };
+    await p.evaluate(tips => { localStorage.clear(); const q = newProfile({ name:'x', gender:'f', grade:2, stars:90, tips:{ ...tips } });
+      q.tips = Object.assign({}, q.tips, coachMarks()); q.power = { hint:3, half:2, double:1 };
       STORE = { profiles:[q], cur:q.id }; S = q; save(); EX.zz = () => {};
       one = (node, it) => { L = null; runLesson(node, [it, { t:'zz' }], { finish:()=>{}, back:()=>{}, restart:()=>{} }); };
       mnode = (g, u, s) => ({ id:'t', kind:'mlearn', grade:g, skill:s, unit:MUNITS[g].find(x => x.id === u) });
-    }, [TIPS, !!o.coach]);
+    }, TIPS);
     return p;
   };
 
@@ -147,14 +153,6 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
     await p.context().close(); }));
   for(const [k, need] of [['animals', 'intro listen memory kick picword listen4 bubbles yesno'], ['food', 'intro listen memory kick picword listen4 bubbles'], ['maths', 'math']]) for(const t of need.split(' ')) if(!TYPES[k].has(t)) fail(`the lessons played have no "${t}" in ${k}`);
 
-  // the longest screens: Robi's first-time line in the bubble, and every kind of exercise by itself (also the letters and the microphone)
-  for(const coach of [true, false]) for(const [name, w, h, sw, sh] of SIZES){ const p = await open(w, h, sw, sh, { coach });
-    const one = async (tag, src, scrollOk) => { await p.evaluate(src); await p.waitForTimeout(coach ? 40 : 30); await check(p, `${name} ${tag}${coach ? ' first time' : ''}`, scrollOk); };
-    for(const world of ['animals', 'food']) for(const t of ['intro', 'listen', 'listen4', 'picword', 'kick', 'bubbles', 'yesno', 'memory', 'speak', 'abcintro', 'letterListen', 'letterPic']) await one(world + ' ' + t, `(() => { const u = UNITS.findIndex(u => u.id === '${world}'), W = UNITS[u].words, ls = ['D', 'A', 'C', 'F'];
-      const tips = JSON.stringify(S.tips); one({ id:'${world}-0', kind:'learn', unit:u, idx:[0,1,2,3] }, { t:'${t}', w:W[${world === 'food' ? 1 : 5}], words:W.slice(0,4), letters:${/abc/.test(t) ? 'ls' : 'null'}, L:'D', pool:ls, prefer:W, noStar:true }); if(${coach}) S.tips = JSON.parse(tips); })()`, (t === 'speak' || (coach && /yesno|abcintro|intro|kick|memory|letterPic/.test(t))) && name === 'small');
-    if(!coach && name === 'phone') await p.screenshot({ path:path.join(OUT, 'scene-letters.png') });
-    await p.context().close(); }
-
   // ---------- (d) maths: the sum, the mat ----------
   for(const [name, w, h, sw, sh] of SIZES){ const p = await open(w, h, sw, sh);
     const sum = (a, op, b, lvl) => p.evaluate(([a, op, b, lvl]) => { const s = SK['g2.as100'], g = s.gen; if(a) s.gen = () => ({ q:'כמה זה?', expr:`${a} ${op} ${b} = ?`, type:'num', ans:op === '+' ? a + b : a - b, sol:[`${a} ${op} ${b} = ${op === '+' ? a + b : a - b}`], hint:g(2).hint }); else s.gen = () => g(3);
@@ -208,6 +206,26 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
         return out; }), [i, i + 40])).slice(0, 10).forEach(m => fail(`${name} ${m}`));
     await p.context().close(); }));
 
+  // ---------- (g) English: every kind of exercise and what stands around a lesson, on eight screens ----------
+  { const all = [...SIZES, ['phone 360', 360, 640, 360, 640], ['phone 412', 412, 915, 412, 915], ['mini upright', 744, 1026, 744, 1133], ['tablet side', 1080, 700, 1080, 810]], jobs = [];
+    for(const z of all) jobs.push([z, {}]); for(const z of [all[0], all[1], all[2], all[6], all[3]]) jobs.push([z, { coach:true }]); for(const z of [all[0], all[3]]) jobs.push([z, { g:'m', noHe:true }]);
+    const work = async () => { for(let j; (j = jobs.shift());){ const [[name, w, h, sw, sh], o] = j, p = await open(w, h, sw, sh); await p.evaluate(`(${setup})(${JSON.stringify(o)})`);
+      const list = await p.evaluate(o => o.coach ? ENG.filter(k => !/^(tower|gold|story [35])/.test(k)) : [...ENG, ...(o.noHe ? [] : AROUND)], o);
+      for(const k of list){ await p.evaluate(k => { KIND[k](); settle(); }, k); await p.waitForTimeout(/end|break|exit|story again/.test(k) ? 90 : 25);
+        (await p.evaluate(`(${look})()`)).slice(0, 4).forEach(m => fail(`${name}${o.coach ? ' first time' : ''}${o.noHe ? ' boy, no translations' : ''} ${k}: ${m}`)); }
+      await p.context().close(); } };
+    await Promise.all([work(), work(), work()]); }
+
+  // ---------- (h) a phone held sideways ----------
+  { const p = await open(844, 390, 844, 390), on = async () => { await p.waitForTimeout(120); return p.evaluate(() => { const e = document.querySelector('.sc-turn'), r = e && e.getBoundingClientRect(); return !!r && r.left <= 0 && r.top <= 0 && r.right >= innerWidth && r.bottom >= innerHeight && !!e.querySelector('.srobi') && document.elementFromPoint(innerWidth/2, innerHeight/2).closest('.sc-turn') === e; }); };
+    if(!await on()) fail('a phone on its side is not asked to turn');
+    await p.setViewportSize({ width:390, height:844 }); if(await on()) fail('the card stays when the phone is turned');
+    await p.evaluate(() => { const n = PATH.find(x => x.id === 'animals-0'); runLesson(n, buildItems(n), { finish:()=>{}, back:()=>{}, restart:()=>{} }); L.i = 2; nextItem(); MARK = document.getElementById('stage').firstElementChild; });
+    await p.setViewportSize({ width:844, height:390 }); if(!await on()) fail('a phone on its side in a lesson is not asked to turn');
+    await p.setViewportSize({ width:390, height:844 }); if(await on() || !await p.evaluate(() => L.i === 2 && MARK.isConnected && MARK === document.getElementById('stage').firstElementChild)) fail('the lesson does not go on from where it was');
+    await p.setViewportSize({ width:844, height:390 }); await p.evaluate(() => { L = null; PSEC = 'set'; parents(S.id); }); if(await on() || !await p.evaluate(() => !!document.querySelector('.parents'))) fail('the card is over the parents\' screen');
+    await p.context().close(); const t = await open(1180, 480, 1180, 820); if(await t.evaluate(() => !!document.querySelector('.sc-turn'))) fail('a low window of a tablet is asked to turn'); await t.context().close(); }
+
   // ---------- (e) contrast and movement ----------
   { const p = await open(393, 851, 393, 851);
     const low = await p.evaluate(async () => { const out = [], cv = document.createElement('canvas').getContext('2d', { willReadFrequently:true }); cv.canvas.width = cv.canvas.height = 1;
@@ -231,6 +249,12 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
     const move = await p.evaluate(() => { one(PATH.find(x => x.id === 'animals-0'), { t:'listen', w:UNITS.find(u => u.id === 'animals').words[0], n:3 }); return document.getAnimations().filter(a => a.effect.target && a.effect.target.closest('.lscene,.srobi,.mat') && a.playState === 'running').length; });
     if(move) fail(`${move} things move with reduced motion`);
     await p.context().close(); }
+  { const p = await open(393, 851, 393, 851, { motion:true }); await p.evaluate(`(${setup})({})`);
+    // only transform and opacity, and never a part inside a drawing: the rest is laid out or painted again in every frame, too much for a slow phone
+    (await p.evaluate(async () => { const out = new Set(), wait = ms => new Promise(r => setTimeout(r, ms)), see = k => document.getAnimations().forEach(a => { const t = a.effect.target, on = String(t.className.baseVal == null ? t.className : t.className.baseVal), bad = [...new Set(a.effect.getKeyframes().flatMap(Object.keys))].filter(x => !/^(offset|computedOffset|easing|composite|transform|translate|opacity|visibility)$/.test(x)); if(bad.length || t.ownerSVGElement) out.add(`${k}: "${on}" moves by ${bad.join() || 'a part of a drawing'}`); });
+      for(const k of [...ENG, 'exit', 'end', 'the break']){ KIND[k](); await wait(30); see(k); } const tap = ok => [...document.querySelectorAll('#stage .choice,#stage .target,#stage .bub')].find(b => (b._o === L.items[0].w) === ok).click();
+      for(const k of ['listen', 'kick']) for(const ok of [false, true]){ KIND[k](); await wait(60); tap(ok); for(let i = 0; i < 6; i++){ await wait(90); see(k + (ok ? ' right' : ' wrong')); } }
+      return [...out]; })).slice(0, 12).forEach(fail); await p.context().close(); }
   await browser.close();
   errs.forEach(e => console.log('X ' + e)); console.log(errs.length ? `scenes: ${errs.length} problems` : 'scenes ok'); process.exit(errs.length ? 1 : 0);
 })();
