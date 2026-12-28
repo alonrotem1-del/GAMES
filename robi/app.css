@@ -1626,7 +1626,8 @@ button.readme{border:none;font-family:inherit}
   .shophub .parts{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(14px,2.6vh,22px) 22px;min-height:min(100%,400px)}
   .shophub{padding-bottom:clamp(20px,4vh,34px)}
   .shophub .item{border-radius:32px;box-shadow:0 7px 0 var(--paper-deep);gap:6px}
-  .shophub .art{height:clamp(110px,21vh,190px);--k:2.2}.shophub .art>.port{scale:.88}@media (max-height:600px){ .shophub .art{height:96px;--k:1.5} .shophub .item{gap:2px} }
+  .shophub .art{height:clamp(110px,21vh,190px);--k:2.2}.shophub .art>.port{scale:.88}@media (max-height:700px){ .shophub .art{--k:1.85} }
+  @media (max-height:600px){ .shophub .art{height:96px;--k:1.5} .shophub .item{gap:2px} }
   .shophub .item b{font-size:clamp(25px,2.7vw,32px)}.shophub .item small{font-size:19px}
   .shophub .tour-dot{top:14px;inset-inline-end:14px;width:44px;height:44px;font-size:25px}
   /* ---------- the shop's parts: the thing itself on the right, what can be bought on the left ---------- */
