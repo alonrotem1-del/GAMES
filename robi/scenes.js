@@ -239,12 +239,12 @@ function sceneDraw(el){
   el.style.setProperty('--sk', k); el.style.setProperty('--hz', hz + 'px'); if(el.parentElement) el.parentElement.style.setProperty('--sc-fg', look.fg);      // the ground in front: a long page's button stands on it
   sceneRoom(el);
 }
-/* sideways an English exercise stands over the strip in front. A small thing there (an owl, a snail) that a card or a button lies on would look out from under its edge: it leaves until
-   the next exercise. What is wide (a path, a pond, the ground) stays */
+/* An English exercise may stand over the landscape's front (sideways it always does). A small thing there (an owl, a snail) that a card or a button lies on would look out from under its
+   edge: it leaves until the next exercise. What is wide (a path, a pond, the ground) stays */
 function sceneRoom(el){
   el = el || document.querySelector('#app > .lscene'); const st = document.getElementById('stage'), front = el && el.querySelector('.sc-front'); if(!front || !st || !SCENE || SCENE.kind!=='eng' || document.querySelector('#app > .sc-ov')) return;
-  const w = el.clientWidth, h = el.clientHeight, all = [...front.children].map(p => [p, w > h && p.tagName!=='defs' && p.getBoundingClientRect()]), solid = e => { for(; e && e!==st && st.contains(e); e = e.parentElement){ if(e.closest('.srobi')) return false; const c = getComputedStyle(e), a = c.backgroundColor.match(/[\d.]+/g); if(c.backgroundImage!=='none' || a.length < 4 || +a[3] > .5) return true; } return false; };
-  const hid = all.map(([p, b]) => !!b && b.width > 0 && b.width < w*.25 && [.12, .37, .62, .88].some(x => [.1, .4, .7].some(y => solid(document.elementFromPoint(b.left + b.width*x, Math.min(h - 2, b.top + b.height*y))))));
+  const w = el.clientWidth, h = el.clientHeight, all = [...front.children].map(p => [p, p.tagName!=='defs' && p.getBoundingClientRect()]), solid = e => { for(; e && e!==st && st.contains(e); e = e.parentElement){ if(e.closest('.srobi')) return false; const c = getComputedStyle(e), a = c.backgroundColor.match(/[\d.]+/g); if(c.backgroundImage!=='none' || a.length < 4 || +a[3] > .5) return true; } return false; };
+  const hid = all.map(([p, b]) => !!b && b.width > 0 && b.width < w*(w > h ? .25 : .34) && [.12, .37, .62, .88].some(x => [.1, .4, .7].some(y => solid(document.elementFromPoint(b.left + b.width*x, Math.min(h - 2, b.top + b.height*y))))));
   all.forEach(([p], i) => { if(hid[i]) p.setAttribute('visibility', 'hidden'); else if(p.hasAttribute('visibility')) p.removeAttribute('visibility'); });
 }
 /* ---------- which landscape ----------
