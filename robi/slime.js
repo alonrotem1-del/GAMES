@@ -4,7 +4,8 @@
    { own:{colors,addins,charms}, cur:{color, mix, rot, addins, charms, seed}, shelf:[{name, ...cur}] }
    Colours 20⭐, add-ins 15⭐, charms 25⭐; bought once, then free forever. Mint is free. */
 const SLIME = (() => {
-  const TAU = Math.PI * 2, N = 48, MAX_SHELF = 6;
+  const TAU = Math.PI * 2, N = 48, MAX_SHELF = 6, SHELF_KEEP = 60;      // MAX_SHELF: a new slime is saved up to here. SHELF_KEEP: two devices joined (core.js joinKid) may have more, and all of them stay
+  const REST = {slow:4000, stop:20000};      // ms with no touch: fewer pictures a second, then none (frame)
   const COLORS = [
     {id:'mint',  n:'מנטה',  c:'#4fe0a0', p:0},  {id:'pink',  n:'ורוד',  c:'#ff8fcf', p:20},
     {id:'sky',   n:'תכלת',  c:'#5fd0f5', p:20}, {id:'lilac', n:'סגול',  c:'#a99bff', p:20},
@@ -50,9 +51,9 @@ const SLIME = (() => {
     if(c.mix && (!hasKey(COL, c.mix) || c.mix === c.color)) c.mix = null;
     if(typeof c.seed !== 'number') c.seed = (Math.random() * 1e6) | 0;
     c.rot = +c.rot || 0;
-    // the shelf: up to MAX_SHELF slimes; a name not from NAMES (or "סליים 3") gets a new one, as when saving
+    // the shelf: MAX_SHELF slimes, or more after two devices were joined; a name not from NAMES (or "סליים 3") gets a new one, as when saving
     if(!Array.isArray(s.shelf)) s.shelf = [];
-    if(s.shelf.length > MAX_SHELF || !s.shelf.every(isObj)) s.shelf = s.shelf.filter(isObj).slice(0, MAX_SHELF);
+    if(s.shelf.length > SHELF_KEEP || !s.shelf.every(isObj)) s.shelf = s.shelf.filter(isObj).slice(0, SHELF_KEEP);
     s.shelf.forEach((x, i) => { trim(x, LOOK);
       if(!okName(x.name)){ const used = new Set(s.shelf.map(y => y.name)); x.name = NAMES.find(n => !used.has(n)) || `סליים ${i + 1}`; }
       if(!hasKey(COL, x.color)) x.color = 'mint';
@@ -62,7 +63,7 @@ const SLIME = (() => {
     });
     // the workshop: how full each creature's jar is (lessons), and the creatures' shelf (what they made, newest first)
     const jar = {}; CRC.forEach(x => { const v = isObj(s.jar) && hasKey(s.jar, x.id) ? Math.floor(+s.jar[x.id]) : 0; if(v > 0) jar[x.id] = Math.min(3, v); }); s.jar = jar;
-    s.made = (Array.isArray(s.made) ? s.made : []).filter(x => isObj(x) && typeof x.cr === 'string' && CRC.some(y => y.id === x.cr)).slice(0, MADE_MAX)
+    s.made = (Array.isArray(s.made) ? s.made : []).filter(x => isObj(x) && typeof x.cr === 'string' && CRC.some(y => y.id === x.cr)).slice(0, SHELF_KEEP)
       .map(x => ({cr:x.cr, magic:[...new Set(known(x.magic, MAGIC))], seed: typeof x.seed === 'number' ? x.seed : 1, rot: +x.rot || 0}));
     return s;
   }
@@ -334,7 +335,7 @@ const SLIME = (() => {
     s.jar[id] = 0;
     if(!s.own.colors.includes(id)) s.own.colors.push(id);
     if(magic && !s.own.magic.includes(magic)) s.own.magic.push(magic);
-    s.made.unshift(m); if(s.made.length > MADE_MAX) s.made.length = MADE_MAX;
+    s.made.unshift(m); if(s.made.length > MADE_MAX) s.made.pop();      // the newest ones; a longer shelf (two devices joined) only stays as long
     save(); return m;
   }
   function workshop(id, back){
@@ -432,7 +433,7 @@ const SLIME = (() => {
       const r = cv.getBoundingClientRect(); if(!r.width) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      body = makeBody(W / 2, H * .5, Math.min(W * .29, H * .34), 11, 0);
+      body = makeBody(W / 2, H * .5, Math.min(W * .29, H * .34), 11, 0); start();
     }
     const roMat = new ResizeObserver(fit); roMat.observe(cv);
     const loc = e => { const r = cv.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top}; };
@@ -495,14 +496,19 @@ const SLIME = (() => {
         if(now >= look.hopAt){ look.hopAt = now + 1700 + Math.random() * 900; for(const P of body.p) P.y -= body.R * .035; body.snap = 1; }
       }
       if(body){ step(body, drag, t, W, H); updateMeter(); ctx.clearRect(0, 0, W, H); drawSlime(ctx, body, look, t, true); }
-      raf = requestAnimationFrame(frame);
+      // nobody touches: after a few seconds the slime breathes at a lower rate, and then it rests until the next touch (a phone on the table keeps its battery)
+      const idle = drag ? 0 : now - touched;
+      if(idle < REST.slow) raf = requestAnimationFrame(frame);
+      else if(idle < REST.stop) nap = setTimeout(() => { nap = 0; if(!stopped) raf = requestAnimationFrame(frame); }, 45);
     }
-    function start(){ if(!raf && !stopped) raf = requestAnimationFrame(frame); }
-    const onVis = () => { if(!document.hidden && cv.isConnected) start(); };
+    let nap = 0, touched = performance.now();
+    function start(){ touched = performance.now(); if(nap){ clearTimeout(nap); nap = 0; } if(!raf && !stopped) raf = requestAnimationFrame(frame); }
+    const onVis = () => { if(!document.hidden && cv.isConnected) start(); }, WAKE = ['pointerdown', 'click', 'keydown'];
     document.addEventListener('visibilitychange', onVis);
+    WAKE.forEach(k => document.addEventListener(k, start, true));      // any touch in the lab: the colours and the buttons change the slime too
     function stop(){
-      stopped = true; if(raf) cancelAnimationFrame(raf); raf = 0;
-      roMat.disconnect(); roShelf.disconnect(); document.removeEventListener('visibilitychange', onVis);
+      stopped = true; if(raf) cancelAnimationFrame(raf); raf = 0; clearTimeout(nap); nap = 0;
+      roMat.disconnect(); roShelf.disconnect(); document.removeEventListener('visibilitychange', onVis); WAKE.forEach(k => document.removeEventListener(k, start, true));
       if(live && live.stop === stop) live = null;
     }
 
@@ -550,7 +556,9 @@ const SLIME = (() => {
       renderAll(); SLSND.poke(look);
     });
     $('[data-act=save]').addEventListener('click', () => {
-      if(st.shelf.length >= MAX_SHELF){ SFX.soft(); toastLite(`המדף מלא! ${G('גע','געי')} בסליים במדף כדי לפנות מקום`); return; }
+      // (a shelf that a join made longer: how many places, and the way that costs one slime only)
+      const over = st.shelf.length - MAX_SHELF + 1;
+      if(over > 0){ SFX.soft(); toastLite(over===1 ? `המדף מלא! ${G('גע','געי')} בסליים במדף כדי לפנות מקום` : `המדף מלא! צריך לפנות ${heNum(over, false, true)} מקומות, או להחליף סליים אחד מהמדף`); return; }
       const used = new Set(st.shelf.map(s => s.name)), name = NAMES.find(n => !used.has(n)) || `סליים ${st.shelf.length + 1}`;
       st.shelf.push({name, ...copyCur()}); save(); SND.tinkle(); renderShelf(); toastLite(`"${name}" נשמר במדף!`);
     });
@@ -623,7 +631,7 @@ const SLIME = (() => {
     if(row) shopTabsShow(row);
     start();
   }
-  return {open, state, COLORS, ADDS, CHARMS, MAGIC, jar, jarSVG, workshop, SNACK};
+  return {open, state, COLORS, ADDS, CHARMS, MAGIC, jar, jarSVG, workshop, SNACK, REST};
 })();
 function slimeLab(back){ SLIME.open(back); if(typeof tourAt==='function') tourAt('slime'); }
 STORE.profiles.forEach((p,i)=>{ try{ if(p.slime !== undefined) SLIME.state(p); }catch(e){ STORE.profiles[i] = recheckProfile(p); } });     // first load: check the saved shelves, each player on its own

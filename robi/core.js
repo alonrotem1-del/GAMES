@@ -18,17 +18,40 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function fitScreen(){
   const m = document.querySelector('meta[name=viewport]'); if(!m) return;
   const land = matchMedia('(orientation: landscape)').matches, a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
-  const cw = land ? b : a, ch = land ? a : b, s = Math.min(cw/480, ch/740);
-  m.setAttribute('content', s > 1.15 && matchMedia('(pointer: coarse)').matches ? `width=${Math.round(cw/s)}, viewport-fit=cover` : 'width=device-width, initial-scale=1, viewport-fit=cover');
+  // 860 px high, not a phone's 740: the browser's own bars take some of it (an iPad in Safari has 790 left), and a lesson has to have the room to grow
+  // into (app.css, "tall screens"). The limit of 1.1 keeps a small tablet (600x960) scaled too
+  const cw = land ? b : a, ch = land ? a : b, s = Math.min(cw/480, ch/860);
+  m.setAttribute('content', s > 1.1 && matchMedia('(pointer: coarse)').matches ? `width=${Math.round(cw/s)}, viewport-fit=cover` : 'width=device-width, initial-scale=1, viewport-fit=cover');
 }
 fitScreen(); addEventListener('orientationchange', ()=>setTimeout(fitScreen, 250));
 /* web version on a real site (not the Android app, not a preview frame): keep a copy for playing without internet */
 if('serviceWorker' in navigator && !window.Capacitor && window.top === window && (location.protocol === 'https:' || location.hostname === 'localhost')){
-  addEventListener('load', ()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-  // the first visit: the voice files asked for before the offline copy took over the page did not pass through it, so they are asked
-  // again through it (it saves them; the browser usually still has them)
-  if(!navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', ()=>Object.keys(VOICE.packs)
-    .forEach(id=>VOICE.packs[id].then(()=>{ const f = voiceFile(id); if(f) fetch('voice/' + f).catch(()=>{}); }, ()=>{})), {once:true});
+  const sw = navigator.serviceWorker, tell = (w, m)=>{ if(w && sw.controller) w.postMessage(m); }; let first = !sw.controller, asked = 0;
+  /* the game opens from the saved copy (sw.js), and only once this page has all its files does it ask the site for a newer version ('ready').
+     A new sw.js that is saved and waiting may then take over ('switch'): the next opening is the new version */
+  const ready = ()=>{ asked = Date.now(); tell(sw.controller, 'ready'); };
+  addEventListener('load', ()=>sw.register('sw.js').then(reg=>{
+    const on = w=>{ if(!w) return; if(w.state==='installed') tell(w, 'switch'); else w.addEventListener('statechange', ()=>{ if(w.state==='installed') tell(w, 'switch'); }); };
+    on(reg.waiting || reg.installing); reg.addEventListener('updatefound', ()=>on(reg.installing)); ready();
+  }).catch(()=>{}));
+  // a game left open for hours (an iPad's home screen keeps it): asked again when the child comes back to it
+  addEventListener('visibilitychange', ()=>{ if(!document.hidden && asked && Date.now() - asked > 6*3600e3) ready(); });
+  sw.addEventListener('message', e=>{ if(e.data==='new') openNewer(true); });
+  sw.addEventListener('controllerchange', ()=>{
+    if(!first){ openNewer(true); return; } first = false;
+    // the first visit: the voice files asked for before the offline copy took over the page did not pass through it, so they are asked
+    // again through it (it saves them; the browser usually still has them)
+    Object.keys(VOICE.packs).forEach(id=>VOICE.packs[id].then(()=>{ const f = voiceFile(id); if(f) fetch('voice/' + f).catch(()=>{}); }, ()=>{}));
+  });
+}
+/* a newer version is saved on the device: opened at once while only the list of children is on the screen, or the next time it shows, never in
+   the middle of something. At most once in ten minutes, so a site that keeps changing its answer cannot make the page open again and again */
+let NEWER = false;
+function openNewer(is){
+  if(is) NEWER = true;
+  if(!NEWER || !document.querySelector('#plist') || document.querySelector('.overlay')) return;
+  try{ if(Date.now() - (+sessionStorage.getItem('robi-newer') || 0) < 6e5) return; sessionStorage.setItem('robi-newer', Date.now()); }catch(e){ return; }
+  location.reload();
 }
 const clone = o => JSON.parse(JSON.stringify(o));
 function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -109,7 +132,7 @@ const okKeys = r => { Object.keys(r).forEach(k=>{ if(!KEY_OK.test(k) || k==='__p
 const NAME_MAX = 64;
 const cleanText = (s, n) => Array.from(String(typeof s==='string' || typeof s==='number' ? s : '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim()).slice(0, n).join('').trim();
 const cleanNum = (v, max) => Math.max(0, Math.min(max || 1e7, Math.floor(+v || 0)));
-const numVals = o => { Object.keys(o).forEach(k=>{ o[k] = cleanNum(o[k]); }); return o; };
+const numVals = (o, max) => { Object.keys(o).forEach(k=>{ o[k] = cleanNum(o[k], max); }); return o; };
 function fixProfile(o){
   if(!isObj(o)) o = {};
   const p = newProfile(), own0 = newProfile().owned;
@@ -132,10 +155,19 @@ function fixProfile(o){
   ['done','skills','stickers'].forEach(k=>{ if(!isObj(p.math[k])) p.math[k]={}; });
   ['cards','treats','done','words','stickers','days'].forEach(k=>{ if(!isObj(p[k])) p[k]={}; });
   [p.cards, p.treats, p.done, p.words, p.stickers, p.math.done, p.math.skills, p.math.stickers].forEach(okKeys);
-  // word and skill records: {s, due, up} (skills also n, ok) and nothing else
-  const day = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : '';
-  [p.words, p.math.skills].forEach((r, sk)=>Object.keys(r).forEach(k=>{ const x = r[k]; if(!isObj(x)){ delete r[k]; return; }
-    r[k] = { s:cleanNum(x.s, 6), due:cleanNum(x.due, 1e14), up:day(x.up) }; if(sk) Object.assign(r[k], { n:cleanNum(x.n), ok:cleanNum(x.ok) }); }));
+  // word, sentence and skill records: {s, due, up} and nothing else but: skills also n, ok, and lv, the level the next lesson starts at (1-3, math.js);
+  // words and sentences also m, how many times they were missed. lv and m are there only once they say something
+  const day = v => typeof v==='string' && /^\d{4}-\d\d-\d\d$/.test(v) ? v : '', num = v => typeof v==='number' || typeof v==='string' ? v : 0;      // only a number or text is read as a number: an object could throw, and this check never does
+  if('sent' in p){ if(isObj(p.sent)) okKeys(p.sent); else delete p.sent; }      // the sentences of English level 3 (english.js wrec): 's.<id>' in a lesson's results, by <id> here
+  [p.words, p.math.skills, p.sent].forEach((r, sk)=>r && Object.keys(r).forEach(k=>{ const x = r[k]; if(!isObj(x)){ delete r[k]; return; }
+    r[k] = { s:cleanNum(num(x.s), 6), due:cleanNum(num(x.due), 1e14), up:day(x.up) };
+    if(sk===1){ Object.assign(r[k], { n:cleanNum(num(x.n)), ok:cleanNum(num(x.ok)) }); const lv = cleanNum(num(x.lv), 3); if(lv) r[k].lv = lv; }
+    else { const m = cleanNum(num(x.m), 999); if(m) r[k].m = m; } }));
+  /* what the yellow card remembers (nextStep, rewardLesson): n lessons since the last review, k the last lesson's kind, d the day of r, r how many times
+     each finished stage was played again that day. No record: nothing remembered yet */
+  if('flow' in p){ const f = p.flow; if(!isObj(f)) delete p.flow;
+    else { const q = { n:cleanNum(num(f.n), 99), k:['new','again','gold','rev'].includes(f.k) ? f.k : '', d:day(f.d), r:{} };
+      if(isObj(f.r)) Object.keys(okKeys(f.r)).slice(0, 200).forEach(k=>{ const v = cleanNum(num(f.r[k]), 99); if(v) q.r[k] = v; }); p.flow = q; } }
   ['rate','crea','seriesDone','tips'].forEach(k=>{ if(k in p && !isObj(p[k])) delete p[k]; else if(p[k]) okKeys(p[k]); });
   numVals(p.cards); numVals(p.treats); if(p.crea) numVals(p.crea); if(p.rate) Object.keys(p.rate).forEach(k=>{ p.rate[k] = cleanNum(p.rate[k], 3); });
   // done marks are just true (tips: what Robi's tour and tips already showed this child, tour.js)
@@ -149,20 +181,19 @@ function fixProfile(o){
      Not a record: no level at all (level 1, as before) */
   if('eng' in p){ const e = p.eng;
     if(!isObj(e)) delete p.eng;
-    else { const num = v => typeof v==='number' || typeof v==='string' ? v : 0;      // only a number or text is read as a number: an object could throw, and this check never does
-      const q = { lv:[1,2,3].includes(e.lv) ? e.lv : 1, sk:cleanNum(num(e.sk), 12) };
+    else { const q = { lv:[1,2,3].includes(e.lv) ? e.lv : 1, sk:cleanNum(num(e.sk), 12) };
       if(e.pl===0 || e.pl===1) q.pl = e.pl;
       q.by = ['new','test','parent','up'].includes(e.by) ? e.by : 'new';
       const at = cleanNum(num(e.at), 9e15); if(at) q.at = at;
       if(Array.isArray(e.f) && e.f.length===3) q.f = e.f.map(x=>Math.max(-1, Math.min(3, Math.floor(+num(x))||0)));
       p.eng = q; } }
-  if('gold' in p){      // gold stages: when each stage was first finished, its crown, the shiny creatures won (creatures.js checks their ids)
-    const g = isObj(p.gold) ? p.gold : {}, rec = r => isObj(r) ? numVals(okKeys(Object.assign({}, r))) : {};
-    p.gold = { at: rec(g.at), crown: rec(g.crown), shiny: Array.isArray(g.shiny) ? [...new Set(g.shiny.filter(x => typeof x==='string' && KEY_OK.test(x)))].slice(0, 50) : [],
+  if('gold' in p){      // gold stages: when each stage was first finished (a date; versions up to 1.5 cut it to 1e7, which only means "long ago"), its crown, the shiny creatures won (creatures.js checks their ids)
+    const g = isObj(p.gold) ? p.gold : {}, rec = (r, max) => isObj(r) ? numVals(okKeys(Object.assign({}, r)), max) : {};
+    p.gold = { at: rec(g.at, 1e14), crown: rec(g.crown), shiny: Array.isArray(g.shiny) ? [...new Set(g.shiny.filter(x => typeof x==='string' && KEY_OK.test(x)))].slice(0, 50) : [],
       rare: Array.isArray(g.rare) ? [...new Set(g.rare.filter(x => typeof x==='string' && KEY_OK.test(x)))].slice(0, 50) : [] };
-    Object.keys(p.gold.at).forEach(k=>{ p.gold.at[k] = Math.min(p.gold.at[k], 1e14); });
     Object.keys(p.gold.crown).forEach(k=>{ if(p.gold.crown[k]) p.gold.crown[k] = 1; else delete p.gold.crown[k]; });
   }
+  if('pause' in p) p.pause = fixPause(p.pause);      // lessons left in the middle
   p.created = cleanNum(p.created, 1e14) || Date.now();
   // day records (drawn in the parents' zone): date keys and numbers only
   const days = {};
@@ -175,6 +206,28 @@ function fixProfile(o){
   if(!hasKey(COLORS, p.color)) p.color='blue'; if(!hasKey(HATS, p.hat)) p.hat='none'; if(!hasKey(FACES, p.face)) p.face='none';
   fixLater(p);
   return p;
+}
+/* lessons left in the middle (pauseLesson): numbers, ids and plain text without a sign of markup. A lesson whose questions do not pass keeps its
+   counts (stars still owed) and starts from the beginning. What the words and skills are is checked when it is opened (resumeLesson) */
+const PLAIN = /^[^<>&"`\\\u0000-\u001f\u007f]{0,200}$/;
+const PAUSE_MAX = 4, PAUSE_LEN = 24000;
+function plainData(v, depth){
+  if(v===null || typeof v==='boolean') return true;
+  if(typeof v==='number') return Number.isFinite(v);
+  if(typeof v==='string') return PLAIN.test(v);
+  if(depth > 6) return false;
+  return Array.isArray(v) ? v.every(x=>plainData(x, depth+1)) : isObj(v) && Object.keys(v).every(k=>KEY_OK.test(k) && k!=='__proto__' && plainData(v[k], depth+1));
+}
+function fixPause(a){
+  const n = (v, max) => cleanNum(typeof v==='number' ? v : 0, max), rec = (r, f) => { const o = {}; if(isObj(r)) Object.keys(okKeys(r)).forEach(k=>{ const v = f(r[k]); if(v!==null) o[k] = v; }); return o; };
+  const bool = v => typeof v==='boolean' ? v : null, seen = new Set();
+  return (Array.isArray(a) ? a : []).filter(x=>isObj(x) && typeof x.id==='string' && KEY_OK.test(x.id) && !seen.has(x.id) && seen.add(x.id)).slice(0, PAUSE_MAX).map(x=>{
+    const items = Array.isArray(x.items) && x.items.length <= 150 && x.items.every(it=>isObj(it) && typeof it.t==='string') && plainData(x.items, 0) && JSON.stringify(x.items).length <= PAUSE_LEN ? x.items : null;
+    const q = { id:x.id, gold:!!x.gold, at:n(x.at, 1e14), i:n(x.i, 150), stars:n(x.stars, 200), scored:n(x.scored, 200), ok:n(x.ok, 200), round:n(x.round, 9), row:n(x.row, 9), prog:n(x.prog, 100), due:n(x.due, 999),
+      res:rec(x.res, bool), app:rec(x.app, bool), ms:rec(x.ms, v=>isObj(v) ? { n:n(v.n, 200), ok:n(v.ok, 200) } : null),
+      miss:(Array.isArray(x.miss) ? x.miss : []).filter(k=>Number.isInteger(k) && k>=0 && k<150).slice(0, 60),
+      early:(Array.isArray(x.early) ? x.early : []).filter(w=>typeof w==='string' && PLAIN.test(w)).slice(0, 20), items };
+    q.paid = Math.min(q.stars, n(x.paid, 200)); q.ok = Math.min(q.ok, q.scored); return q; });
 }
 /* pets, favourites, the ship view and the slime shelf are checked against lists from rewards.js and slime.js, which load after
    this file: here once they exist (imports, app start on Android), and at the end of those files for the first load */
@@ -231,10 +284,70 @@ let SAVED = (()=>{ try{ return localStorage.getItem(KEY); }catch(e){ return null
 let fullWarned = false;
 function save(quiet){
   const data = JSON.stringify(STORE); let ok = true;
-  try{ localStorage.setItem(KEY, data); SAVED = data; if(movedOld){ localStorage.removeItem(OLD_KEY); movedOld = false; } }   // a first-version copy that could not be moved stays
-  catch(e){ if(/quota/i.test(e && e.name)){ ok = false; if(!quiet && !fullWarned){ fullWarned = true; setTimeout(()=>toastLite('אין מספיק מקום במכשיר, וההתקדמות לא נשמרת'), 0); } } }
+  const put = ()=>{ localStorage.setItem(KEY, data); SAVED = data; if(movedOld){ localStorage.removeItem(OLD_KEY); movedOld = false; } };   // a first-version copy that could not be moved stays
+  try{ put(); }
+  catch(e){ if(/quota/i.test(e && e.name)){ ok = false;
+    // the children who play come first: copies of deleted ones (the bin) give way, the oldest first; when even that is not enough they stay
+    const bin = binList(), a = bin.slice(); while(!ok && a.length){ a.pop(); binSave(a); try{ put(); ok = true; }catch(e2){} }
+    if(!ok){ if(bin.length) binSave(bin); if(!quiet && !fullWarned){ fullWarned = true; setTimeout(()=>toastLite('אין מספיק מקום במכשיר, וההתקדמות לא נשמרת'), 0); } } } }
   if(NATIVE && CP.Preferences) CP.Preferences.set({key:KEY, value:data}).catch(()=>{});   // survives Android storage clean-up
   return ok;
+}
+/* ---------- beside the store: the bin and the backup's date ----------
+   The bin keeps a child who was deleted, reset or changed by a restore for 30 days: {at, how, n: the children on the device then, p: the child,
+   to: the id they had after a code was joined to them, when it changed}, the newest first. The care record: at, when a backup was last sent or saved to a file, and the notes a parent closed. Neither is a part of the store, so they never travel in a
+   transfer code, and an older version of the game opens the same store and leaves them alone. Their names come from KEY: the store web version
+   on the same site keeps its own */
+const BIN_KEY = KEY + '-bin', CARE_KEY = KEY + '-care', BIN_DAYS = 30, BIN_MAX = 20, BIN_DAY = 864e5;
+function keepBeside(k, v){
+  try{ localStorage.setItem(k, v); }catch(e){ return false; }
+  if(NATIVE && CP.Preferences) CP.Preferences.set({key:k, value:v}).catch(()=>{});
+  return true;
+}
+const readBeside = k => { try{ return JSON.parse(localStorage.getItem(k), noProto); }catch(e){ return null; } };
+function binList(){ const a = readBeside(BIN_KEY); return (Array.isArray(a) ? a : []).filter(x=>isObj(x) && isObj(x.p) && +x.at > 0 && Date.now() - x.at < BIN_DAYS*BIN_DAY); }
+/* as the game opens: copies older than 30 days are really deleted, not only hidden */
+function binPurge(){ const raw = readBeside(BIN_KEY), a = binList(); if(Array.isArray(raw) && raw.length > a.length) binSave(a); }
+/* with no room for all, the oldest copies give way. Returns how many were kept */
+function binSave(a){ for(a = a.slice(0, BIN_MAX); a.length; a.pop()) if(keepBeside(BIN_KEY, JSON.stringify(a))) return a.length; keepBeside(BIN_KEY, '[]'); return 0; }
+/* a child as they were before a code was joined to them. BIN_JOIN such copies of one child at most: a family that moves codes every day never
+   pushes a deleted child out of the bin with them */
+const BIN_JOIN = 3;
+function toBin(p, how, to){ let n = 1; return binSave([{at:Date.now(), how, n:STORE.profiles.length, p, ...(to && to !== p.id ? { to } : {})}].concat(binList().filter(x=>x.how!==how || x.p.id!==p.id || ++n <= BIN_JOIN))) > 0; }
+/* a child leaves the list (np: comes back from the start, a reset), and a copy goes to the bin. false: there is no room for the copy, and
+   nothing has changed (any: without a copy then) */
+function removeKid(P, np, any){
+  const was = STORE.profiles, bin = binList(), had = [S, STORE.cur], all = [{at:Date.now(), how:np ? 'reset' : 'del', n:was.length, p:P}].concat(bin); let kept = binSave(all);
+  STORE.profiles = np ? was.map(x=>x===P ? np : x) : was.filter(x=>x!==P);
+  if(S===P){ S = np || null; STORE.cur = np ? np.id : null; }
+  if(kept < Math.min(BIN_MAX, all.length)){ save(true); kept = binSave(all); }      // the child's own room is free now
+  if(!kept && !any){ STORE.profiles = was; [S, STORE.cur] = had; binSave(bin); save(); return false; }
+  save(); return true;
+}
+/* a copy goes back to the list. A child who is still here (a reset, or a copy from another day) changes places with it. false: no room */
+function restoreKid(i){
+  const bin = binList(), x = bin[i]; if(!x) return false;
+  let p = {}; try{ p = JSON.parse(JSON.stringify(x.p), noProto); }catch(e){}
+  p = loadProfile(p); try{ migrateCards(p); }catch(e){}
+  const was = STORE.profiles, had = S, at = was.findIndex(q=>q.id===p.id), rest = bin.filter(y=>y!==x);
+  STORE.profiles = at < 0 ? was.concat(p) : was.map((q, j)=>j===at ? p : q); if(S===was[at] && at >= 0) S = p;
+  if(at >= 0) rest.unshift({at:Date.now(), how:'swap', n:was.length, p:was[at]});
+  const ok = save(true) && (at < 0 ? (binSave(rest), true) : binSave(rest) > 0);
+  if(!ok){ STORE.profiles = was; S = had; save(true); binSave(bin); }
+  return ok;
+}
+const care = () => { const c = readBeside(CARE_KEY); return isObj(c) ? c : {}; };
+const careSet = o => keepBeside(CARE_KEY, JSON.stringify(Object.assign(care(), o)));
+/* an iPhone or iPad in the browser; in Safari itself (the other browsers there name themselves); and the game opened from the home screen */
+const IOS = !NATIVE && (/iP(hone|ad|od)/.test(navigator.platform) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+const IOS_SAFARI = IOS && /Safari\//.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA|DuckDuckGo|YaBrowser|Instagram|FBA[NV]/.test(navigator.userAgent);
+const STANDALONE = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+/* the browser is asked to keep the game's data when it cleans up (it decides by itself; Safari agrees for a game on the home screen). Asked
+   once a visit, and only when there is a child to keep */
+let keepAsked = false;
+function askToKeep(){
+  if(NATIVE || keepAsked || !STORE.profiles.length) return; keepAsked = true;
+  try{ const m = navigator.storage; if(m && m.persist) (m.persisted ? m.persisted() : Promise.resolve(false)).then(is=>is || m.persist()).catch(()=>{}); }catch(e){}
 }
 /* ---------- drawn icons for the interface (content pictures stay emoji) ---------- */
 const ICON = {
@@ -249,6 +362,7 @@ const ICON = {
   brush: '<svg viewBox="0 0 24 24" class="ic"><path d="M14.5 3.5l6 6-8 8-6-6z" fill="#ffc93c" stroke="#22245e" stroke-width="1.8" stroke-linejoin="round"/><path d="M6.5 11.5l6 6c-1 2.5-3.5 3.5-7.5 3 .5-4 1-7 1.5-9z" fill="#ff8fcf" stroke="#22245e" stroke-width="1.8" stroke-linejoin="round"/></svg>',
   plus:  '<svg viewBox="0 0 24 24" class="ic"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
   close: '<svg viewBox="0 0 24 24" class="ic"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
+  exit:  '<svg viewBox="0 0 24 24" class="ic"><path d="M11 4h7v16h-7M14 12H4M8 7.5L3.5 12 8 16.5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
   bot:   '<svg viewBox="0 0 24 24" class="ic"><path d="M12 2.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="2.6" r="1.6" fill="#ffc93c"/><rect x="4" y="6" width="16" height="12" rx="4.5" fill="currentColor"/><rect x="6.6" y="8.6" width="10.8" height="6.8" rx="3" fill="#22245e"/><circle cx="9.8" cy="12" r="1.5" fill="#53d3f5"/><circle cx="14.2" cy="12" r="1.5" fill="#53d3f5"/><rect x="8" y="18.5" width="8" height="3.5" rx="1.5" fill="currentColor"/></svg>',
   card:  '<svg viewBox="0 0 24 24" class="ic"><rect x="3" y="5" width="11" height="15" rx="2.5" transform="rotate(-12 8.5 12.5)" fill="currentColor" opacity=".55"/><rect x="9" y="3.5" width="11" height="15" rx="2.5" transform="rotate(8 14.5 11)" fill="currentColor"/><path d="M14.6 8.2l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2.1 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="#22245e"/></svg>',
   rocket:'<svg viewBox="0 0 24 24" class="ic"><path d="M14.5 3.5c3-1 5.5-1 6 0s0 3-1 6l-6 6-5-5z" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.8" fill="#22245e"/><path d="M8.5 10.5L5 11l-2 3 4 .5zM13.5 15.5L13 19l-3 2-.5-4z" fill="currentColor" opacity=".7"/><path d="M6.5 17.5c-1 1-1.5 3-1.5 3s2-.5 3-1.5" stroke="#ff7a3d" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
@@ -259,6 +373,11 @@ const ICON = {
   parents:'<svg viewBox="0 0 24 24" class="ic"><circle cx="8.5" cy="6.5" r="3.2" fill="currentColor"/><path d="M2.5 21c0-4.4 2.6-8 6-8s6 3.6 6 8z" fill="currentColor"/><circle cx="17" cy="10.5" r="2.5" fill="currentColor" opacity=".8"/><path d="M12.8 21c.3-3.4 2-5.8 4.2-5.8s3.9 2.4 4.2 5.8z" fill="currentColor" opacity=".8"/></svg>',
   user:  '<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M4 21c.6-4.4 3.8-7 8-7s7.4 2.6 8 7z" fill="currentColor"/></svg>'
 };
+/* on yellow a star is drawn dark (darkStar), because the emoji's own yellow disappears there. gain: "+13⭐" as one left-to-right piece: in a
+   right-to-left line the plus sign would otherwise move to the number's other side ("13+"); sun: on yellow. starPrice: a price on a yellow button */
+const darkStar = '<svg viewBox="0 0 24 24" class="ic" role="img" aria-label="כוכבים"><path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.8z" fill="#4a3300"/></svg>';
+const gain = (n, sun) => `<span class="gain${sun ? ' price' : ''}" dir="ltr">+${n}${sun ? darkStar : '⭐'}</span>`;
+const starPrice = n => `<span class="price">${darkStar}${n}</span>`;
 function dayRec(){ const k=today(); return S.days[k] || (S.days[k]={lessons:0,ms:0}); }
 /* Break reminder: every child has their own clock for this sitting. Switching child pauses one clock and
    runs the other; a child back after more than 30 minutes starts a fresh sitting. The app in the background doesn't count. */
@@ -289,12 +408,19 @@ function actTick(){
 addEventListener('pointerdown', actTick, true); addEventListener('keydown', actTick, true);
 addEventListener('pointermove', ()=>{ if(ACT && Date.now() - ACT.t > 5000) actTick(); }, {capture:true, passive:true});   // a long drag (kneading slime) is play too
 const lessonMinutes = () => { const c = S && SITTING[S.id]; return c ? (c.lms||0) / 60000 : 0; };
-// hidden: the minutes so far are saved, unless another page (a second tab) saved since: its copy is never overwritten
-addEventListener('visibilitychange', ()=>{ if(document.hidden){ actTick(); ACT = null; try{ if(S && localStorage.getItem(KEY) === SAVED) save(true); }catch(e){} clockTo(null); } else if(S && SITTING[S.id] && !SITTING[S.id].on) clockTo(S.id); });
+// hidden: the minutes so far are saved, with the place in an open lesson (the page may be closed from there), unless another page (a second
+// tab) saved since: its copy is never overwritten. pagehide: an older Safari leaves a page with no visibilitychange
+addEventListener('pagehide', ()=>{ try{ if(S && L && localStorage.getItem(KEY) === SAVED && pauseLesson()) save(true); }catch(e){} });
+addEventListener('visibilitychange', ()=>{ if(document.hidden){ actTick(); ACT = null; try{ if(S && localStorage.getItem(KEY) === SAVED){ pauseLesson(); save(true); } }catch(e){} clockTo(null); } else if(S && SITTING[S.id] && !SITTING[S.id].on) clockTo(S.id); });
 
 /* =========================================================
    SPEECH & SOUND
    ========================================================= */
+/* the app in the background (the home button, another app, a locked screen): the voice and the sounds stop, and the audio rests. A line asked for
+   while nobody is there waits for the return, and only the last one is said (deviceSpeak and ac() start nothing either) */
+function goQuiet(){ hush(); if(AC && AC.state==='running'){ try{ AC.suspend().catch(()=>{}); }catch(e){} } }
+addEventListener('visibilitychange', ()=>{ if(document.hidden) goQuiet(); });
+const backAgain = ()=>new Promise(res=>{ const f = ()=>{ if(!document.hidden){ removeEventListener('visibilitychange', f); res(); } }; addEventListener('visibilitychange', f); });
 let voice=null, heVoice=null, heTag='he-IL';
 function pickVoices(){
   if(!('speechSynthesis' in window)) return;
@@ -308,6 +434,7 @@ function pickVoices(){
 }
 if('speechSynthesis' in window){ pickVoices(); speechSynthesis.onvoiceschanged = pickVoices; }
 function deviceSpeak(text, lang, rate){
+  if(document.hidden) return Promise.resolve();
   if(NATIVE && CP.TextToSpeech){
     const tts = CP.TextToSpeech;
     const opts = { text, lang: lang==='he'?heTag:'en-US', rate: lang==='he' ? 1.0 : (rate || (S?S.settings.rate:0.8)), pitch: lang==='he'?1.0:1.08, volume:1.0, category:'ambient', queueStrategy:0 };
@@ -410,6 +537,7 @@ async function playVoice(text, rate, he, quick){
 }
 /* Hebrew resolves true when Robi said it (or a newer line cut it), false when there was no voice to say it */
 function speak(text, lang, rate, quick){
+  if(document.hidden){ voiceStop(); const my = VOICE.seq; return backAgain().then(()=>my === VOICE.seq ? speak(text, lang, rate, quick) : lang === 'he' || undefined); }
   if(lang === 'he'){
     const dv = heDev(heWords(text));      // the device voice reads π and a unit's abbreviation in words (core.js heDev); the recordings keep their keys
     if(!heRec(text)){ voiceStop(); return deviceSpeak(dv, lang, rate).then(()=>true); }
@@ -441,9 +569,10 @@ addEventListener('load', ()=>setTimeout(()=>{
 function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
 const cleanHe = t => String(t).replace(/<span class="n"[^>]*>([^<]*)<\/span>/g,'$1').replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/[\u200e\u200f\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();      // bidi marks are for the screen only (ltrRuns, english-levels.js)
 /* the recorded Hebrew sentences of a line (the keys of voice/he.js; tools/voice/he collects them with this very function): no tags or emoji,
-   no vowel marks (the maqaf stays), no space before a sign, split after . ! ? … and after ':' when a space follows ("נושא חדש:", "התשובה:") */
+   no vowel marks (the maqaf stays), no space before a sign, split after . ! ? … and after ':' when a space follows ("נושא חדש:", "התשובה:").
+   No lookbehind here: Safari before 16.4 refuses the whole file over one. (tests/lib/engine.js reads these lines: nothing after the last ;) */
 const heParts = t => cleanHe(t).replace(/[֑-ֽֿ-ׇ]/g,'').replace(/\s+([.,!?:;…])/g,'$1').replace(/\s+/g,' ').trim()
-  .split(/(?<=[.!?…:])\s+/).map(s=>s.trim()).filter(Boolean);
+  .replace(/([.!?…:])\s+/g,'$1\u0001').split('\u0001').map(s=>s.trim()).filter(Boolean);
 /* the phone's Hebrew voice. Asked at start the speech engine may not be ready yet (it says "no Hebrew"), so a phone asks again before a
    Hebrew line until it finds one; the engine may also know Hebrew by its old code "iw" */
 let heAsk = null;
@@ -892,17 +1021,19 @@ const coach = (k, v) => typeof coachFor==='function' ? coachFor(k, v) : null;
 async function cue(enText){
   const my = ++CUE, c = L && L.coach && !L.coach.on ? L.coach : null;
   if(c && typeof coachMark==='function'){ c.on = true; coachMark(c); }
-  await wait(380); if(my !== CUE || !L) return;
+  if(L) L.ask = enText ? ()=>say(enText) : null;
+  await wait(380); if(my !== CUE || !L || leaving()) return;
   if(L.heCue){ L.heCue=false; const b=document.querySelector('.prompt .bubble'); if(b) await sayHe(b.dataset.he||b.textContent, true); if(my !== CUE || !L) return; }
   if(enText) await say(enText);
   if(c && my === CUE && L && L.coach === c && typeof coachShow==='function') coachShow(c);      // a short phone: the button the line named comes into view
 }
 /* math: the first-time line, then the question when Hebrew instructions are on (a question in words every time; "כמה זה?" once a lesson) */
-function mathCue(p, c){
+function mathCue(p, c, then){      // then: what follows the question once it was heard to its end (the answers read aloud, math.js)
   const my = ++CUE; if(c && typeof coachMark==='function') coachMark(c);
   const readQ = !!S.settings.heAudio && (!p.expr || p.q !== L.saidQ); if(readQ) L.saidQ = p.q;
-  setTimeout(async ()=>{ if(my !== CUE || !L) return; if(c) await sayHe(c.sp || c.t); if(my !== CUE || !L) return;
-    if(c && typeof coachShow==='function') coachShow(c); if(readQ) sayHe(heMath(p.q)); }, 300);
+  L.ask = readQ ? ()=>sayHe(heMath(p.q)) : null;      // the exit dialog's "stay" asks again (confirmExit)
+  setTimeout(async ()=>{ if(my !== CUE || !L || leaving()) return; if(c) await sayHe(c.sp || c.t); if(my !== CUE || !L) return;
+    if(c && typeof coachShow==='function') coachShow(c); if(readQ) await sayHe(heMath(p.q)); if(then && my === CUE && L) then(); }, 300);
 }
 
 let AC=null;
@@ -916,6 +1047,7 @@ if(!NATIVE && 'speechSynthesis' in window && (/iP(hone|ad|od)/.test(navigator.pl
   addEventListener('touchend', unlock, true); addEventListener('click', unlock, true);
 }
 function ac(){
+  if(document.hidden) return null;      // in the background: no sound, and nothing wakes the audio (goQuiet)
   if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return null; }
     try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){} }   // iPad: sound plays like a video app, also with the silent switch on
   if(AC.state!=='running'){ try{ const r = AC.resume(); if(r && r.catch) r.catch(()=>{}); }catch(e){} }   // iPad: also 'interrupted' (a call, Siri, another app)
@@ -1045,23 +1177,108 @@ const EX = {};
 const TAP_OPEN = 400;
 const tapTooSoon = () => !!L && Date.now() - (L.openAt||0) < TAP_OPEN;
 function runLesson(node, items, hooks){
-  clearFx();
+  clearFx(); GATE.in = 0;      // a child plays from here: the parents' zone asks again
   if(!items.length){ hooks.back(); return; }
   L = { node, items, i:0, stars:0, scored:0, firstOk:0, res:{}, missed:[], round:0, start:Date.now(), hooks, seen:new Set(), double:!node.place && (S.doubleLeft||0)>0, pw:{}, gold: node.place ? false : GOLD_NEXT };
   GOLD_NEXT = false;
+  const first = L, was = [node.early, node.due], on = resumeLesson(L);
   app.innerHTML = `<div class="ltop pad"><button class="iconbtn" id="x" aria-label="יציאה">${ICON.close}</button>
       <div class="bar"><div class="fill" id="fill"></div><span class="rk" id="rk">🚀</span></div></div>
     <div class="pwbar pad" id="pwbar"></div>
     <div class="stage pad" id="stage"></div>
     <div class="toast pad" id="toast"></div>`;
   document.getElementById('x').onclick = confirmExit;
-  nextItem();
+  if(!on){ nextItem(); return; }
+  try{ nextItem(); toastLite('ממשיכים מאיפה שעצרנו!'); }
+  catch(e){ console.warn(e); if(L===first){ dropPause(node.id); [node.early, node.due] = was; GOLD_NEXT = L.gold; runLesson(node, items, hooks); } }      // a question that cannot be drawn: the lesson from its start
+}
+/* ---------- a lesson left in the middle ----------
+   Its stars are the child's at once, and the next start of the same stage goes on from the same question, up to PAUSE_DAYS later (after that
+   the new words are not fresh any more, so it starts again). S.pause holds the last few, newest first: the place, the counts, and the questions
+   as plain data, a word by its English and a level-3 sentence by its id, so a transfer code can bring nothing that is not the game's own.
+   paid: the stars already given (the end of the lesson gives the rest, rewardLesson); app: the word results already in S.words; due: how much was
+   waiting when a review began (what it pays for). A review goes on for one day only: later, a new one is built from what waits then */
+const PAUSE_DAYS = 7, isRev = id => /^(review|mix)/.test(id), pauseLives = p => Date.now() - p.at < (isRev(p.id) ? 1 : PAUSE_DAYS)*864e5;
+const pausedAt = (id, gold) => S && Array.isArray(S.pause) ? S.pause.find(p=>p.id===id && p.gold===!!gold && p.items && pauseLives(p)) : null;
+const dropPause = id => { if(Array.isArray(S.pause)){ S.pause = S.pause.filter(p=>p.id!==id); if(!S.pause.length) delete S.pause; } };
+/* one value of a question <-> plain data. The same object twice in a question (the right answer among its options) stays one object: {r} */
+function packVal(v, seen){
+  if(v===null || typeof v==='boolean' || typeof v==='number' && Number.isFinite(v) || typeof v==='string' && PLAIN.test(v)) return v;
+  if(Array.isArray(v)) return v.map(x=>packVal(x, seen));
+  if(isObj(v)){
+    if(v.en && WORDMAP.get(v.en)===v) return { w:v.en };
+    if(typeof v.id==='string' && S3MAP.get(v.id)===v) return { s:v.id };
+    if(typeof v.id==='string' && v.id.includes('~')) return { p:v.id };      // another picture of a sentence's scene (picOpts)
+    const at = seen.indexOf(v); if(at >= 0) return { r:at };
+    seen.push(v); const o = {}; Object.keys(v).forEach(k=>{ if(v[k]!==undefined) o[k] = packVal(v[k], seen); }); return { o };
+  }
+  throw new Error('not plain');
+}
+function unpackVal(v, seen){
+  if(v===null || typeof v!=='object') return v;
+  if(Array.isArray(v)) return v.map(x=>unpackVal(x, seen));
+  const need = x => { if(!x) throw new Error('gone'); return x; };
+  if('w' in v) return need(WORDMAP.get(v.w));
+  if('s' in v) return need(S3MAP.get(v.s));
+  if('p' in v) return need(sceneOpt(String(v.p)));
+  if('r' in v) return need(seen[v.r]);
+  const o = {}; seen.push(o); Object.keys(need(isObj(v.o) && v.o)).forEach(k=>{ o[k] = unpackVal(v.o[k], seen); }); return o;
+}
+/* a story's question (level 3; read, or heard before the story) is kept by its key alone: its pictures may be drawn scenes, and the story has them */
+const packItem = it => { if(it.ctx!=null || String(it.key).startsWith('st.')) return { t:it.t, q:String(it.key), retry:it.retry||0 };
+  const seen = [], o = {}; Object.keys(it).forEach(k=>{ if(it[k]!==undefined) o[k] = packVal(it[k], seen); }); return o; };
+function unpackItem(q){
+  if('q' in q){ const g = +String(q.q).split('.')[1], it = STORIES[g] && buildStory({ group:g }).find(x=>x.key===q.q); if(!it) throw new Error('gone');
+    return q.retry ? Object.assign(it, { retry:cleanNum(q.retry, 2) }) : it; }
+  const seen = [], it = {}; Object.keys(q).forEach(k=>{ it[k] = unpackVal(q[k], seen); });
+  if(!hasKey(EX, it.t) || it.skill!==undefined && !hasKey(SK, it.skill)) throw new Error('gone');
+  return it;
+}
+/* keeps the open lesson's place (true when there is one to keep: at least one question was answered). Robi's tower always starts again */
+function pauseLesson(){
+  const l = L; if(!l || !S || l.end || !l.scored || l.node.place || !KEY_OK.test(String(l.node.id))) return false;
+  let items = null;
+  try{ items = l.items.map(packItem); if(JSON.stringify(items).length > PAUSE_LEN || !plainData(items, 0)) items = null; }catch(e){}      // (a question that is not plain data: the stars are kept, not the place)
+  const p = { id:l.node.id, gold:!!l.gold, at:Date.now(), i:l.i, stars:l.stars, paid:l.paid||0, scored:l.scored, ok:l.firstOk, round:l.round, row:l.missRow||0, prog:l.prog||0, due:l.node.due||0,
+    res:Object.assign({}, l.res), app:Object.assign({}, l.app), ms:JSON.parse(JSON.stringify(l.mstat||{})), miss:l.missed.map(it=>l.items.indexOf(it)).filter(k=>k>=0), early:l.node.early||[], items };
+  dropPause(p.id); S.pause = [p].concat(S.pause||[]).slice(0, PAUSE_MAX);
+  return true;
+}
+/* the lesson just started goes on from its kept place (false: there is none, or it does not fit this version any more) */
+function resumeLesson(l){
+  const p = l.node.place ? null : pausedAt(l.node.id, l.gold); if(!p) return false;
+  try{
+    const items = p.items.map(unpackItem); if(p.i >= items.length) return false;
+    Object.assign(l, { items, i:p.i, stars:p.stars, paid:p.paid, scored:p.scored, firstOk:p.ok, round:p.round, missRow:p.row, lastOk:p.row ? false : undefined, prog:p.prog, res:Object.assign({}, p.res), app:Object.assign({}, p.app),
+      missed:p.miss.map(k=>items[k]).filter(Boolean) });
+    const ms = {}; Object.keys(p.ms).forEach(k=>{ if(hasKey(SK, k)) ms[k] = Object.assign({}, p.ms[k]); }); if(Object.keys(ms).length) l.mstat = ms;
+    if(isRev(l.node.id)){ l.node.early = p.early.slice(); l.node.due = p.due; }
+    return true;
+  }catch(e){ return false; }
+}
+/* leaving: the stars so far and the results of the words asked so far are saved now. Gives how many stars were added */
+function leaveLesson(){
+  const l = L, n = l.node.place ? 0 : Math.max(0, l.stars - (l.paid||0));
+  S.stars += n; S.total += n; l.paid = (l.paid||0) + n;
+  if(!l.node.place && l.scored){
+    const asked = new Set(); l.items.slice(0, l.i).forEach(it=>{ if(it.noStar) return; if(it.key) asked.add(it.key); (it.words || [it.w]).forEach(w=>{ if(w && w.en) asked.add(w.en); }); });      // (it.key: a level-3 sentence's result)
+    const now = newResults(l), r = {}; Object.keys(now).forEach(k=>{ if(asked.has(k)) r[k] = now[k]; });
+    applyLessonResults(r, l.node.early); l.app = Object.assign(l.app||{}, r);
+  }
+  pauseLesson(); save(); return n;
+}
+/* a lesson's word results that S.words does not have yet (all of them, in a lesson that was never left) */
+function newResults(l){ const r = {}; Object.keys(l.res).forEach(k=>{ if(!l.app || l.app[k]!==l.res[k]) r[k] = l.res[k]; }); return r; }
+/* stars of a lesson that was closed with the page (nobody pressed "לצאת"): given when the child comes back, and before two copies are joined (joinKid) */
+function owedStars(P){
+  P = P || S; let n = 0; (P.pause||[]).forEach(p=>{ n += Math.max(0, p.stars - p.paid); p.paid = p.stars; });
+  P.stars += n; P.total += n; return n;
 }
 /* the questions still to come include the missed ones (they come back in the correction round), so the rocket only goes forward:
    a miss moves it a little less than a right answer, and the correction round does not take it back */
 function setProgress(){
   const tot = L.node.total || (L.items.length + L.missed.length);
-  const p = Math.min(100, Math.round(100*L.i/tot));
+  const p = L.prog = Math.max(L.prog||0, Math.min(100, Math.round(100*L.i/tot)));      // exercises added on the way (an example, a round of help) do not take it back either
   document.getElementById('fill').style.width = p+'%';
   document.getElementById('rk').style.setProperty('--p', p+'%');
 }
@@ -1079,9 +1296,9 @@ function nextItem(){
   const ty = it.t.replace(/4$/, '');      // listen4 is listen with four pictures: its instruction is read once a lesson with listen's (and not after listen's first-time line)
   L.heCue = S.settings.heAudio && !L.seen.has(ty); L.seen.add(ty);
   L.pw = {}; L.struck = false; L.retryNow = !!it.retry; L.once = !!it.pl; L.idk = null; L.took = false; L.openAt = Date.now(); renderPowers();
-  let finished = false;
+  let finished = false; const cur = L;
   const done = ok => {
-    if(finished) return; finished = true;
+    if(finished || L!==cur) return; finished = true;      // (a late answer or timer of a lesson that was left never counts in the next one)
     const key = it.key || (it.w && it.w.en);
     if(key) L.res[key] = (L.res[key]!==false) && ok;
     if(it.words) it.words.forEach(w=>{ if(L.res[w.en]===undefined) L.res[w.en]=true; });
@@ -1093,18 +1310,23 @@ function nextItem(){
   // a one-try question (Robi's tower): "don't know" is an answer too, and moves on like a pick, marked and after the same pause (L.took: one
   // answer a question, a pick or this; tapTooSoon: not in the question's first moments). It sits in the powers' row, which the tower has no
   // powers for: in view on every screen, also over four big pictures on a short phone. The pause keeps its successor from coming up under the finger
-  if(it.pl){ const me = L; L.idk = async ()=>{ if(finished || L!==me || L.took || tapTooSoon()) return; L.took = true; SFX.tap(); renderPowers();
-    await wait(450); if(L===me) done(false); }; renderPowers(); }
+  if(it.pl){ L.idk = async ()=>{ if(finished || L!==cur || L.took || tapTooSoon()) return; L.took = true; SFX.tap(); renderPowers();
+    await wait(450); done(false); }; renderPowers(); }
   (EX[it.t] || EX.listen)(st, it, done);
   if(it.ctx!=null && typeof storyCtx==='function') storyCtx(st, it.ctx);      // a story's question (english-levels.js): the 📜 button opens the story again
 }
+const leaving = () => !!document.querySelector('.exitov');      // the question is open: nothing new is said behind it (cue, mathCue)
+const heStars = n => n===1 ? 'כוכב אחד' : n + ' כוכבים';      // shown, not said
 function confirmExit(){
-  const tower = L && L.node.place;      // Robi's tower: leaving it goes home, and it starts again on the next visit to English
-  const o = h('div','overlay pad', `${robiSVG('')}<h2>${tower ? 'לצאת מהמגדל?' : 'לצאת מהשיעור?'}</h2><p>${tower ? 'אפשר לחזור ולטפס מההתחלה מתי שרוצים.' : 'רובי יחכה לך במפה. אפשר להמשיך מתי שרוצים.'}</p>
-    <div class="row"><button class="btn btn-go" id="stay">להמשיך לשחק</button><button class="btn btn-ghost" id="leave">לצאת</button></div>`);
+  if(!L || leaving()) return;
+  CUE++; hush();      // Robi stops talking while the child reads
+  const tower = L.node.place, n = Math.max(0, L.stars - (L.paid||0)), kept = !tower && pauseLesson() && !!pausedAt(L.node.id, L.gold);      // Robi's tower: leaving it goes home, and it starts again on the next visit to English
+  const o = h('div','overlay pad exitov', `${robiSVG('')}<h2>${tower ? 'לצאת מהמגדל?' : 'לצאת מהשיעור?'}</h2><p>${tower ? 'אפשר לחזור ולטפס מההתחלה מתי שרוצים.'
+      : (n ? `${n===1 ? 'הכוכב שאספת נשמר' : `${heStars(n)} שאספת נשמרים`}. ` : '') + (kept ? 'בפעם הבאה ממשיכים מאותו המקום.' : 'השיעור מחכה במפה, מתי שרוצים.')}</p>
+    <div class="row"><button class="btn btn-go" id="stay">${ICON.play} להמשיך לשחק</button><button class="btn btn-ghost" id="leave">${ICON.exit} לצאת</button></div>`);
   app.appendChild(o);
-  o.querySelector('#stay').onclick = ()=>o.remove();
-  o.querySelector('#leave').onclick = ()=>{ hush(); const b=L.hooks.back; L=null; b(); };
+  o.querySelector('#stay').onclick = ()=>{ o.remove(); if(L && L.ask) L.ask(); };      // the question is asked again
+  o.querySelector('#leave').onclick = ()=>{ hush(); const b = L.hooks.back, got = leaveLesson(); L=null; b(); if(got) toastLite(`${got===1 ? 'כוכב אחד נשמר' : heStars(got) + ' נשמרו'}. עוד נמשיך!`); };
 }
 
 /* ---------- power-ups during a lesson ---------- */
@@ -1253,7 +1475,7 @@ function worldSection(o){
       const p = pts[k], b = h('button', 'wnode' + (n.paid?' paid':'') + (n.cls?' '+n.cls:'') + (n.cur?' cur':'') + (n.lock?' lock':'') + (n.done?' done':'') + (n.gold==='open'?' gold':''));
       b.style.left = p.x+'px'; b.style.top = p.y+'px'; if(n.id) b.dataset.id = n.id;      // the stage id (maths): tests and tips find a stage by it
       const r = n.rate || (n.done?1:0), stars = `<span class="st">${[1,2,3].map(q=>`<i class="${q<=r?'on':''}">★</i>`).join('')}</span>`;
-      b.innerHTML = n.lock ? ICON.lock : n.face + (n.done ? `<span class="tick">✓</span>${n.label?'':stars}` : n.fresh===false || (n.cur && !n.label) ? '' : `<span class="nbonus" aria-hidden="true">+${NEW_STEP_BONUS}⭐</span>`);      // an open stage never finished: its bonus (on the current one, in the start bubble)
+      b.innerHTML = n.lock ? ICON.lock : n.face + (n.done ? `<span class="tick">✓</span>${n.label?'':stars}` : n.fresh===false || (n.cur && !n.label) ? '' : `<span class="nbonus" aria-hidden="true">${gain(NEW_STEP_BONUS, true)}</span>`);      // an open stage never finished: its bonus (on the current one, in the start bubble)
       if(n.gold==='crown') b.insertAdjacentHTML('beforeend', '<span class="crown" aria-hidden="true">👑</span>');
       b.setAttribute('aria-label', n.paid ? 'שלב במשחק המלא' : n.lock ? 'שלב נעול' : (n.aria || '') + (n.gold==='open' ? ', שלב זהב' : n.gold==='crown' ? ', כתר זהב' : ''));
       b.onclick = ()=>{ if(n.paid){ paidSheet(); return; } if(n.gold==='open' && !n.lock){ SFX.tap(); goldSheet(n.go); return; } if(n.lock){ SFX.soft(); toastLite(n.lockMsg||''); if(S && S.settings.heAudio && n.lockMsg) sayHe(n.lockMsg); return; } SFX.tap(); n.go(); };
@@ -1262,7 +1484,11 @@ function worldSection(o){
       if(n.cur){
         const side = p.x > tw/2 ? -1 : 1, rb = h('div','here', robiSVG('bob', S.color, S.hat, S.face));
         rb.style.left = (p.x + side*100 - 40)+'px'; rb.style.top = (p.y-26)+'px'; trail.appendChild(rb);
-        if(!n.label){ const bub = h('div','startbub', G('התחל!','התחילי!') + (n.done||n.fresh===false ? '' : ` <span class="sbb">+${NEW_STEP_BONUS}⭐</span>`)); bub.style.left = p.x+'px'; bub.style.top = (p.y-70)+'px'; trail.appendChild(bub); }
+        if(!n.label){ const bub = h('div','startbub', (n.id && pausedAt(n.id) ? 'ממשיכים!' : G('התחל!','התחילי!')) + (n.done||n.fresh===false ? '' : ` <span class="sbb">${gain(NEW_STEP_BONUS)}</span>`)); bub.style.top = (p.y-70)+'px'; trail.appendChild(bub);
+          // the whole bubble stays 8 px inside the world; only its tail goes on pointing at the stage. Placed by its left edge, with no
+          // translateX(-50%): the bobbing animation sets transform itself, and pushed the bubble half its width to the side
+          const w = bub.offsetWidth/2, off = trail.offsetLeft, x = Math.max(8 + w - off, Math.min(sw - 8 - w - off, p.x));
+          bub.style.left = (x-w)+'px'; bub.style.setProperty('--tail', Math.max(16-w, Math.min(w-16, p.x-x))+'px'); }
         b.id = 'curnode';
       }
     });
@@ -1392,20 +1618,34 @@ function kickGame(st, opts){
    ========================================================= */
 const EFFORT_M = ['התאמנת ממש יפה היום! 💪','ראיתי כמה התאמצת. ככה לומדים!','כל פעם שמתאמנים, המוח מתחזק 🧠','ניסית שוב ושוב. אלוף!','גם כשהיה קשה, המשכת. כל הכבוד!'];
 const EFFORT_F = ['התאמנת ממש יפה היום! 💪','ראיתי כמה התאמצת. ככה לומדים!','כל פעם שמתאמנים, המוח מתחזק 🧠','ניסית שוב ושוב. אלופה!','גם כשהיה קשה, המשכת. כל הכבוד!'];
+const EFFORT_ANY = 3;      // the first ones fit every lesson; the others speak of trying again, so they come only after one with a mistake
 /* stars, day log, pet growth. returns stars earned */
 /* Feature hooks: other files push functions here.
    AFTER_LESSON: f(L, dayRecord) runs when a lesson is rewarded (record stats, evolve cards...).
-   CELEBRATE_EXTRA: f() returns extra HTML for the end-of-lesson celebration. */
+   CELEBRATE_EXTRA: f() returns extra HTML for the end-of-lesson celebration (f.last: an extra to do, not news: it comes after the words). */
 const AFTER_LESSON = [], CELEBRATE_EXTRA = [];
 const FINISH_BONUS = 4, THREE_STAR_BONUS = 4, NEW_STEP_BONUS = 5;      // NEW_STEP_BONUS: a stage finished for the first time is worth more than replaying an easy one
 function lessonRating(){ const r = L.scored ? L.firstOk/L.scored : 1; return r>=0.9 ? 3 : r>=0.7 ? 2 : 1; }
+/* a review that was needed (enough words or maths topics were due) pays like a new stage. A finished stage played again and again on one day pays its
+   finish bonuses REPLAY_PAID times; after that, the stars of its right answers only (and a gold crown's), so a new stage or a review is always worth more */
+const REAL_WORDS = 5, REAL_SKILLS = 3, REVIEW_GAP = 2, REPLAY_PAID = 2;
+/* S.flow: what the yellow card and the rewards remember (checked in fixProfile). flowRec writes it, a new day clears its replays; nextStep only reads */
+function flowRec(){ const f = isObj(S.flow) ? S.flow : (S.flow = { n:0, k:'', d:'', r:{} }); if(f.d!==today() || !isObj(f.r)){ f.d = today(); f.r = {}; } return f; }
+const replays = id => { const f = S.flow; return isObj(f) && f.d===today() && isObj(f.r) && hasKey(f.r, id) ? f.r[id] : 0; };
 function rewardLesson(bonus, fresh){
   L.rating = lessonRating(); L.fresh = !!fresh;
-  if(fresh) bonus = (bonus||0) + NEW_STEP_BONUS;
+  const n = L.node, rev = n.kind==='review' || n.kind==='mmix', fl = flowRec();
+  L.real = rev && (n.due||0) >= (n.kind==='review' ? REAL_WORDS : REAL_SKILLS);      // (due: set as the review is built, and kept with one left in the middle)
+  if(!fresh && !L.real) fl.r[n.id] = Math.min(99, (fl.r[n.id]||0) + 1);
+  L.tired = !fresh && !L.real && fl.r[n.id] > REPLAY_PAID;
+  fl.n = rev ? 0 : Math.min(99, (fl.n||0) + 1); fl.k = rev ? 'rev' : fresh ? 'new' : L.gold ? 'gold' : 'again';
+  if(L.tired) bonus = 0;
+  if(fresh || L.real) bonus = (bonus||0) + NEW_STEP_BONUS;
   bonus = (bonus||0) + goldReward(L, fresh);
-  S.rate = S.rate || {}; const id = L.node.id; if(!/^(review|mix)/.test(id)) S.rate[id] = Math.max(S.rate[id]||0, L.rating);
-  let got = (L.stars + FINISH_BONUS + (L.rating===3?THREE_STAR_BONUS:0) + (bonus||0)) * (L.double ? 2 : 1);
+  S.rate = S.rate || {}; const id = L.node.id; if(!isRev(id)) S.rate[id] = Math.max(S.rate[id]||0, L.rating);
+  let got = (L.stars + (L.tired ? 0 : FINISH_BONUS + (L.rating===3?THREE_STAR_BONUS:0)) + (bonus||0)) * (L.double ? 2 : 1);
   if(L.double) S.doubleLeft = Math.max(0, (S.doubleLeft||1) - 1);
+  got = Math.max(0, got - (L.paid||0)); dropPause(id);      // stars given when the lesson was left in the middle are not given twice
   S.stars += got; S.total += got;
   L.end = Date.now();      // the celebration is not lesson time (actTick)
   const d = dayRec(); d.lessons++; d.ms += Date.now()-L.start;
@@ -1459,7 +1699,7 @@ function paidSheet(){
   if(S && S.settings.heAudio) sayHe(t);
   const close = () => { hush(); o.remove(); };
   o.querySelector('#pdOk').onclick = ()=>{ SFX.tap(); close(); };
-  o.querySelector('#pdPar').onclick = ()=>{ SFX.tap(); close(); PSEC = 'full'; parentGate(); };
+  o.querySelector('#pdPar').onclick = ()=>{ SFX.tap(); close(); PSEC = 'full'; parentGate(true); };
   o.addEventListener('click', e=>{ if(e.target===o) close(); });
 }
 /* crowns not yet spent on rare cards (rewards.js: RARE_COST) */
@@ -1478,7 +1718,7 @@ function goldMarks(nodes){
 }
 function goldReward(L, fresh){
   const g = goldRec(), id = L.node.id;
-  if(fresh && !/^(review|mix)/.test(id)) g.at[id] = Date.now();
+  if(fresh && !isRev(id)) g.at[id] = Date.now();
   if(!L.gold) return 0;
   L.goldMiss = Math.max(0, L.scored - L.firstOk); L.goldWin = L.goldMiss <= GOLD_MISS;
   if(!L.goldWin) return 0;
@@ -1490,7 +1730,7 @@ function goldReward(L, fresh){
 function goldCeleHTML(L){
   if(!L.goldWin) return `<p class="note goldmiss">כמעט! לכתר זהב צריך לענות נכון כבר בפעם הראשונה כמעט על הכול. אפשר לנסות שוב מתי שרוצים.</p>`;
   const n = Object.keys(goldRec().crown).length, left = GOLD_PER_SHINY - n % GOLD_PER_SHINY, sh = L.goldShiny;
-  return `<div class="goldwin">👑 כתר זהב! בונוס +${GOLD_BONUS}⭐</div>`
+  return `<div class="goldwin">👑 כתר זהב! בונוס ${gain(GOLD_BONUS, true)}</div>`
     + (sh ? `<div class="crevo shinynew"><div class="crevo-row"><span class="crevo-art big shiny">${typeof creatureSVG==='function' ? creatureSVG(sh.cr, 3) : ''}</span></div><p class="crevo-t">✨ יצור נוצץ חדש: <b>${sh.n}</b>! הוא מחכה בבית היצורים</p></div>`
       : typeof shinyNext==='function' && shinyNext() ? `<p class="note">${left===1 ? 'עוד כתר אחד' : `עוד ${left} כתרים`} ליצור נוצץ ✨</p>` : '')
     + (crownsLeft() ? `<p class="note">👑 ${crownsLeft()===1 ? 'יש כתר אחד' : `יש ${heCount(crownsLeft(), 'כתר', 'כתרים')}`} לקנות קלפים נדירים בחנות הקלפים</p>` : '');
@@ -1509,8 +1749,12 @@ function goldSheet(go){
   o.querySelector('#gNo').onclick = ()=>run(false);
   o.addEventListener('click', e=>{ if(e.target===o){ hush(); o.remove(); } });
 }
-/* opts: {stars, title (html), sticker, stickerSmall, chips (html), coplay, pack, onBind(o), back, effort (the line under the stars, in place of
-   one about practising), noGift (no first-lesson gift here: Robi's tower, which is not a lesson)} */
+/* opts: {stars, title (html), opened (html: what this lesson has just opened, right under the stars), sticker, stickerSmall, chips (html), coplay, pack, onBind(o), back, effort (the line under the stars, in place of
+   one about practising), noGift (no first-lesson gift here: Robi's tower, which is not a lesson)}
+   What the child won comes first; the optional parts (teaching a creature, playing together with a parent) come after the words. The buttons are
+   in a foot that stays in view (.celefoot), so "ממשיכים" needs no scrolling on any screen; a gift pack is the big button there, "ממשיכים" beside it */
+/* a review that was needed: what got stronger is named only when most of it was right at the first try. After a hard one it is the review itself that is praised */
+const revWords = l => { const ks = Object.keys(l.res); return l.rating < 2 ? 'עשית חזרה חשובה!' : (l.node.kind==='mmix' ? 'הנושאים' : ks.length && ks.every(k=>k.startsWith('s.')) ? 'המשפטים' : 'המילים') + ' התחזקו!'; };
 function celebrate(opts){
   CUE++; SFX.win(); confetti(60);      // CUE: a cue still waiting from the last exercise says nothing over the celebration
   const safe = (f, d) => { try{ return f(); }catch(e){ console.warn(e); return d; } };      // an error in tour.js never takes the celebration away
@@ -1521,23 +1765,27 @@ function celebrate(opts){
     giftLine = typeof tourLines==='function' ? safe(()=>n ? tourLines().giftStars(n) : tourLines().giftReady, '') : ''; }
   const cele = L && L.rating ? coach('cele') : null;        // the first lesson ever to end: how stars grow (tour.js)
   const o = h('div','overlay celebrate pad');
-  const st = opts.sticker;
+  const st = opts.sticker, extra = last => CELEBRATE_EXTRA.filter(f=>!!f.last===last).map(f=>{ try{ return f()||''; }catch(e){ console.warn(e); return ''; } }).join('');
   o.innerHTML = `<div class="row" style="align-items:flex-end">${robiSVG('dance')}${petHTML(S.pet,'cele')}</div>
     <h2>${opts.title}</h2>
     ${opts.news ? `<div class="lvup">${opts.news}</div>` : ''}
-    <div class="stars">⭐ +${opts.stars}${L&&L.double?' <small>(כפול!)</small>':''}</div>
-    ${L&&L.rating ? `<div class="rating">${[1,2,3].map(i=>`<i class="${i<=L.rating?'on':''}">★</i>`).join('')}</div><div class="perfect">${L.firstOk} מתוך ${L.scored} נכונות כבר בפעם הראשונה${L.rating===3?` · בונוס +${THREE_STAR_BONUS}⭐`:''}</div>` : ''}
+    <div class="stars">${gain(opts.stars)}${L&&L.double?' <small>(כפול!)</small>':''}</div>
+    ${opts.opened ? `<p class="note opened">${opts.opened}</p>` : ''}
+    ${L&&L.paid ? `<p class="note kept">ועוד ${heStars(L.paid)} מהפעם הקודמת, שכבר נשמרו</p>` : ''}
+    ${L&&L.rating ? `<div class="rating">${[1,2,3].map(i=>`<i class="${i<=L.rating?'on':''}">★</i>`).join('')}</div><div class="perfect">${L.firstOk} מתוך ${L.scored} נכונות כבר בפעם הראשונה${L.rating===3 && !L.tired?` · בונוס ${gain(THREE_STAR_BONUS)}`:''}</div>` : ''}
     ${L&&L.gold ? goldCeleHTML(L) : ''}
-    ${L&&L.fresh ? `<div class="newstep">🌟 שלב חדש! בונוס +${NEW_STEP_BONUS}⭐${L.double?' (כפול!)':''}</div>` : ''}
+    ${L&&L.fresh ? `<div class="newstep">🌟 שלב חדש! בונוס ${gain(NEW_STEP_BONUS, true)}${L.double?' (כפול!)':''}</div>` : ''}
+    ${L&&L.real ? `<div class="newstep rev">🔁 ${revWords(L)} בונוס ${gain(NEW_STEP_BONUS, true)}${L.double?' (כפול!)':''}</div>` : ''}
+    ${L&&L.tired ? '<p class="note tired">כבר תרגלנו את זה היום, אז הפעם הכוכבים הם על התשובות הנכונות. בשלב חדש מחכים יותר ⭐</p>' : ''}
     ${cele ? `<p class="note cele-tip">${esc(cele.t)}</p>` : ''}
     ${st ? `<div class="sticker ${opts.stickerSmall?'en small':''}">${st}</div><p>מדבקה חדשה לאלבום! 📒</p>` : ''}
-    <p>${opts.effort || pick(S.gender==='f'?EFFORT_F:EFFORT_M)}</p>
-    ${CELEBRATE_EXTRA.map(f=>{ try{ return f()||''; }catch(e){ console.warn(e); return ''; } }).join('')}
+    <p>${opts.effort || pick((S.gender==='f'?EFFORT_F:EFFORT_M).slice(0, L && L.firstOk < L.scored ? 99 : EFFORT_ANY))}</p>
+    ${extra(false)}
     ${opts.chips||''}
-    ${giftLine ? `<p class="note cele-tip gift-tip tour-wait">${esc(giftLine)}</p>` : ''}
-    ${pack ? `<button class="btn btn-sun" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}
+    ${extra(true)}
     ${opts.coplay ? `<div class="coplay"><strong>🤝 להורה: משחק ביחד</strong><br>${opts.coplay}</div>` : ''}
-    <button class="btn btn-go" id="cont">ממשיכים ⬅</button>`;
+    <div class="celefoot">${giftLine ? `<p class="note cele-tip gift-tip tour-wait">${esc(giftLine)}</p>` : ''}
+      ${pack ? `<button class="btn btn-sun" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}<button class="btn btn-go" id="cont">ממשיכים ⬅</button></div>`;
   app.appendChild(o);
   if(opts.onBind) opts.onBind(o);
   const pk = o.querySelector('#pk'), cont = o.querySelector('#cont');
@@ -1582,7 +1830,7 @@ async function progressCode(){
    up to 60 players, of whom 12 move at a time */
 const XFER_RAW = 2e6, XFER_ALL = 60, XFER_MAX = 12, PID_OK = /^p[a-z0-9]{4,30}$/;
 /* the profile fields the game uses: anything else in a pasted code is dropped */
-const PKEYS = new Set(Object.keys(newProfile()).concat('pets','fav','slime','crea','lessonCount','doubleLeft','seriesDone','rate','visits','lastSubj','matchDay','teamBonus','shelfBonus','cardsV2','tips','gold','league','teach','eng'));
+const PKEYS = new Set(Object.keys(newProfile()).concat('pets','fav','slime','crea','lessonCount','doubleLeft','seriesDone','rate','visits','lastSubj','matchDay','teamBonus','shelfBonus','cardsV2','tips','gold','league','teach','eng','pause','sent','flow'));
 async function unzipCapped(u8){        // stops as soon as the unpacked data passes the limit (a tiny code can unpack to gigabytes)
   const rd = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(), parts = []; let n = 0;
   for(;;){ const r = await rd.read(); if(r.done) break; n += r.value.length; if(n > XFER_RAW){ rd.cancel().catch(()=>{}); throw new Error('too big'); } parts.push(r.value); }
@@ -1612,25 +1860,105 @@ function checkProgress(o){
   if(!seen.has(o.cur)) o.cur = o.profiles[0].id;
   return o;
 }
-/* players from the code are added (up to 12 at a time); a player here with the same id, or else the same name, is replaced by the one
-   from the code. Each player here is replaced at most once, so two players in one code never replace each other.
+/* one child on two devices: a code or a backup of a child who is here is joined to them, field by field. Nothing goes down and nothing is
+   lost: the higher number, both lists, every finished stage. What can only be one thing (the name, the grade, the settings, the look, the slime on
+   the table) comes from the copy with the later lesson, and on the same day from the one that won more stars, or from this device. An earlier copy
+   of the child as they are here (their own old code) changes none of it, and gives nothing that was spent since */
+function joinVal(a, b){
+  if(b === undefined || b === null) return a; if(a === undefined || a === null) return b;
+  if(typeof a === 'number' && typeof b === 'number') return Math.max(a, b);
+  if(typeof a === 'boolean' && typeof b === 'boolean') return a || b;
+  if(Array.isArray(a) && Array.isArray(b)) return a.concat(b).every(x=>typeof x === 'number') ? (a.length < b.length ? b : a).map((x, i)=>Math.max(+a[i]||0, +b[i]||0))
+    : a.concat(b.filter(x=>{ const s = JSON.stringify(x); return !a.some(y=>JSON.stringify(y) === s); }));
+  if(isObj(a) && isObj(b)){ const o = {}; Object.keys(a).concat(Object.keys(b)).forEach(k=>{ if(k !== '__proto__' && !hasKey(o, k)) o[k] = joinVal(hasKey(a, k) ? a[k] : undefined, hasKey(b, k) ? b[k] : undefined); }); return o; }
+  return a;
+}
+/* is x an earlier copy of y? All that was played in it (the stars ever won, the lessons and minutes of every day, the finished stages) is in y too */
+const within = (x, y) => typeof x === 'number' ? x <= (+y||0) : x && typeof x === 'object' ? Object.keys(x).every(k=>within(x[k], y && typeof y === 'object' && hasKey(y, k) ? y[k] : undefined)) : !x || x === y;
+const playedIn = p => [p.total, p.lessonCount||0, p.done, p.math.done, Object.fromEntries(Object.entries(p.days).map(([k, d])=>[k, [d.lessons, d.ms, d.lm||0, d.app||0]]))];
+function joinKid(here, inc){
+  // the stars a lesson closed with the page still owes are given in both copies first: joined later, or twice, they would be given again
+  [here, inc] = [here, inc].map(x=>{ x = Object.assign({}, x); if(x.pause) x.pause = x.pause.map(l=>Object.assign({}, l)); owedStars(x); return x; });
+  // (the last day with a lesson: a day is written as soon as the home screen opens, and a parent opens it to copy the code)
+  const own = within(playedIn(inc), playedIn(here)), last = p=>Object.keys(p.days).filter(k=>p.days[k].lessons || p.days[k].lm).sort().pop() || '', at = last(here), to = last(inc);
+  const mine = own || at > to || (at === to && here.total >= inc.total), a = mine ? here : inc, b = mine ? inc : here;
+  const p = joinVal(a, b), one = (o, x, y, ks)=>ks.forEach(k=>{ if(isObj(x) && hasKey(x, k)) o[k] = x[k]; else if(isObj(y) && hasKey(y, k)) o[k] = y[k]; });
+  one(p, a, b, ['name','gender','grade','settings','color','hat','face','view','fav','lastSubj','pet','rawSave','flow']);
+  p.id = inc.id; p.created = Math.min(here.created, inc.created);
+  if(a.matchDay && b.matchDay) p.matchDay = a.matchDay > b.matchDay ? a.matchDay : b.matchDay;
+  // a word, a sentence or a skill: the record that got further, whole (its next review goes with it, and the level its next lesson starts at); of the counts, the higher
+  const rec = (o, x, y)=>Object.keys(o).forEach(k=>{ const u = x[k], v = y[k]; if(!isObj(u) || !isObj(v)) return;
+    const w = v.s > u.s || (v.s === u.s && v.up > u.up) ? v : u, r = o[k] = Object.assign({ lv:w===v ? u.lv : v.lv }, w); ['n','ok','m'].forEach(f=>{ r[f] = Math.max(u[f]||0, v[f]||0); }); });
+  rec(p.words, a.words, b.words); rec(p.math.skills, a.math.skills, b.math.skills); rec(p.sent||{}, a.sent||{}, b.sent||{});
+  // lessons left in the middle: the newest of each stage. Not one that the other copy has finished since; a review, only from the later copy
+  const did = (x, id)=>!!(x.done[id] || x.math.done[id]), left = x=>(x.pause||[]).filter(l=>isRev(l.id) ? x===a : did(x, l.id) || !did(p, l.id));
+  if(p.pause) p.pause = left(a).concat(left(b)).sort((x, y)=>y.at - x.at);
+  // the creatures at home: one of each kind, with the most growth; the one beside Robi stays
+  const pets = {}; [a.pet].concat(b.pet, a.pets, b.pets).forEach(x=>{ if(isObj(x)) pets[x.type] = Object.assign({}, x, { xp:Math.max(+x.xp||0, pets[x.type] ? pets[x.type].xp : 0) }); });
+  p.pet = a.pet || b.pet ? pets[(a.pet || b.pet).type] : null; p.pets = Object.values(pets).filter(x=>x !== p.pet);
+  // the English level is one record: the further one. When a gold stage was first finished: the earlier day
+  const far = e=>isObj(e) ? e.lv*100 + e.sk*2 + (e.pl === 1 ? 1 : 0) : -1; if(a.eng || b.eng) p.eng = far(b.eng) > far(a.eng) ? b.eng : a.eng;
+  if(a.gold && b.gold) Object.keys(p.gold.at).forEach(k=>{ if(a.gold.at[k] && b.gold.at[k]) p.gold.at[k] = Math.min(a.gold.at[k], b.gold.at[k]); });
+  if(isObj(a.slime) && isObj(b.slime)){ p.slime.cur = a.slime.cur;
+    ['shelf','made'].forEach(k=>{ p.slime[k] = joinVal(here.slime[k], inc.slime[k]); }); }      // the shelves: what is on this device's stays first (an older version keeps the first 6)
+  // a creature grows with the lessons since it joined, and crea keeps the lesson it joined at (a lower number is an older creature): the older of the two
+  const age = (x, id)=>isObj(x.crea) && hasKey(x.crea, id) ? (x.lessonCount||0) - x.crea[id] : 0;
+  if(p.crea) Object.keys(p.crea).forEach(id=>{ p.crea[id] = Math.max(0, (p.lessonCount||0) - Math.max(age(a, id), age(b, id))); });
+  if(own){ ['stars','power','doubleLeft'].forEach(k=>{ if(hasKey(here, k)) p[k] = here[k]; else delete p[k]; });
+    if(p.slime && isObj(here.slime)) p.slime.jar = here.slime.jar; }
+  return fixProfile(JSON.parse(JSON.stringify(p), noProto));
+}
+const nameOf = x => (x.name||'').trim();
+/* which player here is each player of a code (ps: all of it, ticked or not)? The same id, for all of them first. Then the same name: only for one
+   who is not here by id, and only with a player here whose id is not in the code, who is somebody else there. Each player here once, those whose
+   grades fit first, so two players in one code never join each other. Gives a Map: the id in the code -> the player here.
+   A name alone does not say it is the same child (a cousin, a friend): the list asks (xferPick), and joinsHere keeps the pairs that do join: by the
+   answer (said: {id: true, the same child, or false}), else by the grades: the same or next to it, and for a name nobody typed only the same */
+const NO_NAME = /^(שחקן( 1)?|שחקנית)$/;
+const gradeFits = (x, p) => Math.abs(x.grade - (p.grade|0 || 2)) <= (NO_NAME.test(nameOf(p)) ? 0 : 1);
+function samePlayers(ps){
+  const m = new Map(), left = STORE.profiles.filter(x=>!ps.some(p=>p.id===x.id));
+  ps.forEach(p=>{ const x = STORE.profiles.find(x=>x.id===p.id); if(x) m.set(p.id, x); });
+  [gradeFits, ()=>true].forEach(ok=>ps.forEach(p=>{ const n = nameOf(p); if(!n || m.has(p.id)) return; const i = left.findIndex(x=>nameOf(x)===n && ok(x, p)); if(i >= 0) m.set(p.id, left.splice(i, 1)[0]); }));
+  return m;
+}
+function joinsHere(ps, said){
+  const m = samePlayers(ps); ps.forEach(p=>{ const x = m.get(p.id); if(x && x.id !== p.id && !(said && hasKey(said, p.id) ? said[p.id] : gradeFits(x, p))) m.delete(p.id); });
+  return m;
+}
+const sameKid = (a, b) => { const flat = o => JSON.stringify(o, (k, v)=>isObj(v) ? Object.fromEntries(Object.keys(v).sort().map(q=>[q, v[q]])) : v); return flat(a) === flat(b); };
+/* players from the code are added (up to 12 at a time); a player who is here already (joinsHere) is joined with the one from the code (joinKid),
+   so an import never lowers or deletes anyone. The player as they were before goes to the bin, unless the code brought nothing new.
    Nothing changes when the device has no room for them (throws 'no room'). */
-function mergeProgress(o, ids){
+function mergeProgress(o, ids, said){
   checkProgress(o);
   const incoming = o.profiles.filter(p=>!ids || ids.includes(p.id)).slice(0, XFER_MAX).map(fixProfile);
   incoming.forEach(p=>{ try{ migrateCards(p); }catch(e){} });
-  const was = STORE.profiles, list = was.slice(), used = new Set(), nm = x => (x.name||'').trim();
-  incoming.forEach(p=>{ const x = was.find(x=>!used.has(x) && x.id===p.id) || was.find(x=>!used.has(x) && nm(x) && nm(x)===nm(p));
-    if(x){ used.add(x); list[list.indexOf(x)] = p; } else list.push(p); });
-  const before = [STORE.profiles, STORE.cur, S], cur = incoming.find(p=>p.id===o.cur) || incoming[0];
+  const list = STORE.profiles.slice(), same = joinsHere(o.profiles, said), before = [STORE.profiles, STORE.cur, S], copies = [], now = [];
+  incoming.forEach(p=>{ const x = same.get(p.id); if(!x){ list.push(p); now.push(p); return; }
+    const j = joinKid(x, p); if(x.id !== p.id || !sameKid(j, fixProfile(JSON.parse(JSON.stringify(x), noProto)))) copies.push([x, p.id]);
+    list[list.indexOf(x)] = j; now.push(j); });
+  const cur = now.find(p=>p.id===o.cur) || now[0];
   STORE.profiles = list; STORE.cur = cur.id; S = cur;
   if(!save(true)){ [STORE.profiles, STORE.cur, S] = before; save(true); throw new Error('no room'); }
-  return incoming;
+  copies.forEach(([x, to])=>toBin(x, 'join', to));
+  return now;
 }
-/* the copy / paste box; withCopy=false shows only the paste part (on the first screen of a new device) */
-function transferBox(el, withCopy){
+/* the code, copied inside the tap: Safari refuses a copy that comes after a wait, so there it gets the promise of the text at once. out: a text
+   box with the code, for a copy by hand when this fails (false) */
+async function copyCode(out){
+  const code = progressCode(); let ok = false;
+  if(IOS && window.ClipboardItem) try{ await navigator.clipboard.write([new ClipboardItem({ 'text/plain':code.then(c=>new Blob([c], {type:'text/plain'})) })]); ok = true; }catch(e){}
+  out.value = await code; out.hidden = false; if(ok) return true;
+  out.focus(); out.select();
+  try{ await navigator.clipboard.writeText(out.value); return true; }catch(e){ try{ return document.execCommand('copy'); }catch(e2){ return false; } }
+}
+/* the copy / paste box; withCopy=false shows only the paste part (on the first screen of a new device). home: the game has just been opened from
+   the home screen of an iPhone or iPad, where it does not see what was played in Safari */
+function transferBox(el, withCopy, home){
   const pasteBox = `<p class="note">הדביקו רק קוד שהעתקתם בעצמכם.</p><textarea class="xcode" data-x="in" placeholder="כאן מדביקים את הקוד" aria-label="הדבקת קוד התקדמות"></textarea>
-    <div class="row"><button class="btn btn-ghost" type="button" data-x="paste">הדבקה</button><button class="btn btn-go" type="button" data-x="get">קבלת ההתקדמות</button></div><div data-x="m2" aria-live="polite"></div>`;
+    <div class="row"><button class="btn btn-ghost" type="button" data-x="paste">הדבקה</button><button class="btn btn-go" type="button" data-x="get">קבלת ההתקדמות</button></div>
+    ${withCopy ? '' : '<button class="linkbtn" type="button" data-x="file">יש לי קובץ גיבוי</button>'}<div data-x="m2" aria-live="polite"></div>`;
   el.innerHTML = withCopy ? `<p class="xlead">מעבירים את כל השחקנים, הכוכבים, הקלפים והשלבים למכשיר אחר, בלי להתחיל מאפס. השחקנים כאן לא נמחקים.</p>
     <section class="xpart"><h4 class="xh">במכשיר הזה (הישן)</h4><ol class="xsteps">
       <li><b>מעתיקים את הקוד:</b><button class="btn btn-sun" type="button" data-x="copy">העתקת קוד</button>
@@ -1647,53 +1975,64 @@ function transferBox(el, withCopy){
       <li>מסמנים את מי להעביר ולוחצים <b>"להעביר"</b>. זהו!</li>
     </ol></section>
     <h4 class="xh">קבלת התקדמות לכאן, ממכשיר אחר</h4>${pasteBox}`
+  : home ? `<p class="xlead">כאן המשחק מתחיל ריק, גם אם כבר שיחקתם בספארי. מדביקים את הקוד, וכל השחקנים עוברים לכאן עם הכוכבים, הקלפים והשלבים.</p>
+    <ol class="xsteps">
+      <li><b>עוד לא העתקתם?</b> פותחים את רובי בספארי ונכנסים לשחקן. לוחצים למעלה על <b>"הורים"</b>, ואז <b>"גיבוי ומעבר"</b> ו<b>"העתקת קוד"</b>.</li>
+      <li><b>כאן:</b> לוחצים <b>"הדבקה"</b> ואז <b>"קבלת ההתקדמות"</b>.</li>
+    </ol>${pasteBox}`
   : `<p class="xlead">מעבירים לכאן את השחקנים מהמכשיר הקודם, עם כל הכוכבים, הקלפים והשלבים.</p>
     <ol class="xsteps">
-      <li><b>במכשיר הקודם:</b> פותחים את רובי ונכנסים לשחקן. לוחצים למעלה על <b>"הורים"</b>, ואז <b>"עוברים מכשיר"</b> ו<b>"העתקת קוד"</b>.</li>
+      <li><b>במכשיר הקודם:</b> פותחים את רובי ונכנסים לשחקן. לוחצים למעלה על <b>"הורים"</b>, ואז <b>"גיבוי ומעבר"</b> (בגרסה ישנה: "עוברים מכשיר") ו<b>"העתקת קוד"</b>.</li>
       <li><b>אם זה מכשיר אחר:</b> שולחים לעצמכם את הקוד בכפתור "שליחה בוואטסאפ" או "שליחה במייל". כאן פותחים את ההודעה, לחיצה ארוכה עליה, ובוחרים <b>"העתק"</b>.</li>
       <li><b>כאן:</b> לוחצים <b>"הדבקה"</b> ואז <b>"קבלת ההתקדמות"</b>, ובוחרים את מי להעביר.</li>
     </ol>${pasteBox}`;
   const q = k => el.querySelector(`[data-x="${k}"]`);
   if(withCopy) q('copy').onclick = async ()=>{
-    SFX.tap(); const out = q('out'), m = q('m1');
-    out.value = await progressCode(); out.hidden = false; out.focus(); out.select();
-    let ok = false; try{ await navigator.clipboard.writeText(out.value); ok = true; }catch(e){ try{ ok = document.execCommand('copy'); }catch(e2){} }
+    SFX.tap(); const out = q('out'), m = q('m1'), ok = await copyCode(out);
     m.textContent = ok ? 'הקוד הועתק ✓' : 'לא הצלחתי להעתיק לבד. לחיצה ארוכה על הקוד בתיבה, "בחר הכול", ואז "העתק".';
     q('wa').href = 'https://wa.me/?text=' + encodeURIComponent('הקוד להעברת ההתקדמות ברובי מלמד:\n' + out.value);
     q('mail').href = 'mailto:?subject=' + encodeURIComponent('קוד העברה לרובי מלמד') + '&body=' + encodeURIComponent(out.value);
-    q('share').hidden = false;
+    q('share').hidden = false; [q('wa'), q('mail')].forEach(a=>a.onclick = ()=>careSet({at:Date.now()}));      // the code outside the device is a backup too
   };
+  const fb = q('file'); if(fb) fb.onclick = ()=>openBackup(q('m2'));
   q('paste').onclick = async ()=>{
     try{ const t = await navigator.clipboard.readText(); if(t && t.trim()){ q('in').value = t; SFX.pop(); return; } }catch(e){}
     q('in').focus(); toastLite('לחיצה ארוכה בתיבה, ואז "הדבק"');
   };
-  q('get').onclick = async ()=>{
-    const m = q('m2'); let o;
-    try{ o = await readProgressCode(q('in').value); }catch(e){ SFX.soft();
-      m.innerHTML = `<p class="note">${e.message==='too big' ? 'הקוד הזה גדול מדי, ואי אפשר להעביר אותו כאן. כתבו לנו ונעזור: <span class="en">robiteachesenglish@gmail.com</span>'
-        : e.message==='too many' ? `בקוד הזה יש יותר מ־${XFER_ALL} שחקנים, ואי אפשר להעביר אותו כאן. כתבו לנו ונעזור: <span class="en">robiteachesenglish@gmail.com</span>`
-        : 'זה לא נראה כמו קוד התקדמות. כדאי להעתיק אותו שוב, את כל הקוד.'}</p>`; return; }
-    const here = n => STORE.profiles.some(x=>(x.name||'').trim()===(n||'').trim()), many = o.profiles.length > XFER_MAX;
-    m.innerHTML = `<p class="note">את מי להעביר לכאן? אפשר להוריד את הסימון ממי שלא צריך.${many ? ` מעבירים עד ${XFER_MAX} שחקנים בכל פעם. את השאר מעבירים אחר כך עם אותו קוד.` : ''}</p>
-      <div class="xpick">${o.profiles.map((p,i)=>`<label class="setrow"><span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[(p.grade||1)-1]||''} · ⭐ ${+p.stars||0}${here(p.name)?' · יחליף את מי שכבר כאן בשם הזה':''}</small></span><input type="checkbox" data-pid="${esc(p.id)}" ${i<XFER_MAX?'checked':''}></label>`).join('')}</div>
-      <div class="row"><button class="btn btn-go" type="button" data-x="yes">להעביר</button><button class="btn btn-ghost" type="button" data-x="no">ביטול</button></div>`;
-    q('no').onclick = ()=>{ m.innerHTML = ''; };
-    q('yes').onclick = ()=>{
-      const ids = [...m.querySelectorAll('[data-pid]')].filter(c=>c.checked).map(c=>c.dataset.pid);
-      if(!ids.length){ SFX.soft(); toastLite('לא סימנתם אף שחקן'); return; }
-      if(ids.length > XFER_MAX){ SFX.soft(); toastLite(`אפשר לסמן עד ${XFER_MAX} שחקנים בכל פעם`); return; }
-      /* the free part's room counts new children only: a code that only brings children already here (they replace themselves) always goes in,
-         also on a device that has more children than the free part (added in the closed test, or before the free part existed) */
-      const adds = o.profiles.filter(p=>ids.includes(p.id) && !here(p.name)).length;
-      if(!isFull() && adds > 0 && STORE.profiles.length + adds > FREE_KIDS){ SFX.soft(); toastLite(`במשחק החינמי יש מקום ל${FREE_KIDS===1 ? 'ילד אחד' : heCount(FREE_KIDS, 'ילד', 'ילדים')}. במשחק המלא אפשר להעביר את כולם.`); return; }
-      try{ mergeProgress(o, ids); }catch(e){ SFX.soft(); toastLite(e.message==='no room' ? 'אין מספיק מקום במכשיר בשביל השחקנים האלה' : 'משהו השתבש. כדאי להעתיק את הקוד שוב.'); return; }
-      SFX.win(); confetti(40); toastLite('ההתקדמות הועברה!'); setTimeout(splash, 900); };
-  };
+  q('get').onclick = ()=>xferPick(q('m2'), q('in').value);
+}
+/* a code (or a backup file, its text) is read into m: who is in it, a tick for each, and "להעביר" */
+async function xferPick(m, text, file){
+  const q = k => m.querySelector(`[data-x="${k}"]`); let o;
+  try{ o = await readProgressCode(text); }catch(e){ SFX.soft();
+    m.innerHTML = `<p class="note">${e.message==='too big' ? 'הקוד הזה גדול מדי, ואי אפשר להעביר אותו כאן. כתבו לנו ונעזור: <span class="en">robiteachesenglish@gmail.com</span>'
+      : e.message==='too many' ? `בקוד הזה יש יותר מ־${XFER_ALL} שחקנים, ואי אפשר להעביר אותו כאן. כתבו לנו ונעזור: <span class="en">robiteachesenglish@gmail.com</span>`
+      : file ? 'זה לא נראה כמו קובץ גיבוי של רובי. כדאי לבחור קובץ אחר.' : 'זה לא נראה כמו קוד התקדמות. כדאי להעתיק אותו שוב, את כל הקוד.'}</p>`; return; }
+  const all = samePlayers(o.profiles), many = o.profiles.length > XFER_MAX, said = {};
+  // the same name with another id: one child on two devices, or two children? The parent says; the first answer is by the grades
+  const who = (p, x) => { const her = p.gender==='f', b = (v, t, s)=>`<button type="button" data-v="${v ? 1 : ''}" class="${said[p.id]===v ? 'on' : ''}">${t}<small>${s}</small></button>`; said[p.id] = gradeFits(x, p);
+    return `<div class="xsame" data-same="${esc(p.id)}"><p>כבר יש כאן ${esc(x.name)}, כיתה ${GRADES[x.grade-1]||''} · ⭐ ${+x.stars||0}. ${her ? 'זו אותה ילדה?' : 'זה אותו ילד?'}</p>
+      <div class="seg">${b(true, her ? 'אותה ילדה' : 'אותו ילד', 'ההתקדמות תצטרף, ושום דבר לא יורד')}${b(false, her ? 'ילדה אחרת' : 'ילד אחר', 'פרופיל נוסף באותו שם')}</div></div>`; };
+  m.innerHTML = `<p class="note">את מי להעביר לכאן? אפשר להוריד את הסימון ממי שלא צריך.${many ? ` מעבירים עד ${XFER_MAX} שחקנים בכל פעם. את השאר מעבירים אחר כך עם אותו קוד.` : ''}</p>
+    <div class="xpick">${o.profiles.map((p,i)=>{ const x = all.get(p.id); return `<label class="setrow"><span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[(p.grade||1)-1]||''} · ⭐ ${+p.stars||0}${x && x.id===p.id?' · כבר כאן: ההתקדמות תצטרף, ושום דבר לא יורד':''}</small></span><input type="checkbox" data-pid="${esc(p.id)}" ${i<XFER_MAX?'checked':''}></label>${x && x.id!==p.id ? who(p, x) : ''}`; }).join('')}</div>
+    <div class="row"><button class="btn btn-go" type="button" data-x="yes">להעביר</button><button class="btn btn-ghost" type="button" data-x="no">ביטול</button></div>`;
+  q('no').onclick = ()=>{ m.innerHTML = ''; };
+  m.querySelectorAll('.xsame').forEach(e=>e.querySelectorAll('button').forEach(b=>b.onclick = ()=>{ SFX.tap(); said[e.dataset.same] = !!b.dataset.v; e.querySelectorAll('button').forEach(c=>c.classList.toggle('on', c===b)); }));
+  q('yes').onclick = ()=>{
+    const ids = [...m.querySelectorAll('[data-pid]')].filter(c=>c.checked).map(c=>c.dataset.pid);
+    if(!ids.length){ SFX.soft(); toastLite('לא סימנתם אף שחקן'); return; }
+    if(ids.length > XFER_MAX){ SFX.soft(); toastLite(`אפשר לסמן עד ${XFER_MAX} שחקנים בכל פעם`); return; }
+    /* the free part's room counts new children only: a code that only brings children already here always goes in,
+       also on a device that has more children than the free part (added in the closed test, or before the free part existed) */
+    const joins = joinsHere(o.profiles, said), adds = ids.filter(id=>!joins.has(id)).length;
+    if(!isFull() && adds > 0 && STORE.profiles.length + adds > FREE_KIDS){ SFX.soft(); toastLite(`במשחק החינמי יש מקום ל${FREE_KIDS===1 ? 'ילד אחד' : heCount(FREE_KIDS, 'ילד', 'ילדים')}. במשחק המלא אפשר להעביר את כולם.`); return; }
+    try{ mergeProgress(o, ids, said); }catch(e){ SFX.soft(); toastLite(e.message==='no room' ? 'אין מספיק מקום במכשיר בשביל השחקנים האלה' : 'משהו השתבש. כדאי להעתיק את הקוד שוב.'); return; }
+    SFX.win(); confetti(40); toastLite('ההתקדמות הועברה!'); setTimeout(splash, 900); };
 }
 function splash(){
   clearFx(); L=null;
   const ps = STORE.profiles;
-  app.innerHTML = `<div class="splash pad">
+  app.innerHTML = `<div class="splash pad${ps.length>2?' some many':ps.length>1?' some':''}">
     ${robiSVG('bob', ps[0]&&ps[0].color)}
     <h1>רובי<small><span class="en">English</span> · חשבון</small></h1>
     ${ps.length ? '<p>מי משחק היום?</p>' : '<p>היי! אני רובי, רובוט מהחלל 🚀 נלמד ביחד אנגלית וחשבון?</p>'}
@@ -1701,29 +2040,32 @@ function splash(){
   </div>`;
   const list = document.getElementById('plist');
   ps.forEach(p=>{
-    const b = h('button','pbtn', `${robiSVG('', p.color, p.hat, p.face)}<span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[p.grade-1]||''} · ⭐ ${+p.stars||0}</small></span>`);
+    const b = h('button','pbtn', `${robiSVG('', p.color, p.hat, p.face)}<span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[p.grade-1]||''} · <span class="gain">⭐ ${+p.stars||0}</span></small></span>`);
     b.onclick = ()=>enterProfile(p);
     list.appendChild(b);
   });
   const add = h('button','btn '+(ps.length?'btn-ghost':'btn-go'), ps.length ? '➕ ילד/ה חדש/ה' : 'יאללה, מתחילים! 🚀');
   add.onclick = ()=>{ ac(); SFX.tap(); profileForm(); };
-  const imp = h('button','linkbtn','עוברים ממכשיר אחר?');
-  imp.onclick = ()=>{ SFX.tap(); const o = h('div','overlay pad', '<h2>עוברים מכשיר</h2><div class="xbox"></div><button class="btn btn-ghost" type="button" id="x-close">סגירה</button>');
-    app.appendChild(o); transferBox(o.querySelector('.xbox'), false); o.querySelector('#x-close').onclick = ()=>o.remove(); };
-  list.appendChild(add);
-  list.appendChild(imp);
+  // opened from the home screen of an iPhone or iPad with nobody here: the players of Safari stay in Safari, so the way in is a big button
+  const home = IOS && STANDALONE && !ps.length;
+  const imp = saf => { const b = saf ? h('button','btn btn-sun','שיחקתם כבר בספארי?<small>מדביקים פה את הקוד</small>') : h('button','linkbtn','עוברים ממכשיר אחר?');
+    b.onclick = ()=>{ SFX.tap(); const o = h('div','overlay pad', '<h2>עוברים '+(saf ? 'מספארי' : 'מכשיר')+'</h2><div class="xbox"></div><button class="btn btn-ghost" type="button" id="x-close">סגירה</button>');
+      app.appendChild(o); transferBox(o.querySelector('.xbox'), false, saf); o.querySelector('#x-close').onclick = ()=>o.remove(); }; return b; };
+  list.append(...(home ? [imp(true)] : []), add, imp(false));      // (the link too: the instructions on another phone or tablet, transferBox, name it)
+  if(!ps.length && typeof binSheet==='function' && binList().length){ const back = h('button','linkbtn','נמחק פרופיל בטעות? אפשר לשחזר'); back.onclick = ()=>{ SFX.tap(); binSheet(); }; list.appendChild(back); }
+  openNewer();
 }
 function enterProfile(p){
   ac(); SFX.tap();
   actTick(); ACT = null;      // the last child's time ends here
-  S = p; STORE.cur = p.id; save(); clockTo(p.id);
+  S = p; STORE.cur = p.id; const owed = owedStars(); save(); clockTo(p.id); askToKeep();
   // start loading this child's voice, one file after another as the game opens (they would share a slow connection): the tour's Hebrew
   // if it is still due, then the rest of the Hebrew, then the English at the child's speed
   const tour = heTourDue(p) && Promise.race([heFetch('t'), wait(20000)]);      // a stuck download doesn't hold up the next
   (tour || Promise.resolve()).then(()=>heFetch('c')).then(()=>voicePack(voiceSpeed(p.settings.rate)).catch(()=>{}));
   // while the tour's Hebrew is still loading on the web, a device with an English voice says the greeting itself (the recording would load now)
   Promise.race([tour && !NATIVE && !VOICE.ready.t && VOICE.packs.t && (voice || (pickVoices(), voice)) ? deviceSpeak('Hello!', 'en') : say('Hello!'), wait(1500)]);
-  hub();
+  hub(); if(owed) toastLite(`${owed===1 ? 'כוכב אחד מהשיעור הקודם נשמר' : heStars(owed) + ' מהשיעור הקודם נשמרו'}!`);
 }
 /* the free part has room for FREE_KIDS children: a new one waits for the full game (a parent unlocks it in the parents' zone) */
 function kidsFull(){ return !isFull() && STORE.profiles.length >= FREE_KIDS; }
@@ -1735,7 +2077,7 @@ function kidsSheet(){
     <div class="row"><button class="btn btn-go" id="kOk">הבנתי</button><button class="btn btn-ghost" id="kPar">לאזור ההורים</button></div></div>`);
   app.appendChild(o);
   o.querySelector('#kOk').onclick = ()=>{ SFX.tap(); o.remove(); };
-  o.querySelector('#kPar').onclick = ()=>{ SFX.tap(); o.remove(); if(S){ PSEC = 'full'; parentGate(); } };
+  o.querySelector('#kPar').onclick = ()=>{ SFX.tap(); o.remove(); if(S){ PSEC = 'full'; parentGate(true); } };
   if(!S) o.querySelector('#kPar').remove();      // no child chosen yet: the parents' zone opens from a child's home screen
 }
 function profileForm(edit){
@@ -1747,15 +2089,22 @@ function profileForm(edit){
       <label>בן או בת?</label><div class="seg" id="pg"><button type="button" data-v="m">בן</button><button type="button" data-v="f">בת</button></div>
       <label>כיתה</label><div class="seg" id="pgr">${GRADES.map((g,i)=>`<button type="button" data-v="${i+1}">${g}</button>`).join('')}</div>
       <label>מה הכי אוהבים?</label><div class="seg wrap" id="pfav">${FAVS.map(f=>`<button type="button" data-v="${f.id}">${f.e} ${f.name}</button>`).join('')}</div>
+      <p class="note" id="pmiss" role="alert" hidden></p>
       <div class="row"><button class="btn btn-go" type="submit">${p?'שמירה':'יאללה! 🚀'}</button><button class="btn btn-ghost" type="button" id="pcancel">ביטול</button></div>
     </form>`);
   app.appendChild(o);
-  let gender = p?p.gender:'m', grade = p?p.grade:2, fav = p&&p.fav || 'ball';
-  const segs = (id, val, set) => { const el=o.querySelector(id); const upd=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v==String(val()))); el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ set(b.dataset.v); SFX.tap(); upd(); }); upd(); };
-  segs('#pg', ()=>gender, v=>gender=v); segs('#pgr', ()=>grade, v=>grade=+v); segs('#pfav', ()=>fav, v=>fav=v);
+  // a new child: boy or girl, and the grade, are not chosen in advance. They decide how Robi speaks to the child and what the maths is
+  let gender = p?p.gender:'', grade = p?p.grade:0, fav = p&&p.fav || 'ball';
+  const go = o.querySelector('[type=submit]'), miss = o.querySelector('#pmiss'), ready = () => { go.classList.toggle('wait', !gender || !grade); if(gender && grade) miss.hidden = true; };
+  const segs = (id, val, set) => { const el=o.querySelector(id); const upd=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.v==String(val()))); el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ set(b.dataset.v); SFX.tap(); upd(); ready(); }); upd(); };
+  ready(); segs('#pg', ()=>gender, v=>gender=v); segs('#pgr', ()=>grade, v=>grade=+v); segs('#pfav', ()=>fav, v=>fav=v);
   o.querySelector('#pcancel').onclick = ()=>o.remove();
   o.querySelector('#pf').onsubmit = e=>{
     e.preventDefault();
+    if(!gender || !grade){      // what is missing is said and shaken
+      SFX.soft(); miss.textContent = !gender && !grade ? 'עוד רגע: בוחרים בן או בת, ואיזו כיתה' : !gender ? 'עוד רגע: בוחרים בן או בת' : 'עוד רגע: בוחרים כיתה'; miss.hidden = false;
+      [['#pg', gender], ['#pgr', grade]].forEach(([id, v])=>{ const r = o.querySelector(id); r.classList.remove('miss'); if(!v){ void r.offsetWidth; r.classList.add('miss'); } });
+      o.querySelector('.seg.miss').scrollIntoView({ block:'nearest' }); return; }
     const name = cleanText(o.querySelector('#pname').value, NAME_MAX) || (gender==='f'?'שחקנית':'שחקן');   // same rule as a loaded name (typing stops at 16)
     if(p){ p.name=name; p.gender=gender; p.grade=grade; p.fav=fav;
       // a grade corrected before any English was played: the level the form gave follows it (none below grade 3). Anything else stays as it is
@@ -1781,37 +2130,89 @@ function hud(){
     <button class="parbtn" id="b-parent" aria-label="אזור הורים">${ICON.parents}<span>הורים</span></button>
   </div>`;
 }
-/* the next lesson to suggest: the next new step in the subject the child played last. title and sub: what the stage is called (sub: the
-   subject and the world or track); name and where: the same, as the home screen's continue card shows it, its big title (name) and the
-   small line over it (where), which does not repeat the name */
+/* the next lesson to suggest: the yellow card is always one card, and what it opens is chosen here, in this order:
+   0. a lesson of that subject left in the middle, which goes on from its place (halfDone);
+   1. a review, when it is needed (REAL_WORDS words and sentences or REAL_SKILLS maths topics are due) and REVIEW_GAP lessons were finished since the
+      last one: so never two in a row, and one lesson in three at most;
+   2. the next new stage of the subject the child played last (Robi's tower first, while it is due);
+   3. that subject's level finished: a gold stage that is ready (unless the last lesson was one too), a stage behind the child's English level that
+      still has unknown words (enBelow), the other subject, next year's maths, any gold stage, and at the very end a review or the weakest stage again.
+   In the full game there is always a card. In the free part 3 leads to free stages only, and with none left the card is a review that is needed, one
+   after another day by day (no new lessons are left to come between them, but never two in a row on one day). With nothing to review there is no
+   card: the home screen shows the one that leads to the gold crowns (#h-free) */
 function nextStep(){
-  /* English: the next stage on the child's level of the road (english-levels.js); with none there (done, or the full game's), a free stage not
-     done on a level before it, so the free part ends only when all of it is done. No level number is shown */
-  const lv = roadLv(), P = levelPath(lv), ci = currentIndex(lv);
-  const back = () => (roadNodes().find(x=>x.k<lv && !S.done[x.n.id] && freeStage(x.n)) || {}).n || null;
-  // Robi's tower first, while it is due (english-levels.js placeDue: grade 3 and up, by itself): always free, even with the free part done
-  const en = placeDue() ? PLACE_NODE : (ci < P.length && freeStage(P[ci]) ? P[ci] : null) || back();
-  const ma = mathNext(S.grade);
-  const first = S.lastSubj==='ma' ? [ma && 'ma', en && 'en'] : [en && 'en', ma && 'ma'];
-  const k = first.find(Boolean);
-  if(k==='en'){
-    if(en.kind==='place') return { subj:'en', node:en, sub:'אנגלית · המגדל של רובי', title:'המגדל של רובי', name:'המגדל של רובי', where:'אנגלית', chips:['🏢'] };      // no level, no test: a climb
-    const u = unitOf(en), Pn = levelPath(en.lvl||1);
-    if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', name:'מסע האותיות', where:'אנגלית · אותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
-    if(en.kind==='snd'){ const g = SND[en.group]; return { subj:'en', node:en, sub:'אנגלית · צלילים', title:g.name, name:g.name, where:'אנגלית · צלילים', chips:g.words.slice(0,3).map(w=>WORDMAP.get(w).e) }; }
-    if(en.kind==='story'){ const t = STORIES[en.group]; return { subj:'en', node:en, sub:'אנגלית · סיפור', title:t.he, name:t.he, where:'אנגלית · סיפור', chips:[t.icon,'📜'] }; }      // level 3
-    if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר '+wOf(u), name:'האתגר '+wOf(u), where:'אנגלית', chips:['🏆'] };      // (level 3's names are questions: wOf)
-    const nth = Pn.filter(p=>p.unit===en.unit && p.kind==='learn').indexOf(en) + 1;
-    return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, name:u.name, where:`אנגלית · שיעור ${nth}`,
-      chips: en.lvl===3 ? [u.icon,'💬'] : en.idx.slice(0,4).map(i=>u.words[i].e) };      // level 3's pictures are scenes and counts: the world's own icon
-  }
-  if(k==='ma'){
-    const sub = 'חשבון · ' + (ma.track==='warm' ? 'חימום' : TRACKS[ma.track].kid);      // always the child's own grade: no grade in the line
-    const title = ma.kind==='mchal' ? (ma.unit.warm ? 'אתגר החימום' : 'האתגר של '+ma.unit.name) : SK[ma.skill].name;
-    return { subj:'ma', node:ma, sub, title, name:title, where:sub.split(' · ').filter(x=>!title.includes(x)).join(' · '),      // (no track the title says)
-      chips:[ma.kind==='mchal' ? '🏆' : SK[ma.skill].icon] };
-  }
+  const lv = roadLv(), P = levelPath(lv), ci = currentIndex(lv), g = S.grade, f = isObj(S.flow) ? S.flow : {}, maths = S.lastSubj==='ma', tower = placeDue();
+  const words = () => tower ? 0 : dueWords().length + dueSents().length, plays = y => y<=6 && mathPath(y).some(n=>S.math.done[n.id]);
+  const mix = () => { const y = [g, g+1].find(y=>(y===g || plays(y)) && mathDue(y).length>=REAL_SKILLS); return y ? stepCard({ id:'mix-'+y, kind:'mmix', grade:y, skills:mathDue(y), card:true }) : null; };
+  const review = min => words()>=min ? stepCard({ id:'review', kind:'review', card:true }) : null, rested = f.n==null || f.n>=REVIEW_GAP;
+  // a lesson left in the middle goes on first, while the child stays with its subject
+  const mid = halfDone(maths, tower, rested); if(mid) return mid;
+  const rev = rested && (maths ? mix() || review(REAL_WORDS) : review(REAL_WORDS) || mix()); if(rev) return rev;
+  const en = tower ? PLACE_NODE : ci < P.length && freeStage(P[ci]) ? P[ci] : null, ma = mathNext(g);
+  if(maths ? ma : en) return stepCard(maths ? ma : en);
+  const year = () => { for(let y = g+1; y<=6; y++){ const n = mathNext(y); if(n && freeStage(n)) return n; } return null; };
+  const gold = subj => { const ns = subj==='ma' ? mathPath(g) : roadNodes().map(x=>x.n), D = subj==='ma' ? S.math.done : S.done, gm = goldMarks(ns.map(n=>({ id:n.id, done:!!D[n.id] })));
+    const n = ns.find(n=>gm[n.id]==='open' && !replays(n.id)); return n ? stepCard(n, 'gold') : null; };
+  const crown = isFull() && f.k!=='gold' && f.k!=='again' && gold(maths ? 'ma' : 'en'); if(crown) return crown;
+  const next = maths ? plays(g+1) && year() || en || enBelow() : enBelow() || ma; if(next) return stepCard(next);
+  if(!isFull()) return f.n===0 && f.d===today() ? null : halfDone(maths, tower, true) || (maths ? mix() || review(REAL_WORDS) : review(REAL_WORDS) || mix());      // (n 0: the last lesson was a review, on the day d)
+  const y = year(); if(y) return stepCard(y);
+  const more = gold('en') || gold('ma') || rested && known().length + knownSents().length>=3 && !tower && review(0); if(more) return more;
+  // everything is done: again, the stage played least today, then the one with the fewest stars, then the most advanced one (of the subject played last)
+  const oe = roadNodes().map(x=>x.n).filter(n=>S.done[n.id] && !tooEasy(n)), om = mathPath(g).filter(n=>S.math.done[n.id]);
+  const old = (maths ? oe.concat(om) : om.concat(oe)).map((n, i)=>[replays(n.id), (S.rate||{})[n.id]||0, -i, n]);
+  return old.length ? stepCard(old.sort((a, b)=>a[0]-b[0] || a[1]-b[1] || a[2]-b[2])[0][3], 'again') : null;
+}
+/* the card of the last lesson left in the middle, when it can go on: a stage of the subject played last that is not done yet (a finished one, or a gold
+   challenge, waits on its map), or today's review. Nothing from English while Robi's tower waits: its door opens the tower */
+function halfDone(maths, tower, rested){
+  for(const p of S.pause||[]){ if(!pausedAt(p.id)) continue;
+    if(isRev(p.id)){ const y = +p.id.slice(4), due = y ? mathDue(y) : []; if(!rested || (y ? !due.length : tower)) continue;
+      return stepCard(y ? { id:p.id, kind:'mmix', grade:y, skills:due, card:true } : { id:p.id, kind:'review', card:true }, 'on'); }
+    const n = maths ? mathPath(S.grade).concat(S.grade<6 ? mathPath(S.grade+1) : []).find(n=>n.id===p.id) : tower ? null : roadNodes().map(x=>x.n).find(n=>n.id===p.id);
+    if(n && !(maths ? S.math.done : S.done)[n.id] && freeStage(n)) return stepCard(n, 'on'); }
   return null;
+}
+/* what a child of grade 3 and up is never sent back to: level 1's first world (hello, yes, no) and the letters */
+const tooEasy = n => S.grade>=3 && !n.grade && (n.kind==='abc' || !(n.lvl>1) && n.unit===0);
+/* a stage behind the child's English level: the level just below first, from the first lesson with a word the child has not met */
+function enBelow(){
+  const met = w => w.kind==='s' ? !!sentRec(w) : !!(S.words[w.en] && S.words[w.en].s>0);
+  for(let k = roadLv(); k>=1; k--){ const P = levelPath(k);
+    const n = P.find(n => !S.done[n.id] && freeStage(n) && !tooEasy(n) && (n.kind==='learn' ? n.idx.some(i=>!met(unitOf(n).words[i]))
+      : n.kind==='snd' ? SND[n.group].words.some(en=>!met(WORDMAP.get(en))) : n.kind==='challenge' ? P.every(x=>x.unit!==n.unit || x.kind!=='learn' || S.done[x.id]) : true));
+    if(n) return n; }
+  return null; }
+/* the card of a stage. title and sub: what the stage is called (sub: the subject and the world or track); name and where: the same, as the home screen's
+   card shows it, its big title (name) and the small line over it (where), which does not repeat the name. A card that is not simply the next stage has
+   its whole small line (small) and Robi's greeting (talk): a lesson left in the middle, a review, a gold challenge (gold: it opens the gold sheet), next year's maths, a stage again */
+function stepCard(n, how){
+  const ma = !!n.grade, subj = ma ? 'חשבון' : 'אנגלית', c = ma ? mathCard(n) : enCard(n);
+  if(how==='on') return Object.assign(c, { small:'ממשיכים מאיפה שעצרנו · '+subj, talk:'נמשיך מאיפה שעצרנו?' });
+  if(n.kind==='review' || n.kind==='mmix') return Object.assign(c, { small:'מרעננים את מה שכבר למדת · '+subj, talk:'נרענן את מה שכבר למדנו?' });
+  if(how==='gold') return Object.assign(c, { gold:true, chips:['👑'], small:'אתגר זהב · '+subj, talk:'ננסה אתגר זהב?' });
+  if(how==='again') return Object.assign(c, { small:'משחקים שוב · '+subj, talk:'נשחק שוב?' });
+  if(ma && n.grade>S.grade) return Object.assign(c, { small:`רוצה להציץ לכיתה ${GRADES[n.grade-1]}? · חשבון`, talk:`נציץ לכיתה ${GRADES[n.grade-1]}?` });
+  return c;
+}
+function enCard(en){
+  if(en.kind==='review') return { subj:'en', node:en, sub:'אנגלית · חזרה', title:'תרגול עם רובי', name:'תרגול עם רובי', where:'אנגלית · חזרה', chips:[ICON.review] };
+  if(en.kind==='place') return { subj:'en', node:en, sub:'אנגלית · המגדל של רובי', title:'המגדל של רובי', name:'המגדל של רובי', where:'אנגלית', chips:['🏢'] };      // no level, no test: a climb
+  const u = unitOf(en), Pn = levelPath(en.lvl||1);
+  if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', name:'מסע האותיות', where:'אנגלית · אותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
+  if(en.kind==='snd'){ const g = SND[en.group]; return { subj:'en', node:en, sub:'אנגלית · צלילים', title:g.name, name:g.name, where:'אנגלית · צלילים', chips:g.words.slice(0,3).map(w=>WORDMAP.get(w).e) }; }
+  if(en.kind==='story'){ const t = STORIES[en.group]; return { subj:'en', node:en, sub:'אנגלית · סיפור', title:t.he, name:t.he, where:'אנגלית · סיפור', chips:[t.icon,'📜'] }; }      // level 3
+  if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר '+wOf(u), name:'האתגר '+wOf(u), where:'אנגלית', chips:['🏆'] };      // (level 3's names are questions: wOf)
+  const nth = Pn.filter(p=>p.unit===en.unit && p.kind==='learn').indexOf(en) + 1;
+  return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, name:u.name, where:`אנגלית · שיעור ${nth}`,
+    chips: en.lvl===3 ? [u.icon,'💬'] : en.idx.slice(0,4).map(i=>u.words[i].e) };      // level 3's pictures are scenes and counts: the world's own icon
+}
+function mathCard(ma){
+  if(ma.kind==='mmix') return { subj:'ma', node:ma, sub:'חשבון · חזרה', title:'תרגול מעורב', name:'תרגול מעורב', where:'חשבון · חזרה', chips:[ICON.review] };
+  const sub = 'חשבון · ' + (ma.track==='warm' ? 'חימום' : TRACKS[ma.track].kid);      // the child's own grade, or next year's (stepCard says so)
+  const title = ma.kind==='mchal' ? (ma.unit.warm ? 'אתגר החימום' : 'האתגר של '+ma.unit.name) : SK[ma.skill].name;
+  return { subj:'ma', node:ma, sub, title, name:title, where:sub.split(' · ').filter(x=>!title.includes(x)).join(' · '),      // (no track the title says)
+    chips:[ma.kind==='mchal' ? '🏆' : SK[ma.skill].icon] };
 }
 /* a door: its name, the subject's mark (abc, 123: a child who does not read yet knows the door by it) and a bar that fills as its stages are
    done. No ring and no numbers on it (a tester could not tell what the green circle was); the numbers are in its label, for screen readers */
@@ -1857,11 +2258,11 @@ function hub(quiet){
   // the English door: the whole road's stages (english-levels.js), never a level number
   const enLvs = roadLevels(), enP = enLvs.flatMap(levelPath), enDone = enP.filter(n=>S.done[n.id]).length, mp = mathProgress(S.grade), nx = nextStep();
   if(quiet !== 'tour'){ S.visits = (S.visits||0) + 1; save(); }
-  const nextTalk = nx ? nx.node.kind==='place' ? 'נטפס על המגדל של רובי?' : (nx.subj==='en' && nx.node.kind==='learn' ? (n => /\?$/.test(n) ? `נמשיך עם ${wq(n)}` : `נמשיך עם ${wq(n)}?`)(unitOf(nx.node).name) : 'נמשיך במסע?') : 'מה נשחק היום?';      // never "??"; level 3's names in quotes
+  const nextTalk = nx ? nx.talk ? nx.talk : nx.node.kind==='place' ? 'נטפס על המגדל של רובי?' : (nx.subj==='en' && nx.node.kind==='learn' ? (n => /\?$/.test(n) ? `נמשיך עם ${wq(n)}` : `נמשיך עם ${wq(n)}?`)(unitOf(nx.node).name) : 'נמשיך במסע?') : 'מה נשחק היום?';      // never "??"; level 3's names in quotes
   const nm = esc(S.name), greet = S.visits===1 ? `נעים להכיר, ${nm}! אני רובי` : pick([`היי ${nm}! ${nextTalk}`, `${G('מוכן','מוכנה')} למסע, ${nm}?`, `איזה כיף שחזרת! ${nextTalk}`]);
   // the continue card: one picture; the big title is the stage's name (an English lesson's: its world), and the small line over it says
   // where, without repeating it (nextStep: name, where). A long title takes the picture's place, then a smaller size too (goFit)
-  const goName = nx && nx.name, goSub = nx && ['ממשיכים במסע', nx.where].filter(Boolean).join(' · ');
+  const goName = nx && nx.name, goSub = nx && (nx.small || ['ממשיכים במסע', nx.where].filter(Boolean).join(' · '));
   // one small badge on the planet at most: the brush, until Robi is first dressed (the empty egg's own + is enough, and a pet needs none)
   const brush = !robiDressed();
   // the shop button: its name and a peek at what waits inside (the cards, the slime, the ship); a squish fan sees the slime first
@@ -1885,14 +2286,15 @@ function hub(quiet){
     <button class="shopbtn" id="h-shop"><b>חנות ואוספים</b><span class="peek" aria-hidden="true">${peek.join('')}</span>${ready?'<span class="tour-dot" aria-hidden="true">⚽</span>':''}</button>
   </div>`;
   document.getElementById('b-prof').onclick = ()=>{ SFX.tap(); splash(); };
-  document.getElementById('b-parent').onclick = parentGate;
+  document.getElementById('b-parent').onclick = ()=>parentGate();
   document.getElementById('b-energy').onclick = ()=>{ const n = Math.min(3, dayRec().lessons); SFX.tap(); toastLite(n>=3 ? 'הסוללה מלאה! עשית 3 שיעורים היום 💪' : `היום: ${n} מתוך 3 שיעורים. כל שיעור ממלא פס בסוללה.`); };
   document.getElementById('go-en').onclick = ()=>{ SFX.tap(); englishMap(); };
   document.getElementById('go-ma').onclick = ()=>{ SFX.tap(); mathMap(S.grade); };
   document.getElementById('h-robi').onclick = ()=>{ SFX.tap(); shop('robi'); };
   document.getElementById('h-pet').onclick = ()=>{ SFX.tap(); shop('pet'); };
   const go = document.getElementById('h-go');
-  if(go) go.onclick = ()=>{ SFX.tap(); nx.subj==='en' ? runEnglish(nx.node) : runMath(nx.node); };
+  const run = ()=>nx.subj==='en' ? runEnglish(nx.node) : runMath(nx.node);
+  if(go) go.onclick = ()=>{ SFX.tap(); nx.gold ? goldSheet(run) : run(); };      // a gold stage: the gold sheet first, as on the maps
   const hf = document.getElementById('h-free'); if(hf) hf.onclick = ()=>{ SFX.tap(); S.lastSubj==='ma' ? mathMap(S.grade) : englishMap(); };
   document.getElementById('h-shop').onclick = ()=>{ SFX.tap(); shopHub(); };
   const tb = document.getElementById('h-tour'); if(tb) tb.onclick = ()=>{ SFX.tap(); tourRun('replay'); };
@@ -1913,15 +2315,50 @@ function favChooser(){
 /* =========================================================
    PARENTS
    ========================================================= */
-function parentGate(){
+/* the way into the parents' zone: two numbers of 13 to 19, never a table the game teaches (the children practise up to 10 × 10, and a two-digit
+   number by one digit). An adult works it out in a few seconds, on paper if it helps; a child of grade 6 does not have it at once. One mistake may be
+   a slip: the same exercise stays, with what was typed. The next one brings another, and after three the gate rests half a minute, so guessing
+   leads nowhere (the pause goes on when the gate is opened again). A child who does get in finds that deleting asks for the child's name and keeps
+   a copy (the bin).
+   Who has been inside comes back in with no question for GATE.stay after leaving, until a lesson starts (runLesson) or the page is closed; the way
+   to the purchase (always) asks every time. And a parent may choose a code of 4 digits instead of the exercise (pinBox): it is kept beside the store
+   (care), so it never travels in a transfer code or a backup, and "שכחתי את הקוד" goes back to the exercise */
+const GATE = { nums:[13,14,16,17,18,19], rest:30000, stay:600000, bad:0, till:0, last:'', in:0 };
+const PIN_OK = /^\d{4}$/, gatePin = () => { const p = care().pin; return typeof p === 'string' && PIN_OK.test(p) ? p : ''; };
+const gateStays = () => { const t = Date.now() - GATE.in; return t >= 0 && t < GATE.stay; };
+function parentGate(always){
+  if(always !== true && gateStays()){ SFX.tap(); parents(S.id); return; }
   clearFx();
-  const a = 3+Math.floor(Math.random()*7), b = 3+Math.floor(Math.random()*6);
   app.innerHTML = ''; app.appendChild(topbar('אזור הורים', hub));
-  app.insertAdjacentHTML('beforeend', `<form class="gate pad" id="gf"><p>כדי להיכנס, פתרו את התרגיל:</p><p style="font-size:30px;font-family:var(--display)" dir="ltr">${a} × ${b} = ?</p>
-    <input id="ga" type="number" inputmode="numeric" autocomplete="off" aria-label="תשובה"><button class="btn btn-sun" type="submit">כניסה</button><p class="note" id="gm"></p></form>`);
-  document.getElementById('gf').onsubmit = e=>{ e.preventDefault(); if(+document.getElementById('ga').value===a*b) parents(S.id); else document.getElementById('gm').textContent='לא נכון, נסו שוב.'; };
+  app.insertAdjacentHTML('beforeend', `<form class="gate pad" id="gf" autocomplete="off"><p>האזור הזה למבוגרים.<br><span id="gq"></span></p><p class="gx" dir="ltr"></p>
+    <input id="ga" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="go"><button class="btn btn-sun" type="submit">כניסה</button>
+    <p class="note" id="gm" aria-live="polite"></p><p class="note" id="gn">אפשר לחשב בצד, על דף. בפנים, ב"הגדרות", אפשר לבחור קוד במקום התרגיל.</p><button class="linkbtn" type="button" id="gforgot">שכחתי את הקוד</button></form>`);
+  const f = document.getElementById('gf'), q = id => f.querySelector('#' + id), gx = f.querySelector('.gx'), inp = q('ga'), btn = f.querySelector('[type=submit]'), m = q('gm'); let ans = 0, slip = false, pin = gatePin();
+  const ask = ()=>{ slip = false; inp.value = ''; if(pin) return; let a, b; do { a = pick(GATE.nums); b = pick(GATE.nums); } while(a===b || a+'×'+b===GATE.last); GATE.last = a+'×'+b; ans = a*b; gx.textContent = `${a} × ${b} = ?`; };
+  const show = ()=>{ q('gq').textContent = pin ? 'כדי להיכנס, כתבו את הקוד:' : 'כדי להיכנס, פתרו את התרגיל:'; gx.hidden = q('gn').hidden = !!pin; q('gforgot').hidden = !pin;
+    inp.maxLength = pin ? 4 : 5; inp.classList.toggle('pin', !!pin); inp.setAttribute('aria-label', pin ? 'הקוד' : 'תשובה'); ask(); };
+  const rest = ()=>{ if(!f.isConnected) return; const left = Math.ceil((GATE.till - performance.now())/1000), on = left > 0;
+    f.classList.toggle('rest', on); inp.disabled = btn.disabled = on;
+    if(on){ inp.value = ''; m.textContent = `שלוש טעויות. אפשר לנסות שוב בעוד ${left===1 ? 'שנייה' : left + ' שניות'}.`; setTimeout(rest, 300); } else { m.textContent = ''; ask(); } };
+  show(); if(GATE.till > performance.now()) rest();
+  q('gforgot').onclick = ()=>{ SFX.tap(); pin = ''; if(!btn.disabled) m.textContent = ''; show(); inp.focus(); };
+  f.onsubmit = e=>{ e.preventDefault(); const v = inp.value.replace(/\D/g,''); if(btn.disabled) return; if(!v){ inp.focus(); return; }
+    if(pin ? v===pin : +v===ans){ GATE.bad = 0; GATE.in = Date.now(); parents(S.id); return; }
+    SFX.soft();
+    if(++GATE.bad >= 3){ GATE.bad = 0; GATE.till = performance.now() + GATE.rest; rest(); return; }
+    if(pin || !slip){ slip = true; m.textContent = pin ? 'הקוד לא נכון. אפשר לנסות שוב.' : 'לא נכון. אפשר לבדוק ולנסות שוב.'; inp.focus(); inp.select(); return; }
+    ask(); m.textContent = 'לא נכון. הנה תרגיל חדש.'; inp.focus(); };
 }
-const PSECS = [['prog','התקדמות'],['set','הגדרות'],['move','עוברים מכשיר'],['more','עוד']];
+/* the code of the parents' zone: chosen, changed or taken away in the settings, one for the device */
+function pinBox(el){
+  const pin = gatePin();
+  el.innerHTML = `<label for="pin">🔑 קוד כניסה לאזור ההורים<small>במקום התרגיל: 4 ספרות, אותו קוד לכל הילדים. הוא נשמר רק במכשיר הזה, ולא עובר בקוד ההעברה או בגיבוי. שכחתם? נכנסים עם התרגיל.</small><small class="pin-now" aria-live="polite">${pin ? 'יש קוד ✓' : 'עכשיו נכנסים עם תרגיל'}</small></label>
+    <input id="pin" type="text" class="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••"><button class="btn btn-sun" type="button" id="pinok">שמירה</button>${pin ? '<button class="linkbtn" type="button" id="pinno">בלי קוד</button>' : ''}`;
+  const inp = el.querySelector('#pin'), no = el.querySelector('#pinno'), put = v => { if(!careSet({ pin:v })){ SFX.soft(); toastLite('אין מספיק מקום במכשיר'); return; } SFX.pop(); pinBox(el); toastLite(v ? 'הקוד נשמר. בפעם הבאה נכנסים איתו.' : 'הקוד בוטל. נכנסים עם התרגיל.'); };
+  el.querySelector('#pinok').onclick = ()=>{ if(!PIN_OK.test(inp.value)){ SFX.soft(); toastLite('הקוד הוא 4 ספרות'); inp.focus(); return; } put(inp.value); };
+  if(no) no.onclick = ()=>put('');
+}
+const PSECS = [['prog','התקדמות'],['set','הגדרות'],['move','גיבוי ומעבר'],['more','עוד']];
 /* the store build: the one-time unlock of the full game, bought by a parent here only. BILL talks to Google Play (wired in the app shell);
    with no shop to talk to, the buttons say so and nothing changes */
 const FREE_KIDS = 1;
@@ -2001,11 +2438,12 @@ let PSEC = 'prog';
 function parents(pid){
   const P = STORE.profiles.find(p=>p.id===pid) || S;
   const st = P.settings, PN = esc(P.name);
-  app.innerHTML = ''; app.appendChild(topbar('אזור הורים', hub));
+  app.innerHTML = ''; app.appendChild(topbar('אזור הורים', ()=>{ GATE.in = Date.now(); hub(); }));
   app.insertAdjacentHTML('beforeend', `<div class="panel pad parents">
     <div class="tabs">${STORE.profiles.map(p=>`<button data-p="${esc(p.id)}" class="${p.id===P.id?'on':''}">${esc(p.name)}</button>`).join('')}</div>
     <div class="psec" role="tablist" aria-label="אזור הורים">${PSECS.concat(fullTab()).map(([k,l])=>`<button type="button" role="tab" data-sec="${k}" aria-selected="${k===PSEC?'true':'false'}">${l}</button>`).join('')}</div>
     ${window.ROBI_STORE ? `<div data-s="full">${unlockHTML()}</div>` : ''}
+    ${typeof careTop==='function' ? careTop(P) : ''}
     <div data-s="prog"><section class="pd" id="pdash" aria-label="התקדמות"></section>
     ${mathReport(P)}</div>
     <div data-s="set"><h3 class="psh">הגדרות של ${PN}</h3><p class="note">לכל ילד הגדרות משלו. כדי לשנות לילד אחר, לוחצים על השם שלו למעלה.</p>
@@ -2014,8 +2452,8 @@ function parents(pid){
       <div class="seg" id="s-lv">${enLevels().map(k=>`<button type="button" data-v="${k}">רמה ${k} · ${LEVELS[k].grades}</button>`).join('')}</div></div>
     ${P.grade>=3 ? `<div class="setrow tower-row"><label for="tower-again">🏢 המגדל של רובי<small>משחק טיפוס קצר באנגלית, שמתחיל מעצמו בכיתה ג׳ ומעלה. לפי התשובות רובי יודע מאיזה עולם להתחיל. הוא רק פותח עוד עולמות: מה שכבר נעשה נשמר, והמסע לא חוזר אחורה.</small></label><button class="btn btn-ghost" type="button" id="tower-again">להפעיל שוב ל${PN}</button></div>` : ''}
     <form class="form" id="sf">
-      <div class="setrow"><label for="s-he">המילה בעברית, בכרטיס של מילה חדשה<small>כשמופיעה מילה חדשה, למשל dog עם תמונה של כלב, כתוב מתחתיה גם "כלב". עוזר בהתחלה. כשהמילים כבר מוכרות, אפשר לכבות ולהשאיר רק תמונה ומילה באנגלית.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
-      <div class="setrow"><label for="s-tr">איך אומרים, באותיות עבריות<small>בכרטיס של מילה חדשה כתוב "אומרים: דוֹג", לילדים שעוד לא קוראים אנגלית.</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
+      <div class="setrow"><label for="s-he">המילה בעברית, בכרטיס של מילה חדשה<small>כשמופיעה מילה חדשה, למשל dog עם תמונה של כלב, כתוב מתחתיה גם "כלב". עוזר בהתחלה. כשהמילים כבר מוכרות, אפשר לכבות ולהשאיר רק תמונה ומילה באנגלית. בסיפורים העברית מופיעה רק בלחיצה על כפתור א ליד השורה.</small></label><input type="checkbox" id="s-he" ${st.he?'checked':''}></div>
+      <div class="setrow"><label for="s-tr">איך אומרים, באותיות עבריות<small>בכרטיס של מילה חדשה כתוב "אומרים: דוֹג", לילדים שעוד לא קוראים אנגלית. מופיע רק במילים של העולמות הראשונים (כיתות א׳–ג׳): בהמשך לומדים לקרוא מהאותיות באנגלית.</small></label><input type="checkbox" id="s-tr" ${st.tr?'checked':''}></div>
       <div class="setrow"><label for="s-heaudio">הקראת ההוראות בעברית<small>רובי מקריא בקול את ההוראה בעברית בפעם הראשונה שכל סוג משחק מופיע בשיעור, ואת שאלות החשבון. אחרי טעות בחשבון רובי מקריא גם את הרמז ואת התשובה, ובמפות גם למה שלב נעול. מופעל מראש בכל פרופיל חדש. את ההסבר בפעם הראשונה של כל סוג תרגיל רובי מקריא תמיד. ${heVoice?'':heRec('שלום! אני רובי.')?(heHasParts()?'ההוראות ושאלות החשבון מוקלטות, גם אלה עם מספרים.':NATIVE?'ההוראות מוקלטות. שאלות חשבון עם מספרים רובי מקריא בקול העברי של הטלפון, ולא נמצא קול כזה. אפשר להתקין: הגדרות ← "המרת טקסט לדיבור" ← מנוע של Google ← עברית.':'ההוראות מוקלטות. שאלות חשבון עם מספרים רובי מקריא בקול העברי של הדפדפן, ולא נמצא קול כזה בדפדפן הזה.'):NATIVE?'⚠️ לא נמצא קול עברי בטלפון הזה. אפשר להתקין: הגדרות ← "המרת טקסט לדיבור" ← מנוע של Google ← עברית.':'⚠️ לא נמצא קול עברי בדפדפן הזה.'}</small>${!heVoice && NATIVE && CP.TextToSpeech ? '<button class="btn btn-ghost" type="button" id="heinst">התקנת קול עברי</button>' : ''}</label><input type="checkbox" id="s-heaudio" ${st.heAudio?'checked':''}></div>
       <div class="setrow"><label for="s-rate">מהירות הדיבור באנגלית</label><select id="s-rate"><option value="0.65">איטי</option><option value="0.8">רגיל לילדים</option><option value="0.95">מהיר</option></select></div>
       <div class="setrow"><label for="s-break">תזכורת להפסקה אחרי<small>סופרים רק זמן בתוך שיעורים, לכל ילד בנפרד. רובי מציע לנוח, ולא חוסם את המשחק.</small></label><select id="s-break"><option value="10">10 דק׳</option><option value="15">15 דק׳</option><option value="20">20 דק׳</option><option value="0">בלי</option></select></div>
@@ -2023,8 +2461,9 @@ function parents(pid){
       <button class="btn btn-ghost" type="button" id="test">🔊 בדיקת קול</button>
       ${typeof tourRun==='function' ? `<div class="setrow tour-row"><label for="tour-again">🧭 הסיור של רובי<small>רובי מראה שוב מה יש במשחק ומה קונים בכוכבים, ומסביר שוב כל סוג תרגיל בפעם הראשונה. הסיור מתחיל בכניסה הבאה למסך הבית.</small></label><button class="btn btn-ghost" type="button" id="tour-again">להראות שוב ל${PN}</button></div>` : ''}
     </form>
-    <div id="rz" class="row"><button class="btn danger" type="button" id="reset">איפוס ההתקדמות של ${PN}</button></div></div>
-    <div data-s="move"><div id="xfer"><div class="xbox"></div></div></div>
+    <div class="setrow pinrow" id="pinrow"></div>
+    <div id="rz" class="row"><button class="btn danger" type="button" id="reset">איפוס ההתקדמות של ${PN}</button></div><div id="bin"></div></div>
+    <div data-s="move"><div id="backup"></div><div id="xfer"><div class="xbox"></div></div></div>
     <div data-s="more">
     <div class="tips"><h3>💡 מה אומר המחקר</h3><ul>
       <li><b>10–15 דקות ביום</b> עדיף על שעה פעם בשבוע. זה בערך 3 שיעורים. הסוללה בראש מסך הבית מתמלאת בפס אחד על כל שיעור שהילד סיים היום, וכשיש 3 פסים ירוקים, עשה את המומלץ להיום.</li>
@@ -2040,8 +2479,8 @@ function parents(pid){
       <p class="note">נשמרים רק במכשיר, לכל ילד: הכינוי, בן או בת, הכיתה, מה הכי אוהבים (לסדר הקלפים), ההתקדמות, הכוכבים, הפרסים, ההגדרות, וזמן הלמידה, הזמן באפליקציה ותוצאות התרגול בכל יום. ${NATIVE
         ? 'אם הגיבוי של Google מופעל בטלפון, Android עשויה לגבות את המידע לחשבון Google שלכם ולשחזר אותו בהתקנה מחדש או בהעברה לטלפון חדש. אין לנו גישה לגיבוי הזה.'
         : 'באתר, המידע נשמר בדפדפן, וניקוי נתוני האתר מוחק אותו. שירות האחסון של האתר עשוי לרשום פרטים טכניים רגילים כמו כתובת IP, כמו בכל אתר.'}</p>
-      <p class="note">איפוס או מחיקת פרופיל בהגדרות מוחקים מהמכשיר מיד. ${NATIVE ? 'מחיקת האפליקציה מוחקת מהטלפון, אבל עותק עשוי להישאר בגיבוי של Android.' : ''}</p>
-      <p class="note">קוד ההעברה ב"עוברים מכשיר" מכיל את כל המידע שנשמר על כל ילד. הוא לא מוצפן, אז שומרים אותו כמו את המידע עצמו. האפליקציה לא שולחת אותו לשום מקום: הוא נמצא רק איפה שאתם מדביקים או שולחים אותו.</p>
+      <p class="note">אחרי איפוס או מחיקת פרופיל בהגדרות, עותק נשמר במכשיר הזה ל-${BIN_DAYS} יום, כדי שאפשר יהיה לשחזר, ואז הוא נמחק. אפשר למחוק אותו גם מיד, ב"למחוק לתמיד". ${NATIVE ? 'מחיקת האפליקציה מוחקת מהטלפון, אבל עותק עשוי להישאר בגיבוי של Android.' : ''}</p>
+      <p class="note">קוד ההעברה${NATIVE ? '' : ' וקובץ הגיבוי'} ב"גיבוי ומעבר" ${NATIVE ? 'מכיל' : 'מכילים'} את כל המידע שנשמר על כל ילד. ${NATIVE ? 'הוא לא מוצפן, אז שומרים אותו' : 'הם לא מוצפנים, אז שומרים אותם'} כמו את המידע עצמו. האפליקציה לא שולחת ${NATIVE ? 'אותו לשום מקום: הוא נמצא רק איפה שאתם מדביקים או שולחים אותו' : 'אותם לשום מקום: הם נמצאים רק איפה שאתם שומרים, מדביקים או שולחים אותם'}.</p>
       <p class="note">${NATIVE
         ? 'האנגלית מוקלטת מראש בתוך האפליקציה, ומשפט שלא הוקלט מוקרא במנוע ההקראה של המכשיר. הוראות בעברית מוקראות בקול כשהן מופעלות בהגדרות (בכל פרופיל חדש הן מופעלות מראש, ואפשר לכבות), או כשהילד לוחץ על בועת ההוראה. בכל הכיתות, הסיור של רובי, הטיפים שלו וההסברים שלו בפעם הראשונה (לכל סוג תרגיל, לסוף השיעור ולחבילת הקלפים) מוקראים בקול במנוע ההקראה של המכשיר. מנוע ההקראה מקבל רק את הטקסט, ואף פעם לא את שם הילד.'
         : 'ההקלטות של האנגלית נטענות מהאתר. ההקראה בקול (הוראות בעברית כשהן מופעלות בהגדרות, מראש בכל פרופיל חדש, או כשהילד לוחץ על בועת ההוראה; הסיור של רובי, הטיפים שלו וההסברים שלו בפעם הראשונה, בכל הכיתות; ומשפט באנגלית שעוד לא נטען או לא הוקלט) משתמשת בקולות של הדפדפן. בחלק מהדפדפנים (למשל Chrome ו-Edge) אלה קולות מקוונים, והטקסט שמוקרא, בלי שם הילד, נשלח לשרתים של יצרן הדפדפן.'}</p>
@@ -2053,13 +2492,14 @@ function parents(pid){
     <p class="note" id="appver"></p></div>
   </div>`);
   // one part of the parents' zone at a time: progress, settings, moving devices, more
-  const showSec = k => { PSEC = k; app.querySelectorAll('[data-s]').forEach(x=>{ x.hidden = x.dataset.s !== k; }); app.querySelectorAll('[data-sec]').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===k ? 'true' : 'false')); };
+  const showSec = k => { PSEC = k; app.querySelectorAll('[data-s]').forEach(x=>{ x.hidden = !x.dataset.s.split(' ').includes(k); }); app.querySelectorAll('[data-sec]').forEach(b=>b.setAttribute('aria-selected', b.dataset.sec===k ? 'true' : 'false')); };
   app.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{ SFX.tap(); showSec(b.dataset.sec); });
   if(PSEC==='full' && !window.ROBI_STORE) PSEC = 'prog';
   showSec(PSEC);
   bindUnlock(()=>parents(P.id));
   app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>parents(b.dataset.p));
   transferBox(document.querySelector('#xfer .xbox'), true);
+  try{ careBind(P, showSec); }catch(e){ console.warn(e); }      // the backup, the home screen card, the bin (keep.js)
   // which version is this? (the app shows its number; the web version updates by itself)
   const ver = document.getElementById('appver');
   if(NATIVE && CP.App && CP.App.getInfo) CP.App.getInfo().then(i=>{ ver.textContent = `רובי מלמד, גרסה ${i.version}`; }).catch(()=>{});
@@ -2100,17 +2540,10 @@ function parents(pid){
     if(v<r && lvDone(v, P)){ toastLite(`רמה ${v} כבר הושלמה, אז ממשיכים ברמה ${r}. ההתקדמות בכל הרמות נשמרת.`); return; }
     if(v!==enLvOf(P)) setEnLevel(v, 'parent', P);
     toastLite(roadLv(P)===v ? 'הרמה עודכנה. ההתקדמות בכל הרמות נשמרת.' : `רמה ${v} כבר הושלמה, אז ממשיכים ברמה ${roadLv(P)}. ההתקדמות בכל הרמות נשמרת.`); lvPaint(); });
-  lvPaint();
+  lvPaint(); pinBox(document.getElementById('pinrow'));
   document.getElementById('edit').onclick = ()=>profileForm(P);
   document.getElementById('addp').onclick = ()=>profileForm();
-  document.getElementById('reset').onclick = ()=>{
-    const rz = document.getElementById('rz');
-    rz.innerHTML = `<div class="setrow" style="width:100%"><label>בטוחים? המילים, הכוכבים, הקלפים והחללית של ${PN} יימחקו.</label></div>
-      <button class="btn danger" type="button" id="yes">כן, לאפס</button><button class="btn danger" type="button" id="del">למחוק את הפרופיל</button><button class="btn btn-ghost" type="button" id="no">ביטול</button>`;
-    document.getElementById('yes').onclick = ()=>{ const i=STORE.profiles.indexOf(P); const np=newProfile({id:P.id,name:P.name,grade:P.grade,gender:P.gender,color:P.color,tips:P.tips,settings:Object.assign(newProfile().settings,P.settings),owned:{color:[P.color,'blue'],hat:['none'],face:['none'],ship:[],view:['earth']},...(P.eng ? {eng:{...P.eng}} : {})}); STORE.profiles[i]=np; if(S===P) S=np; save(); parents(np.id); };      // progress goes; the parent's settings (Hebrew instructions too) stay
-    document.getElementById('del').onclick = ()=>{ STORE.profiles = STORE.profiles.filter(x=>x!==P); if(S===P){ S=null; STORE.cur=null; } save(); if(S) parents(S.id); else splash(); };
-    document.getElementById('no').onclick = ()=>parents(P.id);
-  };
+  document.getElementById('reset').onclick = ()=>askRemove(document.getElementById('rz'), P);
 }
 
 /* =========================================================
@@ -2121,6 +2554,7 @@ function parents(pid){
 function androidBack(){
   if(typeof tourClose==='function' && tourClose()) return;       // Robi's tour or a tip
   const ov = app.querySelector('.overlay');
+  if(ov && ov.classList.contains('exitov')){ ov.querySelector('#stay').click(); return; }
   if(ov && !ov.classList.contains('celebrate') && !ov.querySelector('#oh-again')){ ov.remove(); return; }
   if(ov) return;
   if(L){ confirmExit(); return; }
@@ -2128,15 +2562,29 @@ function androidBack(){
   if(document.querySelector('.hub')){ splash(); return; }
   if(CP.App) CP.App.exitApp();
 }
+/* on the web, the browser's Back (and the swipe from the screen's edge) is the game's Back: it asks before a lesson is left, and only the
+   players' screen lets the page go. One entry of the page's history stands for "inside the game"; a browser counts it once the child has touched
+   the page. Not in a game opened from an iPad's or iPhone's home screen: there is no page to leave there, and no such swipe today */
+function webBack(){
+  if(NATIVE || navigator.standalone || !window.history || !history.pushState) return;
+  const arm = () => { try{ if(!(history.state && history.state.robi)) history.pushState({ robi:1 }, ''); }catch(e){} };
+  addEventListener('click', arm, true);
+  addEventListener('popstate', () => {
+    if(history.state && history.state.robi) return;      // forward, back into the game
+    if(document.querySelector('.splash') && !app.querySelector('.overlay')){ history.back(); return; }
+    arm(); androidBack(); });
+}
 async function boot(){
+  webBack();
   if(NATIVE){
     // progress saved natively wins over a cleared WebView storage
     try{ if(CP.Preferences){ const r = await CP.Preferences.get({key:KEY}); if(r && r.value && !localStorage.getItem(KEY)){ localStorage.setItem(KEY, r.value); STORE = loadStore(); S = STORE.profiles.find(p=>p.id===STORE.cur) || null; } } }catch(e){}
     try{ if(CP.Preferences && !ENT){ const r = await CP.Preferences.get({key:ENT_KEY}); if(r && (r.value === 'full' || r.value === 'code')) setFull(r.value); } }catch(e){}
     try{ billingInit(); }catch(e){ console.warn(e); }
+    for(const k of [BIN_KEY, CARE_KEY]) try{ if(CP.Preferences && !localStorage.getItem(k)){ const r = await CP.Preferences.get({key:k}); if(r && r.value) localStorage.setItem(k, r.value); } }catch(e){}
     try{ if(CP.TextToSpeech){ await heCheck(); [1000, 3000, 7000].forEach(ms=>setTimeout(heCheck, ms)); } }catch(e){}      // the speech engine may still be starting
-    if(CP.App) CP.App.addListener('backButton', androidBack);
+    if(CP.App){ CP.App.addListener('backButton', androidBack); CP.App.addListener('pause', goQuiet); }
   }
-  splash();
+  binPurge(); splash(); askToKeep();
 }
 window.addEventListener('DOMContentLoaded', boot);
