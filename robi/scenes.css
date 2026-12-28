@@ -43,7 +43,7 @@
 .lscene~#stage .dots{justify-self:center;background:rgba(20,22,92,.55);border-radius:99px;padding:6px 12px} .lscene~#stage .dots i{background:rgba(255,255,255,.45)} .lscene~#stage .dots i.on{background:var(--sun)}
 .lscene~#stage .btn-go{box-shadow:0 7px 0 var(--mint-deep),0 12px 18px rgba(9,20,60,.28)}
 /* the picture and its frame */
-.pce{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);font-size:1px;white-space:nowrap;pointer-events:none}      /* a drawing's emoji: only for a screen reader */
+.pce{position:absolute;width:1px;height:1px;overflow:hidden;overflow:clip;clip-path:inset(50%);font-size:1px;white-space:nowrap;pointer-events:none}      /* a drawing's emoji: only for a screen reader */
 .spc{position:relative;display:block;width:100%;height:100%;border-radius:23px;overflow:hidden;isolation:isolate}
 .spc svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .spc .pfg{inset:5% 5% 6%;width:90%;height:89%}
@@ -159,7 +159,7 @@
 .k-eng~#stage>.story:not(.hearcard),.storyov.sc-ov .story{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:0 8px;align-self:center;max-height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:30px;padding:8px 12px 10px;box-shadow:0 8px 0 #e4d3b4,0 14px 20px rgba(9,30,60,.26);background-color:#fffaf0}
 .k-eng~#stage>.story:not(.hearcard,.mail),.storyov.sc-ov .story:not(.mail){background:linear-gradient(#fffaf0 40%,rgba(255,250,240,0)) 0 0/100% 40px no-repeat local,linear-gradient(rgba(255,250,240,0),#fffaf0 60%) 0 100%/100% 40px no-repeat local,linear-gradient(rgba(120,90,40,.3),rgba(120,90,40,0)) 0 0/100% 14px no-repeat scroll,linear-gradient(rgba(120,90,40,0),rgba(120,90,40,.3)) 0 100%/100% 14px no-repeat scroll,#fffaf0}
 .k-eng~#stage .story>*,.storyov.sc-ov .story>*{grid-column:1/-1} .k-eng~#stage .story .shead,.storyov.sc-ov .shead{grid-area:1/1;justify-content:flex-start;direction:ltr;text-align:left;min-height:56px;padding:4px 8px} .k-eng~#stage .story .stitle,.storyov.sc-ov .stitle{font-size:min(32px,15px + var(--H)*.0145);line-height:1.15;text-wrap:balance} .k-eng~#stage>.story:not(.hearcard) .sicon,.storyov.sc-ov .sicon{font-size:min(44px,10px + var(--H)*.04)}
-.k-eng~#stage>.story:not(.hearcard) .saybig,.storyov.sc-ov .saybig{grid-area:1/2;align-self:center;width:min(76px,50px + var(--H)*.016);height:min(76px,50px + var(--H)*.016);font-size:min(36px,26px + var(--H)*.01);margin:4px 2px 8px;box-shadow:0 5px 0 var(--sun-deep)}
+.k-eng~#stage>.story:not(.hearcard) .saybig,.storyov.sc-ov .saybig{grid-area:1/2;align-self:center;width:min(76px,52px + var(--H)*.016);height:min(76px,52px + var(--H)*.016);font-size:min(36px,26px + var(--H)*.01);margin:4px 2px 8px;box-shadow:0 5px 0 var(--sun-deep)}
 .k-eng~#stage .story .sl,.storyov.sc-ov .sl{min-height:48px;justify-content:center;font-size:min(27px,15px + var(--H)*.0098);line-height:1.25;padding:4px 10px} .k-eng~#stage .slrow{grid-template-columns:minmax(0,1fr) 48px} .k-eng~#stage .slhe{width:48px;min-height:48px} .k-eng~#stage .slhe i{width:32px;height:32px} .k-eng~#stage .sheall{min-height:48px;justify-self:center;color:#4c4f8c}
 .lscene~* .shead .pcb{width:1.25em;height:1.25em}
 /* memory: the count of misses beside Robi, and cards as big as the room */

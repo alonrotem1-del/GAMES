@@ -33,8 +33,8 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
     const ctx = await browser.newContext({ viewport:{ width:w, height:h }, screen:{ width:sw, height:sh }, deviceScaleFactor:1, isMobile:true, hasTouch:true, reducedMotion:o.motion ? 'no-preference' : 'reduce' });
     await ctx.addInitScript(([old, fast]) => { window.SpeechSynthesisUtterance = class { constructor(t){ this.text = t; } };
       const ss = window.speechSynthesis; if(ss){ ss.getVoices = () => []; ss.speak = u => setTimeout(() => u.onend && u.onend(), 5); ss.cancel = () => {}; }
-      if(old) CSS.supports = () => false;
-      if(fast){ const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, Math.min(ms || 0, 60), ...a); } }, [!!o.old, !!o.fast]);      // fast: the pauses of a lesson are cut
+      if(old === 'has') CSS.supports = () => false; if(old === 'ro') delete window.ResizeObserver;
+      if(fast){ const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, Math.min(ms || 0, 60), ...a); } }, [o.old, !!o.fast]);      // fast: the pauses of a lesson are cut
     const p = await ctx.newPage(); if(o.gone) await p.route(u => o.gone.test(u.pathname), r => r.abort()); p.on('pageerror', e => o.gone || fail(`pageerror ${w}x${h}: ${e.message}`)); p.on('console', m => { if(/^drawing /.test(m.text())) fail(m.text()); });
     await p.goto(GAME); await p.waitForTimeout(250);
     // what comes in or fades has done so (on a busy machine even the .01ms of reduced motion waits for its frame)
@@ -98,9 +98,11 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
     await p.waitForTimeout(150); if(await p.evaluate(() => !!document.getElementById('cantrun'))) fail(tag + ': "the game did not load"');
     const r = await p.evaluate(() => { const at = () => [!!document.querySelector('.lscene'), document.querySelectorAll('#stage .robi').length, document.querySelectorAll('#stage .choice,#stage .key').length > 2]; one(PATH.find(x => x.id === 'animals-0'), { t:'listen', w:WORDMAP.get('dog'), prefer:UNITS[2].words }); const a = at(); one(mnode(2, 'g2b', 'g2.as100'), { t:'math', skill:'g2.as100', lvl:2, key:'k', lo:1 }); return [a, at()]; });
     if(r[0][0] !== scene || r[0][1] !== 1 || !r[0][2] || r[1][1] !== 1 || !r[1][2]) fail(`${tag}: ${JSON.stringify(r)}`); await p.context().close(); }
-  { const p = await open(393, 851, 393, 851, { old:true });
+  for(const old of ['has', 'ro']){ const p = await open(393, 851, 393, 851, { old });
     const r = await p.evaluate(() => { const w = UNITS.find(u => u.id === 'animals').words; one(PATH.find(x => x.id === 'animals-0'), { t:'listen', w:w[0], prefer:w }); return [!!document.querySelector('.lscene'), !!document.querySelector('.srobi'), document.querySelector('.choice').textContent.length > 0]; });
-    if(r.join() !== 'false,false,true') fail('an engine without :has() gets a scene: ' + r); await p.context().close(); }
+    if(r.join() !== 'false,false,true') fail(`an engine without ${old} gets a scene: ${r}`);
+    const o = await p.evaluate(async () => { confirmExit(); await new Promise(r => setTimeout(r, 40)); const e = document.querySelector('.exitov'), b = e && [...e.querySelectorAll('button')].every(b => b.getBoundingClientRect().height > 40); return [!!e, !!document.querySelector('.sc-ov,.sc-box'), b]; });
+    if(o.join() !== 'true,false,true') fail(`an engine without ${old}: the question at the X is ${o}`); await p.context().close(); }
 
   // what is on the screen now: nothing out of it, no two buttons on each other, the answers in view with the stage at its top
   const check = (p, tag, scrollOk) => p.evaluate(([tag, scrollOk]) => { const out = [], st = document.getElementById('stage'); if(!st || document.querySelector('.overlay')) return out;
