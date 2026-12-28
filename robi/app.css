@@ -606,6 +606,7 @@ button.readme{border:none;font-family:inherit}
 .vsvg{max-width:100%;height:auto;overflow:visible}
 .vsvg text{fill:var(--ink);font-family:var(--display);font-size:12px}
 .vsvg text.vlab{font-size:14px;font-weight:700}      /* side lengths: still readable when a short phone shrinks the picture */
+.vsvg text.vplus{font-size:27px;font-weight:700}
 .vshape{fill:color-mix(in srgb,var(--cyan) 30%,var(--paper));stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round}
 .vshape.open{fill:none}
 .vshape.side{fill:color-mix(in srgb,var(--cyan) 50%,var(--paper))}

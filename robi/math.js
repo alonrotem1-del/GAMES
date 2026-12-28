@@ -162,9 +162,10 @@ function boxCubesSVG(a, b, c){
 /* an angle split in two by a ray: the whole (90 or 180) and the first part x (labelled), the second part "?" */
 function splitSVG(total, x){
   const cx = 110, cy = 88, r = 76, P = d => [(cx+r*Math.cos(d*Math.PI/180)).toFixed(1), (cy-r*Math.sin(d*Math.PI/180)).toFixed(1)];
-  const lab = (d, s) => { const q = [(cx+44*Math.cos(d*Math.PI/180)).toFixed(1), (cy-44*Math.sin(d*Math.PI/180)+4).toFixed(1)]; return `<text x="${q[0]}" y="${q[1]}" text-anchor="middle">${s}</text>`; };
+  const lab = (d, s, size) => { const k = size < (s==='?' ? 35 : 25) ? 94 : 44, q = [(cx+k*Math.cos(d*Math.PI/180)).toFixed(1), (cy-k*Math.sin(d*Math.PI/180)+4).toFixed(1)];      // (a narrow angle's label stands outside, past the ends of its rays)
+     return `<text x="${q[0]}" y="${q[1]}" text-anchor="middle">${s}</text>`; };
   const ray = d => { const p = P(d); return `<line x1="${cx}" y1="${cy}" x2="${p[0]}" y2="${p[1]}" class="vline"/>`; };
-  return `<svg class="vsvg" viewBox="0 0 220 100" width="250" height="114">${ray(0)}${ray(x)}${ray(total)}<circle cx="${cx}" cy="${cy}" r="2.5" class="vdot"/>${lab(x/2, x+'°')}${lab((x+total)/2, '?')}</svg>`;
+  return `<svg class="vsvg" viewBox="0 0 220 100" width="250" height="114">${ray(0)}${ray(x)}${ray(total)}<circle cx="${cx}" cy="${cy}" r="2.5" class="vdot"/>${lab(x/2, x+'°', x)}${lab((x+total)/2, '?', total-x)}</svg>`;
 }
 function polySVG(n){
   const pts = Array.from({length:n},(_,i)=>{ const a=(i/n)*2*Math.PI + Math.PI/n + Math.PI/2; return `${(50+40*Math.cos(a)).toFixed(1)},${(50+40*Math.sin(a)).toFixed(1)}`; }).join(' ');
@@ -218,7 +219,7 @@ function barSVG(n, d){
 /* a sum of two fractions: each one on a bar of its own, side by side as in the sum, so the picture shows the two parts and not the answer */
 function barSVG2(a, b, d){
   const w=132/d, bar = (n, x, cls) => { let s=''; for(let i=0;i<d;i++) s+=`<rect x="${(x+i*w).toFixed(1)}" y="4" width="${w.toFixed(1)}" height="36" class="${i<n?cls:'vshape'}"/>`; return s; };
-  return `<svg class="vsvg" viewBox="0 0 300 44" width="300" height="44">${bar(a,4,'vfill')}<text x="150" y="27" text-anchor="middle" class="vlab">+</text>${bar(b,164,'vfill two')}</svg>`;
+  return `<svg class="vsvg" viewBox="0 0 300 44" width="300" height="44">${bar(a,4,'vfill')}<text x="150" y="31" text-anchor="middle" class="vplus">+</text>${bar(b,164,'vfill two')}</svg>`;
 }
 function arraySVG(r, c){
   const sp = Math.min(22, 200/c, 120/r); let s='';
@@ -1359,6 +1360,7 @@ const SUM_RUN = (() => { const fr = '<span class="fr"><span>[^<]*</span><span>[^
 const sumsLtr = s => /class="ex"/.test(s) ? s : s.replace(SUM_RUN, m => / [+−×:] /.test(m) ? `<span class="ex" dir="ltr">${m}</span>` : m);
 const solLine = s => hasHe(s.replace(/<[^>]+>/g,'')) ? `<div class="sl he">${sumsLtr(s)}</div>` : `<div class="sl">${XP(s)}</div>`;
 function ansHTML(p){
+  if(p.type==='num' && p.unit==='°') return XP(fmt(p.ans) + '°');      // (the sign belongs to the number: on its right, in a Hebrew line too)
   if(p.type==='num' || p.type==='col') return XP(fmt(p.ans)) + (p.unit?` ${p.unit}`:'');
   if(p.type==='fields') return p.fields.map(f=>`${f.label}: ${XP(fmt(f.ans))}`).join(' · ');
   if(p.type==='frac') return p.mode==='improper' ? FR(p.an,p.ad) : fracShow(p.an,p.ad);
@@ -1584,8 +1586,8 @@ function padKeyboard(el, press, gone){
 function numpad(st, p, cb, fields, layout, check){
   const disp = h('div','mfields '+layout); disp.setAttribute('dir','ltr');
   const vals = fields.map(()=>''), stale = fields.map(()=>false), boxes = [];
-  let active = Math.max(0, fields.findIndex(f=>!f.hide)), locked = false;
-  const paint = () => boxes.forEach((b,i)=>{ b.classList.toggle('on', i===active); b.querySelector('.v').textContent = vals[i] || (fields[i].ph||'?'); b.classList.toggle('ph', !vals[i]); b.classList.toggle('stale', stale[i] && !!vals[i]); });
+  let active = layout==='frac' && p.mode!=='mixed' ? 1 : Math.max(0, fields.findIndex(f=>!f.hide)), locked = false;      // a fraction starts at its numerator: most answers have no whole part
+  const paint = () => boxes.forEach((b,i)=>{ b.classList.toggle('on', i===active); b.querySelector('.v').textContent = vals[i] || (i!==active && fields[i].ph || '?'); b.classList.toggle('ph', !vals[i]); b.classList.toggle('stale', stale[i] && !!vals[i]); });
   fields.forEach((f,i)=>{
     const b = h('button','fbox '+(f.cls||''), `${f.label?`<small>${f.label}</small>`:''}<span class="v"></span>`); b.type='button'; if(/^(num|den)$/.test(f.cls)) b.title = f.cls==='num' ? 'מונה' : 'מכנה';      // (empty, they had no name for a screen reader)
     b.onclick=()=>{ if(locked) return; active=i; SFX.tap(); paint(); };
@@ -1601,7 +1603,7 @@ function numpad(st, p, cb, fields, layout, check){
   const pad = h('div','numpad'); pad.setAttribute('dir','ltr');
   const keys = ['1','2','3','⌫','4','5','6','0','7','8','9', p.dec?'.':''];
   const type = k => { if(locked) return; SFX.tap();
-    const v = vals[active], old = stale[active]; stale[active] = false;
+    const v = vals[active], old = stale[active]; stale[active] = false; boxes[active].classList.remove('bad');      // it is being put right
     if(k==='⌫') vals[active] = v.slice(0,-1);
     else if(k==='.'){ if(!v.includes('.')) vals[active] = (v||'0')+'.'; else if(old) vals[active] = '0.'; }      // 3 was wrong: "." makes it 3.
     else if(old) vals[active] = k;
@@ -1616,7 +1618,7 @@ function numpad(st, p, cb, fields, layout, check){
     if(r && r.empty){ SFX.soft(); disp.classList.remove('shake'); void disp.offsetWidth; disp.classList.add('shake'); return; }
     // almost: a box that is still empty gets the frame; otherwise the numbers are to be written again
     if(r && r.almost){ if(r.box!=null) active = r.box; else stale.fill(true); paint(); cb.almost(r.almost); return; }
-    if(r===true){ boxes.forEach(b=>b.classList.add('right')); cb.ok(disp); }
+    if(r===true){ boxes.forEach((b,i)=>{ b.classList.remove('bad'); b.classList.toggle('right', vals[i]!==''); }); cb.ok(disp); }      // (a whole part that was not needed stays as it was)
     else { const bad = r.wrong || fields.map(()=>true); stale.fill(true);      // a wrong box shakes, and the frame goes to the first one
       if(r.wrong && !bad[active]) active = bad.indexOf(true);
       boxes.forEach((b,i)=>{ b.classList.remove('bad'); void b.offsetWidth; b.classList.toggle('bad', bad[i]); }); paint(); cb.bad(); }
@@ -1640,9 +1642,20 @@ MATH_INPUT.fields = (st, p, cb) => numpad(st, p, cb, p.fields.map(f=>({label:f.l
   const wrong = p.fields.map((f,i)=>Math.abs(parseFloat(v[i])-f.ans)>=1e-9);
   return wrong.includes(true) ? {wrong} : true;
 });
+/* which part of a wrong fraction gets the red frame (what is shown, never what is right: checkFrac says that). An empty whole part never does */
+function fracWrong(p, v){
+  const W = p.whole===false || p.mode==='improper' ? 0 : Math.floor(p.an/p.ad), has = x => x!=='' && x!=null, w = has(v.w) && +v.w!==0, n = +v.n, d = +v.d;
+  if(!has(v.n) || !has(v.d)) return [has(v.w), has(v.n), has(v.d)];
+  const rest = w ? p.an - W*p.ad : p.an, same = d>0 && n*p.ad===rest*d;      // what the two boxes should be worth
+  if(w && +v.w!==W && (same || !(rest>0))) return [true, !same, !same];
+  const bad = w && +v.w!==W; if(same) return [bad, !bad, !bad];
+  if(d>0 && rest>0 && (rest*d) % p.ad===0) return [bad, true, false];      // this denominator can hold the answer: the numerator is wrong
+  if(rest>0 && n===rest) return [bad, false, true];
+  return [bad, true, true];
+}
 MATH_INPUT.frac = (st, p, cb) => numpad(st, Object.assign({}, p, {dec:false}), cb,
   [{label:'שלמים', cls:'whole', ph:' ', hide: p.whole===false}, {cls:'num'}, {cls:'den'}], 'frac',
-  v=>checkFrac(p, {w:p.whole===false?'':v[0], n:v[1], d:v[2]}));
+  v=>{ const x = {w:p.whole===false?'':v[0], n:v[1], d:v[2]}, r = checkFrac(p, x); return r===false ? {wrong:fracWrong(p, x)} : r; });
 /* column exercise: the digit grid with one box per digit of the answer. The child types one digit at a time, from the ones column
    leftwards, and each digit is checked at once: right = green, the carry goes up to the next column and the next column lights up;
    wrong = the box shakes and clears, and the column hint opens (cb.bad). A second wrong digit in the same column fills that column's
