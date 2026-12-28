@@ -26,7 +26,9 @@ const errs = [], fail = m => { if(!errs.includes(m)) errs.push(m); }, over = {};
       LIST = []; for(const g in MUNITS) for(const u of MUNITS[g]) if(!u.warm) for(const s of u.skills) for(const l of [1, 2, 3]) LIST.push([+g, u, s, l]);
       const box = e => e.getBoundingClientRect(), $$ = (s, r) => [...(r || document.getElementById('stage')).querySelectorAll(s)], seen = e => { const r = box(e), c = getComputedStyle(e); return r.width > 1 && r.height > 1 && c.visibility !== 'hidden' && c.display !== 'none' && +c.opacity > .05; };
       const nm = e => (e.className.baseVal ?? e.className).toString().split(' ').slice(0, 3).join('.') + (e.textContent.trim() ? ` "${e.textContent.trim().slice(0, 14)}"` : '');
-      start = ([g, u, s, l], how) => { L = null; const n = { id:'t', kind:'mlearn', grade:g, skill:s, unit:u }, H = { finish(){}, back(){}, restart(){} }, it = { t:'math', skill:s, lvl:l, lo:1, key:'k' }, ex = { t:'mexample', skill:s, lo:l, ...(how === 'help' ? { help:1, again:true, lvl:l } : {}) };
+      start = ([g, u, s, l], how, k) => { L = null; let a = (k || 0)*7919 + [...(s + l)].reduce((x, c) => x*31 + c.charCodeAt(0) | 0, 7);      // the same exercises each time, so a failure can be seen again
+        Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; };
+        const n = { id:'t', kind:'mlearn', grade:g, skill:s, unit:u }, H = { finish(){}, back(){}, restart(){} }, it = { t:'math', skill:s, lvl:l, lo:1, key:'k' }, ex = { t:'mexample', skill:s, lo:l, ...(how === 'help' ? { help:1, again:true, lvl:l } : {}) };
         runLesson(n, how ? [ex, it, { t:'zz' }] : [it, { t:'zz' }], H); };
       settle = () => document.getAnimations().forEach(a => { try{ a.finish(); }catch(e){} });
       const type = v => { for(const c of String(v)){ const b = $$('.key').find(k => k.textContent === c); if(b) b.click(); } };
@@ -36,7 +38,8 @@ const errs = [], fail = m => { if(!errs.includes(m)) errs.push(m); }, over = {};
         else if(document.querySelector('.check')){ for(let i = 0; i < 9; i++) $$('.key').filter(k => k.textContent === '⌫').forEach(k => k.click()); fill(false); document.querySelector('.check').click(); }
         else { const right = P.type === 'mc' ? P.ans : P.type === 'cmp' ? ['<', '=', '>'].indexOf(P.ans) : P.ans ? 0 : 1, b = $$('.mchoice').find(b => b._i !== right && !b.disabled); if(b) b.click(); } };
       const inside = (e, r, by) => { const q = box(e); return q.width < 1 || q.left >= r.left - by && q.right <= r.right + by && q.top >= r.top - by && q.bottom <= r.bottom + by; };
-      look = (tag, rolls) => { const st = document.getElementById('stage'), out = [], hi = st.scrollHeight - st.clientHeight, W = innerWidth;
+      look = (tag, rolls) => { const st = document.getElementById('stage'), out = [], W = innerWidth; st.style.paddingBottom = '40px'; void st.scrollHeight; st.style.paddingBottom = ''; const hi = st.scrollHeight - st.clientHeight;      // (laid out afresh: a finished animation leaves its room behind)
+       
         st.scrollTop = 0; const parts = $$(':scope > .prompt > *,:scope > .mexpr,:scope > .mvis,:scope > .mat,:scope > .nlwrap,:scope > .mhint,:scope > .choices > .choice,:scope > .pitch,:scope > .excard,:scope > .helpnote,:scope > .btn,.dock .key,.dock .btn').filter(seen);
         for(const e of parts){ const r = box(e); if(r.left < -1 || r.right > W + 1) out.push('off the side: ' + nm(e)); if(hi < 2 && r.bottom > innerHeight + 1) out.push('under the screen: ' + nm(e)); if(e.matches('.key,.choice,.btn') && (r.height < 43.5 || r.width < 43.5)) out.push(`small to tap (${Math.round(r.width)}x${Math.round(r.height)}): ` + nm(e)); }
         for(let i = 0; i < parts.length; i++) for(let j = i + 1; j < parts.length; j++){ const a = parts[i], b = parts[j], p = box(a), q = box(b); if(a.matches('.robi') || b.matches('.dock:not(:has(.numpad)) .btn') && rolls) continue;
@@ -63,15 +66,15 @@ const errs = [], fail = m => { if(!errs.includes(m)) errs.push(m); }, over = {};
   await Promise.all([0, 1].map(async lane => { for(const [i, [name, w, h, sw, sh]] of SIZES.entries()){ if(i%2 !== lane) continue; const p = await open(name, w, h, sw, sh), n = await p.evaluate(() => LIST.length);
     for(let i = 0; i < n; i += 9){ const res = await p.evaluate(async ([from, to, N, contrast, own]) => { const out = [], wait = ms => new Promise(r => setTimeout(r, ms)), frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r)));
         for(const x of LIST.slice(from, to)) for(let k = 0; k < N; k++){ const tag = x[2] + '@' + x[3], say = (state, rolls) => { settle(); const r = look(tag, rolls); if(own && contrast && !k) r.out.push(...dim().map(d => 'contrast: ' + d)); out.push([tag, state, r.over, r.out]); return r; };
-          start(x); await frame(); settle(); const P = L.curP, st = document.getElementById('stage'), pad = () => { const d = document.querySelector('.numpad .key'); return d && Math.round(d.getBoundingClientRect().top); }; if(own) await frame(); say('');
+          start(x, '', k); await frame(); settle(); const P = L.curP, st = document.getElementById('stage'), pad = () => { const d = document.querySelector('.numpad .key'); return d && Math.round(d.getBoundingClientRect().top); }; if(own) await frame(); say('');
           const top = pad(), bits = () => [...st.querySelectorAll('.mir,.vaskt,.bb.ask')].map(e => e.textContent).join('');
           if(own && /^(num|fields|frac)$/.test(P.type)){ if(st.querySelector('.dock .fbox') || !st.querySelector('.mexpr .fbox,.colv .fbox')) out.push([tag, '', 0, ['the answer is not typed in the exercise']]); if(bits()) out.push([tag, '', 0, ['the picture shows the missing number: ' + bits()]]); }
           // a hint, then a miss, then the solution
           if(L.pw && L.pw.hint){ L.pw.hint(); await frame(); say(' hint'); if(pad() !== top) out.push([tag, ' hint', 0, [`the keypad moved: ${top} > ${pad()}`]]); }
           if(P.type !== 'col'){ miss(); await wait(P.type === 'nl' || st.querySelector('.check') ? 30 : 10); miss(); await frame(); await frame(); say(' solution', true); const bs = [...st.querySelectorAll('.fbox .v')].map(v => v.textContent), q = [...st.querySelectorAll('.mexpr .qb,.fbox .v')].find(e => e.textContent === '?');
             if(own && (q || P.type === 'num' && bs[0] !== fmt(P.ans) || P.type === 'fields' && bs.join() !== P.fields.map(f => fmt(f.ans)).join() || P.type === 'frac' && !bs.length)) out.push([tag, ' solution', 0, [`the solution does not write the answer in the exercise: ${bs}`]]); }
-          start(x, 'ex'); await frame(); if(own) await frame(); say(' example', true); document.querySelector('#stage .btn-go').click(); await wait(20); for(let t = 0; t < 40 && !(L.curP && document.querySelector('#stage .dock .key,#stage .choice,#stage .nlwrap,#stage .pitch')); t++) await wait(20); await frame(); say(' half');
-          if(x[3] === 2){ start(x, 'help'); await frame(); if(own) await frame(); say(' help', true); } }
+          start(x, 'ex', k); await frame(); if(own) await frame(); say(' example', true); document.querySelector('#stage .btn-go').click(); await wait(20); for(let t = 0; t < 40 && !(L.curP && document.querySelector('#stage .dock .key,#stage .choice,#stage .nlwrap,#stage .pitch')); t++) await wait(20); await frame(); say(' half');
+          if(x[3] === 2){ start(x, 'help', k); await frame(); if(own) await frame(); say(' help', true); } }
         return out; }, [i, Math.min(n, i + 9), N, /^(phone|side)$/.test(name), !OVER]);
       for(const [tag, state, hi, bad] of res){ const id = `${name} ${tag}${state}`; if(hi > 1) over[id] = Math.max(over[id] || 0, hi); if(!OVER) bad.forEach(m => fail(`${id}: ${m}`)); } }
     await p.context().close(); } }));

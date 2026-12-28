@@ -88,10 +88,12 @@ function dotsFit(card){
    under the sum */
 function sumFit(card, least){
   const row = card.querySelector('.ex'), split = card.querySelector('.ex > .lh'); if(!row) return;
+  const seq = row.querySelector(':scope > .lp'), nums = seq && !seq.children.length && !split ? seq.textContent.split(/, +/).filter(x => x.trim()) : [];
   const go = () => { if(!row.isConnected) return; const c = getComputedStyle(card), W = card.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 2, one = () => W/(row.offsetWidth/parseFloat(getComputedStyle(row).fontSize)); if(!(W > 40)) return;
     let f = one(); if(split && f < (least || 27) && !card.classList.contains('two')){ card.classList.add('two'); f = one(); }
+    if(nums.length > 2 && f < 25 && !card.classList.contains('two')){ const k = nums.length >> 1, a = document.createElement('span'), b = document.createElement('span'); a.textContent = nums.slice(0, k + 1).join(', ') + ','; b.className = 'ln'; b.append(nums.slice(k + 1).join(', ') + (nums.length > k + 1 ? ',' : ''), ...[...row.childNodes].filter(n => n!==seq)); row.replaceChildren(a, b); card.classList.add('two'); f = one(); }      // a row of long numbers goes on in a second line
     const was = parseFloat(card.style.getPropertyValue('--fit')) || 0; if(Math.abs(was - f) > .6) card.style.setProperty('--fit', f.toFixed(1) + 'px'); };
-  go(); if(window.ResizeObserver){ const ro = new ResizeObserver(() => { if(row.isConnected) go(); else ro.disconnect(); }); ro.observe(card); ro.observe(row); }
+  go(); if(window.ResizeObserver){ const ro = new ResizeObserver(() => { if(!row.isConnected) return ro.disconnect(); go(); const st = card.closest('#stage'); if(st && st.dataset.mx && stageRows(st) > st.clientHeight + 1) requestAnimationFrame(() => tighten(st)); }); ro.observe(card); ro.observe(row); }
 }
 /* the digits of the answer's box, also where the picture has its own place for them (the missing part of a bar, the angle that is asked) */
 function mirror(box, els){
@@ -120,7 +122,8 @@ function mathGround(){
   const st = document.getElementById('stage'), b = st && st.querySelector('.bubble'), r = st && st.querySelector('.srobi'), el = document.querySelector('#app > .lscene'); if(!b || !r || !el || !SCENE) return;
   const bb = b.getBoundingClientRect(), rr = r.getBoundingClientRect(), hh = 160*Math.min(rr.width/136, rr.height/160), foot = rr.bottom - el.getBoundingClientRect().top - hh*.05;
   if(el.dataset.foot && Math.abs(foot - el.dataset.foot) > 5) sceneDraw(el);
-  el.classList.toggle('full', bb.bottom > rr.bottom - hh*.42 || !!st.querySelector('.excard,.prompt .coach,:scope > .mhint:not(.sol,.begun,.spent):not([hidden])'));
+  const sol = st.querySelector(':scope > .sol'), toys = el.querySelector('.sc-toys');
+  el.classList.toggle('full', !!sol && !!toys && sol.getBoundingClientRect().top < toys.getBoundingClientRect().bottom + 12 || bb.bottom > rr.bottom - hh*.42 || !!st.querySelector('.excard,.prompt .coach,:scope > .mhint:not(.sol,.begun,.spent):not([hidden])'));
 }
 function groundWatch(st){ const ro = new ResizeObserver(() => { if(b.isConnected) mathGround(); else ro.disconnect(); }), b = st.querySelector('.bubble'), r = st.querySelector('.srobi'); if(b && r){ ro.observe(b); ro.observe(r); } }
 /* pies, clocks and tens-and-ones blocks follow the height of their card (class box), by how many they are */
@@ -132,7 +135,9 @@ function colRows(st){ const g = st.querySelector('.colg'), d = g && g.querySelec
 /* what does not fit is drawn tighter, a step at a time (data-tight: "1", "1 2", "1 2 3": scenes-maths.css), so a long example or a solution comes into
    view whole where it can, and a short one stays big */
 const stageRows = st => { const c = getComputedStyle(st), t = c.gridTemplateRows.split(' ').map(parseFloat); return t.reduce((a, b) => a + (b || 0), 0) + (t.length - 1)*(parseFloat(c.rowGap) || 0) + parseFloat(c.paddingTop) + parseFloat(c.paddingBottom); };      // (not scrollHeight: what is still popping in counts there)
-function tighten(st){ st.classList.add('sized'); delete st.dataset.tight; for(let i = 1; i < 4 && stageRows(st) > st.clientHeight + 1; i++) st.dataset.tight = '1 2 3'.slice(0, i*2 - 1); void st.offsetHeight; st.classList.remove('sized'); }
+function tighten(st){ st.classList.add('sized'); delete st.dataset.tight; for(let i = 1; i < 4 && stageRows(st) > st.clientHeight + 1; i++) st.dataset.tight = '1 2 3'.slice(0, i*2 - 1);
+  st.querySelectorAll('.sl').forEach(e => { e.style.fontSize = ''; const w = e.scrollWidth; if(w > e.clientWidth + 1) e.style.fontSize = (parseFloat(getComputedStyle(e).fontSize)*(e.clientWidth - 18)/(w - 18)).toFixed(1) + 'px'; });      // a line of numbers too long for its card
+  void st.offsetHeight; st.classList.remove('sized'); }
 addEventListener('resize', () => { const st = document.getElementById('stage'); if(st && st.dataset.mx) tighten(st); });
 function mathNames(st, names){ delete st.dataset.tight; st.dataset.mx = names.filter(Boolean).join(' '); }
 /* a maths exercise in the scene (EX.math, once its keypad or its choices are there) */
@@ -144,7 +149,7 @@ function sceneMaths(st, p, input, cb){
     b.style.order = !k ? 13 : k==='⌫' ? 11 : k==='.' ? 12 : +k || 10;
     if(k==='⌫'){ b.classList.add('del'); b.setAttribute('aria-label', 'מחיקה'); b.innerHTML = '<svg viewBox="0 0 34 26" aria-hidden="true"><path d="M11 3 H29 Q32 3 32 6 V20 Q32 23 29 23 H11 L2 13Z M16 9 L25 17 M25 9 L16 17" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span hidden>⌫</span>'; } });
   const ch = st.querySelector(':scope > .choices:not(.words,.pics,.cmp3)');      // the longest word of the answers sets the size of their letters (a date: "5 בספטמבר")
-  if(ch) ch.style.setProperty('--ln', Math.max(1, ...[...ch.querySelectorAll('.choice')].flatMap(b => b.textContent.trim().split(/\s+/)).map(w => w.length)));
+  if(ch) ch.style.setProperty('--ln', Math.max(1, ...[...ch.querySelectorAll('.choice')].flatMap(b => { const t = b.textContent.trim(); return [...t.split(/\s+/).map(w => w.length), t.length < 12 ? t.length*.78 : 0]; })));
   const vis = st.querySelector(':scope > .mvis:not(.colcard)'), box = st.querySelector('.dock .mfields'), line = st.querySelector('.bubble'), colv = vis && vis.querySelector('.colv .qb');
   let ex = st.querySelector(':scope > .mexpr'), mat = null;
   if(vis){ mathPic(vis); dotsFit(vis); boxPic(vis); }
@@ -173,7 +178,7 @@ function sceneMaths(st, p, input, cb){
   input.hint = () => { if(swap) line.classList.add('off'); if(mat && mat.play) mat.play(); requestAnimationFrame(() => { tighten(st); mathGround(); }); return hint ? hint() : undefined; };
   // the solution: the answer stands in its place in the exercise too
   const show = (b, v) => { b.classList.remove('on','ph','bad','stale'); b.classList.add('shown'); b.querySelector('.v').textContent = v; };
-  input.reveal = () => { reveal(); line.classList.remove('off'); if(mat && mat.play) mat.play(); sceneMood('try'); requestAnimationFrame(() => tighten(st));
+  input.reveal = () => { reveal(); line.classList.remove('off'); if(mat && mat.play) mat.play(); sceneMood('try'); requestAnimationFrame(() => { tighten(st); mathGround(); });
     const bs = box ? [...box.querySelectorAll('.fbox')] : [];
     if(p.type==='num') show(bs[0], fmt(p.ans)); else if(p.type==='fields') bs.forEach((b, i) => show(b, fmt(p.fields[i].ans)));
     else if(p.type==='frac'){ const w = p.whole!==false && p.mode!=='improper' ? Math.floor(p.an/p.ad) : 0, n = p.an - w*p.ad, put = (c, v) => { const b = box.querySelector('.fbox.' + c); if(b) v==='' ? b.remove() : show(b, v); }; put('whole', w || ''); if(n){ put('num', n); put('den', p.ad); } else box.querySelector('.fstack').remove(); }
