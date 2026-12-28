@@ -258,24 +258,11 @@ Object.assign(WORD_ART, {
     <circle cx="146" cy="58" r="21" fill="#ffd23f"/><path d="M146 26 V20 M146 96 V90 M114 58 H108 M184 58 H178 M123 35 L119 31 M169 81 L173 85 M169 35 L173 31" stroke="#ffd23f" stroke-width="6" stroke-linecap="round"/><path d="M133 54 Q136 46 144 45" stroke="#fff3b8" stroke-width="5" stroke-linecap="round" fill="none"/>
     <g fill="#dcebfa"><circle cx="52" cy="86" r="17"/><circle cx="76" cy="76" r="23"/><circle cx="101" cy="87" r="17"/><rect x="36" y="86" width="80" height="18" rx="9"/></g><g fill="#fff"><circle cx="50" cy="83" r="14"/><circle cx="74" cy="73" r="19"/><circle cx="98" cy="85" r="13"/><rect x="40" y="82" width="68" height="14" rx="7"/></g>
     <path d="M120 142 L172 182" stroke="#c07a45" stroke-width="13" stroke-linecap="round"/><path d="M126 141 L170 175" stroke="#e8ab74" stroke-width="4" stroke-linecap="round"/><path d="M104 128 L124 146" stroke="#8b90c9" stroke-width="19"/><path d="M118 126 L100 146 Q82 142 76 122 Q74 114 82 114 Q104 112 118 126Z" fill="#2f7fd0"/><path d="M84 120 Q94 120 102 126" stroke="#8fccf8" stroke-width="4.5" stroke-linecap="round" fill="none"/>`; },
-  'wh-6': () => `<path d="M44 124 H156 V176 Q156 184 148 184 H52 Q44 184 44 176Z" fill="#fff3e2"/><path d="M136 124 H156 V176 Q156 184 148 184 H136Z" fill="#ecd3b2"/><path d="M30 130 L88 92 Q100 85 112 92 L170 130 Q176 140 164 140 H36 Q24 140 30 130Z" fill="#7d62dc"/><path d="M112 92 L170 130 Q176 140 164 140 H138 Q134 108 104 88 Q108 89 112 92Z" fill="#6447bd"/><path d="M46 130 L78 109" stroke="#b9a4fa" stroke-width="6" stroke-linecap="round"/>
-    <path d="M86 184 V160 Q86 148 98 148 H102 Q114 148 114 160 V184Z" fill="#c07a45"/><circle cx="107" cy="168" r="3" fill="#ffd23f"/><rect x="54" y="150" width="22" height="20" rx="4" fill="#8fd3fa"/><path d="M65 150 V170 M54 160 H76" stroke="#fffdf8" stroke-width="3.4"/><rect x="124" y="150" width="22" height="20" rx="4" fill="#8fd3fa"/><path d="M135 150 V170 M124 160 H146" stroke="#fffdf8" stroke-width="3.4"/>
-    <path d="M20 184 Q12 184 12 174 Q12 160 26 160 Q34 150 44 160 Q54 164 52 176 Q50 184 42 184Z M180 184 Q188 184 188 174 Q188 160 174 160 Q166 150 156 160 Q146 164 148 176 Q150 184 158 184Z" fill="#43a857"/><path d="M20 172 Q22 166 28 166 M160 170 Q164 164 170 166" stroke="#8ada7c" stroke-width="5" stroke-linecap="round" fill="none"/>
-    <path d="M100 104 Q60 66 60 48 Q62 12 100 10 Q138 12 140 48 Q140 66 100 104Z" fill="#f2473f"/><path d="M112 12 Q138 18 140 48 Q140 66 100 104 Q132 60 128 40 Q124 22 112 12Z" fill="#cf2f3a"/><circle cx="100" cy="48" r="19" fill="#fffdf8"/><path d="M72 46 Q72 28 86 22" stroke="#ff9d8f" stroke-width="6.5" stroke-linecap="round" fill="none"/>`,
-  // "I ate pizza": a round one, a third of it gone, with the crumbs
-  'past-2': () => { const g = scId('m'), at = (r, a) => `${(100 + r*Math.cos(a*Math.PI/180)).toFixed(1)} ${(99 + r*Math.sin(a*Math.PI/180)).toFixed(1)}`; return `<defs><clipPath id="${g}"><path d="M100 99 L${at(76, 30)} A76 76 0 1 1 ${at(76, -90)}Z"/></clipPath></defs>
-    <circle cx="100" cy="100" r="84" fill="#a9c4ea"/><circle cx="100" cy="97" r="83" fill="#eaf3ff"/><circle cx="100" cy="98" r="66" fill="#d3e3f8"/>
-    <path d="M100 99 L${at(76, 30)} A76 76 0 1 1 ${at(76, -90)}Z" fill="#d9853b" stroke="#d9853b" stroke-width="4" stroke-linejoin="round"/>
-    <g clip-path="url(#${g})"><circle cx="100" cy="99" r="69" fill="none" stroke="#f0a65c" stroke-width="5"/><circle cx="100" cy="99" r="62" fill="#f0893a"/><circle cx="100" cy="99" r="59" fill="#ffcf52"/>
-    ${[[80, 63], [57, 99], [80, 137], [122, 134]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="12.5" fill="#e8453f"/><circle cx="${x-4}" cy="${y-4}" r="3.2" fill="#ff8a72"/><circle cx="${x+4}" cy="${y+3}" r="2.3" fill="#ff8a72"/>`).join('')}
-    <path d="M83 82 q5 -9 12 -5 q-2 10 -12 5Z M107 115 q9 -5 13 2 q-7 8 -13 -2Z M88 99 q-9 -5 -13 1 q6 8 13 -1Z M95 118 q-10 -4 -13 3 q9 6 13 -3Z" fill="#4fae55"/>
-    ${[90, 150, 210].map(a => `<path d="M100 99 L${at(80, a)}" stroke="#d98a2b" stroke-width="3"/>`).join('')}</g>
-    <g fill="#d9853b"><circle cx="128" cy="72" r="4.6"/><circle cx="146" cy="88" r="3.4"/><circle cx="126" cy="92" r="2.8"/></g><circle cx="140" cy="62" r="3" fill="#ffc02e"/><circle cx="116" cy="54" r="3" fill="#4fae55"/>`; }
 });
 /* the place behind each one (scenes.js PIC_BACK; with none here: the table, which is right for food) */
 const inRoom = ks => ks.split(' ').forEach(k => PIC_ON[k] = 'room');
 inRoom('dress coat hat socks jeans scarf boots glasses bed door sofa bath shower lamp clock key');
-Object.assign(PIC_ON, { tree:'air', rose:'air', shell:'plain', teeth:'plain', queen:'room', 'wh-0':'plain', 'wh-4':'plain', 'wh-6':'air' });
+Object.assign(PIC_ON, { tree:'air', rose:'air', shell:'plain', teeth:'plain', queen:'room', 'wh-0':'plain', 'wh-4':'plain' });
 /* where another thing goes on, in or under a place, for "The cat is on the box" (scenes.js PIC_AT) */
 Object.assign(PIC_AT, {
   bed:  { on:116, onx:124, top:38, rim:98, legs:[20.5, 168.5], leg:'#c07a45' },
