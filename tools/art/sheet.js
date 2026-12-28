@@ -28,12 +28,12 @@ if(!list && !out) die('give --out file.png (and words, a pack, --all, or --look 
       q.tips = Object.assign({}, q.tips, coachMarks()); q.power = { hint:3, half:2, double:1 }; STORE = { profiles:[q], cur:q.id }; S = q; save(); EX.zz = () => {}; window.speechSynthesis && (speechSynthesis.speak = () => {}); });
     return p; };
 
-  if(list){ const p = await open(400, 400), rows = await p.evaluate(() => { const o = [], add = (k, e, where, sc) => o.push([k, e, where, hasKey(WORD_ART, k) ? 'drawn' : sc ? 'composed' : '-']);
+  if(list){ const p = await open(400, 400), rows = await p.evaluate(() => { const o = [], add = (k, e, where, sc) => { const b = !sc && scKey({ id:k, e }); o.push([k, e, where, hasKey(WORD_ART, k) ? 'drawn' : sc ? 'composed' : b ? 'word' : '-', b]); };      // word: a sentence that shows the drawing of its emoji's word
       ALLWORDS.forEach(w => add(w.en, w.e, (w.lvl > 1 ? 'level 2 ' : 'level 1 ') + unitOf(w).id)); Object.values(LETTERS).forEach(l => { if(!WORDMAP.has(l[0])) add(l[0], l[1], 'letters'); });
       S3MAP.forEach(s => add(s.id, s.sc ? s.sc.join(' ') : s.cnt ? s.cnt.join(' x ') : s.e, `level 3 ${s.u.id}: ${s.en}`, s.sc || s.cnt)); return o; });
     const by = {}; PACKS.forEach(f => packKeys(f).forEach(k => by[k] = f)); const want = args[0];
-    rows.filter(r => !want || by[r[0]] === want).forEach(r => console.log(`${r[3].padEnd(9)}${(by[r[0]] || '').padEnd(9)}${r[0].padEnd(12)}${r[1]}  ${r[2]}`));
-    console.log(`${rows.filter(r => r[3] === 'drawn').length} drawn, ${rows.filter(r => r[3] === '-').length} still an emoji, ${rows.filter(r => r[3] === 'composed').length} composed from their parts`); await browser.close(); return; }
+    rows.filter(r => !want || by[r[0]] === want).forEach(r => console.log(`${r[3].padEnd(9)}${(by[r[0]] || by[r[4]] || '').padEnd(9)}${r[0].padEnd(12)}${r[1]}  ${r[2]}`));
+    console.log(`${rows.filter(r => r[3] === 'drawn').length} drawn, ${rows.filter(r => r[3] === 'word').length} with the drawing of their word, ${rows.filter(r => r[3] === '-').length} still an emoji, ${rows.filter(r => r[3] === 'composed').length} composed from their parts`); await browser.close(); return; }
 
   const file = path.resolve(out); fs.mkdirSync(path.dirname(file), { recursive:true });
   if(look){ const shots = [];
