@@ -1445,6 +1445,7 @@ EX.mexample = (st, it, done) => {
   st.appendChild(c);
   const b = h('button','btn btn-go btn-wide', G('הבנתי! עכשיו אני ⬅','הבנתי! עכשיו אני ⬅')); b.onclick=()=>{ SFX.tap(); done(true); };
   const dock = h('div','dock exfoot'); dock.appendChild(b); st.appendChild(dock);      // always in view, over a long example too (a column one is taller than an iPad in Safari)
+  if(typeof sceneExample==='function') sceneExample(st);      // a scene: its picture, its two halves (scenes-maths.js)
   if(cc) L.coach = cc;
   const spoken = cc ? `נושא חדש: ${sk.name}${dot} ${cc.t}` : !S.settings.heAudio ? '' : up || it.again && again || `נושא חדש: ${sk.name}`, my = ++CUE;      // (one more look at an example is not a new topic)
   // Hebrew instructions on: a question in words is read too, with its answer, as one line in words (mathExSay; the rule of mathCue, which reads

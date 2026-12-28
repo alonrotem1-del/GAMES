@@ -1,5 +1,12 @@
 'use strict';
-/* ---------- maths: the answer inside the sum, and the mat of tens and ones ----------
+/* ---------- maths in a scene ----------
+   The exercises are the ones math.js builds; here their parts get their places. sceneMaths (EX.math, once the keypad or the choices are there): the
+   boxes the keypad types into move into the sum, or onto a card of their own; a picture is drawn as big as its card; the mat of tens and ones joins
+   the sums of grades 1 and 2. sceneExample does the same for a worked example. The parts are named on the stage (data-mx: "sum pic pad"...), and
+   scenes-maths.css lays them out by these names.
+   Nothing here changes an exercise: what a picture shows, and what the keypad accepts, is math.js's alone.
+
+   ---------- the mat of tens and ones ----------
    The mat shows the two numbers as rods of ten and single cubes. It is one big button: a tap plays the step the child has to think of (the
    cubes that complete a ten move up and become a rod; a ten opens into ten cubes; what is taken away fades), the next tap puts it back.
    A hint (💡, or the first mistake) plays it too. Nothing to drag, so nothing can be dropped in the wrong place, and it never writes the
@@ -52,29 +59,136 @@ function matNode(a, b, sub){
   if(L && L.matSeen) el.classList.add('seen');      // the hand shows the tap until the child has done it once in the lesson
   set(0); return el;
 }
-/* the whole over its two parts: 63 is ? and 27 */
+/* the whole over its two parts: 63 is ? and 27. The missing part is empty until the child types (mirror) */
 function barNode(whole, part){
-  const w = 345, k = Math.max(.24, Math.min(.76, part/whole)), pw = Math.round((w - 6)*k), t = (x, y, s, c) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="30" fill="${c}">${s}</text>`;
+  const w = 345, k = Math.max(.24, Math.min(.76, part/whole)), pw = Math.round((w - 6)*k), t = (x, y, s, c, a) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="30" fill="${c}"${a||''}>${s}</text>`;
   return h('div', 'mat bar', `<svg viewBox="0 0 ${w} 150" direction="ltr" aria-hidden="true"><g class="mt"><rect width="${w}" height="66" rx="18" fill="#6f5bd8"/><rect width="${w}" height="61" rx="18" fill="#a18df7"/>${t(w/2, 41, whole, '#1f1650')}
-    <rect x="1.5" y="80" width="${w-pw-9}" height="63" rx="18" fill="#fff3cd" stroke="#d99a0b" stroke-width="3" stroke-dasharray="7 5"/>${t((w-pw-6)/2, 122, '?', '#8a5f00')}<rect x="${w-pw}" y="78" width="${pw}" height="68" rx="18" fill="#d4513f"/><rect x="${w-pw}" y="78" width="${pw}" height="63" rx="18" fill="#ff9a8d"/>${t(w-pw/2, 120, part, '#4a120b')}</g></svg>`);
+    <rect x="1.5" y="80" width="${w-pw-9}" height="63" rx="18" fill="#fff3cd" stroke="#d99a0b" stroke-width="3" stroke-dasharray="7 5"/>${t((w-pw-6)/2, 122, '', '#6f4e00', ' class="mir"')}<rect x="${w-pw}" y="78" width="${pw}" height="68" rx="18" fill="#d4513f"/><rect x="${w-pw}" y="78" width="${pw}" height="63" rx="18" fill="#ff9a8d"/>${t(w-pw/2, 120, part, '#4a120b')}</g></svg>`);
 }
-/* a maths exercise in the scene (EX.math, once its keypad is there): the box of the answer moves into the sum, and the mat joins it */
+/* ---------- the parts of an exercise ---------- */
+/* a picture as big as its card: the drawing is not touched, only the window on it, which closes in on what is drawn (a label that stood out of the
+   window comes in). --ra: its height for its width; --w0, --h0: its own size, which it outgrows only so far (--mz), or the lines of a small drawing get fat */
+function mathPic(card){
+  const s = card && card.querySelector(':scope > svg.vsvg'); if(!s || s.dataset.fit) return;
+  let b; try{ b = s.getBBox(); }catch(e){ return; } if(!(b.width > 4)) return;
+  let [x, y, w, hh] = [b.x - 5, b.y - 5, b.width + 10, b.height + 10]; if(hh < w*.3){ y -= (w*.3 - hh)/2; hh = w*.3; }
+  s.dataset.fit = 1; s.setAttribute('viewBox', [x, y, w, hh].map(v => +v.toFixed(1)).join(' ')); s.removeAttribute('width'); s.removeAttribute('height');
+  card.classList.add('fit'); card.style.setProperty('--ra', (hh/w).toFixed(3)); card.style.setProperty('--w0', Math.round(w) + 'px'); card.style.setProperty('--h0', Math.round(hh) + 'px');
+}
+/* things to count, as big as their card has room for: they are few, or many; at most five to a row, and a group of up to five is never broken */
+function dotsFit(card){
+  const d = card.querySelector('.vdots'); if(!d) return; let last = '';
+  const many = [...d.querySelectorAll('.dg')].map(g => g.children.length || [...new Intl.Segmenter('en').segment(g.textContent)].length), across = Math.max(...many.map(n => Math.min(5, n))), rows = many.reduce((s, n) => s + Math.ceil(n/5), 0), op = d.querySelector('b') ? 1.2 : 0;
+  const go = () => { const W = card.clientWidth - 30, wide = innerWidth > innerHeight, key = W + ' ' + innerHeight; if(key===last || W < 40) return; last = key;
+    const one = many.reduce((s, n) => s + Math.min(5, n)*1.42, op) , f = Math.min(wide ? 74 : 62, W/(across*1.42 + op)), H = innerHeight*(wide ? .4 : .2);      // one: all the groups beside each other
+    d.style.fontSize = Math.max(20, Math.min(f, Math.max(W/one, H/(rows*1.35)))).toFixed(1) + 'px'; };
+  go(); if(window.ResizeObserver) new ResizeObserver((_, ro) => { if(card.isConnected) go(); else ro.disconnect(); }).observe(card);
+}
+/* the sum's numbers as big as its card has room for (--fit), again when what is typed makes the box wider. Too small in one line: the answer goes
+   under the sum */
+function sumFit(card, least){
+  const row = card.querySelector('.ex'), split = card.querySelector('.ex > .lh'); if(!row) return;
+  const go = () => { if(!row.isConnected) return; const c = getComputedStyle(card), W = card.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 2, one = () => W/(row.offsetWidth/parseFloat(getComputedStyle(row).fontSize)); if(!(W > 40)) return;
+    let f = one(); if(split && f < (least || 27) && !card.classList.contains('two')){ card.classList.add('two'); f = one(); }
+    const was = parseFloat(card.style.getPropertyValue('--fit')) || 0; if(Math.abs(was - f) > .6) card.style.setProperty('--fit', f.toFixed(1) + 'px'); };
+  go(); if(window.ResizeObserver){ const ro = new ResizeObserver(() => { if(row.isConnected) go(); else ro.disconnect(); }); ro.observe(card); ro.observe(row); }
+}
+/* the digits of the answer's box, also where the picture has its own place for them (the missing part of a bar, the angle that is asked) */
+function mirror(box, els){
+  const f = box.querySelector('.fbox'), v = f.querySelector('.v'), set = () => { const t = f.classList.contains('ph') ? '' : v.textContent; els.forEach(e => { if(e.textContent !== t) e.textContent = t; }); };
+  set(); new MutationObserver(set).observe(f, { subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:['class'] });
+}
+/* the "?" of a picture is the same yellow box as the one that is typed into, so the child sees one question and where its answer belongs */
+function picAsk(vis, box){
+  const els = [];
+  vis.querySelectorAll('.bb').forEach(e => { if(e.textContent==='?'){ e.classList.add('ask'); els.push(e); } });
+  vis.querySelectorAll('svg text').forEach(e => { if(e.textContent!=='?') return; const x = +e.getAttribute('x'), y = +e.getAttribute('y'), r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    for(const [k, v] of Object.entries({ x:x - 13, y:y - 13, width:26, height:18, rx:5, class:'vask' })) r.setAttribute(k, v); e.before(r); e.classList.add('vaskt'); els.push(e); });
+  if(els.length) mirror(box, els);
+}
+/* the sum of an exercise: what stands before the box, the box, what comes after it (scenes-maths.css) */
+function sumParts(ex, box){
+  const row = ex.querySelector('.ex'), q = ex.querySelector('.qb'); if(!row || !q) return false;
+  if(q.parentElement===row){ const part = (list, cls) => { if(!list.some(n => n.textContent.trim())) return; const s = document.createElement('span'); s.className = cls; list[0].before(s); s.append(...list); };
+    const all = [...row.childNodes], i = all.indexOf(q); part(all.slice(0, i), /=\s*$/.test(all.slice(0, i).map(n => n.textContent).join('')) ? 'lh' : 'lp'); part(all.slice(i + 1), 'rp'); }
+  if(box) q.replaceWith(box);
+  return true;
+}
+/* Robi's place is not the same in every kind of exercise: the hills move with his feet (scenes.js moves them only when he goes far), and the small
+   pieces beside him show only where his words leave them the room */
+function mathGround(){
+  const st = document.getElementById('stage'), b = st && st.querySelector('.bubble'), r = st && st.querySelector('.srobi'), el = document.querySelector('#app > .lscene'); if(!b || !r || !el || !SCENE) return;
+  const bb = b.getBoundingClientRect(), rr = r.getBoundingClientRect(), hh = 160*Math.min(rr.width/136, rr.height/160), foot = rr.bottom - el.getBoundingClientRect().top - hh*.05;
+  if(el.dataset.foot && Math.abs(foot - el.dataset.foot) > 5) sceneDraw(el);
+  el.classList.toggle('full', bb.bottom > rr.bottom - hh*.42 || !!st.querySelector('.excard,.prompt .coach,:scope > .mhint:not(.sol,.begun,.spent):not([hidden])'));
+}
+function groundWatch(st){ const ro = new ResizeObserver(() => { if(b.isConnected) mathGround(); else ro.disconnect(); }), b = st.querySelector('.bubble'), r = st.querySelector('.srobi'); if(b && r){ ro.observe(b); ro.observe(r); } }
+/* pies, clocks and tens-and-ones blocks follow the height of their card (class box), by how many they are */
+function boxPic(card){
+  const p = card.querySelector('.pies'), b = card.querySelector('.blocks'); if(!p && !b) return; card.classList.add('box');
+  if(p) card.style.setProperty('--n', p.children.length); else { const t = b.querySelectorAll('.ten').length, o = b.querySelector('.one'); b.style.setProperty('--bw', t + (o ? 3 : 0)); b.style.setProperty('--bg', t*7 + 24 + 'px'); }
+}
+function colRows(st){ const g = st.querySelector('.colg'), d = g && g.querySelector('.cd'); if(d) g.style.setProperty('--rows', (g.offsetHeight/parseFloat(getComputedStyle(d).height)).toFixed(2)); }      // how high the grid of a column exercise is, in digits
+/* what does not fit is drawn tighter, a step at a time (data-tight: "1", "1 2", "1 2 3": scenes-maths.css), so a long example or a solution comes into
+   view whole where it can, and a short one stays big */
+const stageRows = st => { const c = getComputedStyle(st), t = c.gridTemplateRows.split(' ').map(parseFloat); return t.reduce((a, b) => a + (b || 0), 0) + (t.length - 1)*(parseFloat(c.rowGap) || 0) + parseFloat(c.paddingTop) + parseFloat(c.paddingBottom); };      // (not scrollHeight: what is still popping in counts there)
+function tighten(st){ st.classList.add('sized'); delete st.dataset.tight; for(let i = 1; i < 4 && stageRows(st) > st.clientHeight + 1; i++) st.dataset.tight = '1 2 3'.slice(0, i*2 - 1); void st.offsetHeight; st.classList.remove('sized'); }
+addEventListener('resize', () => { const st = document.getElementById('stage'); if(st && st.dataset.mx) tighten(st); });
+function mathNames(st, names){ delete st.dataset.tight; st.dataset.mx = names.filter(Boolean).join(' '); }
+/* a maths exercise in the scene (EX.math, once its keypad or its choices are there) */
 function sceneMaths(st, p, input, cb){
-  if(!SCENE || SCENE.kind!=='maths') return;
+  if(!SCENE || SCENE.kind!=='maths'){ delete st.dataset.mx; return; }
   const bad = cb.bad; cb.bad = () => { sceneMood('try'); bad(); };      // the keypad and the choices ask cb for it at each mistake
   const pad = st.querySelector('.dock .numpad');
-  if(pad) pad.querySelectorAll('.key').forEach(b => { const k = b.textContent;      // the light keypad's order (scenes.css draws it five in a row): 0 after 9
+  if(pad) pad.querySelectorAll('.key').forEach(b => { const k = b.textContent;      // the light keypad's order (scenes-maths.css draws it five in a row): 0 after 9
     b.style.order = !k ? 13 : k==='⌫' ? 11 : k==='.' ? 12 : +k || 10;
     if(k==='⌫'){ b.classList.add('del'); b.setAttribute('aria-label', 'מחיקה'); b.innerHTML = '<svg viewBox="0 0 34 26" aria-hidden="true"><path d="M11 3 H29 Q32 3 32 6 V20 Q32 23 29 23 H11 L2 13Z M16 9 L25 17 M25 9 L16 17" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span hidden>⌫</span>'; } });
   const ch = st.querySelector(':scope > .choices:not(.words,.pics,.cmp3)');      // the longest word of the answers sets the size of their letters (a date: "5 בספטמבר")
   if(ch) ch.style.setProperty('--ln', Math.max(1, ...[...ch.querySelectorAll('.choice')].flatMap(b => b.textContent.trim().split(/\s+/)).map(w => w.length)));
-  const ex = st.querySelector(':scope > .mexpr'), m = p.expr && p.type==='num' && /^(\d+|\?) ([+−]) (\d+) = (\d+|\?)$/.exec(p.expr), box = st.querySelector('.dock .mfields');
-  if(!ex || !m || !box) return;
-  const [, a, op, b, c] = m, sub = op==='−', cell = (v, k) => v==='?' ? '<i></i>' : `<span class="n${k}">${v}</span>`;
-  ex.classList.add('insum'); ex.innerHTML = `<span class="ex" dir="ltr">${cell(a, 'a')}<span>${op}</span>${cell(b, 'b')}<span>=</span>${cell(c, 'c')}</span>`;
-  ex.querySelector('i').replaceWith(box);      // the very box the keypad types into: its marks (right, wrong, empty) come with it
-  const own = st.querySelector(':scope > .mvis'), mat = own ? null : a==='?' ? barNode(+c, +b) : +a > 99 || +b > 99 ? null : matNode(+a, +b, sub); if(mat) ex.after(mat);      // (an exercise with a picture of its own keeps it)
-  const hint = input.hint, reveal = input.reveal, line = st.querySelector('.bubble');
-  input.hint = () => { line.classList.add('off'); if(mat && mat.play) mat.play(); return hint ? hint() : undefined; };
-  input.reveal = () => { reveal(); line.classList.remove('off'); if(mat && mat.play) mat.play(); const v = box.querySelector('.fbox'); v.classList.remove('on','ph','bad'); v.classList.add('shown'); v.querySelector('.v').textContent = p.ans; sceneMood('try'); };
+  const vis = st.querySelector(':scope > .mvis:not(.colcard)'), box = st.querySelector('.dock .mfields'), line = st.querySelector('.bubble'), colv = vis && vis.querySelector('.colv .qb');
+  let ex = st.querySelector(':scope > .mexpr'), mat = null;
+  if(vis){ mathPic(vis); dotsFit(vis); boxPic(vis); }
+  colRows(st);
+  if(vis && box && !colv) picAsk(vis, box);
+  if(colv && box) colv.replaceWith(box);      // a column sum with one box for all of its answer: it is typed under its line
+  else if(box){
+    if(!ex){ ex = h('div', 'mexpr ask', '<span class="ex" dir="ltr"><span class="qb">?</span></span>'); st.querySelector(':scope > .prompt').after(ex); if(p.unit!=='°') box.dir = 'rtl'; }      // no sum: the box has a card of its own, with its unit after it as Hebrew is read
+    const m = p.type==='num' && /^(\d+|\?) ([+−]) (\d+|\?) = (\d+|\?)$/.exec(p.expr || '');
+    if(m){ const [, a, op, b, c] = m, sub = op==='−', dots = !!(vis && vis.querySelector('.vdots')), cell = (v, k) => v==='?' ? '<span class="qb">?</span>' : `<span class="n${k}">${v}</span>`;
+      ex.querySelector('.ex').innerHTML = `${cell(a, 'a')}<span>${op}</span>${cell(b, dots && !sub ? 'g' : 'b')}<span>=</span>${cell(c, 'c')}`; if(dots) ex.classList.add('dots');      // the numbers in the colours of what they count: the blocks, the red and the green apples
+      if(!vis) mat = a==='?' || b==='?' ? barNode(+c, +(a==='?' ? b : a)) : +a > 99 || +b > 99 ? null : matNode(+a, +b, sub);
+      ex.querySelector('.qb').replaceWith(box); }
+    else sumParts(ex, box);
+    ex.classList.add('insum');
+    if(mat){ ex.after(mat); if(mat.matches('.bar')) mirror(box, [...mat.querySelectorAll('.mir')]); }
+  }
+  else if(ex){ sumParts(ex); ex.classList.add('gap'); }      // the sign, or the number, comes from the choices
+  // the question stays beside Robi, with a hint under it. A sum says it all by itself: its hint takes the question's place
+  const swap = !!p.expr && !/:$|\(/.test(p.q);
+  mathNames(st, [p.expr ? 'sum' : ex ? 'ask' : '', vis || mat ? 'pic' : '', mat && 'mat', st.querySelector('.colcard') && 'col', st.querySelector('.nlwrap') && 'nl', st.querySelector('.pitch') && 'kick',
+    pad ? 'pad' : st.querySelector('.choices') ? 'pick' : '', swap && 'swap', !p.expr && !vis && !/^(col|nl)$/.test(p.type) && 'bare', p.q.replace(/<[^>]+>/g, '').length > 70 && 'long']);
+  if(ex) sumFit(ex, p.type==='frac' || p.type==='fields' ? 30 : 0);
+  tighten(st); groundWatch(st);
+  const hint = input.hint, reveal = input.reveal;
+  input.hint = () => { if(swap) line.classList.add('off'); if(mat && mat.play) mat.play(); requestAnimationFrame(() => { tighten(st); mathGround(); }); return hint ? hint() : undefined; };
+  // the solution: the answer stands in its place in the exercise too
+  const show = (b, v) => { b.classList.remove('on','ph','bad','stale'); b.classList.add('shown'); b.querySelector('.v').textContent = v; };
+  input.reveal = () => { reveal(); line.classList.remove('off'); if(mat && mat.play) mat.play(); sceneMood('try'); requestAnimationFrame(() => tighten(st));
+    const bs = box ? [...box.querySelectorAll('.fbox')] : [];
+    if(p.type==='num') show(bs[0], fmt(p.ans)); else if(p.type==='fields') bs.forEach((b, i) => show(b, fmt(p.fields[i].ans)));
+    else if(p.type==='frac'){ const w = p.whole!==false && p.mode!=='improper' ? Math.floor(p.an/p.ad) : 0, n = p.an - w*p.ad, put = (c, v) => { const b = box.querySelector('.fbox.' + c); if(b) v==='' ? b.remove() : show(b, v); }; put('whole', w || ''); if(n){ put('num', n); put('den', p.ad); } else box.querySelector('.fstack').remove(); }
+    else sign('shown'); };
+  const sign = cls => { const q = ex && ex.querySelector('.qb'); if(q){ q.textContent = ''; q.insertAdjacentHTML('beforeend', p.type==='cmp' ? p.ans : p.opts[p.ans]); q.classList.add(cls); } }, ok = cb.ok;
+  if(ex && !box) cb.ok = el => { sign('right'); return ok(el); };      // the right sign goes into its place
+}
+/* the worked example before an exercise, in the scene (EX.mexample, once its button is there) */
+function sceneExample(st){
+  if(!SCENE || SCENE.kind!=='maths'){ delete st.dataset.mx; return; }
+  const c = st.querySelector('.excard'), ex = c.querySelector(':scope > .mexpr'), vis = c.querySelector(':scope > .mvis:not(.colcard)');
+  mathNames(st, ['example', vis && 'pic', c.querySelector('.colcard') && 'col', st.querySelector('.helpnote') && 'help']);
+  // two halves: the exercise, and how it is solved (side by side on a screen held sideways, the tip under the exercise)
+  const a = h('div', 'exq'), b = h('div', 'exs'), sol = c.querySelector(':scope > .mhint'), tip = c.querySelector(':scope > .tipline'); [...c.children].forEach(e => e!==tip && (e===sol ? b : a).append(e)); c.prepend(a, b);
+  groundWatch(st); colRows(st);
+  if(vis){ mathPic(vis); dotsFit(vis); boxPic(vis); } if(ex){ sumParts(ex); ex.classList.add('gap'); sumFit(ex); }
+  tighten(st);
 }
