@@ -20,6 +20,7 @@
        wardrobe's three states, all in full colour: a yellow price for what the child has the stars for; a muted price and a bar (as long as the
        child's part of the price) for what is still too dear; a mint outline and a tick for what is his; a price on yellow has a dark drawn star,
        not the yellow emoji. The same three states on the ship's, the packs' and the aids' shelves
+   (o) a tablet on its side: the home screen, the hub, the maps and every part fill the width, with nothing cut and no sideways scrolling
    Usage: node shop-hub.js   (prints "shop hub ok" when every check passes) */
 const path = require('path');
 const { chromium } = require('playwright'), { touch, IPAD, IPAD_SMALL, IPAD_SIDE } = require('./lib/device.js');
@@ -330,6 +331,24 @@ const sideways = () => { const W = innerWidth, out = [], de = document.documentE
       if(n.rows !== 7 || n.tall >= 70) fail(`(n) ${sz}: ${n.rows} packs, the tallest row ${n.tall}px`);
       if(n.can || n.near || n.own || n.dim || n.kinds.some(x => !x)) fail(`(n) ${sz}: the shelves' three states: ` + JSON.stringify(n));
       if(!n.star || n.emoji) fail(`(n) ${sz}: ${n.emoji} of ${n.star} prices on yellow with no dark star`);
+      await ctx.close();
+    }
+
+    // (o) a tablet on its side: the full width, nothing cut
+    for(const vp of [IPAD_SIDE, { width:1024, height:650 }, { width:960, height:520 }, { width:1440, height:900 }]){
+      ({ ctx, p } = await open(vp, 'ball', false)); const sz = `${vp.width}x${vp.height}`;
+      await p.evaluate(() => { PATH.slice(0, 6).forEach(n => { S.done[n.id] = true; }); ALLWORDS.slice(0, 30).forEach(w => { S.words[w.en] = { s:2, due:today(), up:'' }; }); placeDue = () => false; });      // (the map, not Robi's tower)
+      for(const s of ["hub('tour')", 'shopHub()', 'englishMap()', 'mathMap(3)', "shop('cards')", "shop('robi')", "shop('ship')", "shop('pet')", "shop('power')", 'slimeLab()', 'teamScreen()', 'shelfScreen()', 'creatureHome()', "album('words')", "album('stickers')"]){
+        const r = await p.evaluate(async s => { document.querySelectorAll('.overlay').forEach(o => o.remove()); (0, eval)(s); await document.fonts.ready; await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
+          const W = innerWidth, H = innerHeight, box = document.querySelector('.hub,.shophub,.wmap,.sl-wrap,.panel'), kids = [...box.querySelectorAll('*')].map(e => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height), out = [];
+          if(document.documentElement.scrollWidth > W) out.push('the page scrolls sideways');
+          const main = kids.filter(([e]) => !e.closest('svg')); if(Math.min(...main.map(([, r]) => r.left)) > W*.12 || Math.max(...main.map(([, r]) => r.right)) < W*.88) out.push('does not reach both sides');
+          for(const [e, r] of kids) if(e.matches('button') && (r.left < -1 || r.right > W + 1)) out.push('cut: ' + e.className);
+          if(box.matches('.hub,.shophub')){ if(box.scrollHeight > box.clientHeight + 1 && !box.matches('.hub')) out.push('scrolls'); for(const [e, r] of kids) if(e.matches('button') && r.bottom > H + 1) out.push('under the screen: ' + e.className);
+            const b = kids.filter(([e]) => e.matches('.go,.door,.shopbtn,.item')); b.forEach(([x, q], i) => b.slice(i + 1).forEach(([y, w]) => { if(q.left < w.right - 1 && w.left < q.right - 1 && q.top < w.bottom - 1 && w.top < q.bottom - 1) out.push(x.className + ' lies on ' + y.className); })); }
+          return out; }, s);
+        if(r.length) fail(`(o) ${sz} ${s}: ${[...new Set(r)].slice(0, 4).join('; ')}`);
+      }
       await ctx.close();
     }
 

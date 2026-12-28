@@ -1563,3 +1563,89 @@ button.readme{border:none;font-family:inherit}
   .mem .mcard .back{font-size:36px}
 }
 }      /* @supports selector(:has(a)): the lessons on tall screens */
+
+/* =========================================================
+   A TABLET ON ITS SIDE, a computer: the home screen, the maps and the shop fill the whole width (a phone on its side gets the
+   "turn the phone" card, scenes.js). The same parts in other places, nothing added. An engine without :has() keeps the column.
+   --pw: the room at each side; a very wide window keeps its parts within 1240 px
+   ========================================================= */
+@supports selector(:has(a)){ @media (orientation:landscape) and (min-width:900px) and (min-height:500px){
+  #app:has(> :is(.hub,.shophub,.wmap,.shop,.sl-wrap,.wide)){--pw:max(clamp(20px,3vw,36px),calc((100vw - 1240px) / 2));max-width:none}
+  #app:has(> :is(.hub,.shophub,.wmap,.shop,.sl-wrap,.wide))>:is(.hud,.ptitle,.panel,.shoptabs,.gchips,.mtabs,.tabs){padding-inline:var(--pw)}
+  #app:has(> :is(.hub,.shophub,.wmap,.shop,.sl-wrap,.wide))>.ptitle{padding-block:16px 8px}
+  /* ---------- home: Robi's planet on the right, the card, the doors and the shop on the left ---------- */
+  #app:has(> .hub){background:linear-gradient(180deg,transparent 38%,rgba(122,88,200,.42))}
+  .hud:has(~ .hub){padding-block:18px 0;gap:12px;position:relative;z-index:2}
+  .hud:has(~ .hub) :is(.pill,.parbtn,.energy,.me){min-height:52px;font-size:21px}
+  .hud:has(~ .hub) .pill{padding-inline:18px}.hud:has(~ .hub) .pill .ic{width:24px;height:24px}
+  .hud:has(~ .hub) .parbtn{padding-inline:18px;gap:8px}.hud:has(~ .hub) .energy{padding-inline:18px}
+  .hud:has(~ .hub) .me{padding-inline:6px 20px}.hud:has(~ .hub) .me i{width:42px;height:42px}.hud:has(~ .hub) .me i .robi{width:40px}
+  .hub{--hgap:clamp(14px,2.6vh,22px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,46%);grid-template-rows:minmax(0,1.24fr) minmax(0,1fr) minmax(0,.74fr);gap:var(--hgap) 24px;padding-block:clamp(16px,3.2vh,28px) clamp(20px,4.4vh,38px);overflow:hidden}
+  .hub:not(:has(> .go)){grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+  .hub>*{margin:0!important}
+  .hub>:is(.go,.doors,.shopbtn){grid-column:2;max-height:none;position:relative;z-index:1}
+  .hub>.scene{grid-column:1;grid-row:1/-1;z-index:0;max-height:none;border-radius:0;overflow:visible;--u:clamp(1px,min(calc(100cqh / 230),calc(100cqw / 246)),3.2px)}
+  .hub>.scene .planet{--r:max(114cqw,95cqh);left:auto;right:calc(var(--pw) * -1);width:100vw;height:auto;top:calc(46cqh - 120px);bottom:-60px;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;transform:none;
+    background:radial-gradient(circle at calc(100% - var(--pw) - 50cqw) calc(var(--r) + 120px),#6d5bdc calc(var(--r) * .62),#8d7bf0 calc(var(--r) * .88),#ab9bfd calc(var(--r) - 8px),#cbc1ff calc(var(--r) - 7px),#cbc1ff calc(var(--r) - 1px),rgba(255,159,208,.36) var(--r),rgba(255,159,208,.13) calc(var(--r) + 50px),rgba(255,159,208,0) calc(var(--r) + 120px))}      /* (a circle wider than the screen, painted in a box as wide as the screen) */
+  .hub>.scene .cr{background:#5a49c4;opacity:.62;box-shadow:inset 0 -3px 0 rgba(196,184,255,.55)}
+  .hub>.scene .c1{width:78px;height:24px;top:calc(120px + 17cqh);left:auto;right:calc(var(--pw) + 71cqw);transform:rotate(-9deg)}
+  .hub>.scene .c2{width:92px;height:27px;top:calc(120px + 51cqh);left:auto;right:calc(var(--pw) + 43cqw)}
+  .hub>.scene .say{top:2cqh;left:auto;right:calc(4% + 92 * var(--u));max-width:min(52%,320px);font-size:clamp(21px,2.25vw,28px);padding:16px 22px;border-radius:26px 26px 6px 26px;max-height:none}
+  .hub>.scene .who-robi{right:4%;bottom:5cqh;width:calc(138 * var(--u))}
+  .hub>.scene .who-pet{right:auto;left:4%;bottom:2cqh;width:calc(78 * var(--u));min-height:0}
+  .hub>.scene .who-pet .pet.hubpet{width:calc(74 * var(--u) * var(--ps,1))}
+  .hub>.scene .tapme{width:52px;height:52px;top:14%;left:-6px}.hub>.scene .tapme .ic{width:32px;height:32px}
+  .hub>.scene .tour-q{left:auto;right:-6px;bottom:0;width:52px;height:52px;font-size:28px;line-height:52px;background:rgba(38,30,120,.6)}
+  .go{--gb:clamp(30px,3.7vw,44px);padding:20px 26px 24px;column-gap:20px;border-radius:32px;box-shadow:0 8px 0 var(--sun-deep)}
+  .go small{font-size:clamp(17px,1.8vw,21px);margin-bottom:clamp(10px,2vh,18px)}
+  .go .gw i{width:clamp(76px,8.4vw,104px);height:clamp(76px,8.4vw,104px);font-size:clamp(46px,5.2vw,62px);border-radius:24px}
+  .go .gp{width:clamp(76px,8vw,98px);height:clamp(76px,8vw,98px)}.go .gp .ic{width:42px;height:42px}
+  .doors{gap:var(--hgap)}
+  .door{border-radius:28px;padding:16px 22px 18px;row-gap:clamp(12px,2.6vh,22px);box-shadow:0 7px 0 var(--dd)}.door b{font-size:clamp(26px,2.9vw,34px)}
+  .door .dg{font-size:clamp(20px,2.1vw,25px);padding:8px 11px 9px;border-radius:12px}.door .bar{height:20px}
+  .shopbtn{min-height:0;border-radius:28px;padding:6px 22px 6px 20px;gap:16px;box-shadow:0 7px 0 var(--paper-deep)}.shopbtn b{font-size:clamp(26px,2.9vw,34px)}
+  .shopbtn .peek>*+*{margin-inline-start:6px}.shopbtn .fan{width:74px;height:70px}.shopbtn .fan .fc{width:43px;height:58px;margin-left:-21px}.shopbtn .port{width:60px;height:60px}.shopbtn .goo{width:66px;height:52px}
+  .shopbtn .tour-dot{width:38px;height:38px;font-size:22px}
+  /* ---------- the maps: the path stays a centred column, the world's colour goes from edge to edge ---------- */
+  #app>.wmap{--side:calc((100% - 600px) / 2);padding-inline:0}
+  .wmap .practice{width:600px;margin-inline:auto}
+  .wmap .world{padding:34px var(--side) 38px;border-radius:50% 50% 0 0/84px 84px 0 0}
+  .wmap .mapend{max-width:600px;margin-inline:auto}
+  #app:has(> .wmap)>:is(.gchips,.mtabs){padding-inline:max(var(--pw),calc((100% - 600px) / 2))}
+  /* ---------- "חנות ואוספים": three tiles by two ---------- */
+  .shophub .parts{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(14px,2.6vh,22px) 22px;min-height:min(100%,400px)}
+  .shophub{padding-bottom:clamp(20px,4vh,34px)}
+  .shophub .item{border-radius:32px;box-shadow:0 7px 0 var(--paper-deep);gap:6px}
+  .shophub .art{height:clamp(110px,21vh,190px);--k:2.2}.shophub .art>.port{scale:.88}@media (max-height:600px){ .shophub .art{height:96px;--k:1.5} .shophub .item{gap:2px} }
+  .shophub .item b{font-size:clamp(25px,2.7vw,32px)}.shophub .item small{font-size:19px}
+  .shophub .tour-dot{top:14px;inset-inline-end:14px;width:44px;height:44px;font-size:25px}
+  /* ---------- the shop's parts: the thing itself on the right, what can be bought on the left ---------- */
+  .tabs.shoptabs{gap:10px}
+  .tabs.shoptabs button{flex-direction:row;gap:10px;min-height:56px;font-size:19px}
+  .shop,.wide{gap:18px;padding-top:12px}
+  :is(.p-robi,.p-ship,.p-team,.p-shelf,.p-pet:has(> .petbox)){display:grid;grid-template-columns:minmax(0,var(--c1,38%)) minmax(0,1fr);column-gap:28px;align-items:start;align-content:start}
+  :is(.p-robi,.p-ship,.p-team,.p-shelf)>*{grid-column:2}
+  :is(.p-robi>.shopbox,.p-ship>.ship2,.p-team>.pitchbig,.p-shelf>.shelfwall){grid-column:1;grid-row:1/span 8;position:sticky;top:0}
+  .p-robi>.shopbox{align-items:center;height:min(58vh,440px)}
+  .p-robi>.shopbox .robi{width:min(92%,38vh,300px)}
+  .p-robi .sgrid,.p-ship .sgrid{grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}
+  .p-ship{--c1:47%}.p-ship .sgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .p-team{--c1:min(40%,64vh)}
+  .p-shelf{--c1:62%}.p-shelf .shelfrow{min-height:22vh}.p-shelf .shelfrow .sq{max-width:18vh}.p-shelf .sqq{max-width:14vh}
+  .p-pet{--c1:52%}.p-pet>.mypets{margin-top:0}.p-pet .mprow{flex-wrap:wrap}.p-pet .mp{width:112px}.p-pet .petpick{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .p-power{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-content:start}.p-power>.note{grid-column:1/-1}
+  .p-power .prow{display:flex;flex-direction:column;text-align:center;gap:8px;padding:24px 20px 26px;border-radius:var(--r-l)}
+  .p-power .prow .pe{font-size:62px;line-height:1.1}.p-power .prow .pt{flex:1}.p-power .prow .pt b{font-size:25px;margin-bottom:6px}.p-power .prow .pt small{font-size:17px}.p-power .prow .pc{font-size:18px}.p-power .prow .btn{font-size:24px;padding:12px 26px}
+  .p-cards .packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
+  .p-cards .cardtop .col2{flex-direction:row}.p-cards .cardtop .btn{font-size:19px;padding:13px 18px}
+  .p-cards .cgrid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:12px}
+  .p-crea .crhome{grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:16px}
+  .p-album .album{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:16px}
+  .p-album .wlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px 16px}
+  .shop>.note,.wide>.note{max-width:92ch}
+  /* the slime lab: the table and the shelves on the right, what goes into the slime on the left */
+  #app>.sl-wrap{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);grid-template-rows:repeat(3,max-content) 1fr;gap:14px 24px;align-items:start;padding:12px var(--pw) 32px}
+  .sl-wrap>*{grid-column:1}.sl-wrap>.sl-panel{grid-column:2;grid-row:1/-1}
+  .sl-wrap .sl-cv{height:clamp(250px,48vh,400px)}
+}
+}
