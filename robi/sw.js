@@ -50,6 +50,7 @@ const plain = m => m && m.redirected ? new Response(m.body, {status:m.status, st
 self.addEventListener('fetch', e => {
   const req = e.request; if(req.method !== 'GET') return;
   const url = new URL(req.url); if(url.origin !== location.origin) return;
+  if(req.headers.has('range')) return;      // one sentence of a recording that is still downloading (core.js voiceBit): straight from the site, never saved as the file
   e.respondWith(VOICE_FILE.test(url.pathname) ? sound(e, req) : file(req));
 });
 /* a recording: from any copy on the device (an older version's store too, until tidy moves it), else from the site, and saved */
