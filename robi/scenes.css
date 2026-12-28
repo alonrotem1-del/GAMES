@@ -13,6 +13,9 @@
 .sc-mv{position:absolute;will-change:transform}
 .sc-c1{width:calc(96px * var(--sk,1));top:calc(var(--hz,300px) - 128px * var(--sk,1));left:4%;opacity:.3;animation:sc-drift 75s ease-in-out infinite alternate}
 .sc-c2{width:calc(64px * var(--sk,1));top:calc(var(--hz,300px) - 74px * var(--sk,1));left:32%;opacity:.24;animation:sc-drift 110s ease-in-out -30s infinite alternate-reverse}
+/* an English lesson's cards and Robi's line would cover all but a pale strip of them: sideways they float in the open sky over Robi, upright one small cloud passes by the moon */
+@media (orientation:landscape) and (min-width:640px){ .k-eng .sc-c1{left:73%;top:calc(var(--hz,300px) - 292px * var(--sk,1))} .k-eng .sc-c2{left:88%;top:calc(var(--hz,300px) - 244px * var(--sk,1))} }
+@media (orientation:portrait){ .k-eng .sc-c1{display:none} .k-eng .sc-c2{width:calc(54px * var(--sk,1));left:50%;top:calc(var(--hz,300px) - 58px * var(--sk,1))} }
 .sc-fly{width:calc(27px * var(--sk,1));bottom:calc(104px * var(--sk,1));left:30%;animation:sc-fly 26s ease-in-out infinite}
 @keyframes sc-drift{from{transform:translateX(-24px)}to{transform:translateX(90px)}}
 @keyframes sc-fly{0%,100%{transform:translate(0,0) rotate(-14deg)}25%{transform:translate(38px,-16px) rotate(10deg)}50%{transform:translate(84px,2px) rotate(-6deg)}75%{transform:translate(40px,12px) rotate(-20deg)}}

@@ -69,7 +69,7 @@ const scArt = (k, e) => { if(k) try { return scTight(WORD_ART[k]()); } catch(x){
      top: the highest point of the drawing, when that is over "on" (a sofa's back) */
 const scParts = e => { const m = /^<span class="scn (\w+)"><i class="a">(.*?)<\/i><i class="b">(.*?)<\/i>/.exec(e), c = !m && /^<span class="scount n([1-5])"><i>(.*?)<\/i>/.exec(e);
   return m ? { rel:m[1], a:m[2], b:m[3] } : c ? { n:+c[1], a:c[2] } : null; };
-const SC_COUNT = [0, [[100,182,.92]], [[52,162,.5],[148,162,.5]], [[100,98,.48],[52,182,.48],[148,182,.48]], [[54,96,.46],[146,96,.46],[54,182,.46],[146,182,.46]], [[64,98,.4],[136,98,.4],[36,180,.36],[100,180,.36],[164,180,.36]]];
+const SC_COUNT = [0, [[100,182,.92]], [[52,178,.5],[148,178,.5]], [[100,98,.48],[52,182,.48],[148,182,.48]], [[54,96,.46],[146,96,.46],[54,182,.46],[146,182,.46]], [[64,98,.4],[136,98,.4],[36,180,.36],[100,180,.36],[164,180,.36]]];
 function scCompose(p){
   const kind = k => k && hasKey(WORD_ART, k) ? k : null, ka = scWordOf(p.a), kb = p.b && scWordOf(p.b), a = () => scArt(kind(ka), p.a), b = () => scArt(kind(kb), p.b);
   const put = (art, x, y, s) => `<g transform="translate(${(x-100*s).toFixed(1)} ${(y-182*s).toFixed(1)}) scale(${s.toFixed(3)})">${art}</g>`;      // standing at x, y
