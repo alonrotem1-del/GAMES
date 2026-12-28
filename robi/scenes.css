@@ -33,6 +33,7 @@
 .lscene~#stage>*{margin:0;grid-column:1/-1;min-width:0}
 .lscene~#stage>.prompt{display:contents}
 .lscene~#stage .prompt .robi{grid-area:1/1/3/2;width:100%;height:auto;align-self:end;justify-self:center}
+.lscene~:where(#stage)>*{animation-name:sc-in} @keyframes sc-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}      /* the parts come in from inside the stage's edge: from lower down the page can scroll by a hair */
 .lscene~#stage .bubble{grid-area:1/2;align-self:center;border-radius:22px;padding:12px 16px;font:600 min(20px,16px + var(--H)*.0045)/1.32 var(--display);box-shadow:0 5px 0 var(--paper-deep);text-wrap:balance;animation:in .35s ease both}
 .lscene~#stage .bubble::before{top:auto;bottom:min(15px,50% - 10px);inset-inline-start:-13px;margin:0;border-width:10px;border-inline-end-width:14px;border-inline-start:0}
 .lscene~#stage>.saybig,.lscene~#stage>.bigpic,.lscene~#stage>.misses,.lscene~#stage>.tilehead{grid-area:2/2;justify-self:center;align-self:center}
@@ -91,7 +92,7 @@
 /* a short phone */
 @media (max-height:640px){
   .lscene~.ltop{padding-block:6px 4px} .lscene~.ltop .iconbtn{width:42px;height:42px} .lscene~.pwbar{min-height:32px;padding-bottom:2px}
-  .lscene~#stage .bubble{padding:8px 12px;border-radius:18px;font-size:16px;min-height:40px;align-content:center} .lscene~#stage .choice,.lscene~#stage .bigpic{border-radius:24px} .lscene~#stage .spc{border-radius:18px} .lscene~#stage .btn-wide{padding-block:12px;font-size:21px}
+  .lscene~#stage .bubble{padding:8px 12px;border-radius:18px;font-size:16px} .lscene~#stage .choice,.lscene~#stage .bigpic{border-radius:24px} .lscene~#stage .spc{border-radius:18px} .lscene~#stage .btn-wide{padding-block:12px;font-size:21px}
 }
 @media (max-height:700px) and (orientation:portrait){ .lscene~#stage:has(.prompt .coach){--rw:min(26vw,92px)} .lscene~#stage .bubble.coach,.lscene~#stage .bubble .coach{font-size:15px;line-height:1.28} }      /* Robi's first-time line is long: he makes room for it */
 @media (max-height:600px) and (orientation:portrait){ .lscene~#stage .bubble.coach,.lscene~#stage .bubble .coach{font-size:14.5px} .lscene~#stage:has(.prompt .coach) .bubble{font-size:15px;padding:7px 11px} .lscene~#stage:has(.prompt .coach) .saybig{margin:4px 12px} .lscene~#stage .choice:has(.spc){min-height:92px} }
@@ -205,7 +206,7 @@
   .k-eng[data-x~=chat][data-x~=ctx]~#stage>.saybig{width:72px;height:72px;margin:5px 12px} .k-eng:is([data-x~=intro],[data-x~=abcintro],[data-x~=placeintro],[data-x~=floor],[data-x~=speak])~#stage{--rw:min(34vw,96px)} .k-eng~#stage .card .pic:has(.spc){min-height:76px;margin-bottom:4px} .k-eng~#stage>.card{padding:6px 6px 10px}
   .k-eng[data-x~=order]~#stage{--gapy:8px} .k-eng~#stage>.dots{padding:4px 10px} .k-eng~#stage>.mic{width:84px;height:84px;font-size:40px}
   .k-eng~#stage>:is(.card,.simon,.story,.pitch,.pond){border-radius:24px} .k-eng~#stage :is(.card,.simon) .spc{border-radius:18px} .k-eng~#stage .mcard .f{border-radius:18px} .k-eng~#stage .mcard .spc{border-radius:13px} .k-eng~#stage :is(.tile,.tslot){border-radius:15px}
-  .k-eng~#stage .bubble{line-height:1.25} .k-eng~#stage>.saybig{margin:8px 12px;box-shadow:0 6px 0 var(--sun-deep),0 0 0 8px rgba(255,214,110,.26)}
+  .k-eng~#stage .bubble{line-height:1.25;min-height:40px;align-content:center} .k-eng~#stage>.saybig{margin:8px 12px;box-shadow:0 6px 0 var(--sun-deep),0 0 0 8px rgba(255,214,110,.26)}
 }
 
 /* ---------- sideways: the question and Robi on the right, the answers over the whole height on the left ---------- */
