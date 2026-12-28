@@ -408,7 +408,8 @@ function album(tab, back){
    Audio rule: the target is said once when the exercise opens;
    a right answer gets ONE short line; a miss gets "Try again! <target>".
    ========================================================= */
-const flyE = () => !L ? '⭐' : L.node.kind==='snd' ? SND_UNIT.fly : (L.node.kind==='learn'||L.node.kind==='challenge'||L.node.kind==='story') ? unitOf(L.node).fly : '⭐';
+const flyE = () => !L || typeof sceneOn==='function' && sceneOn() ? '⭐' :      // (in a scene always the star: a world's own picture could be another word of the lesson)
+  L.node.kind==='snd' ? SND_UNIT.fly : (L.node.kind==='learn'||L.node.kind==='challenge'||L.node.kind==='story') ? unitOf(L.node).fly : '⭐';
 const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
 
 /* a word's picture in an exercise: its emoji, or its framed drawing in a world that has a scene (scenes.js; bare: with no frame) */
@@ -537,7 +538,7 @@ EX.yesno = (st, it, done) => {
   st.appendChild(prompt('רובי שואל באנגלית. התשובה <bdi class="en-in">Yes</bdi> או <bdi class="en-in">No</bdi>?', q, coach('yesno')));
   st.appendChild(h('div', bigCls(shown), picOf(shown)));
   const yn = h('div','yn');
-  yn.innerHTML = `<button class="btn yes"><span class="e">👍</span><span class="en">Yes</span></button><button class="btn no"><span class="e">👎</span><span class="en">No</span></button>`;
+  yn.innerHTML = `<button class="btn yes"><span class="e">${typeof scIcon==='function' && scIcon('up') || '👍'}</span><span class="en">Yes</span></button><button class="btn no"><span class="e">${typeof scIcon==='function' && scIcon('down') || '👎'}</span><span class="en">No</span></button>`;
   st.appendChild(yn);
   let wrong=0, locked=false;
   const answer = async (saidYes, btn) => {
@@ -605,7 +606,7 @@ EX.robot = (st, it, done) => {
   const w = it.w; const cmd = w.cmd || `${cap(w.en)}!`;
   st.appendChild(prompt(G('רובי אומר... עכשיו עשה את זה בגוף! 🤖','רובי אומר... עכשיו עשי את זה בגוף! 🤖'), '', coach('robot')));
   const cmdHe = (S.gender==='f' ? CMD_HE_F[w.en] : CMD_HE[w.en]) || w.he;
-  st.appendChild(h('div','simon', `${typeof sceneOn==='function' && sceneOn() ? '' : robiSVG('dance')}<div class="cmd en">${cmd}</div><div class="pic">${picOf(w)}</div><div>${cmdHe}</div>`));      // in a scene the big Robi does it himself (scenes.js, mood 'act')
+  st.appendChild(h('div','simon', `${typeof sceneOn==='function' && sceneOn() ? '' : robiSVG('dance')}<div class="cmd en">${cmd}</div><div class="pic">${typeof sceneSays==='function' ? sceneSays(w) : picOf(w)}</div><div>${cmdHe}</div>`));      // in a scene the big Robi does it himself (scenes.js, mood 'act')
   st.appendChild(sayButton(cmd));
   const ok = h('button','btn btn-go btn-wide','עשיתי! ✅');
   ok.onclick = async ()=>{ ok.disabled=true; SFX.good(); confetti(20); toast('good', `<span class="big">🤩</span><span><span class="en">Great job!</span>כל הכבוד!</span>`); await say('Great job!'); await wait(300); done(true); };
@@ -658,7 +659,7 @@ EX.letterListen = (st, it, done) => {
   const opts = letterOpts(Lt, it.pool, 3);
   const grid = h('div','choices c3'); st.appendChild(grid);
   choices(grid, opts, Lt, o=>`<span class="en">${o}${o.toLowerCase()}</span>`, null,
-    b=>success(b, `${sn}... ${word}!`), ()=>tryAgain(sn), done);
+    b=>success(b, `${sn}... ${word}!`, {show:`${Lt}... ${word}!`}), ()=>tryAgain(sn), done);      // (the letter is written as a letter: its name, "see", is only for the voice)
   grid.querySelectorAll('.choice').forEach(b=>b.classList.add('letter'));
   cue(sn);
 };
@@ -669,6 +670,6 @@ EX.letterPic = (st, it, done) => {
   const opts = letterOpts(Lt, it.pool, 3);
   const grid = h('div','choices c3'); st.appendChild(grid);
   choices(grid, opts, Lt, o=>picOf({ en:LETTERS[o][0], e:LETTERS[o][1] }), o=>{ if(o!==Lt) say(LETTERS[o][0]); },
-    b=>success(b, `${sn}... ${word}!`), ()=>tryAgain(sn), done);
+    b=>success(b, `${sn}... ${word}!`, {show:`${Lt}... ${word}!`}), ()=>tryAgain(sn), done);      // (the letter is written as a letter: its name, "see", is only for the voice)
   cue(sn);
 };

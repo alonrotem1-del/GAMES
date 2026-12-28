@@ -147,9 +147,9 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 @keyframes boing{30%{transform:scale(1.1)}60%{transform:scale(.96)}}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 @keyframes hintglow{0%,100%{box-shadow:0 7px 0 var(--paper-deep),0 0 0 0 var(--sun)}50%{box-shadow:0 7px 0 var(--paper-deep),0 0 0 8px var(--sun)}}
-.toast{position:absolute;left:12px;right:12px;bottom:14px;border-radius:var(--r-m);padding:14px 18px;font-size:21px;font-family:var(--display);font-weight:600;display:flex;align-items:center;gap:12px;transform:translateY(160%);transition:transform .3s cubic-bezier(.3,1.4,.6,1),visibility 0s .3s;visibility:hidden;z-index:20;pointer-events:none}   /* a toast never takes a tap: the keypad or button under it still works */
-.toast.show{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.3,1.4,.6,1)}
-#app:has(.coldock:not([hidden])) .toast{bottom:auto;top:8px;transform:translateY(-160%)}   /* over the top bar while a column exercise's keypad is on screen */
+.toast{position:absolute;left:12px;right:12px;bottom:14px;border-radius:var(--r-m);padding:14px 18px;font-size:21px;font-family:var(--display);font-weight:600;display:flex;align-items:center;gap:12px;opacity:0;transform:translateY(12px);transition:transform .3s cubic-bezier(.3,1.4,.6,1),opacity .2s,visibility 0s .3s;visibility:hidden;z-index:20;pointer-events:none}   /* a toast never takes a tap: the keypad or button under it still works */
+.toast.show{transform:none;opacity:1;visibility:visible;transition:transform .3s cubic-bezier(.3,1.4,.6,1),opacity .12s}      /* it fades in from a few pixels away: a hidden line that waits outside the page would make the page itself taller than the screen */
+#app:has(.coldock:not([hidden])) .toast{bottom:auto;top:8px;transform:translateY(-12px)}   /* over the top bar while a column exercise's keypad is on screen */
 #app:has(.coldock:not([hidden])) .toast.show{transform:none}
 .toast.good{background:var(--mint);color:var(--on-mint)}
 .toast.try{background:var(--sun);color:var(--on-sun)}
@@ -265,6 +265,7 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .coplay{background:var(--sky-lift);border:2px dashed var(--sky-line);border-radius:var(--r-m);padding:12px 14px;font-size:16px;line-height:1.45;color:var(--fg);max-width:380px;text-align:start}
 .coplay b{color:var(--sun);direction:ltr;unicode-bidi:isolate;font-family:var(--display)}
 .coplay strong{color:var(--sun)}
+.coplay{padding-block:0} .coplay button{width:100%;min-height:48px;border:none;background:none;font:inherit;display:flex;align-items:center;justify-content:center;gap:12px} .coplay button::after{content:"";width:9px;height:9px;margin-top:-5px;border:solid var(--sun);border-width:0 3px 3px 0;transform:rotate(45deg);flex:none} .coplay button[aria-expanded=true]::after{transform:rotate(225deg);margin-top:5px} .coplay div:not([hidden]){padding-bottom:12px}
 
 .panel{flex:1;overflow-y:auto;padding-block:4px 40px;display:flex;flex-direction:column;gap:16px}
 .ptitle{display:flex;align-items:center;gap:12px;padding-block:12px 4px}
@@ -361,7 +362,7 @@ button:focus-visible{outline:4px solid var(--cyan);outline-offset:3px}
 .tslot.on{background:var(--paper);color:var(--ink);border-bottom-color:var(--mint);animation:boing .4s ease}
 .tslots.words{flex-wrap:wrap;gap:8px}
 .tslots.words .tslot{flex:0 0 auto;min-width:54px;max-width:100%;height:48px;padding:0 10px;font-size:24px;white-space:nowrap}
-#app:has(.tiles) .toast{bottom:auto;top:8px;transform:translateY(-160%)}   /* a tile game: over the top bar, never over the tiles and slots */
+#app:has(.tiles) .toast{bottom:auto;top:8px;transform:translateY(-12px)}   /* a tile game: over the top bar, never over the tiles and slots */
 #app:has(.tiles) .toast.show{transform:none}
 .tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .tile{min-width:54px;height:58px;padding:0 12px;border:none;border-radius:var(--r-s);background:var(--paper);color:var(--ink);font-size:32px;font-weight:700;box-shadow:0 6px 0 var(--paper-deep);transition:transform .08s,opacity .2s}

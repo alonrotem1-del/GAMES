@@ -4,10 +4,12 @@
    Upright: Robi on the right, his line and the thing asked about (the speaker, the picture) beside him, the answers under them.
    Sideways: the question and Robi on the right, the big answers on the left.
    ========================================================= */
-#app:has(> .lscene){isolation:isolate}
+#app:has(> .lscene){isolation:isolate;overflow:visible;overflow-y:clip}      /* a lesson is one screen: nothing in it can make the page longer, so the top bar is never pushed out */
 .lscene{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;contain:strict}
 .sc-land{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
 /* the moon follows Robi's head from exercise to exercise */
+/* one card and its button fill an upright screen: the small things in front would only look out from behind them in halves */
+@media (orientation:portrait){ .k-eng:is([data-x~=intro],[data-x~=abcintro],[data-x~=placeintro],[data-x~=floor],[data-x~=story],[data-x~=robot]) .sc-front{display:none} }
 .sc-moon{position:absolute;left:0;top:0;will-change:transform;transition:transform .9s cubic-bezier(.4,0,.3,1)}
 /* the few things that move: small pieces of their own, transform only, slow */
 .sc-mv{position:absolute;will-change:transform}
@@ -26,7 +28,8 @@
 .lscene~.ltop .fill{background:linear-gradient(270deg,#ffc93c,#ffdf83);transform-origin:100% 50%} .lscene~.ltop .fill,.lscene~.ltop .rk{transition:none}      /* they glide by transform (sceneBar) */
 .lscene~.pwbar .pw{background:#24267f;box-shadow:0 3px 0 rgba(11,12,60,.55)}
 .lscene~.pwbar .pw:disabled{opacity:1;color:rgba(255,255,255,.74)} .lscene~.pwbar .pw:disabled b{color:rgba(255,223,131,.85)}
-.lscene~.pwbar .pw.active,.lscene~.pwbar .pw.active b{color:var(--on-sun)} .lscene~.pwbar .pw.active{background:var(--sun)}
+.lscene~.pwbar .pw.active,.lscene~.pwbar .pw.active b{color:var(--on-sun)} .lscene~.pwbar .pw.active{background:var(--sun);opacity:1;padding-inline:9px 20px;margin-inline-end:6px;color:#6b3df0} .lscene~.pwbar .x2{font-size:21px;font-weight:700;line-height:1;color:var(--on-sun);direction:ltr;unicode-bidi:isolate} .lscene~.pwbar .pw.active b{position:absolute;inset-inline-end:-7px;top:-6px;min-width:22px;height:22px;border-radius:99px;background:#14155a;color:#ffdf83;font-size:14px;line-height:22px;text-align:center}      /* two stars for one: how many lessons are left is the small number at its corner */
+.sci{display:block;width:21px;height:21px;flex:none} .lscene~.pwbar .sci-double{color:#ffd257} .lscene~.pwbar .pw.active .sci-double{color:#8a3d00} .lscene~.pwbar .pw:disabled .sci{opacity:.5} .lscene~#stage .yn .sci{width:1.25em;height:1.25em}
 /* small things take a finger on 48px: the room round them is part of the button */
 .lscene~.ltop .iconbtn,.lscene~.pwbar .pw,.lscene~.pwbar .idk,.lscene~#stage>.skip{position:relative}
 .lscene~.pwbar .pw::after,.lscene~.pwbar .idk::after,.lscene~#stage>.skip::after,.lscene~.ltop .iconbtn::after,.lscene~#stage .bubble::after{content:"";position:absolute;inset:-9px -3px} .lscene~.ltop .iconbtn::after{inset:-6px -3px} .lscene~#stage .bubble::after{inset:-9px 0 0}
@@ -59,17 +62,19 @@
 .lscene~#stage .choice{transition:transform .08s;background:#fffaf0;box-shadow:0 7px 0 #e4d3b4,0 13px 18px rgba(9,30,60,.26);border-radius:30px;min-height:0}
 .lscene~#stage .choice:has(.spc){padding:7px;place-items:stretch;min-height:104px;max-height:290px}
 .lscene~#stage .choice.right{background:var(--mint);box-shadow:0 7px 0 var(--mint-deep),0 0 0 5px rgba(56,216,143,.45)}
-.lscene~#stage .choice.wrong{background:var(--wrong-bg);opacity:.62}
+.lscene~#stage :is(.choice,.target).wrong{background:#e8d2c8;color:#857490;box-shadow:0 5px 0 #c7afa4;opacity:1} .lscene~#stage :is(.choice,.target).wrong .spc{opacity:.45}      /* an answer that is out stays a card, only pale: the landscape never shows through it */
+.lscene~#stage .yn button.dim{opacity:1;background:#c39a9c;color:#6d4a50;box-shadow:0 5px 0 #a27c80} .lscene~#stage .yn .yes.dim{background:#8fbca9;color:#3f6758;box-shadow:0 5px 0 #6f9d8a} .lscene~#stage .yn .dim .e{opacity:.5} .lscene~#stage :is(.choice,.target,.tile).gone{opacity:0}
 .lscene~#stage .choice.word{font-size:min(40px,24px + var(--H)*.017);min-height:0;max-height:none;text-shadow:none}
 .lscene~#stage .bigpic{width:min(100%,clamp(112px,var(--H)*.22,220px));min-width:0;height:auto;aspect-ratio:1;padding:7px;border-radius:30px;background:#fffaf0;box-shadow:0 7px 0 #e4d3b4,0 13px 18px rgba(9,30,60,.26)}
 .lscene~#stage .bigpic.letter{font-size:clamp(56px,var(--H)*.1,96px)}
+@media (orientation:portrait) and (max-width:529px){ .k-eng:is([data-x=yesno],[data-x=picword])~#stage .bigpic{width:min(100%,clamp(112px,8px + var(--H)*.262,250px))} .k-eng[data-x=yesno]~#stage .yn{max-height:min(230px,var(--H)*.245)} .k-eng[data-x=picword]~#stage .choices.words{--rh:min(100px,24px + var(--H)*.082)} }      /* on a phone the picture is the question: it gets the room */
 .lscene~#stage .yn{gap:14px;align-self:center;height:100%;min-height:104px;max-height:min(300px,var(--H)*.3)} .lscene~#stage .yn button{min-height:0;height:100%;font-size:min(44px,24px + var(--H)*.018);border-radius:30px;box-shadow:0 7px 0 var(--mint-deep),0 13px 18px rgba(9,30,60,.26)}
 .lscene~#stage .yn .no{color:#3d0f0a;box-shadow:0 7px 0 var(--coral-deep),0 13px 18px rgba(9,30,60,.26)}
 .lscene~#stage .yn .e{font-size:min(60px,20px + var(--H)*.036)}
 
 /* ---------- Robi's moods: the arms, eyes and mouths he may need are in the drawing, the mood shows its own ---------- */
 /* he takes a pose at once, and only the whole drawing moves: a part that moves inside a drawing is painted again in every frame. His blink is one frame shut and one open (scWink) */
-.srobi .p{display:none} .srobi .head{transform-origin:60px 90px} .srobi .lids{transform-origin:60px 54px} .srobi .lids.wink{transform:scaleY(.12)}
+.srobi .p{display:none} .srobi.own .p{display:inline} .srobi .head{transform-origin:60px 90px} .srobi .lids{transform-origin:60px 54px} .srobi .lids.wink{transform:scaleY(.12)}
 .srobi:not(.happy){animation:sc-breathe 5.5s ease-in-out infinite}
 .srobi.m-help:not(.happy){animation:sc-nod .5s ease-out,sc-breathe 5.5s ease-in-out .5s infinite}
 .lscene~#stage .tower .robi *{animation:none}      /* the small one that climbs the tower */
@@ -80,26 +85,30 @@
 /* "Robi says": he does it himself. The dance is for every word that has no move of its own here (act-<the word>) */
 .srobi.m-act:not(.happy){animation:sc-dance 1.1s ease-in-out infinite;transform-origin:50% 92%}
 .srobi.act-jump:not(.happy){animation-name:sc-jump} .srobi.act-run:not(.happy){animation:sc-run .5s linear infinite}
-.act-sleep .p,.act-eyes .p{display:none!important} .act-sleep .a-l0,.act-sleep .a-r0,.act-sleep .e-shut,.act-sleep .o-smile,.act-eyes .a-l0,.act-eyes .a-r0,.act-eyes .e-shut,.act-eyes .o-smile{display:inline!important}
-.srobi.act-sleep:not(.happy),.srobi.act-eyes:not(.happy){animation:sc-breathe 3.2s ease-in-out infinite} .act-sleep .head{transform:rotate(9deg)}
+/* a face, or a hand that points: he keeps still, so it can be seen. Cold and scared: he shivers, and rests in between */
+.srobi.own:not(.happy){animation:sc-breathe 3.2s ease-in-out infinite} .srobi.act-funny:not(.happy),.srobi.act-eat:not(.happy){animation:sc-dance 1.5s ease-in-out infinite} .srobi.act-cold:not(.happy),.srobi.act-scared:not(.happy){animation:sc-shiver 1.6s linear infinite}
+.act-sleep .head{transform:rotate(9deg)} .act-sad .head{transform:rotate(-6deg) translateY(3px)}
+@keyframes sc-shiver{0%,56%,100%{transform:none}4%,12%,20%,28%,36%,44%,52%{transform:translateX(-2px)}8%,16%,24%,32%,40%,48%{transform:translateX(2px)}}
 @keyframes sc-dance{0%,100%{transform:rotate(-6deg)}25%{transform:translateY(-7px)}50%{transform:rotate(6deg)}75%{transform:translateY(-7px)}}
 @keyframes sc-jump{0%,55%,100%{transform:none}10%,45%{transform:scale(1.05,.93)}27%{transform:translateY(-13%)}}
 @keyframes sc-run{0%,100%{transform:rotate(4deg)}25%{transform:rotate(4deg) translateY(-5px)}50%{transform:rotate(1deg)}75%{transform:rotate(1deg) translateY(-5px)}}
 
 /* ---------- where the feedback line goes: under the answers when the screen has room for it, else over the top bar ---------- */
-.lscene~#stage~.toast{bottom:auto;top:8px;transform:translateY(-160%);z-index:21;max-width:560px;margin-inline:auto;border-radius:24px;font-size:20px;line-height:1.25;box-shadow:0 8px 22px rgba(9,20,60,.35)} .lscene~#stage~.toast.show{transform:none}
+.lscene~#stage~.toast{bottom:auto;top:8px;transform:translateY(-12px);z-index:21;max-width:560px;margin-inline:auto;border-radius:24px;padding:10px 18px;font-size:20px;line-height:1.22;box-shadow:0 8px 22px rgba(9,20,60,.35)} .lscene~#stage~.toast.show{transform:none}
 @media (orientation:portrait) and (min-height:741px){
   .lscene~#stage:not(:has(.dock)){padding-bottom:98px}      /* the landscape's own strip: grass, flowers, the snail, and the room of the feedback line */
   .lscene~#stage:has(> .btn:last-child){padding-bottom:44px}      /* a card with its own button: no feedback line comes here */
-  .lscene~#stage:not(:has(.dock))~.toast{top:auto;bottom:14px;transform:translateY(160%)} .lscene~#stage:not(:has(.dock))~.toast.show{transform:none}
+  .lscene~#stage:not(:has(.dock))~.toast{top:auto;bottom:12px;transform:translateY(10px)} .lscene~#stage:not(:has(.dock))~.toast.show{transform:none}
 }
+@media (min-height:741px) and (orientation:portrait) and (max-width:529px){ .lscene~#stage~.toast{padding:7px 14px;font-size:18px;line-height:1.18} .lscene~#stage~.toast .en{font-size:20px} .lscene~#stage:not(:has(.dock))~.toast{bottom:8px} }
+@media (max-height:740px) and (orientation:portrait){ .lscene~#stage~.toast{top:5px;padding:5px 14px;gap:10px;font-size:16px;line-height:1.18;border-radius:20px} .lscene~#stage~.toast .big{font-size:27px;line-height:1.1} .lscene~#stage~.toast .en{font-size:19px} }      /* no taller than the top bar and the helpers: the question under them stays in view */
 /* a short phone */
 @media (max-height:640px){
   .lscene~.ltop{padding-block:6px 4px} .lscene~.ltop .iconbtn{width:42px;height:42px} .lscene~.pwbar{min-height:32px;padding-bottom:2px}
   .lscene~#stage .bubble{padding:8px 12px;border-radius:18px;font-size:16px} .lscene~#stage .choice,.lscene~#stage .bigpic{border-radius:24px} .lscene~#stage .spc{border-radius:18px} .lscene~#stage .btn-wide{padding-block:12px;font-size:21px}
 }
 @media (max-height:700px) and (orientation:portrait){ .lscene~#stage:has(.prompt .coach){--rw:min(26vw,92px)} .lscene~#stage .bubble.coach,.lscene~#stage .bubble .coach{font-size:15px;line-height:1.28} }      /* Robi's first-time line is long: he makes room for it */
-@media (max-height:600px) and (orientation:portrait){ .lscene~#stage .bubble.coach,.lscene~#stage .bubble .coach{font-size:14.5px} .lscene~#stage:has(.prompt .coach) .bubble{font-size:15px;padding:7px 11px} .lscene~#stage:has(.prompt .coach) .saybig{margin:4px 12px} .lscene~#stage .choice:has(.spc){min-height:92px} }
+@media (max-height:600px) and (orientation:portrait){ .lscene~#stage .bubble.coach,.lscene~#stage .bubble .coach{font-size:14.5px} .lscene~#stage:has(.prompt .coach) .bubble{font-size:15px;padding:7px 11px} .lscene~#stage:has(.prompt .coach) .saybig{margin:4px 12px} .lscene~#stage .choice:has(.spc){min-height:92px} .k-eng[data-x~=placeintro]~#stage .bubble{align-self:start;font-size:15px;line-height:1.24} .k-eng~#stage>.towercard .tower.tower{zoom:.92} }
 
 /* ---------- a tablet on its side: two parts ---------- */
 @media (orientation:landscape) and (min-width:640px){
@@ -152,13 +161,13 @@
 .k-eng~#stage>:is(.tslots,.tiles){--gt:min(14px,4px + var(--H)*.0095);gap:var(--gt);align-content:center} .k-eng~#stage .tslot{border:none;background:rgba(20,22,92,.8);box-shadow:inset 0 0 0 2.5px rgba(255,255,255,.42);border-radius:18px;color:#fff} .k-eng~#stage .tslot.on{background:#fffaf0;color:var(--ink);box-shadow:0 5px 0 var(--mint)}
 .k-eng~#stage>.tslots:not(.words){--gt:min(10px,1.8vw)} .k-eng~#stage>.tslots:not(.words) .tslot{flex:0 1 min(78px,34px + var(--H)*.05);height:min(84px,24px + var(--H)*.058);font-size:min(48px,18px + var(--H)*.032,9vw)}
 .k-eng~#stage>.tslots.words .tslot{min-width:min(84px,30px + var(--H)*.05);height:min(64px,24px + var(--H)*.036);padding:0 min(16px,3vw);font-size:min(32px,13px + var(--H)*.0175)}
-.k-eng~#stage .tile{background:#fffaf0;border-radius:22px;box-shadow:0 6px 0 #e4d3b4,0 11px 15px rgba(9,30,60,.24);min-width:0} .k-eng~#stage .tile:active{box-shadow:0 2px 0 #e4d3b4}
+.k-eng~#stage .tile{background:#fffaf0;border-radius:22px;box-shadow:0 6px 0 #e4d3b4,0 11px 15px rgba(9,30,60,.24);min-width:0} .k-eng~#stage .tile:active{box-shadow:0 2px 0 #e4d3b4} .k-eng~#stage .tile.used{opacity:1;background:#37408c;color:#8f98d6;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}      /* its place, empty: it is up in the sentence now */
 .k-eng~#stage>.tiles:not(.words){--c:4} .k-eng~#stage>.tiles:not(.words):not(:has(> :nth-child(7))){--c:3} .k-eng~#stage>.tiles:not(.words):has(> :nth-child(9)){--c:5} .k-eng~#stage>.tiles:not(.words) .tile{flex:0 0 calc((100% - (var(--c) - 1)*var(--gt))/var(--c) - .1px);max-width:150px;height:min(124px,var(--H)*.128);padding:0;font-size:min(64px,10px + var(--H)*.06)}
-.k-eng~#stage>.tiles.words .tile{min-width:52px;height:min(88px,6px + var(--H)*.08);padding:0 min(26px,4.4vw);font-size:min(40px,8px + var(--H)*.032)}
+.k-eng~#stage>.tiles.words .tile{min-width:52px;height:min(88px,5px + var(--H)*.08);padding:0 min(26px,4.4vw);font-size:min(40px,8px + var(--H)*.032)} .k-eng~#stage>.tiles.words:not(:has(> :nth-child(6))) .tile{height:min(100px,8px + var(--H)*.096);min-width:64px;padding:0 min(28px,5vw);font-size:min(44px,9px + var(--H)*.037)}
 /* a story heard: its title and the speaker beside Robi, its question, three pictures */
 .k-eng~#stage>.hearcard{grid-area:2/2;align-self:center;flex-direction:column;justify-content:center;gap:6px;padding:8px 10px 14px} .k-eng~#stage .hearcard .shead{flex:none;gap:8px;padding:0} .k-eng~#stage .hearcard .stitle{font-size:min(28px,10px + var(--H)*.0145);line-height:1.12;text-wrap:balance} .k-eng~#stage .hearcard .sicon{font-size:min(44px,16px + var(--H)*.024)}
 .k-eng~#stage .hearcard .saybig{width:min(92px,40px + var(--H)*.038);height:min(92px,40px + var(--H)*.038);font-size:min(48px,20px + var(--H)*.024);margin:0;box-shadow:0 6px 0 var(--sun-deep)}
-.k-eng~#stage>.choices.hear{gap:min(14px,2vw);grid-template-columns:repeat(3,minmax(0,1fr));align-self:center;height:100%;max-height:min(236px,42vw)} .k-eng~#stage>.choices.hear .choice{padding:min(7px,1.4vw);font-size:64px} .k-eng~#stage>.choices.hear .choice:last-child{grid-column:auto;width:auto;justify-self:stretch}
+.k-eng~#stage>.choices.hear{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gc)} .k-eng~#stage>.choices.hear .choice{font-size:64px;padding:6px} .k-eng~#stage>.choices.hear .choice:last-child{grid-column:1/-1;justify-self:center;width:calc(50% - var(--gc)/2)}
 /* a story to read: Robi's line, the card, and the button always in view. A story longer than the card scrolls inside it (a soft edge shows there is more) */
 .k-eng~#stage>.story:not(.hearcard),.storyov.sc-ov .story{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:0 8px;align-self:center;max-height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:30px;padding:8px 12px 10px;box-shadow:0 8px 0 #e4d3b4,0 14px 20px rgba(9,30,60,.26);background-color:#fffaf0}
 .k-eng~#stage>.story:not(.hearcard,.mail),.storyov.sc-ov .story:not(.mail){background:linear-gradient(#fffaf0 40%,rgba(255,250,240,0)) 0 0/100% 40px no-repeat local,linear-gradient(rgba(255,250,240,0),#fffaf0 60%) 0 100%/100% 40px no-repeat local,linear-gradient(rgba(120,90,40,.3),rgba(120,90,40,0)) 0 0/100% 14px no-repeat scroll,linear-gradient(rgba(120,90,40,0),rgba(120,90,40,.3)) 0 100%/100% 14px no-repeat scroll,#fffaf0}
@@ -171,8 +180,8 @@
 .k-eng~#stage>.mem{align-self:center;grid-auto-rows:minmax(0,1fr);height:100%;max-height:min(640px,(100vw - 30px)*.86);min-height:200px;gap:min(14px,6px + var(--H)*.007)} .k-eng~#stage .mcard{aspect-ratio:auto;min-height:0;min-width:0} .k-eng~#stage .mcard .f{border-radius:22px} .k-eng~#stage .mcard .front{background:#fffaf0;box-shadow:inset 0 -6px 0 #e4d3b4} .k-eng~#stage .mcard .front:has(.spc){padding:5px 5px 10px} .k-eng~#stage .mcard .spc{border-radius:17px}
 .k-eng~#stage .mcard .back{box-shadow:inset 0 -6px 0 var(--lilac-deep),0 5px 10px rgba(9,30,60,.25)} .k-eng~#stage .mcard.matched .front{background:var(--mint);box-shadow:inset 0 -6px 0 var(--mint-deep)}
 /* the pitch and the bubbles */
-.k-eng~#stage .goal{height:58%} .k-eng~#stage .keeper{top:calc(12px + 58% - 46px)} .k-eng~#stage>.pitch::after{height:66%}
-.k-eng~#stage>.pitch{height:auto;min-height:220px;max-height:none;align-self:stretch;box-shadow:0 13px 18px rgba(9,30,60,.26);border-radius:30px} .k-eng~#stage .target:has(.spc){padding:4px;place-items:stretch;background:#fffaf0;max-height:min(100%,170px)} .k-eng~#stage .target .spc{border-radius:15px} .k-eng~#stage .target.right{background:var(--mint)}
+.k-eng~#stage .keeper .pcb{width:60px;height:58px} .k-eng~#stage .goal{height:58%} .k-eng~#stage .keeper{top:calc(12px + 58% - 43px)} .k-eng~#stage>.pitch::after{height:66%}
+.k-eng~#stage>.pitch{height:auto;min-height:220px;max-height:none;align-self:stretch;box-shadow:0 13px 18px rgba(9,30,60,.26);border-radius:30px} .k-eng~#stage .target:has(.spc){padding:4px;place-items:stretch;background:#fffaf0;height:auto;aspect-ratio:1/1.13;max-height:100%} .k-eng~#stage .target .spc{border-radius:15px} .k-eng~#stage .target.right{background:var(--mint)}
 .k-eng~#stage>.pond{--bub:94px;height:auto;min-height:220px;max-height:none;align-self:stretch;border-radius:30px;background:linear-gradient(180deg,rgba(150,196,255,.42),rgba(74,110,214,.62) 55%,rgba(38,58,160,.78));border:3px solid rgba(255,255,255,.5)}
 .k-eng~#stage .bub{width:var(--bub);height:var(--bub);bottom:calc(-16px - var(--bub));font-size:calc(var(--bub)*.53)} .k-eng~#stage .bub .pcb{width:calc(var(--bub)*.76);height:calc(var(--bub)*.76)} .k-eng~#stage .bub:has(.pcb){background:radial-gradient(circle at 30% 26%,#fff 0 9%,rgba(232,248,255,.95) 26%,rgba(186,228,250,.9) 68%,rgba(147,196,240,.95));border-color:#fff}
 /* Robi's tower */
@@ -180,10 +189,14 @@
 
 /* ---------- upright ---------- */
 @media not all and (orientation:landscape) and (min-width:640px){
-  .k-eng~#stage{grid-template-rows:var(--rows,auto auto 1fr)} .k-eng[data-x~=spell]~#stage{--rows:auto auto minmax(auto,.4fr) 1fr} .k-eng[data-x~=order]~#stage{--rows:auto auto auto minmax(auto,.3fr) 1fr}
+  .k-eng~#stage{grid-template-rows:var(--rows,auto auto 1fr)} .k-eng[data-x~=spell]~#stage{--rows:auto auto minmax(max-content,.5fr) 1fr} .k-eng[data-x~=order]~#stage{--rows:auto auto auto minmax(max-content,.34fr) 1fr}
+  .k-eng~#stage>.tslots{align-self:end;margin-bottom:8px} .k-eng~#stage>.tiles{align-content:start}      /* the slots and the tiles are one group: a letter has a short way up */
+  .k-eng~#stage>.tslots:not(.words):has(> :nth-child(7)){--gt:4px} .k-eng~#stage>.tslots:not(.words):has(> :nth-child(7)) .tslot{height:min(66px,20px + var(--H)*.046);border-radius:12px}
   .k-eng:is([data-x~=read],[data-x~=tf],[data-x~=chat],[data-x~=gap],[data-x~=hear])~#stage{--rows:auto auto auto 1fr}
   .k-eng:is([data-x~=tf][data-x~=ctx],[data-x~=chat][data-x~=ctx])~#stage,.k-eng~#stage:has(> .reply){--rows:auto auto auto auto 1fr}
   .k-eng[data-x~=story]~#stage{--rows:auto minmax(0,1fr) auto}
+  /* a word to say: a big picture, and beside it the word and the speaker */
+  .k-eng[data-x~=speak]~#stage>.card:not(:has(.sent)){grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-self:center;gap:min(14px,var(--H)*.012) 12px;padding:8px 8px 12px} .k-eng[data-x~=speak]~#stage>.card:not(:has(.sent)) .pic:has(.spc){grid-area:1/1/3/2;height:auto;width:min(100%,var(--H)*.27);justify-self:end;min-height:0;max-height:none;aspect-ratio:1;margin:0} .k-eng[data-x~=speak]~#stage>.card:not(:has(.sent)) .word{grid-area:1/2;align-self:end;font-size:min(60px,20px + var(--H)*.028,10.5vw)} .k-eng[data-x~=speak]~#stage>.card:not(:has(.sent)) .saybig{grid-area:2/2;align-self:start;justify-self:center;margin:0}
   /* where there is a lot to read Robi is smaller, and a story's Robi stands beside his line alone */
   .k-eng:is([data-x~=read],[data-x~=tf],[data-x~=chat],[data-x~=gap],[data-x~=hear],[data-x~=spell],[data-x~=order],[data-x~=memory],[data-x~=speak])~#stage{--rw:min(35vw,clamp(88px,14px + var(--H)*.15,170px))}
   .k-eng:is([data-x~=tf],[data-x~=chat])[data-x~=ctx]~#stage .prompt .robi{grid-row:1/4} .k-eng:is([data-x~=tf],[data-x~=chat])~#stage>.ctxbtn{grid-row:3}
@@ -194,21 +207,25 @@
   .k-eng[data-x~=order]~#stage:has(.prompt .coach)>.tiles .tile{height:max(48px,var(--H)*.066);font-size:min(36px,6px + var(--H)*.027)} .k-eng[data-x~=order]~#stage:has(.prompt .coach) .tilehead .tpic{width:min(24vw,var(--H)*.13);height:min(24vw,var(--H)*.13)}
   .k-eng~#stage>.towercard .tower{zoom:1.15}
 }
+@media (orientation:portrait) and (min-width:530px){ .k-eng[data-x~=speak]~#stage>.card:not(:has(.sent)) .pic:has(.spc){width:min(100%,var(--H)*.25)} .k-eng~#stage>.tslots.words{margin-bottom:2px} }
 @media not all and (orientation:landscape) and (min-width:640px){ @media (min-height:640px){ .k-eng~#stage>.towercard .tower{zoom:1.55} } @media (min-height:830px){ .k-eng~#stage>.towercard .tower{zoom:1.8} } }
 /* a phone: memory's eight cards in two columns, so a word and a picture are wide enough to read */
-@media (orientation:portrait) and (max-width:529px){ .k-eng~#stage>.mem{grid-template-columns:repeat(2,minmax(0,1fr));max-height:660px} .k-eng~#stage .mcard .front.txt{font-size:calc(var(--fs,22px)*1.55)} .k-eng~#stage .mcard .back{font-size:min(40px,20px + var(--H)*.02)} }
+@media (orientation:portrait) and (max-width:529px){ .k-eng~#stage>.hearcard{flex-direction:row;gap:10px;padding:8px 10px 11px} .k-eng~#stage .hearcard .shead{flex:1;min-width:0;flex-direction:column;gap:0;text-align:center} .k-eng~#stage .hearcard .stitle{white-space:normal;min-width:0;max-width:100%;font-size:min(20px,13px + var(--H)*.008)}
+  .k-eng~#stage .goal{left:2%;right:2%} .k-eng~#stage .goal .targets{inset:8px 3px 44px;gap:5px}
+  .k-eng~#stage>.mem{grid-template-columns:repeat(2,minmax(0,1fr));max-height:660px} .k-eng~#stage .mcard .front.txt{font-size:calc(var(--fs,22px)*1.55)} .k-eng~#stage .mcard .back{font-size:min(40px,20px + var(--H)*.02)} }
 /* a tablet upright: bigger words, bubbles and pictures */
 @media (orientation:portrait) and (min-width:530px){
-  .k-eng~#stage>.pond{--bub:134px}
-  .k-eng~#stage>.tiles.words .tile{height:min(96px,var(--H)*.105);font-size:min(46px,var(--H)*.05);padding:0 22px} .k-eng~#stage>.tslots.words .tslot{height:min(72px,var(--H)*.08);font-size:min(38px,var(--H)*.042)} .k-eng~#stage .tilehead .tpic{width:min(180px,var(--H)*.17);height:min(180px,var(--H)*.17)} .k-eng[data-x~=speak]~#stage .card .pic:has(.spc){min-height:104px} .k-eng~#stage>.mic{width:104px;height:104px;font-size:48px}
+  .k-eng~#stage>.pond{--bub:134px} .k-eng~#stage>.choices.hear{grid-template-columns:repeat(3,minmax(0,1fr));align-self:center;height:100%;max-height:260px} .k-eng~#stage>.choices.hear .choice:last-child{grid-column:auto;width:auto;justify-self:stretch}
+  .k-eng~#stage>.tiles.words .tile.tile{height:min(90px,var(--H)*.092);font-size:min(46px,var(--H)*.05);padding:0 22px} .k-eng~#stage>.tslots.words .tslot{height:min(66px,var(--H)*.071);font-size:min(38px,var(--H)*.042)} .k-eng~#stage .tilehead .tpic{width:min(180px,var(--H)*.17);height:min(180px,var(--H)*.17)} .k-eng~#stage>.mic{width:104px;height:104px;font-size:48px}
   .k-eng~#stage>.readme.sent,.k-eng~#stage .choices:is(.chat,.gapw) .choice.word{font-size:min(38px,20px + var(--H)*.018)} .k-eng~#stage .story:not(.hearcard) .sl,.storyov.sc-ov .sl{font-size:27px} .k-eng~#stage .mcard .front.txt{font-size:calc(var(--fs,22px)*1.4)}
 }
 @media (orientation:portrait) and (min-height:741px){ .k-eng[data-x~=story]~#stage:has(> .btn:last-child){padding-bottom:24px} }
 /* a short phone */
 @media (max-height:640px) and (orientation:portrait){
-  .k-eng~#stage{--gapy:9px;padding-bottom:12px} .k-eng~#stage>.choices.hear{gap:9px;max-height:124px} .k-eng~#stage>.choices.hear .choice{min-height:88px;padding:5px;border-radius:20px} .k-eng~#stage .choices.hear .spc{border-radius:15px}
+  .k-eng~#stage{--gapy:9px;padding-bottom:12px}
+  .k-eng~#stage .hearcard .stitle{font-size:18px} .k-eng~#stage .hearcard .sicon{font-size:26px} .k-eng~#stage>.choices.hear .choice{min-height:88px;padding:5px;border-radius:20px} .k-eng~#stage .choices.hear .spc{border-radius:15px}
   .k-eng[data-x~=chat][data-x~=ctx]~#stage>.saybig{width:72px;height:72px;margin:5px 12px} .k-eng:is([data-x~=intro],[data-x~=abcintro],[data-x~=placeintro],[data-x~=floor],[data-x~=speak])~#stage{--rw:min(34vw,96px)} .k-eng~#stage .card .pic:has(.spc){min-height:76px;margin-bottom:4px} .k-eng~#stage>.card{padding:6px 6px 10px}
-  .k-eng[data-x~=order]~#stage{--gapy:8px} .k-eng~#stage>.dots{padding:4px 10px} .k-eng~#stage>.mic{width:84px;height:84px;font-size:40px}
+  .k-eng[data-x~=order]~#stage{--gapy:8px} .k-eng[data-x~=order]~#stage>.tslots{margin-bottom:3px} .k-eng~#stage>.dots{padding:4px 10px} .k-eng~#stage>.mic{width:84px;height:84px;font-size:40px}
   .k-eng~#stage>:is(.card,.simon,.story,.pitch,.pond){border-radius:24px} .k-eng~#stage :is(.card,.simon) .spc{border-radius:18px} .k-eng~#stage .mcard .f{border-radius:18px} .k-eng~#stage .mcard .spc{border-radius:13px} .k-eng~#stage :is(.tile,.tslot){border-radius:15px}
   .k-eng~#stage .bubble{line-height:1.25;min-height:40px;align-content:center} .k-eng~#stage>.saybig{margin:8px 12px;box-shadow:0 6px 0 var(--sun-deep),0 0 0 8px rgba(255,214,110,.26)}
 }
@@ -222,9 +239,8 @@
   .k-eng~#stage>.saybig{width:clamp(96px,13vw,156px);height:clamp(96px,13vw,156px);font-size:clamp(44px,6vw,72px)} .k-eng~#stage>.bigpic{width:100%;margin-bottom:12px}
   .k-eng~#stage>:is(.choices,.yn,.pitch,.pond,.mem){grid-row:1/-1} .k-eng~#stage>.yn{max-height:min(400px,var(--H)*.54)} .k-eng~#stage>.yn button{font-size:min(60px,var(--H)*.075)} .k-eng~#stage .yn .e{font-size:min(120px,var(--H)*.15)}
   .k-eng~#stage .choices:is(.words,.gapw){--rh:min(178px,var(--H)*.24)} .k-eng~#stage .choices:is(.chat,.gapw) .choice.word{font-size:min(42px,var(--H)*.054)} .k-eng~#stage .choice.letter{font-size:min(130px,var(--H)*.17)}
-  .k-eng~#stage .target:has(.spc){max-height:min(100%,240px)}
   .k-eng~#stage>.pond{--bub:min(132px,11vw)}
-  .k-eng[data-x~=memory]~#stage{--qw:clamp(150px,17vw,220px)} .k-eng~#stage>.mem{height:auto;aspect-ratio:5/4;max-height:100%} .k-eng~#stage .mcard .front.txt{font-size:calc(var(--fs,22px)*1.45)} .k-eng~#stage .mcard .back{font-size:44px}
+  .k-eng[data-x~=memory]~#stage{--rw:clamp(110px,min(20vw,var(--H)*.36),260px);--qw:clamp(140px,14.5vw,190px)} .k-eng~#stage>.mem{height:auto;aspect-ratio:5/3.25;max-height:100%} .k-eng~#stage .mcard .front.txt{font-size:calc(var(--fs,22px)*1.45)} .k-eng~#stage .mcard .back{font-size:44px}
   .k-eng~#stage>.misses{width:100%;margin-bottom:calc(var(--rw)*.3);padding:12px 8px;font-size:min(22px,1.75vw)} .k-eng~#stage>.misses small{font-size:max(14px,min(16px,1.4vw))}
   .k-eng~#stage>:is(.card,.simon){grid-row:1;grid-template-rows:minmax(0,1fr)} .k-eng~#stage .card .word{font-size:min(84px,var(--H)*.1)} .k-eng~#stage .card .he{font-size:min(34px,var(--H)*.045)} .k-eng~#stage .card .tr,.k-eng~#stage .card>.word:first-child~:is(.tr,.he){font-size:min(26px,var(--H)*.034)} .k-eng~#stage .bigpic.letter{font-size:min(120px,var(--H)*.145)} .k-eng~#stage .card .pic:has(.spc),.k-eng~#stage>.simon .pic{max-height:none} .k-eng[data-x~=abcintro]~#stage>.card{grid-template-rows:auto minmax(0,1fr) auto auto}
   .k-eng~#stage .card .saybig{width:min(112px,var(--H)*.13);height:min(112px,var(--H)*.13);font-size:min(52px,var(--H)*.06)}
@@ -241,7 +257,7 @@
   .k-eng~#stage>.hearcard{grid-area:2/1/3/3;flex-direction:row;justify-content:space-between;padding:12px 18px 16px} .k-eng~#stage>.readme{grid-area:3/1/4/3;font-size:clamp(38px,var(--H)*.09,72px)} .k-eng~#stage>.readme.sent{font-size:clamp(22px,var(--H)*.046,36px)}
   .k-eng:is([data-x~=tf],[data-x~=chat])~#stage>:is(.saybig,.bigpic),.k-eng~#stage>.gpic{grid-area:4/2/5/3;margin:0;align-self:center;justify-self:center;width:100%;height:auto} .k-eng[data-x~=chat]~#stage>.saybig{width:clamp(84px,10vw,124px);height:clamp(84px,10vw,124px);margin:12px}
   .k-eng~#stage>:is(.reply,.ctxbtn){grid-area:5/2/6/3;font-size:min(24px,var(--H)*.033)} .k-eng[data-x~=read]~#stage>.ctxbtn{grid-row:4/6}
-  .k-eng~#stage>.choices.hear{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none} .k-eng~#stage>.choices.hear .choice{max-height:none} .k-eng~#stage>.choices.hear .choice:last-child{grid-column:1/-1;justify-self:center;width:calc(50% - var(--gc)/2)}
+  .k-eng~#stage>.choices.hear .choice{max-height:none}
   .k-eng~#stage>.story:not(.hearcard){grid-row:1} .k-eng~#stage .story:not(.hearcard) .sl{font-size:min(28px,var(--H)*.038);min-height:min(58px,var(--H)*.074)}
 }
 
@@ -252,6 +268,7 @@
 #app:has(> .overlay.sc-ov)>:is(#stage,.ltop,.pwbar,#toast),.overlay.sc-ov:has(~ .sc-ov){visibility:hidden;opacity:0;pointer-events:none}
 #app:has(> .overlay.sc-ov)>#stage *{animation-play-state:paused}      /* nothing moves where nobody sees it: Robi's breath, the bubbles, the goalkeeper */
 .overlay.sc-ov{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,auto) auto;align-content:center;justify-items:center;gap:0;overflow:hidden;padding-block:14px 16px}
+.sc-ov>.sc-who{grid-area:1/1} .sc-ov>:is(.sc-box,.story){grid-area:2/1} .sc-ov>:is(.celefoot,.btn){grid-area:3/1}
 .sc-who{display:flex;align-items:flex-end;justify-content:center;gap:4px;margin:0 0 -4px;position:relative;z-index:1} .overlay.sc-ov .sc-who .srobi{width:auto;height:var(--rob);aspect-ratio:136/160;margin:0} .srobi.sc-party:not(.happy){animation:sc-dance 1.5s ease-in-out infinite;transform-origin:50% 92%}
 .sc-box{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,500px);min-height:0;max-height:100%;background:#fffaf0;color:var(--ink);border-radius:34px;box-shadow:0 8px 0 #e4d3b4,0 16px 24px rgba(9,30,60,.3);padding:24px 20px 26px}
 .overlay .sc-box>*{flex:none;margin-block:0} .overlay .sc-box h2{font-size:clamp(28px,20px + var(--H)*.014,38px)} .overlay .sc-box p{color:#4c4f8c}
@@ -263,14 +280,16 @@
 .celebrate .sc-box::-webkit-scrollbar,.sc-ov .story::-webkit-scrollbar{display:none}
 .celebrate .sc-box .perfect{text-wrap:balance} .overlay.celebrate .sc-box p{color:#dfe0ff} .overlay.celebrate .sc-box :is(.opened,.cele-tip){color:#fff}
 .celebrate .sc-box .stars{font-size:clamp(34px,18px + var(--H)*.028,52px);line-height:1.1} .celebrate .sc-box .rating{font-size:clamp(40px,22px + var(--H)*.03,60px)} .celebrate .sc-box .rating i:not(.on){color:#7f84d8}
+.celebrate.sc-ov.sc-below::before,.celebrate.sc-ov.sc-below::after{content:"";grid-area:2/1;align-self:end;justify-self:center;z-index:2;pointer-events:none;width:34px;height:34px;margin-bottom:-17px;border-radius:50%;background:#ffd257;box-shadow:0 0 0 3px #1f2178} .celebrate.sc-ov.sc-below::after{width:12px;height:12px;margin-bottom:-3px;border:solid #1f2178;border-width:0 4px 4px 0;border-radius:2px;background:none;box-shadow:none;transform:rotate(45deg)}
 .sc-ov .chips{gap:10px} .sc-ov .chip{min-height:48px;background:#fffaf0;box-shadow:0 4px 0 #d9c7a4;padding:6px 16px}
 .overlay.sc-ov .celefoot{position:static;background:none;margin:0;padding:16px 0 0;width:min(100%,500px);gap:12px;justify-self:center} .sc-ov .celefoot .btn{min-height:58px} .overlay.sc-ov .celefoot #cont:only-of-type{width:100%;font-size:27px}
 .overlay.sc-ov .gift-tip:not(.tour-wait){background:#1f2178;color:#fff;border-radius:20px;padding:8px 14px}
 .overlay.storyov.sc-ov{--rob:clamp(80px,var(--H)*.13,140px)} .storyov.sc-ov .story{width:min(100%,560px);justify-self:center} .overlay.storyov.sc-ov>.btn{width:min(100%,560px);max-width:none;min-height:58px;margin-top:18px}
+@media (max-height:740px) and (orientation:portrait){ .celebrate .sc-box h2 br{display:none} .celebrate .sc-box h2 .sub{margin-inline-start:.4em} .celebrate .sc-box .sticker{width:92px;height:92px;font-size:56px} .celebrate .sc-box .sticker.small{font-size:24px} .celebrate .sc-box .stars{font-size:32px} .celebrate .sc-box .rating{font-size:36px;line-height:1.1} }      /* a short phone: what the child won comes in one look */
 @media (max-height:640px){ .overlay.sc-ov{--rob:clamp(88px,var(--H)*.18,104px)} .overlay.sc-ov{padding-block:8px 12px} .storyov.sc-ov>.sc-who{display:none} .sc-box{border-radius:26px;padding:16px 16px 20px;gap:9px} .overlay.sc-ov .celefoot{padding-top:12px} }
 @media (orientation:landscape) and (min-width:640px){
   .overlay.sc-ov,.overlay.storyov.sc-ov{--rob:min(26vw,var(--H)*.5,400px);grid-template-columns:min(34vw,420px) minmax(0,1fr);grid-template-rows:1fr minmax(0,max-content) max-content 1fr;align-content:stretch;column-gap:clamp(14px,3vw,44px);padding:20px var(--padx) clamp(16px,var(--H)*.05,40px)}
-  .sc-who{grid-area:1/1/-1/2;align-self:end;margin:0} .sc-box,.sc-ov>.story{grid-area:2/2} .overlay.sc-ov .celefoot,.sc-ov.storyov>.btn{grid-area:3/2} .sc-box,.overlay.sc-ov .celefoot{width:min(100%,600px)} .sc-box{padding:clamp(18px,var(--H)*.04,34px) 30px}
+  .celebrate.sc-ov.sc-below::before,.celebrate.sc-ov.sc-below::after{grid-area:2/2} .overlay.sc-ov>.sc-who{grid-area:1/1/-1/2;align-self:end;margin:0} .sc-ov>:is(.sc-box,.story){grid-area:2/2} .overlay.sc-ov .celefoot,.sc-ov.storyov>.btn{grid-area:3/2} .sc-box,.overlay.sc-ov .celefoot{width:min(100%,600px)} .sc-box{padding:clamp(18px,var(--H)*.04,34px) 30px}
   .sc-ov:not(.celebrate)>.sc-box{padding:36px 30px 40px;gap:16px} .overlay .sc-box h2{font-size:min(42px,var(--H)*.054)} .overlay .sc-box p{font-size:min(23px,var(--H)*.03)} .sc-ov.storyov .story{width:min(100%,640px)}
 }
 

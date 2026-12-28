@@ -13,6 +13,7 @@
    (g) English, every kind and what stands around a lesson (the X, a right answer and a mistake, the help round, the break, every celebration) on
        eight screens: nothing on another thing, nothing cut or to scroll, no words straight on the landscape or under 14 px or 4.5:1 (3:1 when
        large), buttons for a finger (48 px), and the button that goes on in view; also for a boy without translations, and with the first-time lines
+   (i) the page itself never scrolls, so the top bar stays; a message closes with its question; Robi's own face when he says "make a sad face"
    (h) a phone held sideways is asked to turn, and nothing is lost; not a tablet, not in the parents' screen
    (e) every text reads at 4.5:1 at least on what is behind it; with reduced motion nothing in the scene moves, and without it nothing moves that
        must be laid out or painted again, answers never fade in and out for ever, and nothing moves in an exercise that a question covers
@@ -221,6 +222,16 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
         (await p.evaluate(`(${look})()`)).slice(0, 4).forEach(m => fail(`${name}${o.coach ? ' first time' : ''}${o.noHe ? ' boy, no translations' : ''} ${k}: ${m}`)); }
       await p.context().close(); } };
     await Promise.all([work(), work(), work()]); }
+
+  // ---------- (i) the top bar never leaves: whatever tries to scroll the page, and a message goes with its question. "Robi says": the face he asks for ----------
+  for(const [name, w, h, sw, sh] of [SIZES[0], SIZES[1], SIZES[3]]){ const p = await open(w, h, sw, sh); await p.evaluate(`(${setup})({})`);
+    await p.evaluate(() => { const nd = id => PATH.find(n => n.id === id); for(const en of ['happy', 'sad', 'angry', 'scared', 'eyes', 'sleep']) KIND['says ' + en] = () => { L = null; runLesson(nd('feelings-0'), [{ t:'robot', w:WORDMAP.get(en) }, { t:'zz' }], {}); }; });
+    (await p.evaluate(async () => { const out = [], d = document.scrollingElement, wait = ms => new Promise(r => setTimeout(r, ms)), bar = async t => { await wait(60); const y = document.querySelector('.ltop').getBoundingClientRect().top; if(y < -.5 || d.scrollTop || app.scrollTop) out.push(`${t}: the top bar is ${Math.round(-y)} px out of the screen`); };
+      for(const k of ['listen4', 'order of seven', 'robot']){ KIND[k](); toast('good', '<span class="big">x</span><span>' + 'מילה ארוכה '.repeat(9) + '</span>', 99999); d.scrollTop = 60; await bar(k + ', scrolled');
+        [...document.querySelectorAll('#stage button')].pop().scrollIntoView({ block:'start' }); await bar(k + ', its last button brought up'); document.getElementById('toast').scrollIntoView({ block:'start' }); await bar(k + ', the message brought up'); }
+      nextItem(); await wait(30); if(document.getElementById('toast').classList.contains('show')) out.push('the message stays over the next question');
+      for(const [en, eyes] of [['happy', 'e-joy'], ['sad', 'e-sad'], ['angry', 'e-mad'], ['scared', 'e-wide'], ['eyes', 'e-shut'], ['sleep', 'e-shut']]){ KIND['says ' + en](); const on = [...new Set([...document.querySelectorAll('#stage .prompt .srobi .p')].filter(e => getComputedStyle(e).display !== 'none' && /(^| )e-/.test(e.getAttribute('class'))).map(e => e.getAttribute('class').replace('p ', '')))]; if(on.join() !== eyes) out.push(`"Robi says", ${en}: his eyes are ${on.join() || 'gone'}`); }
+      return out; }).catch(e => [e.message])).forEach(m => fail(`${name} ${m}`)); await p.context().close(); }
 
   // ---------- (h) a phone held sideways ----------
   { const p = await open(844, 390, 844, 390), on = async () => { await p.waitForTimeout(120); return p.evaluate(() => { const e = document.querySelector('.sc-turn'), r = e && e.getBoundingClientRect(); return !!r && r.left <= 0 && r.top <= 0 && r.right >= innerWidth && r.bottom >= innerHeight && !!e.querySelector('.srobi') && document.elementFromPoint(innerWidth/2, innerHeight/2).closest('.sc-turn') === e; }); };

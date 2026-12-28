@@ -1162,7 +1162,8 @@ function confetti(n){
 function flyTo(target, emoji){
   if(reduced || !target) return;
   const r=target.getBoundingClientRect(); const f=h('div','flyer',emoji); fx.appendChild(f);
-  const sx=innerWidth/2-22, sy=innerHeight-60, ex=r.left+r.width/2-22, ey=r.top+r.height/2-26;
+  // in a scene it lands on the upper corner of the answer: never on its picture, its word or its digits
+  const at = typeof sceneOn==='function' && sceneOn(), sx=innerWidth/2-22, sy=innerHeight-60, ex=at ? Math.min(innerWidth-46, r.right-28) : r.left+r.width/2-22, ey=at ? Math.max(4, r.top-30) : r.top+r.height/2-26;
   const anim = f.animate([{transform:`translate(${sx}px,${sy}px) scale(.6) rotate(0)`},{transform:`translate(${(sx+ex)/2}px,${Math.min(sy,ey)-120}px) scale(1.2) rotate(200deg)`,offset:.6},{transform:`translate(${ex}px,${ey}px) scale(1) rotate(360deg)`}],{duration:650,easing:'ease-in-out'});
   anim.onfinish=()=>f.remove();
 }
@@ -1300,9 +1301,12 @@ function setProgress(){
   document.getElementById('fill').style.width = p+'%';
   document.getElementById('rk').style.setProperty('--p', p+'%');
 }
+/* in a lesson only the stage scrolls. Whatever moved the page itself (a screen reader, a script, a keyboard that closed), the top bar comes back at once */
+function pageTop(){ const d = document.scrollingElement; if(!document.getElementById('stage') || /^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName)) return; if(d && d.scrollTop) d.scrollTop = 0; if(app.scrollTop) app.scrollTop = 0; }
+addEventListener('scroll', pageTop, { capture:true, passive:true });
 function nextItem(){
   CUE++; if(L.coach){ L.coach = null; hush(); }      // moving on: a first-time line still being read stops
-  setProgress();
+  setProgress(); pageTop(); const said = document.getElementById('toast'); if(said) said.classList.remove('show');      // what was said about the last answer goes with it
   if(L.i>=L.items.length){
     // correction round: every question that was missed comes back (up to twice) instead of starting over
     if(L.missed.length){
@@ -1357,7 +1361,7 @@ function renderPowers(){
   const P = S.power;
   bar.innerHTML = ['hint','half','double'].map(k=>{
     const on = k==='double' ? (P.double>0 && !L.double) : (P[k]>0 && !!L.pw[k]);
-    const lbl = k==='double' && L.double ? `✨×2 <b>${+S.doubleLeft||1}</b>` : `${POWERS[k].e}<b>${+P[k]||0}</b>`;
+    const pic = typeof scIcon==='function' && scIcon(k) || POWERS[k].e, lbl = k==='double' && L.double ? `${pic}<span class="x2">×2</span> <b>${+S.doubleLeft||1}</b>` : `${pic}<b>${+P[k]||0}</b>`;
     return `<button class="pw ${k==='double'&&L.double?'active':''}" data-k="${k}" ${on?'':'disabled'} aria-label="${POWERS[k].name}">${lbl}</button>`;
   }).join('') + (L.retryNow ? '<span class="hearts">🔁</span>' : '');
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>usePower(b.dataset.k));
@@ -1387,14 +1391,14 @@ function toast(kind, html, ms){
   clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'), ms||1400);
 }
 function robiHappy(){ const r = document.querySelector('.prompt .robi'); if(r){ r.classList.remove('happy'); void r.offsetWidth; r.classList.add('happy'); } if(typeof sceneMood==='function') sceneMood('good'); }
-/* English success: one short spoken line (default: a praise phrase). opts: {gloss:[en,he], noFly, fly} */
+/* English success: one short spoken line (default: a praise phrase). opts: {gloss:[en,he], noFly, fly, show: what is written when it is not what is said} */
 async function success(target, line, opts){
   opts = opts||{}; CUE++;          // CUE: an answer given while Robi still reads the instruction: the target word is not said after the praise
   SFX.good();
   if(!opts.noFly) flyTo(target, opts.fly || '⭐');
   const p = pick(PRAISE);
   const [en, he] = opts.gloss || [line || p[0], line ? pick(PRAISE_HE) : p[1]];
-  toast('good', `<span class="big">🎉</span><span><span class="en">${en}</span>${he}</span>`, 1700);
+  toast('good', `<span class="big">🎉</span><span><span class="en">${opts.show || en}</span>${he}</span>`, 1700);
   robiHappy();
   await wait(200);
   await say(en);
@@ -1565,7 +1569,7 @@ const arena = () => ARENAS[(S && S.fav) || 'ball'] || ARENAS.ball;
 function kickGame(st, opts){
   const A = arena();
   const pitch = h('div','pitch '+A.cls);
-  pitch.innerHTML = `<div class="goal"><div class="targets"></div></div><div class="keeper ${A.cls?'g-'+A.cls:''}">${A.guard}${A.prop?`<span class="prop">${A.prop}</span>`:''}</div><div class="ball">${A.proj}</div>`;
+  pitch.innerHTML = `<div class="goal"><div class="targets"></div></div><div class="keeper ${A.cls?'g-'+A.cls:''}">${typeof scGuard==='function' ? scGuard(A.guard) : A.guard}${A.prop?`<span class="prop">${A.prop}</span>`:''}</div><div class="ball">${A.proj}</div>`;
   st.appendChild(pitch);
   const goal = pitch.querySelector('.goal'), tg = pitch.querySelector('.targets'), keeper = pitch.querySelector('.keeper'), ball = pitch.querySelector('.ball');
   const dur = ms => reduced ? 1 : ms;
@@ -1801,7 +1805,7 @@ function celebrate(opts){
     ${extra(false)}
     ${opts.chips||''}
     ${extra(true)}
-    ${opts.coplay ? `<div class="coplay"><strong>🤝 להורה: משחק ביחד</strong><br>${opts.coplay}</div>` : ''}
+    ${opts.coplay ? `<div class="coplay"><button type="button" aria-expanded="false"><strong>🤝 להורה: משחק ביחד</strong></button><div hidden>${opts.coplay}</div></div>` : ''}
     <div class="celefoot">${giftLine ? `<p class="note cele-tip gift-tip tour-wait">${esc(giftLine)}</p>` : ''}
       ${pack ? `<button class="btn btn-sun" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}<button class="btn btn-go" id="cont">ממשיכים ⬅</button></div>`;
   app.appendChild(o);
@@ -1809,6 +1813,7 @@ function celebrate(opts){
   const pk = o.querySelector('#pk'), cont = o.querySelector('#cont');
   // back from the cards: how stars grow again, if the pack was opened before that line was heard to its end (tour.js)
   const back = ()=>{ if(o.celeBack) safe(()=>o.celeBack(), null); };
+  const co = o.querySelector('.coplay button'); if(co) co.onclick = ()=>{ const t = co.nextElementSibling; t.hidden = !t.hidden; co.setAttribute('aria-expanded', !t.hidden); SFX.tap(); if(!t.hidden) co.parentElement.scrollIntoView({ block:'nearest' }); };      // the parent's tip: one line until it is asked for
   if(pk) pk.onclick = ()=>{ pk.remove(); try{ openPack(true, back); }catch(e){ console.warn(e); } };
   if(typeof celeTalk==='function' && (cele || gift)) safe(()=>celeTalk(o, cele, giftLine));
   cont.onclick = ()=>{

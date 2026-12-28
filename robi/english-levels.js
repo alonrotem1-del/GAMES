@@ -633,7 +633,7 @@ function yesnoTF(st, it, done){
   st.appendChild(h('div', 'bigpic tfpic', picOf(shown)));
   st.appendChild(h('div', 'readme en sent', esc(w.en)));
   const yn = h('div','yn');
-  yn.innerHTML = `<button class="btn yes"><span class="e">👍</span><span class="en">Yes</span></button><button class="btn no"><span class="e">👎</span><span class="en">No</span></button>`;
+  yn.innerHTML = `<button class="btn yes"><span class="e">${typeof scIcon==='function' && scIcon('up') || '👍'}</span><span class="en">Yes</span></button><button class="btn no"><span class="e">${typeof scIcon==='function' && scIcon('down') || '👎'}</span><span class="en">No</span></button>`;
   st.appendChild(yn);
   let wrong = 0, locked = false;
   const gloss = () => isYes ? [`Yes! ${w.en}`, 'כן! ' + (w.he ? heOf(w) : 'ככה כתוב בסיפור')]

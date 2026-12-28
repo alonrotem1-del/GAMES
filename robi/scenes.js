@@ -108,7 +108,11 @@ function scenePic(w, bare){
    the answers, a soft smile (after a mistake: never sad) · act: "Robi says", he does it himself, and act-<word> can change how (scenes.css) */
 const SC_MOOD = { listen:'listen', kick:'listen', bubbles:'listen', letterListen:'listen', speak:'listen', sound:'listen', spell:'listen', hear:'listen', story:'listen', chat:'listen',
   picword:'think', yesno:'think', memory:'think', letterPic:'think', math:'think', read:'think', order:'think', gap:'think', robot:'act' };
-const SC_FACE = { listen:'a-l0 a-re e-open o-smile', think:'a-l0 a-rt e-open o-hm', happy:'a-lw a-r0 e-open o-open', cheer:'a-lw a-rw e-joy o-open', help:'a-lh a-r0 e-open o-smile', act:'a-lw a-rw e-joy o-open', shut:'a-l0 a-r0 e-shut o-smile' };      // as the moods in scenes.css
+const SC_FACE = { listen:'a-l0 a-re e-open o-smile', think:'a-l0 a-rt e-open o-hm', happy:'a-lw a-r0 e-open o-open', cheer:'a-lw a-rw e-joy o-open', help:'a-lh a-r0 e-open o-smile', act:'a-lw a-rw e-joy o-open' };      // as the moods in scenes.css
+/* "Robi says: make an angry face!": his face is the one he asks for, or a calm one when he has none for it; the words that are not here, he dances. These are drawn with nothing else
+   (class own), so what he shows never changes in the middle */
+const SC_ACT = { sleep:'a-l0 a-r0 e-shut o-smile', eyes:'a-l0 a-r0 e-shut o-smile', angry:'a-l0 a-r0 e-mad o-frown', sad:'a-l0 a-r0 e-sad o-frown', scared:'a-le a-re e-wide o-wave', cold:'a-l0 a-r0 e-sad o-wave', hot:'a-l0 a-re e-sad o-pant',
+  funny:'a-lw a-rw e-wink o-pant', mouth:'a-l0 a-r0 e-open o-oh', ear:'a-l0 a-re e-open o-smile', nose:'a-l0 a-r0 e-open o-smile', sit:'a-l0 a-r0 e-open o-smile', cool:'a-l0 a-r0 e-open o-smile', eat:'a-l0 a-rt e-joy o-open', hand:'a-lw a-r0 e-open o-open' };
 let scMoodT = 0;
 function sceneRobi(){
   if(!SCENE) return '';
@@ -131,13 +135,20 @@ function sceneBar(){
 function scRobi(mood, cls){
   scWink(); const p = S || {}, c = (COLORS[p.color] || COLORS.blue)[0], dk = scMix(c, '#0d1f6e', .3), lt = scMix(c, '#ffffff', .36), hk = p.hat || 'none', fk = p.face || 'none', g = scId('r'), g2 = scId('r');
   // only the arms, eyes and mouths he can need here: his mood's, and those of a right answer and of a mistake. A drawing is as slow to open as it has shapes
-  const need = new Set(((SC_FACE[/act-(sleep|eyes)/.test(cls) ? 'shut' : mood] || SC_FACE.happy) + ' ' + SC_FACE.cheer + ' ' + SC_FACE.help).split(' ')), on = k => need.has(k);
+  const act = mood==='act' && SC_ACT[String(cls).replace(/^act-/, '')], need = new Set((act || (SC_FACE[mood] || SC_FACE.happy) + ' ' + SC_FACE.cheer + ' ' + SC_FACE.help).split(' ')), on = k => need.has(k);
   const arm = (cls, x, a, len) => !on(cls) ? '' : `<g class="p ${cls}" transform="rotate(${a} ${x} 101)"><rect x="${x-8}" y="95" width="16" height="${len}" rx="8" fill="${c}"/><circle cx="${x}" cy="${95+len-6}" r="9.5" fill="${lt}"/></g>`;
   const down = (cls, x) => !on(cls) ? '' : `<g class="p ${cls}"><rect x="${x-8}" y="95" width="16" height="34" rx="8" fill="${c}"/><circle cx="${x}" cy="126" r="8.8" fill="${lt}"/></g>`;
+  // eyes and mouths of "Robi says" alone: (part, its shapes), the left eye and the same one turned over
+  const own = (cls, s) => on(cls) ? `<g class="p ${cls}">${s}</g>` : '', two = s => s + `<g transform="translate(120 0) scale(-1 1)">${s}</g>`, line = (d, w) => `<path d="${d}" stroke="#7ff5ff" stroke-width="${w||4.4}" stroke-linecap="round" fill="none"/>`;
+  const eyes = own('e-mad', two(`<path d="M36.5 48.5 L54 56 Q53 64 45.5 64 Q36.5 63 36.5 48.5Z" fill="#7ff5ff"/><circle cx="47.5" cy="58" r="3.2" fill="#1b1d52"/>` + line('M34.5 41.5 L54.5 50'))) + own('e-sad', two(`<path d="M36.5 57 L53.5 49.5 Q54.5 64 45.5 64 Q37.5 64 36.5 57Z" fill="#7ff5ff"/><circle cx="46" cy="59" r="3" fill="#1b1d52"/>` + line('M35.5 48.5 L51.5 41.5')) + (/sad/.test(cls) ? '<path d="M38 66 q-6 8 0 10.5 q6 -2.5 0 -10.5Z" fill="#bff3ff"/>' : '')) +
+    own('e-wide', two('<ellipse cx="45" cy="52" rx="10.5" ry="12" fill="#7ff5ff"/><circle cx="46.5" cy="53" r="3.6" fill="#1b1d52"/>')) + (on('e-wink') ? `<g class="p e-wink"><ellipse cx="45" cy="52" rx="10" ry="11" fill="#7ff5ff"/><circle cx="48" cy="55" r="4" fill="#1b1d52"/>${line('M66 57 L74 52 L66 47.5', 4.6)}</g>` : '');
+  const mouths = own('o-frown', line('M50 74.5 Q60 65.5 70 74.5')) + own('o-wave', line('M47 72 q3.25 -6 6.5 0 t6.5 0 t6.5 0 t6.5 0', 3.8)) + own('o-oh', '<ellipse cx="60" cy="70" rx="10" ry="8" fill="#0d0f3a" stroke="#7ff5ff" stroke-width="3.6"/><path d="M54 74.5 Q60 69 66 74.5 Q60 78 54 74.5Z" fill="#ff8fa8"/>') +
+    own('o-pant', '<path d="M48 65.5 Q60 79 72 65.5 Q60 69 48 65.5Z" fill="#0d0f3a" stroke="#7ff5ff" stroke-width="3.2" stroke-linejoin="round"/><path d="M57 71 H67 V77.5 Q67 82.5 62 82.5 Q57 82.5 57 77.5Z" fill="#ff8fa8"/><path d="M62 72 V77" stroke="#e0607f" stroke-width="1.8" stroke-linecap="round"/>');
+  const sweat = /hot/.test(cls) ? '<path d="M22 30 q-7 9 0 12 q7 -3 0 -12Z M32 17 q-5 7 0 9.5 q5 -2.5 0 -9.5Z" fill="#bff3ff" stroke="#5ab6e8" stroke-width="1.5"/>' : '';
   const eye = x => `<ellipse cx="${x}" cy="54" rx="8.4" ry="9" fill="#7ff5ff"/><g class="pup"><ellipse cx="${x}" cy="54" rx="4.1" ry="4.8" fill="#1c7fa6" opacity=".55"/><circle cx="${x+1.8}" cy="51" r="2.7" fill="#fff"/></g>`, arc = (cls, y) => x => !on(cls) ? '' : `<path class="p ${cls}" d="M${x-8} ${y[0]} Q${x} ${y[1]} ${x+8} ${y[0]}" stroke="#7ff5ff" stroke-width="5" stroke-linecap="round" fill="none"/>`, joy = arc('e-joy', [57, 44]), shut = arc('e-shut', [52, 62]);
   const covered = ['tophat','helmet','grad','rocket','crown'].includes(hk);      // as robiSVG (core.js): these sit where the antenna is
   const stick = '<line x1="60" y1="10" x2="60" y2="26" stroke="#cfd3ff" stroke-width="4" stroke-linecap="round"/>', ball = '<circle cx="60" cy="8" r="13" fill="#ffc93c" opacity=".22"/><circle cx="60" cy="8" r="7.5" fill="#ffc93c"/><circle cx="57.5" cy="5.5" r="2.2" fill="#fff" opacity=".85"/>';
-  return `<svg class="robi srobi m-${mood}${cls ? ' ' + cls : ''}" data-mood="${mood}" viewBox="-6 -6 136 160" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><defs>
+  return `<svg class="robi srobi m-${mood}${act ? ' own' : ''}${cls ? ' ' + cls : ''}" data-mood="${mood}" viewBox="-6 -6 136 160" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><defs>
     <linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lt}"/><stop offset=".28" stop-color="${c}"/><stop offset="1" stop-color="${dk}"/></linearGradient>
     <linearGradient id="${g2}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d3079"/><stop offset="1" stop-color="#1b1d52"/></linearGradient></defs>
     <ellipse cx="60" cy="147" rx="46" ry="6.5" fill="#0b1c40" opacity=".3"/>
@@ -147,11 +158,25 @@ function scRobi(mood, cls){
     <g class="head">${covered || hk==='headphones' ? '' : hk==='cap' ? stick : stick + ball}
       <rect x="7" y="45" width="13" height="23" rx="6" fill="#8b90c9"/><rect x="100" y="45" width="13" height="23" rx="6" fill="#8b90c9"/>
       <rect x="15" y="23" width="90" height="67" rx="25" fill="url(#${g})"/><path d="M30 31 Q42 26.5 60 26.5" stroke="#fff" stroke-width="4.5" stroke-linecap="round" fill="none" opacity=".45"/>
-      <rect x="25" y="34" width="70" height="46" rx="18" fill="url(#${g2})"/><g class="p e-open"><g class="lids">${eye(45)}${eye(75)}</g></g>${joy(45)}${joy(75)}${shut(45)}${shut(75)}
-      <path class="p o-smile" d="M50 67 Q60 75 70 67" stroke="#7ff5ff" stroke-width="4" fill="none" stroke-linecap="round"/><path class="p o-open" d="M48 66 Q60 80 72 66 Q60 69.5 48 66Z" fill="#7ff5ff" stroke="#7ff5ff" stroke-width="3" stroke-linejoin="round"/>${on('o-hm') ? '<path class="p o-hm" d="M52 69 Q60 73 68 68" stroke="#7ff5ff" stroke-width="4" fill="none" stroke-linecap="round"/>' : ''}
-      <circle cx="33.5" cy="67" r="4.6" fill="#ff8fcf" opacity=".75"/><circle cx="86.5" cy="67" r="4.6" fill="#ff8fcf" opacity=".75"/>${robiFace(fk)}${robiHat(hk, p.color)}${hk==='cap' ? ball : hk==='headphones' ? stick + ball : ''}</g>
-    ${arm('a-re', 100, -157, 44)}${on('a-rt') ? `<g class="p a-rt"><path d="M99 103 L109 119 L84 92" stroke="${c}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="81" cy="89" r="9" fill="${lt}"/></g>` : ''}</svg>`;
+      <rect x="25" y="34" width="70" height="46" rx="18" fill="url(#${g2})"/>${on('e-open') ? `<g class="p e-open"><g class="lids">${eye(45)}${eye(75)}</g></g>` : ''}${joy(45)}${joy(75)}${shut(45)}${shut(75)}${eyes}
+      ${on('o-smile') ? '<path class="p o-smile" d="M50 67 Q60 75 70 67" stroke="#7ff5ff" stroke-width="4" fill="none" stroke-linecap="round"/>' : ''}${on('o-open') ? '<path class="p o-open" d="M48 66 Q60 80 72 66 Q60 69.5 48 66Z" fill="#7ff5ff" stroke="#7ff5ff" stroke-width="3" stroke-linejoin="round"/>' : ''}${on('o-hm') ? '<path class="p o-hm" d="M52 69 Q60 73 68 68" stroke="#7ff5ff" stroke-width="4" fill="none" stroke-linecap="round"/>' : ''}
+      ${mouths}<circle cx="33.5" cy="67" r="4.6" fill="#ff8fcf" opacity=".75"/><circle cx="86.5" cy="67" r="4.6" fill="#ff8fcf" opacity=".75"/>${robiFace(fk)}${robiHat(hk, p.color)}${hk==='cap' ? ball : hk==='headphones' ? stick + ball : ''}${sweat}</g>
+    ${arm('a-le', 20, 157, 44)}${arm('a-re', 100, -157, 44)}${on('a-rt') ? `<g class="p a-rt"><path d="M99 103 L109 119 L84 92" stroke="${c}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="81" cy="89" r="9" fill="${lt}"/></g>` : ''}</svg>`;
 }
+/* the picture on the card of "Robi says": the word's own, but for "Close your eyes!" (the word's shows them wide open) Robi's face with his eyes shut */
+function sceneSays(w){
+  if(!SCENE || w.en!=='eyes') return picOf(w);
+  return `<span class="spc"><svg class="pbg" viewBox="0 0 200 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${scTight(PIC_BACK.plain(scId('p')))}</svg>${scRobi('act', 'act-eyes').replace(/^<svg class="[^"]*" data-mood="\w+" viewBox="[^"]*"/, '<svg class="pfg" viewBox="0 -4 120 100"')}</span>`;
+}
+/* the small pictures on the buttons, drawn like the rest; with no scene the emoji they stand for. The thumb is one drawing: down, it is turned over */
+const SC_THUMB = '<path d="M9 28 Q9 25 12 25 H18 V50 H12 Q9 50 9 47Z" fill="#5b8cf0" stroke="#2a2a6e" stroke-width="3" stroke-linejoin="round"/><path d="M18 27 Q27 22 28 11 Q28.500 5 34 6 Q40 7.500 38.500 17 L37.500 23 H49 Q54.500 23.500 54 28.500 Q53.500 31.500 51 32.500 Q54.500 35 52.500 39 Q51.500 41 49 41.500 Q51 45 48 47.500 Q46.500 49 45 49 Q44.500 53 39 53 H28 Q22 53 18 49.500Z" fill="#ffd257" stroke="#2a2a6e" stroke-width="3" stroke-linejoin="round"/><path d="M42 32.500 H50 M41.500 41.500 H48.500 M40.500 49 H45" stroke="#c98a10" stroke-width="2.600" stroke-linecap="round" fill="none"/>';
+const SC_ICONS = {
+  hint: '<circle cx="30" cy="25" r="18" fill="#ffd257"/><path d="M21 38 H39 L37 45 H23Z" fill="#ffb52e"/><path d="M20 18 Q23 12 29 11.500" stroke="#fff6d8" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M25 42 L26 28 L30 32 L34 28 L35 42" stroke="#c98a10" stroke-width="2.600" stroke-linejoin="round" fill="none"/><rect x="22.500" y="44" width="15" height="6" rx="2.500" fill="#cfd6f5"/><rect x="24.500" y="50" width="11" height="6" rx="2.500" fill="#a4afe0"/>',
+  half: '<path d="M18 5 L33 34 M42 5 L27 34" stroke="#e3e8ff" stroke-width="6.500" stroke-linecap="round"/><circle cx="30" cy="29" r="3" fill="#7f8ad0"/><g fill="none" stroke="#ff7a6b" stroke-width="6"><ellipse cx="19" cy="45" rx="8" ry="9" transform="rotate(24 19 45)"/><ellipse cx="41" cy="45" rx="8" ry="9" transform="rotate(-24 41 45)"/></g>',
+  double: '<path d="M25 8 Q28 27 46 31 Q28 35 25 54 Q22 35 4 31 Q22 27 25 8Z" fill="currentColor"/><path d="M47 5 Q48.500 13 56 15 Q48.500 17 47 25 Q45.500 17 38 15 Q45.500 13 47 5Z" fill="currentColor"/>',
+  up: SC_THUMB, down: `<g transform="matrix(1 0 0 -1 0 60)">${SC_THUMB}</g>` };
+const scIcon = k => SCENE && hasKey(SC_ICONS, k) ? `<svg class="sci sci-${k}" viewBox="0 0 60 60" aria-hidden="true">${SC_ICONS[k]}</svg>` : '';
+const scGuard = e => SCENE && e==='🐙' && hasKey(WORD_ART, 'octopus') ? `<svg class="pcb" viewBox="8 14 184 178" aria-hidden="true">${scArt('octopus', e)}</svg>` : e;      // the goalkeeper
 /* what just happened: 'good' (a right answer) or 'try' (a mistake, a hint). Then back to the exercise's own mood */
 function sceneMood(kind, ms){
   if(!SCENE) return;
@@ -209,8 +234,8 @@ function sceneDraw(el){
   moon.innerHTML = look.moon ? look.moon(m) : `<defs><radialGradient id="${m}"><stop offset="0" stop-color="#fff4cf" stop-opacity=".95"/><stop offset=".42" stop-color="#ffe9b8" stop-opacity=".42"/><stop offset="1" stop-color="#ffe9b8" stop-opacity="0"/></radialGradient></defs><circle r="210" fill="url(#${m})"/><circle r="100" fill="#fff0c4"/><g fill="#f5dca0" opacity=".7"><circle cx="-50" cy="-42" r="15"/><circle cx="50" cy="-55" r="11"/><circle cx="-68" cy="20" r="9"/></g>`;
   moon.style.width = moon.style.height = mr*4.2 + 'px'; moon.dataset.r = mr*2.1; el.dataset.foot = q.foot; sceneMoon(el);
   front.innerHTML = `<defs>${G(c, hz - 30*k, hz + 90*k, look.far)}${G(d, hz + 10*k, hz + 190*k, look.mid)}${G(e, hz + 90*k, h, look.near)}</defs>
-    <path d="${scRidge(far, h)}" fill="url(#${c})"/><path d="${scRidge(mid, h)}" fill="url(#${d})"/>${crest(mid, 0, .6)}${look.mids ? look.mids(q) : ''}
-    <path d="${scRidge(near, h)}" fill="url(#${e})"/>${crest(near, 1, .45)}<path d="${scRidge(fg, h)}" fill="${look.fg}"/>${crest(fg, 2, .35)}${look.fgs ? look.fgs(q) : ''}`;
+    <path d="${scRidge(far, h)}" fill="url(#${c})"/><path d="${scRidge(mid, h)}" fill="url(#${d})"/>${crest(mid, 0, .6)}${look.mids ? `<g class="sc-mids">${look.mids(q)}</g>` : ''}
+    <path d="${scRidge(near, h)}" fill="url(#${e})"/>${crest(near, 1, .45)}<path d="${scRidge(fg, h)}" fill="${look.fg}"/>${crest(fg, 2, .35)}${look.fgs ? `<g class="sc-front">${look.fgs(q)}</g>` : ''}`;
   el.style.setProperty('--sk', k); el.style.setProperty('--hz', hz + 'px');
 }
 /* ---------- which landscape ----------
@@ -256,6 +281,9 @@ function sceneOver(o){
   box.append(...[...o.children].filter(e => e!==who && e!==foot && e!==old)); if(!end && old) who.append(old); who.classList.add('sc-who');
   if(old) old.outerHTML = end ? scRobi('cheer', 'sc-party') : nap ? scRobi('act', 'act-sleep') : scRobi('happy');
   if(nap) o.classList.add('sc-nap'); o.prepend(who); o.insertBefore(box, foot); if(o.contains(at)) at.focus();
+  if(end){      // more under the panel's edge: an arrow says so (.sc-below), until the child is there
+    const see = () => o.classList.toggle('sc-below', box.scrollHeight - box.scrollTop - box.clientHeight > 14);
+    box.addEventListener('scroll', see, { passive:true }); box.addEventListener('click', () => requestAnimationFrame(see)); new ResizeObserver(see).observe(box); requestAnimationFrame(see); }
 }
 /* ---------- a phone held sideways (the web only: the app stays upright) ----------
    The game is built upright: a phone, or a tablet that is not one, is told apart by the screen's short side. The card covers the game and touches nothing in it, so a lesson goes on from the same
