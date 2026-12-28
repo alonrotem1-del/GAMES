@@ -37,7 +37,9 @@ self.addEventListener('install', e => e.waitUntil((async () => {
   const beside = !!self.registration.active && await caches.has(CACHE);
   await keep(beside ? NEXT : CACHE, set, beside);
 })()));
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+/* with two windows of the game open, the version before (to robi-web-v12) deletes this version's files while it waits for them to close: they are saved again,
+   for the next opening (NEXT) */
+self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); caches.has(CACHE).then(has => has || fresh()).catch(() => {}); });
 /* messages of the page (core.js). 'switch': it has all its files, so a new version waiting may take over (its next opening is then the new one).
    Another window may still be loading: then the new version waits until they are closed. 'ready': after every opening */
 self.addEventListener('message', e => {
@@ -96,13 +98,15 @@ async function fresh(){
 }
 /* as a page of this version opens: the recordings an older version saved move to VOICES one by one (never two copies at once), its other
    files go, and recordings that this version's lists no longer name are deleted. Each list speaks for its own files only: English n-/s-, Hebrew h-.
-   Only this app's stores: the store web version (../play) lives on the same site with its own */
+   Only this app's stores: the store web version (../play) lives on the same site with its own. A newer version's store stays: it may be waiting for
+   another window to close */
+const nr = k => +(k.match(/-v(\d+)/) || [])[1];
 async function tidy(){
   const c = await caches.open(CACHE), v = await caches.open(VOICES);
   const names = async f => { const r = await c.match(f), m = r && (await r.text()).match(/["']?files["']?\s*:\s*\{([^}]*)\}/); return m && m[1].match(/[a-z0-9]+-[0-9a-f]+\.mp3/g) || []; };
   const en = await names('voice/index.js'), he = await names('voice/he.js');
   const sf = r => (new URL(r.url).pathname.match(VOICE_FILE) || [])[1], wanted = f => { const l = f[0] === 'h' ? he : en; return !l.length || l.includes(f); };
-  for(const k of (await caches.keys()).filter(k => ![CACHE, VOICES, NEXT].includes(k) && k.startsWith('robi-web-'))){
+  for(const k of (await caches.keys()).filter(k => ![CACHE, VOICES, NEXT].includes(k) && k.startsWith('robi-web-') && !(nr(k) > nr(CACHE)))){
     const old = await caches.open(k);
     for(const r of await old.keys()){ const f = sf(r); if(f && wanted(f) && !await v.match(r)) await v.put(r, await old.match(r)).catch(() => {}); await old.delete(r); }
     await caches.delete(k);
