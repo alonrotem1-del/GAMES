@@ -433,6 +433,9 @@ function pickVoices(){
   heVoice = vs.find(v=>/^(he|iw)/i.test(v.lang)) || null;
 }
 if('speechSynthesis' in window){ pickVoices(); speechSynthesis.onvoiceschanged = pickVoices; }
+/* a browser's own voice can be there and still say nothing: an iPad blocks one that was not started by a touch. It then never tells that it started:
+   devMute, and the line resolves 'mute' (speak goes back to the recording) */
+let devMute = false;
 function deviceSpeak(text, lang, rate){
   if(document.hidden) return Promise.resolve();
   if(NATIVE && CP.TextToSpeech){
@@ -448,8 +451,9 @@ function deviceSpeak(text, lang, rate){
       const u = new SpeechSynthesisUtterance(text);
       if(lang==='he'){ u.lang='he-IL'; if(heVoice) u.voice=heVoice; u.rate=1; }
       else { u.lang='en-US'; if(voice) u.voice=voice; u.rate = rate || (S?S.settings.rate:0.8); u.pitch=1.08; }
-      let fin=false; const end=()=>{ if(!fin){ fin=true; res(); } };
-      u.onend=end; u.onerror=end; setTimeout(end, 2500 + text.length*110);
+      let fin=false, on=false; const end=()=>{ if(!fin){ fin=true; res(); } }, mute=()=>{ if(!fin && !on){ fin=true; devMute=true; res('mute'); } };
+      u.onstart=()=>{ on=true; devMute=false; }; u.onend=end; u.onerror=e=>{ if(e && e.error==='not-allowed') mute(); end(); };
+      setTimeout(mute, 1800); setTimeout(end, 2500 + text.length*110);
       speechSynthesis.speak(u);
     }catch(e){ res(); }
   });
@@ -522,8 +526,9 @@ async function playVoice(text, rate, he, quick){
   const packs = he ? parts.areas : [sp];      // a Hebrew line may span areas (c, m1, d1...)
   // no voice of the device to say it instead (many computers, some phones): wait for the recording rather than say nothing.
   // Hebrew waits so only once for each file (with no device voice it was silent before): a slow or stuck download holds up one line, not every line
-  const noDev = !quick && (he ? !heVoice : NATIVE ? !!ttsError : !(window.speechSynthesis && (voice || (pickVoices(), voice))));
-  if((!noDev || he) && packs.some(id=>!VOICE.ready[id] && VOICE.waited[id] && (he || Date.now() - VOICE.waited[id] < 8000))){ packs.forEach(id=>voicePack(id).catch(()=>{})); return false; }   // still downloading: don't keep the child waiting
+  const noDev = !quick && (he ? !heVoice : NATIVE ? !!ttsError : devMute || !(window.speechSynthesis && (voice || (pickVoices(), voice))));
+  const got = !he && parts.every(p=>VOICE.bufs.has(sp + '|' + p.k));      // these words came meanwhile, though their file has not
+  if(!got && (!noDev || he) && packs.some(id=>!VOICE.ready[id] && VOICE.waited[id] && (he || Date.now() - VOICE.waited[id] < 8000))){ packs.forEach(id=>voicePack(id).catch(()=>{})); return false; }   // still downloading: don't keep the child waiting
   let bufs = null; const show = setTimeout(()=>{ if(my === VOICE.seq) voiceWaits(true); }, 450);      // the speaker shows that the sound is on its way
   try{ bufs = await Promise.race([ Promise.all(parts.map(p=>!he ? voiceClip(sp, p.k) : p.parts ? heStitch(ctx, p) : voiceClip(sp, p.whole, true))),
     wait(noDev ? 15000 : 2500).then(()=>null) ]); }catch(e){}
@@ -563,7 +568,8 @@ function speak(text, lang, rate, quick){
     return p.then(ok=>ok || dev(), dev);
   }
   const p = playVoice(text, rate || (S ? S.settings.rate : 0.8)), my = VOICE.seq;      // playVoice has already stopped the line before it
-  const dev = ()=>my === VOICE.seq ? deviceSpeak(text, lang, rate) : undefined;          // a newer line (or hush) came first: don't cut it with this one
+  const dev = ()=>my === VOICE.seq ? deviceSpeak(text, lang, rate).then(x=>{      // a newer line (or hush) came first: don't cut it with this one
+    if(x === 'mute' && my === VOICE.seq) return playVoice(text, rate || (S ? S.settings.rate : 0.8)).then(()=>{}, ()=>{}); }) : undefined;      // nothing was heard: wait for the recording after all
   return p.then(ok=>ok ? undefined : dev(), dev);
 }
 const say = (t,r) => speak(t,'en',r);
