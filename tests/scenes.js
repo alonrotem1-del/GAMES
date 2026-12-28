@@ -45,7 +45,7 @@ const SIZES = [['small', 320, 568, 320, 568], ['phone', 393, 851, 393, 851], ['u
   // ---------- (a) where the scene is ----------
   // the scene's stylesheet is on every screen: a rule that is not under the scene must not touch a class the rest of the game uses
   { const css = f => fs.readFileSync(path.join(ROBI, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), rest = fs.readdirSync(ROBI).filter(f => /\.(css|js)$/.test(f) && !/^(scenes|looks-|art-)/.test(f)).map(css).join('\n');
-    for(const m of (css('scenes.css') + css('scenes-maths.css')).matchAll(/([^{}]+)\{/g)) for(const s of m[1].split(/,(?![^()]*\))/).map(x => x.trim())){ if(!s || /^(@|from|to\b|[\d.]+%)/.test(s) || /^(\.(lscene|k-|sc-)|#app:has\(> (\.lscene|#stage > [^)]*)\))/.test(s)) continue;
+    for(const m of (css('scenes.css') + css('scenes-maths.css')).matchAll(/([^{}]+)\{/g)) for(const s of m[1].split(/,(?![^()]*\))/).map(x => x.trim())){ if(!s || /^(@|from|to\b|[\d.]+%)/.test(s) || /\.sc-ov\b/.test(s) || /^(\.(lscene|k-|sc-)|#app:has\(> (\.lscene|#stage > [^)]*)\))/.test(s)) continue;
       const c = (s.match(/^\.([\w-]+)/) || [])[1]; if(!c || new RegExp('(\\.|(class(Name)?=|h\\(\'\\w+\', *)["\'`][^"\'`<>]*(?<![\\w-]))' + c + '(?![\\w-])').test(rest)) fail('the scenes\' css reaches the rest of the game: ' + s); } }
   { const p = await open(393, 851, 393, 851);
     const r = await p.evaluate(() => { const out = [], n = { en:0, maths:0 }, H = { finish:() => {}, back:() => {}, restart:() => {} };

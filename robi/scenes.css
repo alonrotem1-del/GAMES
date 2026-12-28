@@ -150,7 +150,7 @@
 /* a story heard: its title and the speaker beside Robi, its question, three pictures */
 .k-eng~#stage>.hearcard{grid-area:2/2;align-self:center;flex-direction:column;justify-content:center;gap:6px;padding:8px 10px 14px} .k-eng~#stage .hearcard .shead{flex:none;gap:8px;padding:0} .k-eng~#stage .hearcard .stitle{font-size:min(28px,10px + var(--H)*.0145);line-height:1.12;text-wrap:balance} .k-eng~#stage .hearcard .sicon{font-size:min(44px,16px + var(--H)*.024)}
 .k-eng~#stage .hearcard .saybig{width:min(92px,40px + var(--H)*.038);height:min(92px,40px + var(--H)*.038);font-size:min(48px,20px + var(--H)*.024);margin:0;box-shadow:0 6px 0 var(--sun-deep)}
-.k-eng~#stage>.choices.hear{grid-template-columns:repeat(2,minmax(0,1fr))} .k-eng~#stage>.choices.hear .choice{padding:7px;font-size:64px} .k-eng~#stage>.choices.hear .choice:last-child{grid-column:1/-1;justify-self:center;width:calc(50% - var(--gc)/2)}
+.k-eng~#stage>.choices.hear{grid-template-columns:repeat(3,minmax(0,1fr));align-self:center;height:100%;max-height:min(236px,42vw)} .k-eng~#stage>.choices.hear .choice{padding:min(7px,1.4vw);font-size:64px} .k-eng~#stage>.choices.hear .choice:last-child{grid-column:auto;width:auto;justify-self:stretch}
 /* a story to read: Robi's line, the card, and the button always in view. A story longer than the card scrolls inside it (a soft edge shows there is more) */
 .k-eng~#stage>.story:not(.hearcard),.storyov.sc-ov .story{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:0 8px;align-self:center;max-height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:30px;padding:8px 12px 10px;box-shadow:0 8px 0 #e4d3b4,0 14px 20px rgba(9,30,60,.26);background-color:#fffaf0}
 .k-eng~#stage>.story:not(.hearcard,.mail),.storyov.sc-ov .story:not(.mail){background:linear-gradient(#fffaf0 40%,rgba(255,250,240,0)) 0 0/100% 40px no-repeat local,linear-gradient(rgba(255,250,240,0),#fffaf0 60%) 0 100%/100% 40px no-repeat local,linear-gradient(rgba(120,90,40,.3),rgba(120,90,40,0)) 0 0/100% 14px no-repeat scroll,linear-gradient(rgba(120,90,40,0),rgba(120,90,40,.3)) 0 100%/100% 14px no-repeat scroll,#fffaf0}
@@ -191,14 +191,14 @@
 @media (orientation:portrait) and (max-width:529px){ .k-eng~#stage>.mem{grid-template-columns:repeat(2,minmax(0,1fr));max-height:660px} .k-eng~#stage .mcard .front.txt{font-size:calc(var(--fs,22px)*1.2)} .k-eng~#stage .mcard .back{font-size:min(40px,20px + var(--H)*.02)} }
 /* a tablet upright: bigger words, bubbles and pictures */
 @media (orientation:portrait) and (min-width:530px){
-  .k-eng~#stage>.pond{--bub:134px} .k-eng~#stage>.choices.hear{grid-template-columns:repeat(3,minmax(0,1fr));align-self:center;height:100%;max-height:230px} .k-eng~#stage>.choices.hear .choice:last-child{grid-column:auto;width:auto;justify-self:stretch}
+  .k-eng~#stage>.pond{--bub:134px}
   .k-eng~#stage>.tiles.words .tile{height:min(96px,var(--H)*.105);font-size:min(46px,var(--H)*.05);padding:0 22px} .k-eng~#stage>.tslots.words .tslot{height:min(72px,var(--H)*.08);font-size:min(38px,var(--H)*.042)} .k-eng~#stage .tilehead .tpic{width:min(180px,var(--H)*.17);height:min(180px,var(--H)*.17)} .k-eng[data-x~=speak]~#stage .card .pic:has(.spc){min-height:104px} .k-eng~#stage>.mic{width:104px;height:104px;font-size:48px}
   .k-eng~#stage>.readme.sent,.k-eng~#stage .choices:is(.chat,.gapw) .choice.word{font-size:min(38px,20px + var(--H)*.018)} .k-eng~#stage .story:not(.hearcard) .sl,.storyov.sc-ov .sl{font-size:27px} .k-eng~#stage .mcard .front.txt{font-size:calc(var(--fs,22px)*1.4)}
 }
 @media (orientation:portrait) and (min-height:741px){ .k-eng[data-x~=story]~#stage:has(> .btn:last-child){padding-bottom:24px} }
-/* a short phone: the pictures of a story's question in one row */
+/* a short phone */
 @media (max-height:640px) and (orientation:portrait){
-  .k-eng~#stage{--gapy:9px;padding-bottom:12px} .k-eng~#stage>.choices.hear{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px} .k-eng~#stage>.choices.hear{align-self:center;height:100%;max-height:124px} .k-eng~#stage>.choices.hear .choice{min-height:88px;padding:5px;border-radius:20px} .k-eng~#stage>.choices.hear .choice:last-child{grid-column:auto;width:auto;justify-self:stretch} .k-eng~#stage .choices.hear .spc{border-radius:15px}
+  .k-eng~#stage{--gapy:9px;padding-bottom:12px} .k-eng~#stage>.choices.hear{gap:9px;max-height:124px} .k-eng~#stage>.choices.hear .choice{min-height:88px;padding:5px;border-radius:20px} .k-eng~#stage .choices.hear .spc{border-radius:15px}
   .k-eng[data-x~=chat][data-x~=ctx]~#stage>.saybig{width:72px;height:72px;margin:5px 12px} .k-eng:is([data-x~=intro],[data-x~=abcintro],[data-x~=placeintro],[data-x~=floor],[data-x~=speak])~#stage{--rw:min(34vw,96px)} .k-eng~#stage .card .pic:has(.spc){min-height:76px;margin-bottom:4px} .k-eng~#stage>.card{padding:6px 6px 10px}
   .k-eng~#stage>.dots{padding:4px 10px} .k-eng~#stage>.mic{width:84px;height:84px;font-size:40px}
   .k-eng~#stage>:is(.card,.simon,.story,.pitch,.pond){border-radius:24px} .k-eng~#stage :is(.card,.simon) .spc{border-radius:18px} .k-eng~#stage .mcard .f{border-radius:18px} .k-eng~#stage .mcard .spc{border-radius:13px} .k-eng~#stage :is(.tile,.tslot){border-radius:15px}
@@ -218,7 +218,7 @@
   .k-eng~#stage>.pond{--bub:min(132px,11vw)}
   .k-eng[data-x~=memory]~#stage{--qw:clamp(150px,17vw,220px)} .k-eng~#stage>.mem{height:auto;aspect-ratio:5/4;max-height:100%} .k-eng~#stage .mcard .front.txt{font-size:calc(var(--fs,22px)*1.45)} .k-eng~#stage .mcard .back{font-size:44px}
   .k-eng~#stage>.misses{width:100%;margin-bottom:calc(var(--rw)*.3);padding:12px 8px;font-size:min(22px,1.75vw)} .k-eng~#stage>.misses small{font-size:max(14px,min(16px,1.4vw))}
-  .k-eng~#stage>:is(.card,.simon){grid-row:1;grid-template-rows:minmax(0,1fr)} .k-eng~#stage .card .word{font-size:min(84px,var(--H)*.1)} .k-eng~#stage .card .he{font-size:min(34px,var(--H)*.045)} .k-eng~#stage .card .tr,.k-eng~#stage .card>.word:first-child~:is(.tr,.he){font-size:min(26px,var(--H)*.034)} .k-eng~#stage .bigpic.letter{font-size:min(120px,var(--H)*.145)} .k-eng~#stage .card :is(.pic,.pic:has(.spc)),.k-eng~#stage>.simon .pic{max-height:none} .k-eng[data-x~=abcintro]~#stage>.card{grid-template-rows:auto minmax(0,1fr) auto auto}
+  .k-eng~#stage>:is(.card,.simon){grid-row:1;grid-template-rows:minmax(0,1fr)} .k-eng~#stage .card .word{font-size:min(84px,var(--H)*.1)} .k-eng~#stage .card .he{font-size:min(34px,var(--H)*.045)} .k-eng~#stage .card .tr,.k-eng~#stage .card>.word:first-child~:is(.tr,.he){font-size:min(26px,var(--H)*.034)} .k-eng~#stage .bigpic.letter{font-size:min(120px,var(--H)*.145)} .k-eng~#stage .card .pic:has(.spc),.k-eng~#stage>.simon .pic{max-height:none} .k-eng[data-x~=abcintro]~#stage>.card{grid-template-rows:auto minmax(0,1fr) auto auto}
   .k-eng~#stage .card .saybig{width:min(112px,var(--H)*.13);height:min(112px,var(--H)*.13);font-size:min(52px,var(--H)*.06)}
   .k-eng~#stage>.dots{grid-row:2} .k-eng~#stage>.btn{grid-row:3;width:auto;font-size:28px} .k-eng~#stage>.mic{grid-row:2} .k-eng~#stage>.heard{grid-row:3} .k-eng~#stage>.skip{grid-row:4}
   .k-eng~#stage>.towercard .tower{zoom:2.2}
@@ -233,7 +233,7 @@
   .k-eng~#stage>.hearcard{grid-area:2/1/3/3;flex-direction:row;justify-content:space-between;padding:12px 18px 16px} .k-eng~#stage>.readme{grid-area:3/1/4/3;font-size:clamp(38px,var(--H)*.09,72px)} .k-eng~#stage>.readme.sent{font-size:clamp(22px,var(--H)*.046,36px)}
   .k-eng:is([data-x~=tf],[data-x~=chat])~#stage>:is(.saybig,.bigpic),.k-eng~#stage>.gpic{grid-area:4/2/5/3;margin:0;align-self:center;justify-self:center;width:100%;height:auto} .k-eng[data-x~=chat]~#stage>.saybig{width:clamp(84px,10vw,124px);height:clamp(84px,10vw,124px);margin:12px}
   .k-eng~#stage>:is(.reply,.ctxbtn){grid-area:5/2/6/3;font-size:min(24px,var(--H)*.033)} .k-eng[data-x~=read]~#stage>.ctxbtn{grid-row:4/6}
-  .k-eng~#stage>.choices.hear .choice{max-height:none}
+  .k-eng~#stage>.choices.hear{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none} .k-eng~#stage>.choices.hear .choice{max-height:none} .k-eng~#stage>.choices.hear .choice:last-child{grid-column:1/-1;justify-self:center;width:calc(50% - var(--gc)/2)}
   .k-eng~#stage>.story:not(.hearcard){grid-row:1} .k-eng~#stage .story:not(.hearcard) .sl{font-size:min(28px,var(--H)*.038);min-height:min(58px,var(--H)*.074)}
 }
 
