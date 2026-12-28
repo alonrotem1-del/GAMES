@@ -2219,12 +2219,12 @@ function enCard(en){
   if(en.kind==='place') return { subj:'en', node:en, sub:'אנגלית · המגדל של רובי', title:'המגדל של רובי', name:'המגדל של רובי', where:'אנגלית', chips:['🏢'] };      // no level, no test: a climb
   const u = unitOf(en), Pn = levelPath(en.lvl||1);
   if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', name:'מסע האותיות', where:'אנגלית · אותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
-  if(en.kind==='snd'){ const g = SND[en.group]; return { subj:'en', node:en, sub:'אנגלית · צלילים', title:g.name, name:g.name, where:'אנגלית · צלילים', chips:g.words.slice(0,3).map(w=>wordPic(WORDMAP.get(w))) }; }
+  if(en.kind==='snd'){ const g = SND[en.group]; return { subj:'en', node:en, sub:'אנגלית · צלילים', title:g.name, name:g.name, where:'אנגלית · צלילים', chips:g.words.slice(0,3).map(w=>WORDMAP.get(w).e), pic:WORDMAP.get(g.words[0]) }; }
   if(en.kind==='story'){ const t = STORIES[en.group]; return { subj:'en', node:en, sub:'אנגלית · סיפור', title:t.he, name:t.he, where:'אנגלית · סיפור', chips:[t.icon,'📜'] }; }      // level 3
   if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר '+wOf(u), name:'האתגר '+wOf(u), where:'אנגלית', chips:['🏆'] };      // (level 3's names are questions: wOf)
   const nth = Pn.filter(p=>p.unit===en.unit && p.kind==='learn').indexOf(en) + 1;
   return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, name:u.name, where:`אנגלית · שיעור ${nth}`,
-    chips: en.lvl===3 ? [u.icon,'💬'] : en.idx.slice(0,4).map(i=>wordPic(u.words[i])) };      // level 3's pictures are scenes and counts: the world's own icon
+    chips: en.lvl===3 ? [u.icon,'💬'] : en.idx.slice(0,4).map(i=>u.words[i].e), pic: en.lvl===3 ? null : u.words[en.idx[0]] };      // level 3's pictures are scenes and counts: the world's own icon
 }
 function mathCard(ma){
   if(ma.kind==='mmix') return { subj:'ma', node:ma, sub:'חשבון · חזרה', title:'תרגול מעורב', name:'תרגול מעורב', where:'חשבון · חזרה', chips:[ICON.review] };
@@ -2297,7 +2297,7 @@ function hub(quiet){
       ${typeof tourRun==='function' ? '<button class="tour-q" id="h-tour" type="button" aria-label="סיור עם רובי">?</button>' : ''}
     </div>
     ${!nx && !isFull() ? `<button class="go" id="h-free"><span class="gt"><small>סיימת את כל השלבים של המשחק החינמי!</small><b>אוספים כתרי זהב</b></span><span class="gw"><i>👑</i></span><span class="gp">${ICON.play}</span></button>` : ''}
-    ${nx ? `<button class="go" id="h-go"><span class="gt"><small>${goSub}</small><b>${goName}</b></span><span class="gw"><i>${nx.chips[0]}</i></span><span class="gp">${ICON.play}</span></button>` : ''}
+    ${nx ? `<button class="go" id="h-go"><span class="gt"><small>${goSub}</small><b>${goName}</b></span><span class="gw"><i>${nx.pic ? wordPic(nx.pic) : nx.chips[0]}</i></span><span class="gp">${ICON.play}</span></button>` : ''}
     <div class="doors">
       ${hubDoor('go-en', 'd-en', 'אנגלית', 'abc', enDone, enP.length)}
       ${hubDoor('go-ma', 'd-ma', 'חשבון', '123', mp.done, mp.total)}
