@@ -80,7 +80,7 @@
 @keyframes sc-run{0%,100%{transform:rotate(4deg)}25%{transform:rotate(4deg) translateY(-5px)}50%{transform:rotate(1deg)}75%{transform:rotate(1deg) translateY(-5px)}}
 
 /* ---------- where the feedback line goes: under the answers when the screen has room for it, else over the top bar ---------- */
-#app:has(> .lscene) .toast{bottom:auto;top:8px;transform:translateY(-160%);z-index:21;max-width:560px;margin-inline:auto;box-shadow:0 8px 22px rgba(9,20,60,.35)} #app:has(> .lscene) .toast.show{transform:none}
+#app:has(> .lscene) .toast{bottom:auto;top:8px;transform:translateY(-160%);z-index:21;max-width:560px;margin-inline:auto;border-radius:24px;font-size:20px;line-height:1.25;box-shadow:0 8px 22px rgba(9,20,60,.35)} #app:has(> .lscene) .toast.show{transform:none}
 @media (orientation:portrait) and (min-height:741px){
   .lscene~#stage:not(:has(.dock)){padding-bottom:98px}      /* the landscape's own strip: grass, flowers, the snail, and the room of the feedback line */
   .lscene~#stage:has(> .btn:last-child){padding-bottom:44px}      /* a card with its own button: no feedback line comes here */
@@ -112,6 +112,7 @@
    (a question about a story, with the way back to it). --rows: the stage's rows; the 1fr among them is the answers', which take the height that is
    left and share it. So nothing scrolls, from a 320 px phone to a tablet, but a story longer than its card.
    ========================================================= */
+.k-eng~#stage .bubble .en:not(.en-in){font-size:max(22px,1.22em);line-height:1.2}
 /* a word, a sentence or an answer to read: three rows of the same height */
 .k-eng~#stage .choices:is(.words,.gapw){--rh:min(112px,28px + var(--H)*.1);grid-template-columns:1fr;grid-auto-rows:minmax(48px,1fr);align-self:center;height:100%;max-height:calc(var(--n,3)*var(--rh) + (var(--n,3) - 1)*var(--gc))}
 .k-eng~#stage .choices:is(.words,.gapw):has(> :nth-child(4)){--n:4}
@@ -150,7 +151,7 @@
 /* a story heard: its title and the speaker beside Robi, its question, three pictures */
 .k-eng~#stage>.hearcard{grid-area:2/2;align-self:center;flex-direction:column;justify-content:center;gap:6px;padding:8px 10px 14px} .k-eng~#stage .hearcard .shead{flex:none;gap:8px;padding:0} .k-eng~#stage .hearcard .stitle{font-size:min(28px,10px + var(--H)*.0145);line-height:1.12;text-wrap:balance} .k-eng~#stage .hearcard .sicon{font-size:min(44px,16px + var(--H)*.024)}
 .k-eng~#stage .hearcard .saybig{width:min(92px,40px + var(--H)*.038);height:min(92px,40px + var(--H)*.038);font-size:min(48px,20px + var(--H)*.024);margin:0;box-shadow:0 6px 0 var(--sun-deep)}
-.k-eng~#stage>.choices.hear{grid-template-columns:repeat(3,minmax(0,1fr));align-self:center;height:100%;max-height:min(236px,42vw)} .k-eng~#stage>.choices.hear .choice{padding:min(7px,1.4vw);font-size:64px} .k-eng~#stage>.choices.hear .choice:last-child{grid-column:auto;width:auto;justify-self:stretch}
+.k-eng~#stage>.choices.hear{gap:min(14px,2vw);grid-template-columns:repeat(3,minmax(0,1fr));align-self:center;height:100%;max-height:min(236px,42vw)} .k-eng~#stage>.choices.hear .choice{padding:min(7px,1.4vw);font-size:64px} .k-eng~#stage>.choices.hear .choice:last-child{grid-column:auto;width:auto;justify-self:stretch}
 /* a story to read: Robi's line, the card, and the button always in view. A story longer than the card scrolls inside it (a soft edge shows there is more) */
 .k-eng~#stage>.story:not(.hearcard),.storyov.sc-ov .story{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:0 8px;align-self:center;max-height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:30px;padding:8px 12px 10px;box-shadow:0 8px 0 #e4d3b4,0 14px 20px rgba(9,30,60,.26);background-color:#fffaf0}
 .k-eng~#stage>.story:not(.hearcard,.mail),.storyov.sc-ov .story:not(.mail){background:linear-gradient(#fffaf0 40%,rgba(255,250,240,0)) 0 0/100% 40px no-repeat local,linear-gradient(rgba(255,250,240,0),#fffaf0 60%) 0 100%/100% 40px no-repeat local,linear-gradient(rgba(120,90,40,.3),rgba(120,90,40,0)) 0 0/100% 14px no-repeat scroll,linear-gradient(rgba(120,90,40,0),rgba(120,90,40,.3)) 0 100%/100% 14px no-repeat scroll,#fffaf0}
@@ -237,4 +238,38 @@
   .k-eng~#stage>.story:not(.hearcard){grid-row:1} .k-eng~#stage .story:not(.hearcard) .sl{font-size:min(28px,var(--H)*.038);min-height:min(58px,var(--H)*.074)}
 }
 
-@media (prefers-reduced-motion:reduce){ .sc-mv,.srobi,.srobi:not(.happy),.srobi.m-act:not(.happy),.srobi .lids{animation:none} .sc-moon{transition:none} .srobi .p,.srobi .head,.srobi .pup{transition:none} }
+/* ---------- around a lesson: the X's question, a story again, the break, the celebration (scenes.js sceneOver) ----------
+   The evening stays, the exercise steps aside. Robi, and one panel under him (sideways: beside him). A panel longer than the screen scrolls
+   inside itself, so the green button is always in view */
+.overlay.sc-ov{--ov:transparent;background:none;box-shadow:none;--rob:clamp(104px,var(--H)*.21,190px)}
+#app:has(> .overlay.sc-ov)>:is(#stage,.ltop,.pwbar),.overlay.sc-ov:has(~ .sc-ov){visibility:hidden;opacity:0;pointer-events:none}
+.overlay.sc-ov{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,auto) auto;align-content:center;justify-items:center;gap:0;overflow:hidden;padding-block:14px 16px}
+.sc-who{display:flex;align-items:flex-end;justify-content:center;gap:4px;margin:0 0 -4px;position:relative;z-index:1} .overlay.sc-ov .sc-who .srobi{width:auto;height:var(--rob);aspect-ratio:136/160;margin:0} .srobi.sc-party:not(.happy){animation:sc-dance 1.5s ease-in-out infinite;transform-origin:50% 92%}
+.sc-box{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,500px);min-height:0;max-height:100%;background:#fffaf0;color:var(--ink);border-radius:34px;box-shadow:0 8px 0 #e4d3b4,0 16px 24px rgba(9,30,60,.3);padding:24px 20px 26px}
+.overlay .sc-box>*{flex:none;margin-block:0} .overlay .sc-box h2{font-size:clamp(28px,20px + var(--H)*.014,38px)} .overlay .sc-box p{color:#4c4f8c}
+.sc-box>.row:last-child{display:grid;grid-template-columns:minmax(0,340px);justify-content:center;gap:14px;width:100%;margin-top:6px} .sc-box>.row:last-child .btn{width:100%;justify-content:center;min-height:56px} .sc-ov .sc-box .btn-ghost{background:#efe4cf;color:var(--ink);box-shadow:0 5px 0 #d9c7a4;font-size:21px;padding-block:12px}
+.sc-ov.sc-nap .btn-sun{background:var(--mint);color:var(--on-mint);box-shadow:0 6px 0 var(--mint-deep)}
+/* the celebration: a night-blue panel, so the stars shine */
+.celebrate .sc-box{--pb:#1f2178;justify-content:flex-start;gap:min(12px,var(--H)*.013);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;color:var(--fg);padding:min(22px,var(--H)*.026) 16px min(24px,var(--H)*.028);box-shadow:inset 0 0 0 3px rgba(255,255,255,.2),0 14px 24px rgba(9,20,60,.35);
+  background:linear-gradient(var(--pb) 40%,rgba(31,33,120,0)) 0 0/100% 44px no-repeat local,linear-gradient(rgba(31,33,120,0),var(--pb) 60%) 0 100%/100% 44px no-repeat local,linear-gradient(rgba(6,7,44,.6),rgba(6,7,44,0)) 0 0/100% 16px no-repeat scroll,linear-gradient(rgba(6,7,44,0),rgba(6,7,44,.6)) 0 100%/100% 18px no-repeat scroll,var(--pb)}
+.celebrate .sc-box::-webkit-scrollbar,.sc-ov .story::-webkit-scrollbar{display:none}
+.celebrate .sc-box .perfect{text-wrap:balance} .overlay.celebrate .sc-box p{color:#dfe0ff} .overlay.celebrate .sc-box :is(.opened,.cele-tip){color:#fff}
+.celebrate .sc-box .stars{font-size:clamp(34px,18px + var(--H)*.028,52px);line-height:1.1} .celebrate .sc-box .rating{font-size:clamp(40px,22px + var(--H)*.03,60px)} .celebrate .sc-box .rating i:not(.on){color:#7f84d8}
+.sc-ov .chips{gap:10px} .sc-ov .chip{min-height:48px;background:#fffaf0;box-shadow:0 4px 0 #d9c7a4;padding:6px 16px}
+.overlay.sc-ov .celefoot{position:static;background:none;margin:0;padding:16px 0 0;width:min(100%,500px);gap:12px;justify-self:center} .sc-ov .celefoot .btn{min-height:58px} .overlay.sc-ov .celefoot #cont:only-of-type{width:100%;font-size:27px}
+.overlay.sc-ov .gift-tip:not(.tour-wait){background:#1f2178;color:#fff;border-radius:20px;padding:8px 14px}
+.overlay.storyov.sc-ov{--rob:clamp(80px,var(--H)*.13,140px)} .storyov.sc-ov .story{width:min(100%,560px);justify-self:center} .overlay.storyov.sc-ov>.btn{width:min(100%,560px);max-width:none;min-height:58px;margin-top:18px}
+@media (max-height:640px){ .overlay.sc-ov{--rob:clamp(88px,var(--H)*.18,104px)} .overlay.sc-ov{padding-block:8px 12px} .storyov.sc-ov>.sc-who{display:none} .sc-box{border-radius:26px;padding:16px 16px 20px;gap:9px} .overlay.sc-ov .celefoot{padding-top:12px} }
+@media (orientation:landscape) and (min-width:640px){
+  .overlay.sc-ov,.overlay.storyov.sc-ov{--rob:min(26vw,var(--H)*.5,400px);grid-template-columns:min(34vw,420px) minmax(0,1fr);grid-template-rows:1fr minmax(0,max-content) max-content 1fr;align-content:stretch;column-gap:clamp(14px,3vw,44px);padding:20px var(--padx) clamp(16px,var(--H)*.05,40px)}
+  .sc-who{grid-area:1/1/-1/2;align-self:end;margin:0} .sc-box,.sc-ov>.story{grid-area:2/2} .overlay.sc-ov .celefoot,.sc-ov.storyov>.btn{grid-area:3/2} .sc-box,.overlay.sc-ov .celefoot{width:min(100%,600px)} .sc-box{padding:clamp(18px,var(--H)*.04,34px) 30px}
+  .sc-ov:not(.celebrate)>.sc-box{padding:36px 30px 40px;gap:16px} .overlay .sc-box h2{font-size:min(42px,var(--H)*.054)} .overlay .sc-box p{font-size:min(23px,var(--H)*.03)} .sc-ov.storyov .story{width:min(100%,640px)}
+}
+
+/* ---------- a phone on its side: the card that asks to turn it (scenes.js sceneTurn) ---------- */
+.sc-turn{position:fixed;inset:0;z-index:2147483000;overflow:hidden;direction:rtl;display:flex;align-items:center;justify-content:center;gap:clamp(18px,6vw,60px);padding:10px max(20px,env(safe-area-inset-right,0px)) 10px max(20px,env(safe-area-inset-left,0px));color:#fff;text-align:center;background:linear-gradient(#17196b,#5b3f9f 48%,#f08d86 76%)}
+.sc-turn .sc-tl{position:absolute;inset:0;width:100%;height:100%} .sc-turn .srobi{position:relative;height:min(78vh,300px);width:auto;aspect-ratio:136/160;flex:none}
+.sc-tt{position:relative;background:#fffaf0;color:var(--ink);border-radius:32px;box-shadow:0 8px 0 #e4d3b4,0 14px 22px rgba(9,30,60,.3);padding:14px 30px 20px;max-width:400px} .sc-tt h2{font-family:var(--display);font-size:min(30px,4.5vw);line-height:1.2;white-space:nowrap} .sc-tt p{font-size:min(19px,3.1vw);text-wrap:balance;margin-top:4px;color:#4c4f8c} .sc-ph{width:116px;height:116px;display:block;margin:0 auto 4px;background:#1f2178;border-radius:50%;padding:6px}
+.sc-pt{transform-origin:60px 64px;transform-box:view-box;animation:sc-turn 3.6s cubic-bezier(.5,0,.3,1) infinite} @keyframes sc-turn{0%,18%{transform:rotate(-90deg)}48%,92%{transform:none}100%{transform:none}}
+
+@media (prefers-reduced-motion:reduce){ .sc-mv,.sc-pt,.srobi,.srobi:not(.happy),.srobi.sc-party:not(.happy),.srobi.m-act:not(.happy),.srobi .lids{animation:none} .sc-moon{transition:none} .srobi .p,.srobi .head,.srobi .pup{transition:none} }

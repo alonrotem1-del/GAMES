@@ -111,16 +111,18 @@ const SC_MOOD = { listen:'listen', kick:'listen', bubbles:'listen', letterListen
 let scMoodT = 0;
 function sceneRobi(){
   if(!SCENE) return '';
-  const p = S || {}, c = (COLORS[p.color] || COLORS.blue)[0], dk = scMix(c, '#0d1f6e', .3), lt = scMix(c, '#ffffff', .36), hk = p.hat || 'none', fk = p.face || 'none', g = scId('r'), g2 = scId('r');
   requestAnimationFrame(() => sceneMoon());      // once this exercise is laid out
   const it = L && L.items[L.i], sc = document.querySelector('#app > .lscene'); if(sc && it) sc.dataset.x = it.t + (it.tf ? ' tf' : '') + (it.ctx!=null ? ' ctx' : '');      // which exercise is on: its layout (scenes.css)
-  const mood = it && SC_MOOD[it.t.replace(/4$/, '')] || 'happy', act = mood==='act' ? ` act-${String(it.w.en).replace(/\W/g, '')}` : '';
+  const mood = it && SC_MOOD[it.t.replace(/4$/, '')] || 'happy'; return scRobi(mood, mood==='act' ? `act-${String(it.w.en).replace(/\W/g, '')}` : '');
+}
+function scRobi(mood, cls){
+  const p = S || {}, c = (COLORS[p.color] || COLORS.blue)[0], dk = scMix(c, '#0d1f6e', .3), lt = scMix(c, '#ffffff', .36), hk = p.hat || 'none', fk = p.face || 'none', g = scId('r'), g2 = scId('r');
   const arm = (cls, x, a, len) => `<g class="p ${cls}"><g transform="rotate(${a} ${x} 101)"><rect x="${x-8}" y="95" width="16" height="${len}" rx="8" fill="${c}"/><circle cx="${x}" cy="${95+len-6}" r="9.5" fill="${lt}"/></g></g>`;
   const down = (cls, x) => `<g class="p ${cls}"><rect x="${x-8}" y="95" width="16" height="34" rx="8" fill="${c}"/><circle cx="${x}" cy="126" r="8.8" fill="${lt}"/></g>`;
   const eye = x => `<ellipse cx="${x}" cy="54" rx="8.4" ry="9" fill="#7ff5ff"/><g class="pup"><ellipse cx="${x}" cy="54" rx="4.1" ry="4.8" fill="#1c7fa6" opacity=".55"/><circle cx="${x+1.8}" cy="51" r="2.7" fill="#fff"/></g>`, arc = (cls, y) => x => `<path class="p ${cls}" d="M${x-8} ${y[0]} Q${x} ${y[1]} ${x+8} ${y[0]}" stroke="#7ff5ff" stroke-width="5" stroke-linecap="round" fill="none"/>`, joy = arc('e-joy', [57, 44]), shut = arc('e-shut', [52, 62]);
   const covered = ['tophat','helmet','grad','rocket','crown'].includes(hk);      // as robiSVG (core.js): these sit where the antenna is
   const stick = '<line x1="60" y1="10" x2="60" y2="26" stroke="#cfd3ff" stroke-width="4" stroke-linecap="round"/>', ball = '<circle cx="60" cy="8" r="13" fill="#ffc93c" opacity=".22"/><circle cx="60" cy="8" r="7.5" fill="#ffc93c"/><circle cx="57.5" cy="5.5" r="2.2" fill="#fff" opacity=".85"/>';
-  return `<svg class="robi srobi m-${mood}${act}" data-mood="${mood}" viewBox="-6 -6 136 160" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><defs>
+  return `<svg class="robi srobi m-${mood}${cls ? ' ' + cls : ''}" data-mood="${mood}" viewBox="-6 -6 136 160" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><defs>
     <linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${lt}"/><stop offset=".28" stop-color="${c}"/><stop offset="1" stop-color="${dk}"/></linearGradient>
     <linearGradient id="${g2}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d3079"/><stop offset="1" stop-color="#1b1d52"/></linearGradient></defs>
     <ellipse cx="60" cy="147" rx="46" ry="6.5" fill="#0b1c40" opacity=".3"/>
@@ -169,10 +171,10 @@ const scStar4 = (x, y, r, op) => `<path d="M${x} ${y-r} Q${x+r*.16} ${y-r*.16} $
 const scStars = (w, h, n, seed) => [...Array(n)].map((_, i) => { const x = +(scRnd(i+seed)*w).toFixed(1), y = +(scRnd(i*3+seed+9)*h).toFixed(1); return i%6===5 ? scStar4(x, y, 4+scRnd(i)*3, .75) : `<circle cx="${x}" cy="${y}" r="${(.8+scRnd(i*7+seed)*1.1).toFixed(2)}" fill="#fff" opacity="${(.45+scRnd(i*5)*.4).toFixed(2)}"/>`; }).join('');
 /* the moon stands behind Robi's head: his place is a little different in each exercise, and the moon slides after him behind the hills */
 function sceneMoon(el){
-  el = el || document.querySelector('#app > .lscene'); const m = el && el.children[1], r = document.querySelector('#stage .srobi'), b = r && r.getBoundingClientRect();
+  el = el || document.querySelector('#app > .lscene'); const over = [...document.querySelectorAll('#app > .sc-ov')].pop(), m = el && el.children[1], r = (over || document).querySelector(over ? '.srobi' : '#stage .srobi'), b = r && r.getBoundingClientRect();
   if(!m || !+m.dataset.r || !b || !b.width) return;
   const o = el.getBoundingClientRect(), rh = 160*Math.min(b.width/136, b.height/160);
-  if(Math.abs(b.bottom - o.top - rh*.05 - el.dataset.foot) > o.height*.22) return sceneDraw(el);      // he stands somewhere else altogether (sideways: a worked example, then a sum): the hills with him
+  if(!over && Math.abs(b.bottom - o.top - rh*.05 - el.dataset.foot) > o.height*.22) return sceneDraw(el);      // he stands somewhere else altogether (sideways: a worked example, then a sum): the hills with him
   m.style.transform = `translate(${Math.round(b.left + b.width/2 - o.left - m.dataset.r)}px,${Math.round(b.bottom - o.top - rh*.7 - m.dataset.r)}px)`;
 }
 function sceneDraw(el){
@@ -226,3 +228,37 @@ function lessonScene(node){
   SCENE = { look:id, kind: maths ? 'maths' : 'eng' };
   new ResizeObserver(() => { if(el.isConnected && SCENE) sceneDraw(el); }).observe(el);      // the first call comes once the first exercise is laid out: Robi's place is known
 }
+
+/* ---------- around a lesson: the question at the X, a story opened again, the break, the celebration ----------
+   core.js and english-levels.js open them over the lesson. In a scene the evening stays and the exercise makes room: .sc-ov is their look
+   (scenes.css), what they say goes into one panel (.sc-box) with the buttons in view, and this Robi stands by it: a wave at the X, asleep
+   at the break (his battery), a dance at the end. They are changed as they come in, before they are painted */
+function sceneOver(o){
+  const end = o.matches('.celebrate'), nap = !end && !!o.querySelector('#bye');
+  if(!end && !nap && !o.matches('.exitov,.storyov')) return;
+  o.classList.add('sc-ov'); requestAnimationFrame(() => sceneMoon()); if(o.matches('.storyov')) return o.prepend(h('div', 'row sc-who', scRobi('listen')));      // a story again: he listens
+  const who = end ? o.firstElementChild : h('div', 'row'), old = o.querySelector(end ? ':scope > .row .robi' : ':scope > .robi'), foot = end ? o.querySelector('.celefoot') : null, box = h('div', 'sc-box'), at = document.activeElement;
+  box.append(...[...o.children].filter(e => e!==who && e!==foot && e!==old)); if(!end && old) who.append(old); who.classList.add('sc-who');
+  if(old) old.outerHTML = end ? scRobi('cheer', 'sc-party') : nap ? scRobi('act', 'act-sleep') : scRobi('happy');
+  if(nap) o.classList.add('sc-nap'); o.prepend(who); o.insertBefore(box, foot); if(o.contains(at)) at.focus();
+}
+/* ---------- a phone held sideways (the web only: the app stays upright) ----------
+   The game is built upright: a phone, or a tablet that is not one, is told apart by the screen's short side. The card covers the game and touches nothing in it, so a lesson goes on from the same
+   place. A form of the parents' (their gate, their zone) is never covered */
+const scSide = !NATIVE && window.matchMedia && Math.min(screen.width, screen.height) < 500 ? matchMedia('(orientation:landscape) and (max-height:499px) and (min-width:520px)') : null;      // (520: an upright phone with its keyboard open is wide and low too)
+let scTurnEl = null;
+function sceneTurn(){
+  const on = !!scSide && scSide.matches && !app.querySelector('.parents,.gate'); if(on===!!scTurnEl) return;
+  if(!on){ scTurnEl.remove(); scTurnEl = null; return; }
+  scTurnEl = h('div', 'sc-turn', `<svg class="sc-tl" viewBox="0 0 844 390" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${scStars(844, 230, 40, 5)}<path d="${scRidge([[-10,262],[150,232],[330,268],[520,236],[700,266],[854,240]], 392)}" fill="#6a55b4"/><path d="${scRidge([[-10,300],[170,318],[380,290],[600,322],[854,296]], 392)}" fill="#3f9d78"/><path d="${scRidge([[-10,346],[220,330],[460,352],[680,332],[854,348]], 392)}" fill="#1d6d57"/></svg>
+    ${scRobi('happy')}<div class="sc-tt"><svg class="sc-ph" viewBox="0 0 120 120" aria-hidden="true"><path d="M20 38 A46 46 0 0 1 82 19" stroke="#ffd257" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M76 6 L92 23 L70 32Z" fill="#ffd257" stroke="#ffd257" stroke-width="4" stroke-linejoin="round"/><g class="sc-pt"><rect x="38" y="24" width="44" height="80" rx="10" fill="#fffaf0"/><rect x="43" y="33" width="34" height="58" rx="4" fill="#5b8cf0"/><circle cx="60" cy="97.5" r="3" fill="#b9a98a"/><circle cx="60" cy="58" r="10" fill="#ffd257"/><path d="M43 78 Q60 66 77 78 V87 Q77 91 73 91 H47 Q43 91 43 87Z" fill="#38d88f"/></g></svg>
+    <h2>מסובבים את הטלפון</h2><p>וממשיכים בדיוק מאותו המקום</p></div>`);
+  scTurnEl.setAttribute('role', 'alert'); document.body.append(scTurnEl);
+}
+/* what opens and closes in the game's page */
+new MutationObserver(list => { try {
+  const sc = SCENE && document.querySelector('#app > .lscene');
+  if(sc) for(const m of list){ m.addedNodes.forEach(o => { if(o.classList && o.classList.contains('overlay') && !o.classList.contains('sc-ov')) sceneOver(o); }); if([...m.removedNodes].some(o => o.classList && o.classList.contains('sc-ov'))) sceneMoon(); }
+  if(scSide) sceneTurn();
+} catch(e){ console.warn(e); } }).observe(app, { childList:true });
+if(scSide){ if(scSide.addEventListener) scSide.addEventListener('change', sceneTurn); else scSide.addListener(sceneTurn); sceneTurn(); }
