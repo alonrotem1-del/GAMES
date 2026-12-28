@@ -148,8 +148,8 @@ function sceneMaths(st, p, input, cb){
   if(pad) pad.querySelectorAll('.key').forEach(b => { const k = b.textContent;      // the light keypad's order (scenes-maths.css draws it five in a row): 0 after 9
     b.style.order = !k ? 13 : k==='⌫' ? 11 : k==='.' ? 12 : +k || 10;
     if(k==='⌫'){ b.classList.add('del'); b.setAttribute('aria-label', 'מחיקה'); b.innerHTML = '<svg viewBox="0 0 34 26" aria-hidden="true"><path d="M11 3 H29 Q32 3 32 6 V20 Q32 23 29 23 H11 L2 13Z M16 9 L25 17 M25 9 L16 17" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span hidden>⌫</span>'; } });
-  const ch = st.querySelector(':scope > .choices:not(.words,.pics,.cmp3)');      // the longest word of the answers sets the size of their letters (a date: "5 בספטמבר")
-  if(ch) ch.style.setProperty('--ln', Math.max(1, ...[...ch.querySelectorAll('.choice')].flatMap(b => { const t = b.textContent.trim(); return [...t.split(/\s+/).map(w => w.length), t.length < 12 ? t.length*.78 : 0]; })));
+  const ch = st.querySelector(':scope > .choices:not(.words,.pics,.cmp3),:scope > .pitch');      // the longest word of the answers sets the size of their letters (a date: "5 בספטמבר")
+  if(ch) ch.style.setProperty('--ln', Math.max(1, ...[...ch.querySelectorAll('.choice,.target')].flatMap(b => { const t = b.textContent.trim(); return [...t.split(/\s+|-/).map(w => w.length), ch.matches('.choices') && t.length < 12 ? t.length*.78 : 0]; })));
   const vis = st.querySelector(':scope > .mvis:not(.colcard)'), box = st.querySelector('.dock .mfields'), line = st.querySelector('.bubble'), colv = vis && vis.querySelector('.colv .qb');
   let ex = st.querySelector(':scope > .mexpr'), mat = null;
   if(vis){ mathPic(vis); dotsFit(vis); boxPic(vis); }

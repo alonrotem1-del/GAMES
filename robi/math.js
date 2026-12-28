@@ -1309,10 +1309,11 @@ function solStart(p){
   return (k<0 ? lines : lines.slice(0,k)).slice(0,4);      // (a long division has eight: its first steps are enough)
 }
 /* the lines take only the room there is above the keypad (or with all the answers in view): the last ones go until they fit. An exercise written
-   as a sum may move up to the top of the screen, over "כמה זה?"; one that is told in the question stays under its question */
+   as a sum may move up to the top of the screen, over "כמה זה?"; one that is told in the question stays under its question. On a tablet held
+   sideways the keypad stands beside it, and takes no height */
 function startFit(st, start, sum){
-  const dock = st.querySelector('.dock'), low = dock ? start : st.lastElementChild, y = e => e.offsetTop - (e.offsetParent===st ? 0 : st.offsetTop);
-  const over = () => y(low) + low.offsetHeight + 14 - (st.clientHeight - (dock ? dock.offsetHeight : 0)), spare = sum ? Math.max(0, y(sum) - 4) : 0;
+  const beside = (a, b) => a.right < b.left || b.right < a.left, d = st.querySelector('.dock'), dock = d && !beside(d.getBoundingClientRect(), start.getBoundingClientRect()) ? d : null, low = d ? start : st.lastElementChild, y = e => e.offsetTop - (e.offsetParent===st ? 0 : st.offsetTop);
+  const foot = Math.min(14, parseFloat(getComputedStyle(st).paddingBottom)), over = () => y(low) + low.offsetHeight + foot - (st.clientHeight - (dock ? dock.offsetHeight : 0)), spare = sum ? Math.max(0, y(sum) - 4) : 0;
   while(over() > spare){ const l = start.querySelectorAll('.sl'); if(l.length<2){ start.remove(); return; } l[l.length-1].remove(); }
   st.scrollTop = Math.max(0, over());
 }
