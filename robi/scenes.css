@@ -65,29 +65,29 @@
 
 /* ---------- Robi's moods: the arms, eyes and mouths he may need are in the drawing, the mood shows its own ---------- */
 /* he takes a pose at once, and only the whole drawing moves: a part that moves inside a drawing is painted again in every frame. His blink is one frame shut and one open (scWink) */
-.srobi .p{opacity:0} .srobi .head{transform-origin:60px 90px} .srobi .lids{transform-origin:60px 54px} .srobi .lids.wink{transform:scaleY(.12)}
+.srobi .p{display:none} .srobi .head{transform-origin:60px 90px} .srobi .lids{transform-origin:60px 54px} .srobi .lids.wink{transform:scaleY(.12)}
 .srobi:not(.happy){animation:sc-breathe 5.5s ease-in-out infinite}
 .srobi.m-help:not(.happy){animation:sc-nod .5s ease-out,sc-breathe 5.5s ease-in-out .5s infinite}
 .lscene~#stage .tower .robi *{animation:none}      /* the small one that climbs the tower */
 @keyframes sc-nod{0%{transform:translateY(0) scale(1)}35%{transform:translateY(2%) scale(1.03,.96)}100%{transform:translateY(0) scale(1)}}
 @keyframes sc-breathe{50%{transform:translateY(-3px)}}
-.m-listen .a-l0,.m-listen .a-re,.m-listen .e-open,.m-listen .o-smile,.m-think .a-l0,.m-think .a-rt,.m-think .e-open,.m-think .o-hm,.m-happy .a-lw,.m-happy .a-r0,.m-happy .e-open,.m-happy .o-open,.m-cheer .a-lw,.m-cheer .a-rw,.m-cheer .e-joy,.m-cheer .o-open,.m-help .a-lh,.m-help .a-r0,.m-help .e-open,.m-help .o-smile,.m-act .a-lw,.m-act .a-rw,.m-act .e-joy,.m-act .o-open{opacity:1}
+.m-listen .a-l0,.m-listen .a-re,.m-listen .e-open,.m-listen .o-smile,.m-think .a-l0,.m-think .a-rt,.m-think .e-open,.m-think .o-hm,.m-happy .a-lw,.m-happy .a-r0,.m-happy .e-open,.m-happy .o-open,.m-cheer .a-lw,.m-cheer .a-rw,.m-cheer .e-joy,.m-cheer .o-open,.m-help .a-lh,.m-help .a-r0,.m-help .e-open,.m-help .o-smile,.m-act .a-lw,.m-act .a-rw,.m-act .e-joy,.m-act .o-open{display:inline}
 .m-listen .head{transform:rotate(5deg)} .m-think .head{transform:rotate(-4deg)} .m-think .pup{transform:translate(-2.4px,-3px)} .m-help .head{transform:rotate(-5deg)} .m-help .pup{transform:translate(-2.6px,1px)}
 /* "Robi says": he does it himself. The dance is for every word that has no move of its own here (act-<the word>) */
 .srobi.m-act:not(.happy){animation:sc-dance 1.1s ease-in-out infinite;transform-origin:50% 92%}
 .srobi.act-jump:not(.happy){animation-name:sc-jump} .srobi.act-run:not(.happy){animation:sc-run .5s linear infinite}
-.act-sleep .p,.act-eyes .p{opacity:0!important} .act-sleep .a-l0,.act-sleep .a-r0,.act-sleep .e-shut,.act-sleep .o-smile,.act-eyes .a-l0,.act-eyes .a-r0,.act-eyes .e-shut,.act-eyes .o-smile{opacity:1!important}
+.act-sleep .p,.act-eyes .p{display:none!important} .act-sleep .a-l0,.act-sleep .a-r0,.act-sleep .e-shut,.act-sleep .o-smile,.act-eyes .a-l0,.act-eyes .a-r0,.act-eyes .e-shut,.act-eyes .o-smile{display:inline!important}
 .srobi.act-sleep:not(.happy),.srobi.act-eyes:not(.happy){animation:sc-breathe 3.2s ease-in-out infinite} .act-sleep .head{transform:rotate(9deg)}
 @keyframes sc-dance{0%,100%{transform:rotate(-6deg)}25%{transform:translateY(-7px)}50%{transform:rotate(6deg)}75%{transform:translateY(-7px)}}
 @keyframes sc-jump{0%,55%,100%{transform:none}10%,45%{transform:scale(1.05,.93)}27%{transform:translateY(-13%)}}
 @keyframes sc-run{0%,100%{transform:rotate(4deg)}25%{transform:rotate(4deg) translateY(-5px)}50%{transform:rotate(1deg)}75%{transform:rotate(1deg) translateY(-5px)}}
 
 /* ---------- where the feedback line goes: under the answers when the screen has room for it, else over the top bar ---------- */
-#app:has(> .lscene) .toast{bottom:auto;top:8px;transform:translateY(-160%);z-index:21;max-width:560px;margin-inline:auto;border-radius:24px;font-size:20px;line-height:1.25;box-shadow:0 8px 22px rgba(9,20,60,.35)} #app:has(> .lscene) .toast.show{transform:none}
+.lscene~#stage~.toast{bottom:auto;top:8px;transform:translateY(-160%);z-index:21;max-width:560px;margin-inline:auto;border-radius:24px;font-size:20px;line-height:1.25;box-shadow:0 8px 22px rgba(9,20,60,.35)} .lscene~#stage~.toast.show{transform:none}
 @media (orientation:portrait) and (min-height:741px){
   .lscene~#stage:not(:has(.dock)){padding-bottom:98px}      /* the landscape's own strip: grass, flowers, the snail, and the room of the feedback line */
   .lscene~#stage:has(> .btn:last-child){padding-bottom:44px}      /* a card with its own button: no feedback line comes here */
-  #app:has(> .lscene):not(:has(.dock)) .toast{top:auto;bottom:14px;transform:translateY(160%)} #app:has(> .lscene):not(:has(.dock)) .toast.show{transform:none}
+  .lscene~#stage:not(:has(.dock))~.toast{top:auto;bottom:14px;transform:translateY(160%)} .lscene~#stage:not(:has(.dock))~.toast.show{transform:none}
 }
 /* a short phone */
 @media (max-height:640px){
@@ -107,7 +107,7 @@
   .k-maths~#stage>:not(.prompt):not(.saybig):not(.bigpic):not(.tilehead){grid-column:3;margin-inline-start:clamp(6px,1.6vw,26px)}
   .lscene~#stage>.choices .choice:has(.spc){max-height:none} .lscene~#stage .choice.word{font-size:min(50px,var(--H)*.066)}
   .lscene~#stage>.excard{grid-row:1/3}
-  #app:has(> .lscene):not(:has(> .k-maths)) .toast{top:64px;left:auto;right:var(--padx);width:min(480px,40vw);margin:0}      /* in the sky over Robi: never over an answer */
+  .lscene.k-eng~#stage~.toast{top:64px;left:auto;right:var(--padx);width:min(480px,40vw);margin:0}      /* in the sky over Robi: never over an answer */
 }
 
 /* =========================================================
