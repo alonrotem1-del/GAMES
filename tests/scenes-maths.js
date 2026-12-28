@@ -1,18 +1,20 @@
 /* The look of a maths lesson (robi/scenes-maths.js, scenes-maths.css, looks-maths.js): every skill of grades 1-6, levels 1-3, on eight screens.
    (a) an exercise as it opens, with its hint, with its solution, the worked example before it and the half-solved start after it: every part is in
-       view without scrolling (the few that may scroll, on the smallest phone, are listed in LONG), nothing off the side, no part over another,
-       nothing cut inside its card, keys and answers at least 44 px
+       view without scrolling (but a long example or solution on a short phone), nothing off the side, no part over another, nothing cut
+       inside its card, keys and answers at least 44 px
    (b) one question mark at most, in the box the child types into; the digits stand in the sum (or on the answer's own card), the solution writes
        the answer there, and a bar or an angle with a missing number is empty until something is typed
    (c) the hint does not cover the exercise, and does not move the keypad
    (d) the seven landscapes: every world of every grade has its theme's own
    (e) every text at 4.5:1 at least on what is behind it
-   Usage: node scenes-maths.js [draws of each exercise, 1]   ("scenes-maths ok" at the end). ROBI_DIR=... for another copy of the game; OVER=1 prints what scrolls, and does not judge */
+   Usage: node scenes-maths.js [draws of each exercise, 1]   ("scenes-maths ok" at the end). Every skill is on every
+   screen, each time at one of its three levels, so all levels are seen in about a minute; ALL=1 (four minutes), or SIZE=phone,side, for all three on each.
+   ROBI_DIR=... for another copy of the game; OVER=1 prints what scrolls, and does not judge */
 const path = require('path');
 const { chromium } = require('playwright');
-const ROBI = process.env.ROBI_DIR || path.join(__dirname, '..', 'robi'), N = +process.argv[2] || 1, OVER = !!process.env.OVER;
+const ROBI = process.env.ROBI_DIR || path.join(__dirname, '..', 'robi'), N = +process.argv[2] || 1, OVER = !!process.env.OVER, ALL = OVER || !!process.env.SIZE || !!process.env.ALL;
 const SIZES = [['small', 320, 568, 320, 568], ['s360', 360, 640, 360, 640], ['phone', 393, 851, 393, 851], ['big', 412, 915, 412, 915], ['upright', 820, 1086, 820, 1180], ['mini', 744, 1026, 744, 1133], ['side', 1180, 726, 1180, 820], ['side2', 1080, 700, 1080, 810]].filter(s => !process.env.SIZE || process.env.SIZE.split(',').includes(s[0]));
-const LONG = { small:{}, s360:{} };
+
 const errs = [], fail = m => { if(!errs.includes(m)) errs.push(m); }, over = {};
 
 (async () => {
@@ -63,9 +65,9 @@ const errs = [], fail = m => { if(!errs.includes(m)) errs.push(m); }, over = {};
     });
     return p; };
 
-  await Promise.all([0, 1].map(async lane => { for(const [i, [name, w, h, sw, sh]] of SIZES.entries()){ if(i%2 !== lane) continue; const p = await open(name, w, h, sw, sh), n = await p.evaluate(() => LIST.length);
-    for(let i = 0; i < n; i += 9){ const res = await p.evaluate(async ([from, to, N, contrast, own]) => { const out = [], wait = ms => new Promise(r => setTimeout(r, ms)), frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r)));
-        for(const x of LIST.slice(from, to)) for(let k = 0; k < N; k++){ const tag = x[2] + '@' + x[3], say = (state, rolls) => { settle(); const r = look(tag, rolls); if(own && contrast && !k) r.out.push(...dim().map(d => 'contrast: ' + d)); out.push([tag, state, r.over, r.out]); return r; };
+  await Promise.all([0, 1].map(async lane => { for(const [i0, [name, w, h, sw, sh]] of SIZES.entries()){ if(i0%2 !== lane) continue; const p = await open(name, w, h, sw, sh), n = await p.evaluate(() => LIST.length);
+    for(let i = 0; i < n; i += 9){ const res = await p.evaluate(async ([from, to, N, contrast, own, lane3]) => { const out = [], wait = ms => new Promise(r => setTimeout(r, ms)), frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r)));
+        for(const x of LIST.slice(from, to)) for(let k = 0; k < N; k++){ if(lane3 >= 0 && (LIST.indexOf(x) + (LIST.indexOf(x)/3 | 0) + lane3)%3) continue; const tag = x[2] + '@' + x[3], say = (state, rolls) => { settle(); const r = look(tag, rolls); if(own && contrast && !k) r.out.push(...dim().map(d => 'contrast: ' + d)); out.push([tag, state, r.over, r.out]); return r; };
           start(x, '', k); await frame(); settle(); const P = L.curP, st = document.getElementById('stage'), pad = () => { const d = document.querySelector('.numpad .key'); return d && Math.round(d.getBoundingClientRect().top); }; if(own) await frame(); say('');
           const top = pad(), bits = () => [...st.querySelectorAll('.mir,.vaskt,.bb.ask')].map(e => e.textContent).join('');
           if(own && /^(num|fields|frac)$/.test(P.type)){ if(st.querySelector('.dock .fbox') || !st.querySelector('.mexpr .fbox,.colv .fbox')) out.push([tag, '', 0, ['the answer is not typed in the exercise']]); if(bits()) out.push([tag, '', 0, ['the picture shows the missing number: ' + bits()]]); }
@@ -73,9 +75,9 @@ const errs = [], fail = m => { if(!errs.includes(m)) errs.push(m); }, over = {};
           if(L.pw && L.pw.hint){ L.pw.hint(); await frame(); say(' hint'); if(pad() !== top) out.push([tag, ' hint', 0, [`the keypad moved: ${top} > ${pad()}`]]); }
           if(P.type !== 'col'){ miss(); await wait(P.type === 'nl' || st.querySelector('.check') ? 30 : 10); miss(); await frame(); await frame(); say(' solution', true); const bs = [...st.querySelectorAll('.fbox .v')].map(v => v.textContent), q = [...st.querySelectorAll('.mexpr .qb,.fbox .v')].find(e => e.textContent === '?');
             if(own && (q || P.type === 'num' && bs[0] !== fmt(P.ans) || P.type === 'fields' && bs.join() !== P.fields.map(f => fmt(f.ans)).join() || P.type === 'frac' && !bs.length)) out.push([tag, ' solution', 0, [`the solution does not write the answer in the exercise: ${bs}`]]); }
-          start(x, 'ex', k); await frame(); if(own) await frame(); say(' example', true); document.querySelector('#stage .btn-go').click(); await wait(20); for(let t = 0; t < 40 && !(L.curP && document.querySelector('#stage .dock .key,#stage .choice,#stage .nlwrap,#stage .pitch')); t++) await wait(20); await frame(); say(' half');
+          start(x, 'ex', k); await frame(); if(own) await frame(); say(' example', true); document.querySelector('#stage .btn-go').click(); await wait(20); for(let t = 0; t < 40 && !(L.curP && document.querySelector('#stage .dock .key,#stage .choice,#stage .nlwrap,#stage .pitch')); t++) await wait(20); await frame(); await frame(); say(' half');
           if(x[3] === 2){ start(x, 'help', k); await frame(); if(own) await frame(); say(' help', true); } }
-        return out; }, [i, Math.min(n, i + 9), N, /^(phone|side)$/.test(name), !OVER]);
+        return out; }, [i, Math.min(n, i + 9), N, /^(phone|side)$/.test(name), !OVER, ALL ? -1 : i0]);
       for(const [tag, state, hi, bad] of res){ const id = `${name} ${tag}${state}`; if(hi > 1) over[id] = Math.max(over[id] || 0, hi); if(!OVER) bad.forEach(m => fail(`${id}: ${m}`)); } }
     await p.context().close(); } }));
 
@@ -84,6 +86,7 @@ const errs = [], fail = m => { if(!errs.includes(m)) errs.push(m); }, over = {};
       for(const g in MUNITS) for(const u of MUNITS[g]){ const id = lookOf({ kind:'mlearn', grade:+g, skill:u.skills[0], unit:u }), want = u.warm ? 'mwarm' : T.find(t => (SC_THEME[t] || '').split(' ').includes(u.id)); if(id !== want && id !== u.id) out.push(`${u.id}: the landscape is ${id}, not ${want}`); } return out; })).forEach(fail); await p.context().close(); }
   await browser.close();
   if(OVER){ console.log(JSON.stringify(over)); return; }
-  for(const [k, v] of Object.entries(over)){ const [size, tag, state] = k.split(' '); if(state === 'example' || state === 'solution' || state === 'help') continue; if(!((LONG[size] || {})[tag] >= v)) fail(`${k}: ${v} px have to be scrolled`); }
+  // what may scroll: a long example or solution on a short phone (its button stays in view: math-lesson.js)
+  for(const [k, v] of Object.entries(over)){ const [size, , state] = k.split(' '); if(/^(small|s360)$/.test(size) && /^(example|solution|help)$/.test(state)) continue; fail(`${k}: ${v} px have to be scrolled`); }
   errs.sort().forEach(e => console.log('X ' + e)); console.log(errs.length ? `scenes-maths: ${errs.length} problems` : 'scenes-maths ok'); process.exit(errs.length ? 1 : 0);
 })();
