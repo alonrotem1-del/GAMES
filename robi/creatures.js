@@ -292,7 +292,7 @@ function creatureHome(){
   clearFx();
   const have = CREA.filter(c => S.cards[c.id]), top = have.filter(c => creaStage(c.id) === 3).length;
   app.innerHTML = ''; app.appendChild(topbar('בית היצורים', () => shop('cards')));
-  app.insertAdjacentHTML('beforeend', `<div class="panel pad">
+  app.insertAdjacentHTML('beforeend', `<div class="panel pad wide p-crea">
     <div class="teamhead"><div><b>${have.length}/${CREA.length}</b><small>יצורים</small></div><div><b>${top}</b><small>בשיא הכוח</small></div><div><b>${+S.lessonCount || 0}</b><small>שיעורים יחד</small></div></div>
     <div class="crhome">${CREA.map(c => {
       if(!S.cards[c.id]) return `<button class="crnest egg r${c.r}" data-id="${c.id}" aria-label="יצור מסתורי"><span class="cregg">?</span><b>${RARITY[c.r].name}</b><small>${G('גע','געי')} כדי לקנות</small></button>`;
@@ -354,8 +354,8 @@ function teachTries(lesson){
       const w = pool[i], not = x => x.e !== w.e && x.en !== w.en, met = [...new Set(pool.concat(typeof known === 'function' ? known() : []))].filter(not);
       const all = typeof roadWords === 'function' ? roadWords() : ALLWORDS, far = l => typeof noLook === 'function' ? noLook([w].concat(l), Infinity).slice(1) : l;
       const others = far(tShuf(met).concat(tShuf(all.filter(x => not(x) && !met.includes(x)))));
-      const said = ok ? w.e : others[0].e, opts = tShuf([w.e, ok ? others[1].e : said, others[2].e]);
-      out.push({ show:`<span class="en">${w.en}</span>`, en:w.en, says:`<span class="en">${w.en}</span> זה... ${said}!`, ok, right:w.e, fix:`<span class="en">${w.en}</span> זה ${w.e}`, opts });
+      const said = ok ? w : others[0], opts = tShuf([w, ok ? others[1] : said, others[2]]);
+      out.push({ show:`<span class="en">${w.en}</span>`, en:w.en, says:`<span class="en">${w.en}</span> זה... ${wordPic(said)}!`, ok, right:w.e, fix:`<span class="en">${w.en}</span> זה ${wordPic(w)}`, opts: opts.map(x => x.e), pics: opts.map(wordPic) });
     } else {
       const q = typeof drillQ === 'function' ? drillQ('ma') : null; if(!q) continue;
       const ans = +q.opts[q.ans], g = S.grade;
@@ -390,7 +390,7 @@ function teachCreature(c, lesson, done){
       if(t.ok){ bub.innerHTML = yes ? `יש! תודה! ${t.fix} ✨` : `דווקא צדקתי! ${t.fix} 😄`; if(t.en) say(t.en); box.innerHTML = ''; setTimeout(() => { i++; step(); }, 1600); return; }
       if(!yes){      // the child caught the mistake: now the right one
         bub.innerHTML = `אוי! אז מה נכון?`;
-        box.innerHTML = `<p class="teach-q">${G('בחר','בחרי')} את התשובה הנכונה:</p><div class="teach-opts">${t.opts.map(x => `<button class="btn btn-ghost" data-o="${esc(x)}">${x}</button>`).join('')}</div>`;
+        box.innerHTML = `<p class="teach-q">${G('בחר','בחרי')} את התשובה הנכונה:</p><div class="teach-opts">${t.opts.map((x, k) => `<button class="btn btn-ghost" data-o="${esc(x)}">${t.pics ? t.pics[k] : x}</button>`).join('')}</div>`;
         box.querySelectorAll('[data-o]').forEach(ob => ob.onclick = () => {
           const right = ob.dataset.o === t.right;
           if(right){ SFX.good(); ob.classList.add('right'); bub.innerHTML = `אה! ${t.fix}! למדתי! 🤩`; }
@@ -421,7 +421,7 @@ function teachCreature(c, lesson, done){
 CELEBRATE_EXTRA.push(Object.assign(() => {
   if(!L || !L.rating || L.taught) return '';
   const c = teachWho(); if(!c) return '';
-  return `<button class="btn btn-ghost teachbtn" id="teach" type="button">🎓 ללמד את ${c.n} <small>${gain(TEACH_STARS)}</small></button>`;
+  return `<button class="btn btn-ghost teachbtn" id="teach" type="button">🎓 ללמד את ${c.n} <small>${gain(TEACH_STARS, true)}</small></button>`;
 }, { last:true }));
 app.addEventListener('click', e => {
   const b = e.target.closest('#teach'); if(!b || !L) return;
@@ -448,7 +448,7 @@ function quizParents(back){
     }
     const q = drillQ(words && i !== 1 ? 'en' : 'ma');
     bub.innerHTML = `שאלה ${i + 1}: ${q.he}`;
-    box.innerHTML = `<div class="drill-q">${q.q}</div><p class="teach-q">${G('תן','תני')} להורה לבחור:</p><div class="teach-opts">${q.opts.map((x, k) => `<button class="btn btn-ghost${q.big ? ' big' : ''}" data-k="${k}">${x}</button>`).join('')}</div>`;
+    box.innerHTML = `<div class="drill-q">${q.q}</div><p class="teach-q">${G('תן','תני')} להורה לבחור:</p><div class="teach-opts">${q.opts.map((x, k) => `<button class="btn btn-ghost${q.big ? ' big' : ''}" data-k="${k}">${q.pics ? q.pics[k] : x}</button>`).join('')}</div>`;
     if(q.say) say(q.say);
     box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
       const ok = +b.dataset.k === q.ans; if(ok) score++;

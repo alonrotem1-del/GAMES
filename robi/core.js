@@ -433,6 +433,9 @@ function pickVoices(){
   heVoice = vs.find(v=>/^(he|iw)/i.test(v.lang)) || null;
 }
 if('speechSynthesis' in window){ pickVoices(); speechSynthesis.onvoiceschanged = pickVoices; }
+/* a browser's own voice can be there and still say nothing: an iPad blocks one that was not started by a touch. It then never tells that it started:
+   devMute, and the line resolves 'mute' (speak goes back to the recording) */
+let devMute = false;
 function deviceSpeak(text, lang, rate){
   if(document.hidden) return Promise.resolve();
   if(NATIVE && CP.TextToSpeech){
@@ -448,8 +451,9 @@ function deviceSpeak(text, lang, rate){
       const u = new SpeechSynthesisUtterance(text);
       if(lang==='he'){ u.lang='he-IL'; if(heVoice) u.voice=heVoice; u.rate=1; }
       else { u.lang='en-US'; if(voice) u.voice=voice; u.rate = rate || (S?S.settings.rate:0.8); u.pitch=1.08; }
-      let fin=false; const end=()=>{ if(!fin){ fin=true; res(); } };
-      u.onend=end; u.onerror=end; setTimeout(end, 2500 + text.length*110);
+      let fin=false, on=false; const end=()=>{ if(!fin){ fin=true; res(); } }, mute=()=>{ if(!fin && !on){ fin=true; devMute=true; res('mute'); } };
+      u.onstart=()=>{ on=true; devMute=false; }; u.onend=end; u.onerror=e=>{ if(e && e.error==='not-allowed') mute(); end(); };
+      setTimeout(mute, 1800); setTimeout(end, 2500 + text.length*110);
       speechSynthesis.speak(u);
     }catch(e){ res(); }
   });
@@ -478,6 +482,18 @@ function voicePack(sp){
   return VOICE.packs[sp] || (VOICE.packs[sp] = fetch('voice/' + f).then(r=>{ if(!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
     .then(b=>{ VOICE.ready[sp] = true; delete VOICE.failed[sp]; return b; }, e=>{ delete VOICE.packs[sp]; VOICE.failed[sp] = Date.now(); throw e; }));
 }
+/* one sentence of a file that is still on its way (web): only its own few KB are asked for, so a child who taps the speaker hears the word
+   now and not when 3-5 MB have arrived. A host that sends the whole file instead is cut off: the file itself is already coming */
+function voiceBit(id, off, len){
+  if(NATIVE || !window.fetch || !window.AbortController) return Promise.reject(new Error('whole files only'));
+  const stop = new AbortController();
+  return fetch('voice/' + voiceFile(id), { headers:{ Range:`bytes=${off}-${off + len - 1}` }, cache:'no-store', signal:stop.signal }).then(r=>{
+    if(r.status !== 206){ stop.abort(); throw new Error('no parts: ' + r.status); }
+    return r.arrayBuffer(); }).then(b=>{ if(b.byteLength !== len) throw new Error('not that part'); return b; });
+}
+// the file, or the sentence alone when it comes first; an error only when neither came
+const voiceBytes = (id, off, len) => { const all = voicePack(id).then(b=>b.slice(off, off + len)); if(VOICE.ready[id]) return all;
+  return new Promise((res, rej)=>{ let left = 2; const no = e=>{ if(!--left) rej(e); }; all.then(res, no); voiceBit(id, off, len).then(res, no); }); };
 /* a decoded sentence (he 'p': a part of a stitched Hebrew sentence, VOICE_HE.parts); the decoded ones kept are capped by their length
    (a Hebrew sentence is seconds long, and decoded sound is big) and their count (a stitched line needs 3-12 parts of about half a second) */
 function voiceClip(sp, key, he){
@@ -485,14 +501,16 @@ function voiceClip(sp, key, he){
   if(have){ VOICE.bufs.delete(id); VOICE.bufs.set(id, have); return Promise.resolve(have); }
   const row = he === 'p' ? window.VOICE_HE.parts[key] : he ? window.VOICE_HE.lines[key] : window.VOICE_INDEX.lines[key], pack = he ? row[0] : sp;
   const off = he ? row[1] : row[sp==='s' ? 2 : 0], len = he ? row[2] : row[sp==='s' ? 3 : 1];
-  return voicePack(pack).then(buf=>new Promise((res, rej)=>ac().decodeAudioData(buf.slice(off, off + len), res, rej))).then(b=>{
+  return voiceBytes(pack, off, len).then(buf=>new Promise((res, rej)=>ac().decodeAudioData(buf, res, rej))).then(b=>{
     const was = VOICE.bufs.get(id); if(was){ VOICE.secs -= was.duration; VOICE.bufs.delete(id); }
     VOICE.bufs.set(id, b); VOICE.secs += b.duration;
     while(VOICE.bufs.size > 1 && (VOICE.secs > 120 || VOICE.bufs.size > 400)){ const k = VOICE.bufs.keys().next().value; VOICE.secs -= VOICE.bufs.get(k).duration; VOICE.bufs.delete(k); }
     return b; });
 }
+// a ring turns around the speaker while its sound is on the way (app.css)
+const voiceWaits = on => document.documentElement.classList.toggle('vwait', on);
 function voiceStop(){
-  VOICE.seq++;
+  VOICE.seq++; voiceWaits(false);
   VOICE.nodes.forEach(n=>{ try{ n.onended = null; n.stop(); }catch(e){} }); VOICE.nodes = [];
   if(VOICE.done){ const d = VOICE.done; VOICE.done = null; d(); }
 }
@@ -508,14 +526,17 @@ async function playVoice(text, rate, he, quick){
   const packs = he ? parts.areas : [sp];      // a Hebrew line may span areas (c, m1, d1...)
   // no voice of the device to say it instead (many computers, some phones): wait for the recording rather than say nothing.
   // Hebrew waits so only once for each file (with no device voice it was silent before): a slow or stuck download holds up one line, not every line
-  const noDev = !quick && (he ? !heVoice : NATIVE ? !!ttsError : !(window.speechSynthesis && (voice || (pickVoices(), voice))));
-  if((!noDev || he) && packs.some(id=>!VOICE.ready[id] && VOICE.waited[id])){ packs.forEach(id=>voicePack(id).catch(()=>{})); return false; }   // still downloading: don't keep the child waiting
-  packs.forEach(id=>{ VOICE.waited[id] = true; });            // each file: wait once
-  let bufs = null;
+  const noDev = !quick && (he ? !heVoice : NATIVE ? !!ttsError : devMute || !(window.speechSynthesis && (voice || (pickVoices(), voice))));
+  const got = !he && parts.every(p=>VOICE.bufs.has(sp + '|' + p.k));      // these words came meanwhile, though their file has not
+  if(!got && (!noDev || he) && packs.some(id=>!VOICE.ready[id] && VOICE.waited[id] && (he || Date.now() - VOICE.waited[id] < 8000))){ packs.forEach(id=>voicePack(id).catch(()=>{})); return false; }   // still downloading: don't keep the child waiting
+  let bufs = null; const show = setTimeout(()=>{ if(my === VOICE.seq) voiceWaits(true); }, 450);      // the speaker shows that the sound is on its way
   try{ bufs = await Promise.race([ Promise.all(parts.map(p=>!he ? voiceClip(sp, p.k) : p.parts ? heStitch(ctx, p) : voiceClip(sp, p.whole, true))),
     wait(noDev ? 15000 : 2500).then(()=>null) ]); }catch(e){}
-  if(my !== VOICE.seq) return true;
-  if(!bufs) return false;
+  clearTimeout(show); if(my !== VOICE.seq) return true;
+  voiceWaits(false);
+  if(!bufs){ packs.forEach(id=>{ if(!VOICE.ready[id]) VOICE.waited[id] = Date.now(); });      // each file: wait in vain once (English: again after a while, the connection may be back)
+    if(noDev && !he && Date.now() - (VOICE.told || 0) > 20000 && !document.querySelector('.toast.show')){ VOICE.told = Date.now(); toastLite('הקול עוד לא הגיע. כדאי לבדוק את החיבור לאינטרנט', true); }      // never a silent speaker with no word about it (but not over another message)
+    return false; }
   // iPad: also 'interrupted' (a call, Siri, another app), not only 'suspended'. A resume that never comes doesn't hold the line up
   if(ctx.state !== 'running'){ try{ await Promise.race([ctx.resume(), wait(2000)]); }catch(e){} }
   if(my !== VOICE.seq) return true;
@@ -547,7 +568,8 @@ function speak(text, lang, rate, quick){
     return p.then(ok=>ok || dev(), dev);
   }
   const p = playVoice(text, rate || (S ? S.settings.rate : 0.8)), my = VOICE.seq;      // playVoice has already stopped the line before it
-  const dev = ()=>my === VOICE.seq ? deviceSpeak(text, lang, rate) : undefined;          // a newer line (or hush) came first: don't cut it with this one
+  const dev = ()=>my === VOICE.seq ? deviceSpeak(text, lang, rate).then(x=>{      // a newer line (or hush) came first: don't cut it with this one
+    if(x === 'mute' && my === VOICE.seq) return playVoice(text, rate || (S ? S.settings.rate : 0.8)).then(()=>{}, ()=>{}); }) : undefined;      // nothing was heard: wait for the recording after all
   return p.then(ok=>ok ? undefined : dev(), dev);
 }
 const say = (t,r) => speak(t,'en',r);
@@ -563,8 +585,9 @@ const heTourDue = p => !p || !isObj(p.tips) || !p.tips.tour || !p.tips.gift;
 // as the game opens: the tour's Hebrew (a new child hears it first), the rest of the Hebrew, then the normal-speed English,
 // so the first words of the first lesson are already there
 addEventListener('load', ()=>setTimeout(()=>{
-  (!STORE.profiles.length || STORE.profiles.some(heTourDue) ? Promise.race([heFetch('t'), wait(20000)]) : Promise.resolve()).then(()=>heFetch('c'))   // a stuck download doesn't hold up the next
-    .then(()=>{ if(window.VOICE_INDEX) voicePack('n').catch(()=>{}); });
+  const en = ()=>window.VOICE_INDEX ? voicePack('n').catch(()=>{}) : null, ps = STORE.profiles;
+  (!ps.length || ps.some(heTourDue) ? Promise.race([heFetch('t'), wait(20000)]) : Promise.resolve())   // a stuck download doesn't hold up the next
+    .then(()=>ps.length && !ps.some(p=>p.settings.heAudio) ? en() : heFetch('c').then(en));      // (no child here has the Hebrew read aloud: the English comes first)
 }, 800));
 function hush(){ voiceStop(); if(NATIVE && CP.TextToSpeech) CP.TextToSpeech.stop().catch(()=>{}); else if(window.speechSynthesis) speechSynthesis.cancel(); }
 const cleanHe = t => String(t).replace(/<span class="n"[^>]*>([^<]*)<\/span>/g,'$1').replace(/<[^>]+>/g,' ').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/[\u200e\u200f\u2066-\u2069]/g,'').replace(/\s+/g,' ').trim();      // bidi marks are for the screen only (ltrRuns, english-levels.js)
@@ -1145,17 +1168,20 @@ function confetti(n){
 function flyTo(target, emoji){
   if(reduced || !target) return;
   const r=target.getBoundingClientRect(); const f=h('div','flyer',emoji); fx.appendChild(f);
-  const sx=innerWidth/2-22, sy=innerHeight-60, ex=r.left+r.width/2-22, ey=r.top+r.height/2-26;
+  // in a scene it lands on the upper corner of the answer: never on its picture, its word or its digits
+  const at = typeof sceneOn==='function' && sceneOn(), sx=innerWidth/2-22, sy=innerHeight-60, ex=at ? Math.min(innerWidth-46, r.right-28) : r.left+r.width/2-22, ey=at ? Math.max(4, r.top-30) : r.top+r.height/2-26;
   const anim = f.animate([{transform:`translate(${sx}px,${sy}px) scale(.6) rotate(0)`},{transform:`translate(${(sx+ex)/2}px,${Math.min(sy,ey)-120}px) scale(1.2) rotate(200deg)`,offset:.6},{transform:`translate(${ex}px,${ey}px) scale(1) rotate(360deg)`}],{duration:650,easing:'ease-in-out'});
   anim.onfinish=()=>f.remove();
 }
 function clearFx(){ fx.innerHTML=''; }
 /* best 1–3 star rating of a map node (empty when never rated) */
 function nodeStars(id, inline){ const r = (S.rate||{})[id]; if(!r) return ''; const st = [1,2,3].map(i=>`<i class="${i<=r?'on':''}">★</i>`).join(''); return inline ? `<span class="nst">${st}</span>` : `<div class="nstars">${st}</div>`; }
-function toastLite(text){
-  const t = h('div','toast try show pad'), sp = document.createElement('span'); sp.textContent = text; t.appendChild(sp); app.appendChild(t);   // plain text, never HTML
+/* note: the line about a sound that did not come (playVoice): it leaves when any other message comes */
+function toastLite(text, note){
+  noteOff(); const t = h('div','toast try show pad'+(note?' nosound':'')), sp = document.createElement('span'); sp.textContent = text; t.appendChild(sp); app.appendChild(t);   // plain text, never HTML
   setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),400); }, 2200);
 }
+const noteOff = () => document.querySelectorAll('.toast.nosound').forEach(t=>t.remove());
 function topbar(title, back, extra){
   const el = h('div','ptitle pad', `<button class="iconbtn" id="back" aria-label="חזרה">${ICON.back}</button><h2>${title}</h2>${extra||''}<div class="pill">${ICON.star}<span>${+S.stars||0}</span></div>`);
   el.querySelector('#back').onclick = ()=>{ SFX.tap(); back(); };
@@ -1188,6 +1214,7 @@ function runLesson(node, items, hooks){
     <div class="stage pad" id="stage"></div>
     <div class="toast pad" id="toast"></div>`;
   document.getElementById('x').onclick = confirmExit;
+  if(typeof lessonScene==='function') lessonScene(node);      // the world's landscape behind the lesson (scenes.js)
   if(!on){ nextItem(); return; }
   try{ nextItem(); toastLite('ממשיכים מאיפה שעצרנו!'); }
   catch(e){ console.warn(e); if(L===first){ dropPause(node.id); [node.early, node.due] = was; GOLD_NEXT = L.gold; runLesson(node, items, hooks); } }      // a question that cannot be drawn: the lesson from its start
@@ -1282,9 +1309,12 @@ function setProgress(){
   document.getElementById('fill').style.width = p+'%';
   document.getElementById('rk').style.setProperty('--p', p+'%');
 }
+/* in a lesson only the stage scrolls. Whatever moved the page itself (a screen reader, a script, a keyboard that closed), the top bar comes back at once */
+function pageTop(){ const d = document.scrollingElement; if(!document.getElementById('stage') || /^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName)) return; if(d && d.scrollTop) d.scrollTop = 0; if(app.scrollTop) app.scrollTop = 0; }
+addEventListener('scroll', pageTop, { capture:true, passive:true });
 function nextItem(){
   CUE++; if(L.coach){ L.coach = null; hush(); }      // moving on: a first-time line still being read stops
-  setProgress();
+  setProgress(); pageTop(); const said = document.getElementById('toast'); if(said) said.classList.remove('show');      // what was said about the last answer goes with it
   if(L.i>=L.items.length){
     // correction round: every question that was missed comes back (up to twice) instead of starting over
     if(L.missed.length){
@@ -1339,7 +1369,7 @@ function renderPowers(){
   const P = S.power;
   bar.innerHTML = ['hint','half','double'].map(k=>{
     const on = k==='double' ? (P.double>0 && !L.double) : (P[k]>0 && !!L.pw[k]);
-    const lbl = k==='double' && L.double ? `✨×2 <b>${+S.doubleLeft||1}</b>` : `${POWERS[k].e}<b>${+P[k]||0}</b>`;
+    const pic = typeof scIcon==='function' && scIcon(k) || POWERS[k].e, lbl = k==='double' && L.double ? `${pic}<span class="x2">×2</span> <b>${+S.doubleLeft||1}</b>` : `${pic}<b>${+P[k]||0}</b>`;
     return `<button class="pw ${k==='double'&&L.double?'active':''}" data-k="${k}" ${on?'':'disabled'} aria-label="${POWERS[k].name}">${lbl}</button>`;
   }).join('') + (L.retryNow ? '<span class="hearts">🔁</span>' : '');
   bar.querySelectorAll('button').forEach(b=>b.onclick=()=>usePower(b.dataset.k));
@@ -1364,19 +1394,19 @@ function powersFor(els, isRight){
 const PRAISE = [['Great job!','כל הכבוד!'],['Good listening!','הקשבת טוב!'],['You got it!','הצלחת!'],['Super!','סוּפֶּר!']];
 const PRAISE_HE = ['כל הכבוד!','מצוין!','בדיוק!','יפה מאוד!','מעולה!','נכון!'];
 function toast(kind, html, ms){
-  const t=document.getElementById('toast'); if(!t) return;
+  const t=document.getElementById('toast'); if(!t) return; noteOff();
   t.className='toast pad show '+kind; t.innerHTML=html;
   clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'), ms||1400);
 }
-function robiHappy(){ const r = document.querySelector('.prompt .robi'); if(r){ r.classList.remove('happy'); void r.offsetWidth; r.classList.add('happy'); } }
-/* English success: one short spoken line (default: a praise phrase). opts: {gloss:[en,he], noFly, fly} */
+function robiHappy(){ const r = document.querySelector('.prompt .robi'); if(r){ r.classList.remove('happy'); void r.offsetWidth; r.classList.add('happy'); } if(typeof sceneMood==='function') sceneMood('good'); }
+/* English success: one short spoken line (default: a praise phrase). opts: {gloss:[en,he], noFly, fly, show: what is written when it is not what is said} */
 async function success(target, line, opts){
   opts = opts||{}; CUE++;          // CUE: an answer given while Robi still reads the instruction: the target word is not said after the praise
   SFX.good();
   if(!opts.noFly) flyTo(target, opts.fly || '⭐');
   const p = pick(PRAISE);
   const [en, he] = opts.gloss || [line || p[0], line ? pick(PRAISE_HE) : p[1]];
-  toast('good', `<span class="big">🎉</span><span><span class="en">${en}</span>${he}</span>`, 1700);
+  toast('good', `<span class="big">🎉</span><span><span class="en">${opts.show || en}</span>${he}</span>`, 1700);
   robiHappy();
   await wait(200);
   await say(en);
@@ -1389,7 +1419,7 @@ async function successHe(target, msg){
   await wait(1100);
 }
 async function tryAgain(replay){
-  CUE++; SFX.soft();
+  CUE++; SFX.soft(); if(typeof sceneMood==='function') sceneMood('try');
   if(strike()) return;
   toast('try', `<span class="big">💪</span><span><span class="en">Try again!</span>${G('כמעט! נסה שוב','כמעט! נסי שוב')}</span>`, 1800);
   await wait(300);
@@ -1399,7 +1429,7 @@ async function tryAgain(replay){
    heSay: what a tap on the bubble says instead of heText, a maths question as its Say (heMath: in words); dataset.he stays heText's text */
 function prompt(heText, enText, c, heSay){
   const he = c ? (c.sp || c.t) : heText;
-  const p = h('div','prompt', robiSVG('') + `<button class="bubble${c?' coach':''}">${c ? (c.html || esc(c.t)) : heText}${enText?`<span class="en">${enText}</span>`:''}</button>`);
+  const p = h('div','prompt', (typeof sceneRobi==='function' && sceneRobi() || robiSVG('')) + `<button class="bubble${c?' coach':''}">${c ? (c.html || esc(c.t)) : heText}${enText?`<span class="en">${enText}</span>`:''}</button>`);
   const b = p.querySelector('.bubble'); b.dataset.he = cleanHe(he);
   b.onclick = ()=>{ if(enText) say(cleanHe(enText)); else sayHe(!c && heSay || he); };
   if(c && L){ L.heCue = true; L.coach = c; }
@@ -1484,7 +1514,7 @@ function worldSection(o){
       if(n.cur){
         const side = p.x > tw/2 ? -1 : 1, rb = h('div','here', robiSVG('bob', S.color, S.hat, S.face));
         rb.style.left = (p.x + side*100 - 40)+'px'; rb.style.top = (p.y-26)+'px'; trail.appendChild(rb);
-        if(!n.label){ const bub = h('div','startbub', (n.id && pausedAt(n.id) ? 'ממשיכים!' : G('התחל!','התחילי!')) + (n.done||n.fresh===false ? '' : ` <span class="sbb">${gain(NEW_STEP_BONUS)}</span>`)); bub.style.top = (p.y-70)+'px'; trail.appendChild(bub);
+        if(!n.label){ const bub = h('div','startbub', (n.id && pausedAt(n.id) ? 'ממשיכים!' : G('התחל!','התחילי!')) + (n.done||n.fresh===false ? '' : ` <span class="sbb">${gain(NEW_STEP_BONUS, true)}</span>`)); bub.style.top = (p.y-70)+'px'; trail.appendChild(bub);
           // the whole bubble stays 8 px inside the world; only its tail goes on pointing at the stage. Placed by its left edge, with no
           // translateX(-50%): the bobbing animation sets transform itself, and pushed the bubble half its width to the side
           const w = bub.offsetWidth/2, off = trail.offsetLeft, x = Math.max(8 + w - off, Math.min(sw - 8 - w - off, p.x));
@@ -1547,7 +1577,7 @@ const arena = () => ARENAS[(S && S.fav) || 'ball'] || ARENAS.ball;
 function kickGame(st, opts){
   const A = arena();
   const pitch = h('div','pitch '+A.cls);
-  pitch.innerHTML = `<div class="goal"><div class="targets"></div></div><div class="keeper ${A.cls?'g-'+A.cls:''}">${A.guard}${A.prop?`<span class="prop">${A.prop}</span>`:''}</div><div class="ball">${A.proj}</div>`;
+  pitch.innerHTML = `<div class="goal"><div class="targets"></div></div><div class="keeper ${A.cls?'g-'+A.cls:''}">${typeof scGuard==='function' ? scGuard(A.guard) : A.guard}${A.prop?`<span class="prop">${A.prop}</span>`:''}</div><div class="ball">${A.proj}</div>`;
   st.appendChild(pitch);
   const goal = pitch.querySelector('.goal'), tg = pitch.querySelector('.targets'), keeper = pitch.querySelector('.keeper'), ball = pitch.querySelector('.ball');
   const dur = ms => reduced ? 1 : ms;
@@ -1581,7 +1611,7 @@ function kickGame(st, opts){
     goal.classList.add('shake');
   };
   opts.items.forEach(o => {
-    const b = h('button','target', opts.render(o)); b._o = o; b.setAttribute('aria-label','לכוון לכאן'); els.push(b);
+    const b = h('button','target', opts.render(o)); b._o = o; if(!b.textContent.trim()) b.setAttribute('aria-label','לכוון לכאן'); els.push(b);      // (its name is what stands on it)
     b.onclick = async () => {
       if(busy || locked || b.disabled) return; busy = true;
       if(opts.isRight(o)){
@@ -1783,7 +1813,7 @@ function celebrate(opts){
     ${extra(false)}
     ${opts.chips||''}
     ${extra(true)}
-    ${opts.coplay ? `<div class="coplay"><strong>🤝 להורה: משחק ביחד</strong><br>${opts.coplay}</div>` : ''}
+    ${opts.coplay ? `<div class="coplay"><button type="button" aria-expanded="false"><strong>🤝 להורה: משחק ביחד</strong></button><div hidden>${opts.coplay}</div></div>` : ''}
     <div class="celefoot">${giftLine ? `<p class="note cele-tip gift-tip tour-wait">${esc(giftLine)}</p>` : ''}
       ${pack ? `<button class="btn btn-sun" id="pk">🎁 חבילת קלפים במתנה! לפתוח</button>` : ''}<button class="btn btn-go" id="cont">ממשיכים ⬅</button></div>`;
   app.appendChild(o);
@@ -1791,6 +1821,7 @@ function celebrate(opts){
   const pk = o.querySelector('#pk'), cont = o.querySelector('#cont');
   // back from the cards: how stars grow again, if the pack was opened before that line was heard to its end (tour.js)
   const back = ()=>{ if(o.celeBack) safe(()=>o.celeBack(), null); };
+  const co = o.querySelector('.coplay button'); if(co) co.onclick = ()=>{ const t = co.nextElementSibling; t.hidden = !t.hidden; co.setAttribute('aria-expanded', !t.hidden); SFX.tap(); if(!t.hidden) co.parentElement.scrollIntoView({ block:'nearest' }); };      // the parent's tip: one line until it is asked for
   if(pk) pk.onclick = ()=>{ pk.remove(); try{ openPack(true, back); }catch(e){ console.warn(e); } };
   if(typeof celeTalk==='function' && (cele || gift)) safe(()=>celeTalk(o, cele, giftLine));
   cont.onclick = ()=>{
@@ -2040,7 +2071,7 @@ function splash(){
   </div>`;
   const list = document.getElementById('plist');
   ps.forEach(p=>{
-    const b = h('button','pbtn', `${robiSVG('', p.color, p.hat, p.face)}<span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[p.grade-1]||''} · <span class="gain">⭐ ${+p.stars||0}</span></small></span>`);
+    const b = h('button','pbtn', `${robiSVG('', p.color, p.hat, p.face)}<span><b>${esc(p.name||'שחקן')}</b><small>כיתה ${GRADES[p.grade-1]||''} · ${starPrice(+p.stars||0)}</small></span>`);
     b.onclick = ()=>enterProfile(p);
     list.appendChild(b);
   });
@@ -2062,7 +2093,8 @@ function enterProfile(p){
   // start loading this child's voice, one file after another as the game opens (they would share a slow connection): the tour's Hebrew
   // if it is still due, then the rest of the Hebrew, then the English at the child's speed
   const tour = heTourDue(p) && Promise.race([heFetch('t'), wait(20000)]);      // a stuck download doesn't hold up the next
-  (tour || Promise.resolve()).then(()=>heFetch('c')).then(()=>voicePack(voiceSpeed(p.settings.rate)).catch(()=>{}));
+  const en = ()=>voicePack(voiceSpeed(p.settings.rate)).catch(()=>{});
+  (tour || Promise.resolve()).then(()=>p.settings.heAudio ? heFetch('c').then(en) : en().then(()=>heFetch('c')));      // no Hebrew read aloud: the English comes first
   // while the tour's Hebrew is still loading on the web, a device with an English voice says the greeting itself (the recording would load now)
   Promise.race([tour && !NATIVE && !VOICE.ready.t && VOICE.packs.t && (voice || (pickVoices(), voice)) ? deviceSpeak('Hello!', 'en') : say('Hello!'), wait(1500)]);
   hub(); if(owed) toastLite(`${owed===1 ? 'כוכב אחד מהשיעור הקודם נשמר' : heStars(owed) + ' מהשיעור הקודם נשמרו'}!`);
@@ -2200,12 +2232,12 @@ function enCard(en){
   if(en.kind==='place') return { subj:'en', node:en, sub:'אנגלית · המגדל של רובי', title:'המגדל של רובי', name:'המגדל של רובי', where:'אנגלית', chips:['🏢'] };      // no level, no test: a climb
   const u = unitOf(en), Pn = levelPath(en.lvl||1);
   if(en.kind==='abc') return { subj:'en', node:en, sub:'אנגלית · אותיות', title:'מסע האותיות', name:'מסע האותיות', where:'אנגלית · אותיות', chips:ABC_GROUPS[en.group].map(x=>`<span class="en">${x}</span>`) };
-  if(en.kind==='snd'){ const g = SND[en.group]; return { subj:'en', node:en, sub:'אנגלית · צלילים', title:g.name, name:g.name, where:'אנגלית · צלילים', chips:g.words.slice(0,3).map(w=>WORDMAP.get(w).e) }; }
+  if(en.kind==='snd'){ const g = SND[en.group]; return { subj:'en', node:en, sub:'אנגלית · צלילים', title:g.name, name:g.name, where:'אנגלית · צלילים', chips:g.words.slice(0,3).map(w=>WORDMAP.get(w).e), pic:WORDMAP.get(g.words[0]) }; }
   if(en.kind==='story'){ const t = STORIES[en.group]; return { subj:'en', node:en, sub:'אנגלית · סיפור', title:t.he, name:t.he, where:'אנגלית · סיפור', chips:[t.icon,'📜'] }; }      // level 3
   if(en.kind==='challenge') return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:'האתגר '+wOf(u), name:'האתגר '+wOf(u), where:'אנגלית', chips:['🏆'] };      // (level 3's names are questions: wOf)
   const nth = Pn.filter(p=>p.unit===en.unit && p.kind==='learn').indexOf(en) + 1;
   return { subj:'en', node:en, sub:'אנגלית · '+u.name, title:`${u.name} · שיעור ${nth}`, name:u.name, where:`אנגלית · שיעור ${nth}`,
-    chips: en.lvl===3 ? [u.icon,'💬'] : en.idx.slice(0,4).map(i=>u.words[i].e) };      // level 3's pictures are scenes and counts: the world's own icon
+    chips: en.lvl===3 ? [u.icon,'💬'] : en.idx.slice(0,4).map(i=>u.words[i].e), pic: en.lvl===3 ? null : u.words[en.idx[0]] };      // level 3's pictures are scenes and counts: the world's own icon
 }
 function mathCard(ma){
   if(ma.kind==='mmix') return { subj:'ma', node:ma, sub:'חשבון · חזרה', title:'תרגול מעורב', name:'תרגול מעורב', where:'חשבון · חזרה', chips:[ICON.review] };
@@ -2278,7 +2310,7 @@ function hub(quiet){
       ${typeof tourRun==='function' ? '<button class="tour-q" id="h-tour" type="button" aria-label="סיור עם רובי">?</button>' : ''}
     </div>
     ${!nx && !isFull() ? `<button class="go" id="h-free"><span class="gt"><small>סיימת את כל השלבים של המשחק החינמי!</small><b>אוספים כתרי זהב</b></span><span class="gw"><i>👑</i></span><span class="gp">${ICON.play}</span></button>` : ''}
-    ${nx ? `<button class="go" id="h-go"><span class="gt"><small>${goSub}</small><b>${goName}</b></span><span class="gw"><i>${nx.chips[0]}</i></span><span class="gp">${ICON.play}</span></button>` : ''}
+    ${nx ? `<button class="go" id="h-go"><span class="gt"><small>${goSub}</small><b>${goName}</b></span><span class="gw"><i>${nx.pic ? wordPic(nx.pic) : nx.chips[0]}</i></span><span class="gp">${ICON.play}</span></button>` : ''}
     <div class="doors">
       ${hubDoor('go-en', 'd-en', 'אנגלית', 'abc', enDone, enP.length)}
       ${hubDoor('go-ma', 'd-ma', 'חשבון', '123', mp.done, mp.total)}
@@ -2508,7 +2540,7 @@ function parents(pid){
   document.getElementById('s-rate').value = String(st.rate);
   document.getElementById('s-break').value = String(st.breakMin);
   const upd = ()=>{ st.he=document.getElementById('s-he').checked; st.tr=document.getElementById('s-tr').checked; const mic=document.getElementById('s-mic'); if(mic) st.mic=mic.checked;
-    st.heAudio=document.getElementById('s-heaudio').checked; st.rate=+document.getElementById('s-rate').value; st.breakMin=+document.getElementById('s-break').value; save();
+    st.heAudio=document.getElementById('s-heaudio').checked; st.rate=+document.getElementById('s-rate').value || st.rate; st.breakMin=+document.getElementById('s-break').value; save();
     voicePack(voiceSpeed(st.rate)).catch(()=>{}); };          // a new speed: start loading its recordings
   document.getElementById('sf').addEventListener('change', upd);
   document.getElementById('sf').addEventListener('submit', e=>e.preventDefault());

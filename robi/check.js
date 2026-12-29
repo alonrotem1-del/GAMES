@@ -2,7 +2,9 @@
    file over one sign it does not know, so this file itself is written for old browsers (ES5: no const, arrows or template strings). */
 (function(){
   var missed = [], old = false;      // the files that did not arrive (no connection), or the browser could not read one
+  var LOOKS = /(^|\/)(scenes(-maths)?|looks-\w+|art-\w+)\.js(\?|$)/;      // the look of the lessons (scenes.js): without one of these files the game plays all the same
   function mark(e){
+    if(LOOKS.test(e.target && e.target.src || e.filename || '')) return;
     if(e.target && e.target.tagName === 'SCRIPT'){ if(!/\/voice\//.test(e.target.src)) missed.push(e.target.src.split('/').pop()); }      // with no voice index the game plays with the device's voice
     else if(/SyntaxError/i.test(e.message || '')){ if(/Unexpected token '?</.test(e.message)) missed.push('page'); else old = true; }      // a page came in place of a script (a hotel's login page)
   }

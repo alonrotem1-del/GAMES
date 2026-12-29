@@ -1,0 +1,224 @@
+/* =========================================================
+   ROBI SCENES, MATHS — the layout of a maths lesson with a scene (after scenes.css, whose rules it shares; scenes-maths.js puts the parts in their
+   places and names them on the stage, data-mx: sum (a sum is given) · ask (only the answer's box) · pic · mat · col (column by column) · nl (the number
+   line) · kick · pad (the keypad) · pick (choices) · bare (no sum, no picture) · swap (the hint takes the question's place) · long · example · help).
+   Upright: Robi and the question, the sum with the answer's box in it, the picture or the mat, the keypad.
+   Sideways: the question on the right, the keypad or the answers on the left, where a hand rests.
+   ========================================================= */
+.lscene{--mcss:1}      /* scenes.js looks for it: with no such file a maths lesson is as it was before the scenes */
+.k-maths .sc-c1{opacity:.24} .k-maths .sc-c2{opacity:.18}
+/* the little pieces beside Robi's feet: a longer question, or a hint, comes there, and they go */
+.sc-toys{transition:opacity .25s} .lscene.full .sc-toys{opacity:0}
+
+.k-maths~#stage{--rw:min(30vw,clamp(76px,var(--H)*.14,132px));--gapy:min(13px,5px + var(--H)*.009);--edge:0 6px 0 #e4d3b4,0 12px 16px rgba(9,20,60,.24);
+  --pw:calc(min(100vw,var(--col)) - 60px);--pmax:min(340px,var(--H)*.38);--fsum:min(46px,24px + var(--H)*.025);--pmin:112px;--mz:2.5;
+  grid-template-rows:auto auto 1fr;padding-block:0 10px}
+.k-maths~#stage>*,.k-maths~#stage .bubble{animation-name:sc-in} @keyframes sc-in{from{opacity:0;transform:translateY(9px)}}      /* (less than the stage's bottom padding, or the page can be scrolled by the difference afterwards) */
+.k-maths~#stage .prompt .robi{align-self:start}      /* (from the top: a hint that is longer than he is tall moves only what is under it) */
+.k-maths~#stage .bubble{grid-area:1/2/3/3;align-self:start;justify-self:start;margin-top:6px} .k-maths~#stage .bubble .nb{white-space:nowrap} .k-maths~#stage .fbox::after{content:"";position:absolute;inset:-6px 0}      /* a small box is still easy to tap */ .k-maths~#stage .bubble::before{top:50%;bottom:auto;margin-top:-10px}
+/* what stands under Robi */
+.k-maths~#stage[data-mx~=pad]{grid-template-rows:auto auto minmax(max-content,1fr) max-content} .k-maths~#stage[data-mx~=pad][data-mx~=pic]{grid-template-rows:auto auto max-content minmax(max-content,1fr)}
+.k-maths~#stage[data-mx~=pad]:has(> .mat,> .fit,> .box){grid-template-rows:auto auto max-content minmax(var(--pmin),1fr)}
+.k-maths~#stage[data-mx~=pick][data-mx~=sum]{grid-template-rows:auto auto max-content 1fr} .k-maths~#stage[data-mx~=pick]:has(> .fit,> .box){grid-template-rows:auto auto minmax(var(--pmin),1.3fr);grid-auto-rows:auto} .k-maths~#stage[data-mx~=pick][data-mx~=pic]:not(:has(> .fit,> .box)){grid-template-rows:auto auto minmax(max-content,1.2fr) minmax(max-content,1fr)}
+.k-maths~#stage[data-mx~=pick][data-mx~=sum][data-mx~=pic]{grid-template-rows:auto auto max-content minmax(var(--pmin),1fr) auto}
+
+/* ---------- the sum ---------- */
+.k-maths~#stage>.mexpr{align-self:center;justify-self:stretch;width:100%;max-width:none;padding:min(12px,3px + var(--H)*.01) 10px;overflow:visible;background:#fffaf0;border-radius:24px;box-shadow:var(--edge);display:grid;place-items:center;font:700 var(--fsum)/1 var(--display)}
+.k-maths~#stage .mexpr>.ex{font-size:min(var(--fsum),var(--fit,99px));display:inline-flex;align-items:center;justify-content:center;gap:.28em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.k-maths~#stage .mexpr.two>.ex{flex-direction:column;gap:.3em} .k-maths~#stage .mexpr .ln{display:inline-flex;align-items:center;gap:.28em}
+.k-maths~#stage .mexpr .ex .na{color:#14709f} .k-maths~#stage .mexpr .ex .nb,.k-maths~#stage .mexpr.dots .ex .na{color:#c23f31} .k-maths~#stage .mexpr .ex .ng{color:#2c7a3c}
+.k-maths~#stage .mexpr .fr{font-size:.84em;margin:0 .06em} .k-maths~#stage .mexpr .fr>span{padding:.04em .16em} .k-maths~#stage .mexpr .lh>.ex,.k-maths~#stage .mexpr .mx{gap:.1em}
+/* the place of the answer: yellow, and the ring says "here". One question mark: of the box the child is on */
+.k-maths~#stage .mexpr .mfields{display:flex;align-items:center;justify-content:center;gap:.22em;font-size:1em}
+.k-maths~#stage .fbox,.k-maths~#stage .mexpr .qb{height:max(44px,1.42em);min-width:1.9em;width:auto;padding:0 .2em;font:700 1em/1 var(--display);border:4px solid #e0a012;border-radius:18px;background:#fff3cd;color:#6f4e00;box-shadow:none;position:relative}
+.k-maths~#stage .mexpr .qb{display:inline-grid;place-items:center;color:#8a6a10} .k-maths~#stage .mexpr .qb .ex{gap:.1em}
+.k-maths~#stage .fbox.ph .v{color:#8a6a10;opacity:1} .k-maths~#stage .fbox.on,.k-maths~#stage .mexpr.gap .qb:not(.right,.shown){border-color:#e0a012;box-shadow:0 0 0 5px rgba(255,201,60,.35)}
+.k-maths~#stage .fbox:not(.on){border-color:#d8c08a;background:#fffdf6} .k-maths~#stage .fbox.ph:not(.on) .v{visibility:hidden} .k-maths~#stage .fbox.stale .v{color:#85562a;opacity:1}
+.k-maths~#stage .fbox.right,.k-maths~#stage .mexpr .qb.right{border-color:var(--mint-deep);background:#c8f7df;color:#0d4a30;box-shadow:none} .k-maths~#stage .fbox.shown,.k-maths~#stage .mexpr .qb.shown{border-color:#6f5bd8;background:#ece8ff;color:#3b2f90;box-shadow:none} .k-maths~#stage .fbox.bad:not(.right){border-color:#d4513f;background:#ffe3dd}
+.k-maths~#stage .fbox small{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:5px;font:600 max(14px,.36em)/1 var(--display);color:#5a5688;white-space:nowrap}
+.k-maths~#stage .mexpr:has(.fbox small){padding-top:max(24px,var(--fsum)*.62)}
+.k-maths~#stage .mexpr.two:has(.fbox small){padding-top:min(12px,3px + var(--H)*.01)} .k-maths~#stage .mexpr.two:has(.many)>.ex{row-gap:max(26px,.75em)}
+.k-maths~#stage .mfields.many{gap:.4em} .k-maths~#stage .mfields.many .fbox{min-width:max(1.9em,72px)}
+.k-maths~#stage .unit{font:700 .62em/1 var(--display);color:#3b3672;white-space:nowrap}
+/* a fraction: whole, and the two boxes over and under the line */
+.k-maths~#stage .mfields.frac .fbox{height:max(44px,1.14em);min-width:max(56px,1.5em);font-size:.84em;border-width:3px;border-radius:14px} .k-maths~#stage .mfields.frac .fbox.whole{height:max(56px,1.5em);font-size:1em} .k-maths~#stage .mfields.frac .fbox.whole.ph:not(.on){border-style:dashed;background:none}
+.k-maths~#stage .mfields.frac .fstack{gap:5px} .k-maths~#stage .mfields.frac .fline{height:4px;background:var(--ink);border-radius:2px;width:100%}
+.k-maths~#stage .fr .mfields.one{margin:.07em 0} .k-maths~#stage .fr .fbox{height:1.3em;min-width:1.6em;border-width:3px;border-radius:12px}
+/* a question in words: its numbers, large, before the box */
+.k-maths~#stage .mexpr .lead{display:inline-flex;align-items:center;gap:.24em;white-space:nowrap} .k-maths~#stage .mexpr .lead>b{font-weight:700;background:#ece8ff;color:#3b2f90;border-radius:.3em;padding:.2em .34em .24em;line-height:1} .k-maths~#stage .mexpr .lead .fr{margin:0} .k-maths~#stage>.mexpr.ask.led{justify-self:stretch;width:100%}
+/* no sum: the box, and its unit, on a card of their own */
+.k-maths~#stage>.mexpr.ask{justify-self:center;width:max-content;min-width:min(100%,230px);max-width:100%;padding-inline:22px}
+
+/* ---------- a picture ---------- */
+.k-maths~#stage>.mvis:not(.colcard){align-self:center;justify-self:stretch;border-radius:24px;background:#fffaf0;box-shadow:var(--edge);overflow:visible;padding:12px 14px;min-width:0}
+.k-maths~#stage .mvis.fit{position:relative;height:100%;min-height:0;max-height:min(var(--pmax),var(--h0)*var(--mz) + 28px,var(--pw)*var(--ra) + 28px)}
+.k-maths~#stage .mvis.fit>svg{position:absolute;inset:14px;margin:auto;width:calc(100% - 28px);height:calc(100% - 28px);max-width:calc(var(--w0)*var(--mz));max-height:none}
+.k-maths~#stage .mvis .vshape:not(.open){fill:#c5e8fa} .k-maths~#stage .mvis .vshape.side{fill:#9fd4f2} .k-maths~#stage .mvis .vfill{fill:#ff8a7a} .k-maths~#stage .mvis .vfill.two{fill:#ffcf4d}
+.k-maths~#stage .vask{fill:#fff3cd;stroke:#e0a012;stroke-width:2} .k-maths~#stage .vsvg text.vaskt{fill:#6f4e00;font-weight:700}
+/* rods and cubes, as on the mat: ten cubes to a rod, each as high as a single one, with a mark after the fifth */
+.k-maths~#stage>.mvis.box{container-type:size;height:100%;max-height:min(var(--pmax),270px,(var(--pw) + 6px)/var(--n,1) + var(--cap,24px));display:grid;place-items:center}      /* (its height is its row's, and what is in it follows) */
+.k-maths~#stage .blocks{--u:min(20px,(min(100vw,var(--col)) - 122px)/12.5,var(--H)*.0215);gap:min(7px,1.7vw);padding-block:4px} .k-maths~#stage>.mvis.box .blocks{--u:min(26px,(100cqw - var(--bg,90px))/var(--bw,12),(100cqh - 10px)/10.3);padding:0}
+.k-maths~#stage .blocks .ten{background:none;box-shadow:none;border-radius:5px;overflow:hidden} .k-maths~#stage .blocks .ten b{background:linear-gradient(#9fe2fb,#9fe2fb) 24% 28%/34% 2px no-repeat,#36b4e6;border:0;border-radius:0;box-shadow:inset 0 -2px 0 #1b86b8} .k-maths~#stage .blocks .ten b:nth-child(5){margin:0;box-shadow:inset 0 -3.5px 0 #14648c}
+.k-maths~#stage .blocks .one{background:linear-gradient(#ffe9ae,#ffe9ae) 30% 22%/42% 2.5px no-repeat,#ffc93c;border:0;box-shadow:inset 0 -3px 0 #d99a0b;border-radius:5px}
+/* things to count: in rows of five */
+.k-maths~#stage .vdots{width:0;min-width:100%;justify-content:center;gap:14px 12px;font-size:min(44px,(min(100vw,var(--col)) - 100px)/8.4,var(--H)*.05);line-height:1.15} .k-maths~#stage .vdots b{font:700 1em/1 var(--display)} .k-maths~#stage .vdots .dg{max-width:7.1em;gap:.1em}
+.k-maths~#stage .vdots,.k-maths~#stage .vdots *{transition-property:none} .k-maths~#stage .vdots i{display:inline-block;width:1.3em;text-align:center;position:relative} .k-maths~#stage .vdots .pcb{width:1.24em;height:1.24em;display:block;margin:auto} .k-maths~#stage .vdots .vd{display:block}
+.k-maths~#stage .vdots .dg{justify-content:flex-start} .k-maths~#stage .vdots.stack{flex-direction:column;flex-wrap:nowrap;gap:.35em} .k-maths~#stage .vdots.stack .dg2{gap:.15em} .k-maths~#stage .vdots.stack .dg2>b{width:1em;text-align:center} .k-maths~#stage .vdots.stack>.dg{margin-inline-start:1.15em} .k-maths~#stage .vdots.stack .dg{width:calc(var(--ac,5)*1.42em)}
+/* what was taken away: pale, in its own colours, with a strong line over it, so both "how many went" and "how many are left" can be counted */
+.k-maths~#stage .vdots i.gone{opacity:1;filter:none;text-decoration:none} .k-maths~#stage .vdots i.gone .vd{opacity:.42} .k-maths~#stage .vdots i.gone::after{content:"";position:absolute;left:8%;right:8%;top:50%;height:max(3px,.11em);margin-top:-.05em;border-radius:9px;background:#b3201c;transform:rotate(-42deg)}
+.k-maths~#stage .coins{--c:min(74px,(min(100vw,var(--col)) - 110px)/4,var(--H)*.088);gap:12px;max-width:min(100%,var(--c)*5.4)} .k-maths~#stage .coin{width:var(--c);height:var(--c);font-size:calc(var(--c)*.4)} .k-maths~#stage .coin small{font-size:calc(var(--c)*.2);margin-top:calc(var(--c)*-.2)} .k-maths~#stage .coin.c1{width:calc(var(--c)*.82);height:calc(var(--c)*.82);font-size:calc(var(--c)*.34)} .k-maths~#stage .coin.c10{width:calc(var(--c)*1.13);height:calc(var(--c)*1.13)}
+.k-maths~#stage .pies{display:flex;flex-wrap:nowrap;gap:12px;width:100%} .k-maths~#stage .pies svg{width:min(190px,var(--H)*.19);height:auto;max-width:100%} .k-maths~#stage .pies>*{flex:0 1 auto;min-width:0} .k-maths~#stage .pies .clk{font:600 min(20px,14px + var(--H)*.004)/1.2 var(--display);gap:5px}
+.k-maths~#stage>.mvis.box .pies{gap:min(34px,4cqw);--p:min(240px,(100cqw - var(--n)*12px)/var(--n),100cqh)} .k-maths~#stage>.mvis.box:has(.clocks){--cap:56px} .k-maths~#stage>.mvis.box .pies.clocks{--p:min(240px,(100cqw - 24px)/var(--n),100cqh - 30px)} .k-maths~#stage>.mvis.box .pies svg{width:var(--p);height:var(--p);max-height:none}
+/* bars to compare: as wide as the card, so their lengths can be seen */
+.k-maths~#stage .bmodel{gap:10px} .k-maths~#stage .bl{font:600 min(20px,15px + var(--H)*.005)/1.2 var(--display);width:auto;min-width:3.4em;flex:none} .k-maths~#stage .bb{border:0;border-radius:14px;padding:.36em 8px .44em;font-size:min(28px,18px + var(--H)*.009);line-height:1;color:#0c3a52;background:#5cc6f0;box-shadow:inset 0 -5px 0 #2f9dca} .k-maths~#stage .bm:nth-child(2) .bb{background:#ff9a8d;color:#4a120b;box-shadow:inset 0 -5px 0 #e0695a}
+.k-maths~#stage .bm .bb.ask{background:#fff3cd;color:#6f4e00;box-shadow:inset 0 0 0 3px #e0a012;min-height:1.8em}
+.k-maths~#stage .colg .cd.x{color:#57537f} .k-maths~#stage .colv .qb{display:inline-grid;place-items:center;border:3px solid #e0a012;border-radius:14px;background:#fff3cd;color:#8a6a10;height:1.25em;width:auto;min-width:1.7em}
+.k-maths~#stage .colv{font:700 min(46px,30px + var(--H)*.014)/1.22 var(--display);font-variant-numeric:tabular-nums;text-align:right} .k-maths~#stage .colv .op{color:#b3301f} .k-maths~#stage .colv .mfields{justify-content:flex-end;font-size:.86em;padding:6px 6px 4px} .k-maths~#stage .colv .fbox{min-width:3.2em}
+
+/* ---------- column by column ---------- */
+.k-maths~#stage>.colcard{align-self:center;justify-self:stretch;border-radius:24px;background:#fffaf0;box-shadow:var(--edge)} .k-maths~#stage[data-mx~=col]:not([data-mx~=example]){grid-template-rows:auto auto minmax(max-content,1fr)}
+.k-maths~#stage .colg .cbox{border:3px solid #d8c08a;background:#fffdf6;color:#6f4e00} .k-maths~#stage .colg .cbox.on{border-color:#e0a012;background:#fff3cd;box-shadow:0 0 0 4px rgba(255,201,60,.4)} .k-maths~#stage .colg .cbox.right{border-color:var(--mint-deep);background:#c8f7df;color:#0d4a30} .k-maths~#stage .colg .cbox.shown{border-color:#6f5bd8;background:#ece8ff;color:#3b2f90} .k-maths~#stage .colg .cbox.bad{border-color:#d4513f;background:#ffe3dd;color:#b3301f}
+.k-maths~#stage .colg .band{background:#fff0c0;box-shadow:inset 0 0 0 2px #ffd257;border-radius:14px} .k-maths~#stage .colg .cop,.k-maths~#stage .colg .cs,.k-maths~#stage .colg .b1{color:#b3301f}
+
+/* ---------- the number line ---------- */
+.k-maths~#stage>.nlwrap{align-self:center;justify-self:stretch;background:#fffaf0;box-shadow:var(--edge);border-radius:24px;padding:0 6px} .k-maths~#stage .nlwrap svg{display:block;width:100%;height:min(190px,var(--H)*.2,42vw)} .k-maths~#stage .nlwrap text{font-size:15px;font-weight:700} .k-maths~#stage .nlwrap .vline{stroke:#3b3672} .k-maths~#stage .nlwrap .vmk{fill:#ff6f61}
+
+/* ---------- the answers to pick: the same paper cards as in English ---------- */
+.k-maths~#stage .choices{--rmax:min(176px,var(--H)*.18);align-self:center;width:100%;height:auto;max-height:100%;grid-auto-rows:minmax(min-content,var(--rmax));align-content:center} .k-maths~#stage .choice{min-height:min(104px,34px + var(--H)*.055);max-height:none} .k-maths~#stage .choices:not(.c3,.cmp3)>.choice{width:100%}
+.k-maths~#stage .choices[style] .mchoice{--wide:(min(100vw,var(--col)) - 108px)/2;font:600 min(46px,20px + var(--H)*.026,var(--wide)/(var(--ln)*.6))/1.1 var(--display)} .k-maths~#stage .choices.words .mchoice{font:600 min(30px,16px + var(--H)*.0105)/1.25 var(--display);padding:8px 14px} .k-maths~#stage .choices .mchoice .fr{font-size:min(42px,20px + var(--H)*.018)} .k-maths~#stage .choices.words{--rmax:min(120px,var(--H)*.13)}
+.k-maths~#stage:is([data-mx~=pic],[data-mx~=sum])>.choices:not(.cmp3){--rmax:min(144px,var(--H)*.145)} .k-maths~#stage[data-mx~=pic]>.choices.words:not(.cmp3){--rmax:min(96px,var(--H)*.105)} .k-maths~#stage[data-mx~=pic]>.choices.pics:not(.cmp3){--rmax:min(200px,var(--H)*.19)} .k-maths~#stage[data-mx~=pic]>.choices.pics .choice{min-height:min(130px,var(--H)*.16)} .k-maths~#stage .choices.cmp3{--rmax:min(190px,var(--H)*.21)} .k-maths~#stage .choices.cmp3 .choice{font-size:min(64px,30px + var(--H)*.035)}
+.k-maths~#stage .choices.yn2 .choice:first-child{background:#c8f7df;box-shadow:0 7px 0 #7fd3a8,0 13px 18px rgba(9,30,60,.26)} .k-maths~#stage .choices.yn2 .choice:last-child{background:#ffe0da;box-shadow:0 7px 0 #e8a79c,0 13px 18px rgba(9,30,60,.26)}
+.k-maths~#stage .choices.yn2 .choice.right{background:var(--mint)} .k-maths~#stage .choice.hint{box-shadow:0 7px 0 var(--mint-deep),0 0 0 5px rgba(56,216,143,.55)}
+.k-maths~#stage .choices.pics .choice:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 6px)} .k-maths~#stage .choices.pics .choice{position:relative;min-height:min(130px,var(--H)*.19)} .k-maths~#stage .choices.pics{--rmax:min(250px,var(--H)*.25)} .k-maths~#stage .choices.pics svg{position:absolute;inset:12px;margin:auto;width:calc(100% - 24px);height:calc(100% - 24px)} .k-maths~#stage .choices .vshape:not(.open){fill:#c5e8fa}
+/* a kick at the goal: the pitch takes the height that is left, the answers stand in its goal and their letters fit their cards (--ln) */
+.k-maths~#stage[data-mx~=kick]{grid-template-rows:auto auto minmax(max-content,1fr)} .k-maths~#stage[data-mx~=kick][data-mx~=pic]{grid-template-rows:auto auto minmax(var(--pmin),1fr) minmax(max-content,1.5fr)} .k-maths~#stage[data-mx~=kick][data-mx~=sum]{grid-template-rows:auto auto max-content minmax(max-content,1fr)}
+.k-maths~#stage>.pitch{align-self:stretch;height:auto;min-height:min(250px,var(--H)*.36);max-height:none;container-type:size;border-radius:28px;box-shadow:0 12px 16px rgba(9,20,60,.24)} .k-maths~#stage>.pitch::after{height:67%}
+.k-maths~#stage .goal{height:59%} .k-maths~#stage .keeper{top:calc(12px + 59% - 46px)} .k-maths~#stage .target{max-height:min(100%,190px);background:#fffaf0;box-shadow:0 5px 0 #e4d3b4;padding:0 4px;min-width:0} .k-maths~#stage .target.right{background:var(--mint)} .k-maths~#stage .target.wrong{background:var(--wrong-bg)}
+.k-maths~#stage .ball{bottom:min(26px,5cqh)} .k-maths~#stage .kt{font:600 min(44px,(30cqw - 26px)/(var(--ln,3)*.58),19cqh)/1.12 var(--display)}
+
+/* ---------- the mat ---------- */
+.mat{align-self:stretch;justify-self:center;display:grid;place-items:center;position:relative;width:100%;height:100%;min-height:0;border:none;padding:0;background:none;touch-action:manipulation}
+.mat>svg:first-child{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 5px 0 rgba(20,22,92,.38))}
+.mat text{font-family:var(--display);font-weight:700}
+.mb{transition:transform .8s cubic-bezier(.45,.05,.3,1),opacity .5s} .mat .m0{transition:opacity .3s} .mat:not([data-s="0"]) .m0{opacity:0}
+.mhand{animation:sc-tap 2.4s ease-in-out 6} .lscene~#stage:has(.prompt .coach) .mhand,.mat.seen .mhand,.mat:not([data-s="0"]) .mhand{display:none}
+@keyframes sc-tap{0%,55%,100%{transform:none}70%{transform:translate(-5px,-9px) scale(.94)}}
+.mat.bar{max-height:190px;align-self:center}
+
+/* ---------- the light keypad: five in a row, the way a child counts ---------- */
+.lscene~#stage .dock:not([hidden]){--kh:max(44px,min(62px,26px + var(--H)*.042));position:static;background:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:min(10px,5px + var(--H)*.005) 8px;direction:ltr;align-self:end;align-content:end}
+.lscene~#stage .dock .numpad{display:contents} .lscene~#stage .dock .mfields{order:0;grid-column:1/-1}
+.lscene~#stage .dock .key{background:#fffdf8;color:#2a2560;box-shadow:0 5px 0 #b9aede;border-radius:18px;height:var(--kh);font-size:min(32px,20px + var(--H)*.013)}
+.k-maths~#stage .tour-glow{border-radius:26px} .k-maths~#stage .mfields.tour-glow{outline:0} .k-maths~#stage .mfields.tour-glow .fbox{outline:4px solid var(--sun);outline-offset:0}
+.lscene~#stage .numpad.tour-glow .key{animation:sc-glow 1.3s ease-in-out infinite} @keyframes sc-glow{0%,100%{box-shadow:0 5px 0 #b9aede,0 0 0 4px var(--sun)}50%{box-shadow:0 5px 0 #b9aede,0 0 0 5px rgba(255,201,60,.4)}}      /* the first time: the pad has no box of its own to glow */
+.lscene~#stage .dock .key:active{transform:translateY(4px);box-shadow:0 1px 0 #b9aede}
+.lscene~#stage .dock .key.blank{display:none} .lscene~#stage .key.del{background:#ddd6ff;display:grid;place-items:center;padding:0} .lscene~#stage .key.del svg{width:34px;height:26px;display:block}
+.lscene~#stage .dock .check{order:14;grid-column:span 4;width:auto;margin:0;padding:0;height:var(--kh);font-size:min(25px,17px + var(--H)*.009);border-radius:18px;box-shadow:0 5px 0 var(--mint-deep)} .lscene~#stage .numpad:has(.key:nth-child(12):not(.blank))~.check{grid-column:span 3}
+/* a dock with no keypad (a worked example's button, a solution's, the number line's): always in view, over a long page too */
+.lscene~#stage .dock:not(:has(.numpad)):not([hidden]){display:block;position:sticky;bottom:-10px;margin-inline:-16px;padding:14px 16px 10px;background:none} .lscene~#stage .dock:not(:has(.numpad)) .btn{width:100%} .lscene~#stage.over .dock:not(:has(.numpad)):not([hidden]){padding-top:26px;background:linear-gradient(transparent,var(--sc-fg,#2a2580) 24px)} .k-maths~#stage .dock:has(> .btn[hidden]:only-child){display:none!important}
+
+/* ---------- hints, a start that is solved, a solution ---------- */
+.lscene~#stage .mhint{box-shadow:0 5px 0 rgba(20,22,92,.3);border-radius:20px}
+/* a hint is Robi's next line, under his question and beside him: nothing below moves away. A sum says its question by itself, so its hint takes the place */
+.k-maths~#stage:not([data-mx~=col])>.mhint:not(.sol,.begun):not([hidden]){grid-area:2/2/3/3;align-self:start;position:relative;border-radius:20px;padding:9px 13px;font:600 min(18px,14px + var(--H)*.004)/1.32 var(--display);background:#fff3cd;box-shadow:0 5px 0 #e3c877}
+.k-maths~#stage:not([data-mx~=col]):has(> .mhint:not(.sol,.begun):not([hidden])) .bubble{grid-row:1/2}
+.k-maths~#stage[data-mx~=swap]>.mhint:not(.sol,.begun):not([hidden]){grid-row:1/3!important;margin-top:6px} .k-maths~#stage[data-mx~=swap]:not([data-mx~=col]) .bubble.off{grid-row:1/2;visibility:hidden;animation:none;height:0;padding-block:0;overflow:hidden}
+.k-maths~#stage:not([data-mx~=col])>.mhint:not(.sol,.begun):not([hidden])::before{content:"";position:absolute;top:50%;inset-inline-start:-13px;margin-top:-10px;border:10px solid transparent;border-inline-end:14px solid #fff3cd;border-inline-start:0}
+.k-maths~#stage[data-mx~=col]>.mhint:not(.sol,.begun){background:#fff3cd;box-shadow:0 5px 0 #e3c877}
+.k-maths~#stage .mhint .qb{border:2px solid #e0a012;background:#fffaf0;color:#7a5600}
+/* the start that is already solved: a narrow strip */
+.k-maths~#stage>.begun{align-self:start;background:#e3f6ff;box-shadow:0 5px 0 #9cc8de;padding:9px 14px;gap:3px 14px;border-radius:18px} .k-maths~#stage>.begun b{width:auto;font:600 min(17px,14px + var(--H)*.0035)/1.3 var(--display);color:#1c5a7c} .k-maths~#stage>.begun .sl{font:700 min(24px,17px + var(--H)*.007)/1.3 var(--display)} .k-maths~#stage>.begun .sl.he{font:600 min(19px,14px + var(--H)*.005)/1.35 var(--display)}
+/* the solution: its steps one under the other, then the answer */
+.k-maths~#stage .mhint.sol{align-self:start;background:#e2f8ec;box-shadow:0 6px 0 #a5d9bf,0 12px 16px rgba(9,20,60,.2);border-radius:24px;padding:12px 14px 14px;color:var(--ink)} .k-maths~#stage .mhint.sol>b{display:block;font:700 min(20px,16px + var(--H)*.004)/1.2 var(--display);color:#12603d}
+.k-maths~#stage .mhint.sol .sl{font:700 min(25px,18px + var(--H)*.006)/1.3 var(--display);background:rgba(255,255,255,.72);border-radius:13px;padding:5px 12px;margin-top:6px} .k-maths~#stage .mhint.sol .sl.he{font:600 min(20px,15px + var(--H)*.005)/1.35 var(--display)}
+.k-maths~#stage .mhint.sol .ans{display:flex;align-items:center;flex-wrap:wrap;gap:.1em .3em;margin-top:8px;background:#fff;box-shadow:inset 0 0 0 3px #7c69e6;color:#3b2f90;border-radius:14px;padding:8px 12px 9px;font:700 min(26px,19px + var(--H)*.007)/1.2 var(--display)}
+.k-maths~#stage>.mhint.sol{order:1} .k-maths~#stage>.sol-go,.k-maths~#stage>.sol~.dock{order:2} .k-maths~#stage:has(> .sol)>:is(.choices,.pitch){display:none}      /* the exercise with its answer, then the way to it (its last line is the right answer, a picture too), then on */
+.k-maths~#stage[data-mx][data-mx]:has(> .sol.sol){grid-template-rows:auto auto;grid-auto-rows:auto;align-content:start} .k-maths~#stage:has(> .sol)>.mat{height:min(150px,var(--H)*.18)} .k-maths~#stage:has(> .sol)>.mvis.fit,.k-maths~#stage:has(> .sol)>.mvis.box{height:min(170px,var(--H)*.2)}
+
+
+/* ---------- a worked example ---------- */
+.k-maths~#stage>.excard{align-self:start;background:#fffaf0;border-radius:26px;padding:14px;gap:12px;box-shadow:0 7px 0 #e4d3b4,0 14px 20px rgba(9,30,60,.26)} .exq,.exs{display:flex;flex-direction:column;gap:10px;min-width:0}
+.k-maths~#stage>.excard .mq{font:600 min(24px,17px + var(--H)*.005)/1.35 var(--display);text-wrap:balance}
+.k-maths~#stage .excard .mexpr{--fsum:min(46px,24px + var(--H)*.02);width:100%;max-width:none;overflow:visible;background:#eef3ff;border-radius:18px;padding:9px 10px;display:grid;place-items:center;box-shadow:none} .k-maths~#stage .excard .mexpr .qb{height:1.35em;border-width:3px;border-radius:14px}
+.k-maths~#stage .excard .mvis{background:#f4f1ff;border-radius:18px;padding:10px;overflow:visible} .k-maths~#stage .excard .mvis.fit{height:min(170px,var(--H)*.18,var(--h0)*var(--mz) + 28px,(var(--pw) - 28px)*var(--ra) + 28px)} .k-maths~#stage .excard .mvis.fit:has(.vface){height:min(270px,var(--H)*.25)}      /* (a clock is read, not only seen) */
+.k-maths~#stage .excard .colg{--vh:5.6vh} .k-maths~#stage .excard .mhint.sol{align-self:stretch;box-shadow:none;padding:11px 12px 12px;border-radius:18px} .k-maths~#stage .excard .tipline{background:#fff3cd;color:#5a4300;border-radius:14px;padding:8px 12px;font:600 min(18px,14.5px + var(--H)*.003)/1.4 var(--display)}
+.k-maths~#stage>.helpnote{justify-self:stretch;background:#24267f;color:#fff;border-radius:18px;padding:9px 14px;font:600 min(18px,15px + var(--H)*.003)/1.35 var(--display)}
+
+/* ---------- room to spare: nothing but a question, or a sum: Robi and the numbers are bigger ---------- */
+@media (orientation:portrait) and (min-height:700px){
+  .k-maths~#stage:not([data-mx~=pic],[data-mx~=col],[data-mx~=example],:has(> .begun,> .sol,.prompt .coach)){--fsum:min(62px,24px + var(--H)*.036);padding-top:clamp(0px,(var(--H) - 640px)*.16,70px)}
+  .k-maths~#stage:not([data-mx~=pic],[data-mx~=col],[data-mx~=example],[data-mx~=long],:has(> .begun,> .sol,.prompt .coach)){--rw:min(38vw,var(--H)*.19)}
+  .k-maths~#stage:not([data-mx~=pic],[data-mx~=col],[data-mx~=example],:has(> .begun,> .sol,.prompt .coach)) .bubble{font-size:min(23px,17px + var(--H)*.0055)}
+}
+/* ---------- a short phone ---------- */
+@media (max-width:350px){ .k-maths~#stage .nlwrap text{font-size:16.6px} }
+@media (max-height:660px) and (orientation:portrait){ .k-maths~#stage{--gapy:8px;--pmin:88px} .k-maths~#stage .mexpr{padding-block:6px} .sc-toys{display:none} .k-maths~#stage>.mvis:not(.colcard){padding:8px 10px} .k-maths~#stage .mvis.fit>svg{inset:9px;width:calc(100% - 18px);height:calc(100% - 18px)} }
+@media (max-height:600px) and (orientation:portrait){ .k-maths~#stage:has(> .begun)>.mat{display:none}      /* the start that is already solved, or the mat: there is no room for both */
+  .k-maths~#stage:has(.prompt .coach){--gapy:6px;--pmin:76px} }
+@media (max-height:660px) and (orientation:portrait){ .k-maths~#stage:has(> .mvis .clocks):not(:has(> .sol,.prompt .coach)){--pmin:128px!important} .k-maths~#stage[data-mx~=pad]:has(> .mvis .clocks):not(:has(> .sol,.prompt .coach)){--pmin:clamp(106px,50vw - 54px,128px)!important} }      /* two clocks side by side: high enough to be read */
+
+/* ---------- what does not fit is drawn tighter, a step at a time (scenes-maths.js tighten) ---------- */
+/* (with reduced motion every change of a size takes a frame: not while it is measured) */
+.k-maths~#stage,.k-maths~#stage.sized *{transition:none!important}
+@media (orientation:portrait){
+  .k-maths~#stage[data-tight]{--rw:min(22vw,var(--H)*.11)!important;--gapy:6px;--pmin:78px;padding-top:0!important;row-gap:7px}
+  .k-maths~#stage[data-tight] .bubble{font-size:min(17px,14px + var(--H)*.004)!important;padding:8px 12px;margin-top:3px}
+  .k-maths~#stage[data-tight]>.excard{padding:9px 10px;gap:8px} .k-maths~#stage[data-tight] .exq,.k-maths~#stage[data-tight] .exs{gap:7px} .k-maths~#stage[data-tight]>.excard .mq{font-size:min(19px,15px + var(--H)*.003);line-height:1.25}
+  .k-maths~#stage[data-tight] .excard .mexpr{--fsum:min(32px,22px + var(--H)*.01);padding-block:5px} .k-maths~#stage[data-tight] .excard .mvis{padding:7px} .k-maths~#stage[data-tight] .excard .mvis.fit{height:min(150px,var(--H)*.15,var(--h0)*var(--mz) + 28px,(var(--pw) - 28px)*var(--ra) + 28px)} .k-maths~#stage[data-tight] .excard .colg{--vh:4.8vh}
+  .k-maths~#stage[data-tight] .mhint.sol{padding:8px 10px 9px!important} .k-maths~#stage[data-tight] .mhint.sol .sl{margin-top:4px;padding:3px 10px;font-size:min(20px,15px + var(--H)*.0045)} .k-maths~#stage[data-tight] .mhint.sol .sl.he{font-size:min(17px,14px + var(--H)*.003);line-height:1.28} .k-maths~#stage[data-tight] .mhint.sol .ans{margin-top:5px;padding:4px 10px 5px;font-size:min(20px,16px + var(--H)*.0045)}
+  .k-maths~#stage[data-tight] .excard .tipline{padding:5px 10px;font-size:min(16px,13.5px + var(--H)*.0025);line-height:1.3} .k-maths~#stage[data-tight]>.helpnote{padding:6px 12px;font-size:min(16px,14px + var(--H)*.002)}
+  .k-maths~#stage[data-tight]:has(> .sol)>.mvis.fit,.k-maths~#stage[data-tight]:has(> .sol)>.mvis.box{height:min(120px,var(--H)*.145)} .k-maths~#stage[data-tight]:has(> .sol)>.mat{height:min(100px,var(--H)*.12)} .k-maths~#stage[data-tight]>.sol-go,.k-maths~#stage[data-tight] .exfoot .btn{min-height:50px;padding-block:8px} .k-maths~#stage[data-tight] .dock:not(:has(.numpad)):not([hidden]){padding:8px 16px 8px}
+  .k-maths~#stage[data-tight]:has(> .sol) .mexpr{--fsum:min(32px,22px + var(--H)*.01);padding-block:5px} .k-maths~#stage[data-tight] .excard .vdots,.k-maths~#stage[data-tight]:has(> .sol) .vdots{zoom:.7}
+  .k-maths~#stage[data-tight~="2"]{--rw:min(18vw,var(--H)*.09)!important;--gapy:4px;--pmin:66px;row-gap:5px} .k-maths~#stage[data-tight~="2"] .bubble{font-size:15px!important;padding:6px 11px;line-height:1.25} .k-maths~#stage[data-tight~="2"] .excard .colg{--vh:4.1vh;--cw:clamp(26px,min(calc((100cqi - (var(--n) - 1) * var(--cg)) / var(--n)),var(--vh)),64px)}
+  .k-maths~#stage[data-tight~="2"]>.excard{padding:7px 8px;gap:6px} .k-maths~#stage[data-tight~="2"] .exq,.k-maths~#stage[data-tight~="2"] .exs{gap:5px} .k-maths~#stage[data-tight~="2"] .mhint.sol .sl{margin-top:3px;padding:1px 9px;font-size:16px;line-height:1.26} .k-maths~#stage[data-tight~="2"] .mhint.sol .sl.he{font-size:15px} .k-maths~#stage[data-tight~="2"] .mhint.sol .ans{padding:2px 9px 3px;font-size:18px} .k-maths~#stage[data-tight~="2"] .mhint.sol>b{font-size:15px} .k-maths~#stage[data-tight~="2"] .excard .tipline{padding:4px 9px;font-size:14px}
+  .k-maths~#stage[data-tight~="2"] .excard .mvis.fit,.k-maths~#stage[data-tight~="2"]:has(> .sol)>.mvis.fit,.k-maths~#stage[data-tight~="2"]:has(> .sol)>.mvis.box{height:min(110px,var(--H)*.13)} .k-maths~#stage[data-tight~="2"] .mexpr{--fsum:min(28px,20px + var(--H)*.01)} .k-maths~#stage[data-tight] .excard .mvis.fit:has(text){height:min(170px,var(--H)*.19,var(--h0)*var(--mz) + 28px,(var(--pw) - 28px)*var(--ra) + 28px)} .k-maths~#stage[data-tight~="2"] .excard .mvis.fit:has(text){height:min(120px,var(--H)*.15)} .k-maths~#stage[data-tight] .excard .mvis.fit:has(.vface){height:max(118px,var(--H)*.21)} .k-maths~#stage[data-tight~="3"] .excard .mvis.fit:has(.vface){height:max(100px,var(--H)*.17)} .k-maths~#stage[data-tight~="3"] .excard .mhint.sol>b{display:none}
+  .k-maths~#stage[data-tight~="2"]>.begun{padding:5px 12px 6px;gap:0 14px} .k-maths~#stage[data-tight~="2"]>.begun:has(.sl~.sl) b{width:100%;font-size:14px;line-height:1.2} .k-maths~#stage[data-tight~="2"]>.begun .sl{font-size:18px} .k-maths~#stage[data-tight~="2"]>.begun .sl.he{font-size:15px;line-height:1.25} .k-maths~#stage[data-tight~="2"]>.mhint:not(.sol,.begun):not([hidden]){font-size:14.5px!important;line-height:1.25;padding:6px 11px 7px}
+  @media (min-width:560px){ .k-maths~#stage[data-tight="1"]:has(> .sol)>.mvis.fit,.k-maths~#stage[data-tight="1"]:has(> .sol)>.mvis.box{height:min(220px,var(--H)*.21)} .k-maths~#stage[data-tight="1"]:has(> .sol)>.mat{height:min(200px,var(--H)*.19)} }      /* (a tablet has the room) */
+  .k-maths~#stage[data-tight~="3"]{--rw:min(15vw,var(--H)*.075)!important;--pmin:50px;row-gap:6px} .k-maths~#stage[data-tight~="3"]>.begun{padding:3px 12px 5px} .k-maths~#stage[data-tight~="3"]>.mexpr.two:has(.fbox small){padding-top:5px} .k-maths~#stage[data-tight~="3"] .excard .colg{--vh:3.6vh} .k-maths~#stage[data-tight~="3"] .mhint.sol{background:#f3fbf7} .k-maths~#stage[data-tight~="3"] .mhint.sol .sl{margin-top:1px;padding:0 6px;background:none;line-height:1.2} .k-maths~#stage[data-tight~="3"] .mhint.sol>b{font-size:14px;line-height:1.1}
+}
+@media (min-width:560px) and (orientation:portrait){ .k-maths~#stage{--mz:3.4} }
+@media (min-height:741px) and (orientation:portrait){ .k-maths~#stage[data-mx~=pic][data-mx~=pick],.k-maths~#stage[data-mx~=kick]{padding-bottom:80px} }
+@media (min-height:741px) and (orientation:portrait) and (min-width:530px){ .k-maths~#stage[data-mx~=pick],.k-maths~#stage[data-mx~=kick]{padding-bottom:98px} }      /* a picture and its answers: a narrower strip of the evening under them, still with room for the feedback line */
+/* ---------- a tablet on its side: two parts (what does not fit is tightened here too, at the end) ---------- */
+@media (orientation:landscape) and (min-width:640px){
+  .k-maths~#stage{--rw:clamp(84px,var(--H)*.21,156px);--kw:clamp(250px,36vw,440px);--pw:calc(100vw - var(--kw) - var(--padx)*2 - 46px);--pmax:999px;--pmin:0px;--mz:3.4;--fsum:min(60px,var(--H)*.078);grid-template-columns:var(--rw) minmax(0,1fr) var(--kw);gap:min(18px,var(--H)*.022) 18px}
+  .k-maths~#stage,.k-maths~#stage[data-mx]:not([data-mx~=example]){grid-template-rows:auto auto max-content minmax(0,1fr) auto}
+  .k-maths~#stage .prompt .robi{grid-area:1/1/3/2;max-height:none;height:auto} .k-maths~#stage .bubble{font-size:min(26px,var(--H)*.033)} .k-maths~#stage .bubble::before{top:50%;bottom:auto;margin:-10px 0 0;inset-inline-start:-13px;border:10px solid transparent;border-inline-end:14px solid var(--paper);border-inline-start:0}
+  .k-maths~#stage>.mexpr{grid-area:3/1/4/3!important;margin:0!important;padding-block:min(16px,var(--H)*.02)} .k-maths~#stage>.mat,.k-maths~#stage>.mvis,.k-maths~#stage>.nlwrap{grid-area:4/1/5/3!important;margin:0!important}
+  .k-maths~#stage>.mhint.begun{grid-area:5/1/6/3!important;margin:0!important} .k-maths~#stage:not([data-mx~=pic],[data-mx~=nl])>.mhint.begun{grid-area:4/1/5/3!important;align-self:start} .k-maths~#stage>.mhint.begun{gap:6px 20px;padding:12px 18px} .k-maths~#stage>.mhint.begun b{font-size:min(19px,var(--H)*.026)} .k-maths~#stage>.mhint.begun .sl{font-size:min(26px,var(--H)*.035)} .k-maths~#stage>.mhint.begun .sl.he{font-size:min(21px,var(--H)*.0285)}
+  .k-maths~#stage>.mhint:not(.sol,.begun):not([hidden]){grid-column:2/3!important;margin:0!important;font-size:min(22px,var(--H)*.029)!important} .k-maths~#stage[data-mx~=col]>.mhint:not(.sol,.begun){grid-area:2/2/3/3!important;min-height:0}
+  .k-maths~#stage>.dock:not([hidden]){--kh:min(124px,var(--H)*.145);grid-area:1/3/6/4!important;align-self:end;gap:12px 10px;margin:0!important} .k-maths~#stage .dock .key{font-size:min(46px,var(--H)*.058);border-radius:24px} .k-maths~#stage .dock .check{font-size:min(34px,var(--H)*.044);border-radius:24px}
+  .k-maths~#stage>.dock:not(:has(.numpad)):not([hidden]){padding:0;background:none;position:static}
+  /* pictures: there is room */
+  .k-maths~#stage .bl{font-size:min(24px,var(--H)*.032)} .k-maths~#stage .bb{font-size:min(32px,var(--H)*.042)} .k-maths~#stage .bmodel{gap:16px}
+  .k-maths~#stage .coins{--c:min(100px,var(--H)*.12)} .k-maths~#stage .colv{font-size:min(60px,var(--H)*.075)}
+  /* only a sum, or only a question: Robi and the numbers are bigger */
+  .k-maths~#stage:not([data-mx~=pic],[data-mx~=col],[data-mx~=nl],[data-mx~=example],:has(> .begun,> .sol)){--rw:min(20vw,var(--H)*.31);--fsum:min(84px,var(--H)*.105);grid-template-rows:auto auto minmax(max-content,1fr) 0 0} .k-maths~#stage:not([data-mx~=pic],[data-mx~=col],[data-mx~=nl],[data-mx~=example],:has(> .begun,> .sol)) .bubble{font-size:min(30px,var(--H)*.038)}
+  /* the answers to pick: a column where the hand is, as high as the page's middle */
+  .k-maths~#stage>.choices{grid-area:1/3/6/4!important;align-self:center;height:auto;grid-auto-rows:1fr;gap:16px;margin:0!important;padding-top:10px} .k-maths~#stage>.choices .choice{min-height:min(150px,var(--H)*.18)} .k-maths~#stage>.choices.c3,.k-maths~#stage>.choices.yn2,.k-maths~#stage>.choices.words{grid-template-columns:1fr} .k-maths~#stage>.choices.c3 .choice:last-child{width:100%}
+  .k-maths~#stage>.choices .mchoice .fr{font-size:min(46px,var(--H)*.058)} .k-maths~#stage>.choices[style] .mchoice{--wide:(var(--kw) - 80px);font-size:min(54px,var(--H)*.068,var(--wide)/(var(--ln)*.6))} .k-maths~#stage>.choices[style]:not(.c3) .mchoice{--wide:(var(--kw) - 112px)/2}
+  .k-maths~#stage>.choices.cmp3 .choice{min-height:min(230px,var(--H)*.3);font-size:min(84px,var(--H)*.105)} .k-maths~#stage>.choices.words .mchoice{min-height:min(110px,var(--H)*.135);font-size:min(28px,var(--H)*.036)}
+  .k-maths~#stage:not([data-mx~=pic],[data-mx~=sum])>.choices{grid-area:3/1/6/4!important;grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)} .k-maths~#stage:not([data-mx~=pic],[data-mx~=sum])>.choices .choice{grid-column:auto!important;width:100%!important;min-height:min(250px,var(--H)*.3);padding:14px} .k-maths~#stage:not([data-mx~=pic],[data-mx~=sum])>.choices[style] .mchoice{--wide:(100vw - 190px)/3;font-size:min(64px,var(--H)*.078,var(--wide)/(var(--ln)*.6))} .k-maths~#stage:not([data-mx~=pic],[data-mx~=sum])>.choices.words .mchoice{font-size:min(36px,var(--H)*.046)}      /* only a question: the answers side by side */
+  .k-maths~#stage>.choices.pics{grid-area:3/1/6/4!important;align-self:center;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)} .k-maths~#stage>.choices.pics .choice,.k-maths~#stage>.choices.pics .choice:last-child:nth-child(odd){grid-column:auto;width:100%;min-height:min(360px,var(--H)*.44)}
+  .k-maths~#stage[data-mx~=pic]>.choices.pics{grid-area:1/3/6/4!important;grid-auto-flow:row;grid-template-columns:1fr} .k-maths~#stage[data-mx~=pic]>.choices.pics .choice,.k-maths~#stage[data-mx~=pic]>.choices.pics .choice:last-child:nth-child(odd){min-height:min(200px,var(--H)*.232)}
+  /* the goal: as high as the screen, beside the question */
+  .k-maths~#stage[data-mx~=kick]:not([data-mx~=example]){--kw:min(50vw,var(--H)*.9)!important} .k-maths~#stage>.pitch{grid-area:1/3/6/4!important;margin:0!important}
+  /* the number line: from edge to edge, its button under it */
+  .k-maths~#stage>.nlwrap{grid-area:3/1/5/4!important} .k-maths~#stage[data-mx~=nl]>.dock:not([hidden]){grid-area:5/3/6/4!important} .k-maths~#stage .nlwrap svg{height:min(300px,var(--H)*.38)}
+  .k-maths~#stage>.colcard{grid-area:3/1/6/3!important;align-self:center} .k-maths~#stage>.colcard .colg{--cw:clamp(34px,min(calc((100cqi - (var(--n) - 1) * var(--cg)) / var(--n)),(var(--H)*.68 - 110px)/var(--rows,5)),84px)}
+  /* the solution: the exercise with its answer stays on the right, the way to it is on the left, with the button under it */
+  .k-maths~#stage[data-mx][data-mx]:has(> .sol.sol){grid-template-rows:auto auto max-content minmax(0,1fr) auto} .k-maths~#stage>.mhint.sol{grid-area:1/3/5/4!important;margin:0!important;align-self:start;position:relative} .k-maths~#stage>.sol-go,.k-maths~#stage>.sol~.dock:not([hidden]){grid-area:5/3/6/4!important;margin:0!important;align-self:end}
+  .k-maths~#stage:has(> .sol)>.mvis,.k-maths~#stage:has(> .sol)>.mat,.k-maths~#stage:has(> .sol)>.nlwrap,.k-maths~#stage:has(> .sol)>.choices.pics,.k-maths~#stage:has(> .sol)>.colcard{grid-area:4/1/6/3!important} .k-maths~#stage:not([data-mx~=pic]):has(> .sol)>.choices.pics{display:grid;grid-template-columns:1fr} .k-maths~#stage:has(> .sol) .choices.pics .choice:not(.hint){display:none} .k-maths~#stage:has(> .sol)>.mat,.k-maths~#stage:has(> .sol)>.mvis.fit,.k-maths~#stage:has(> .sol)>.mvis.box{height:100%}
+  .k-maths~#stage>.mhint.sol{--fsl:min(26px,var(--H)*.0355)} .k-maths~#stage>.mhint.sol .sl{font-size:var(--fsl)} .k-maths~#stage>.mhint.sol .sl.he{font-size:calc(var(--fsl)*.84)}
+  /* a worked example: the exercise on the right, the way to its answer on the left, so all of it is in view */
+  .k-maths~#stage[data-mx~=example]{--rw:clamp(76px,var(--H)*.17,130px);grid-template-rows:auto auto minmax(max-content,1fr) auto} .k-maths~#stage[data-mx~=example] .bubble{grid-area:1/2/2/4} .k-maths~#stage>.helpnote{grid-area:2/2/3/4!important;margin:0!important;justify-self:start;font-size:min(20px,var(--H)*.027)}
+  .k-maths~#stage>.excard{grid-area:3/1/4/4!important;margin:0!important;align-self:center;display:grid;grid-template:1fr auto/minmax(0,1fr) minmax(0,1fr);gap:14px 20px;padding:min(20px,var(--H)*.024)} .exq,.exs{justify-content:center} .exs{grid-area:1/2/3/3} .exq:nth-last-child(2){grid-row:1/3}
+  .k-maths~#stage>.excard .mq{font-size:min(28px,var(--H)*.037)} .k-maths~#stage .excard .mexpr{--fsum:min(58px,var(--H)*.075)} .k-maths~#stage .excard .mvis.fit{height:min(300px,var(--H)*.34,var(--h0)*var(--mz) + 28px,(50vw - 90px)*var(--ra) + 28px)} .k-maths~#stage .excard .colg{--vh:min(7vh,(var(--H)*.6 - 60px)/var(--rows,5))}
+  .k-maths~#stage[data-mx~=example]>.dock:not([hidden]){grid-area:4/1/5/4!important;position:sticky;width:calc(50% - 10px);justify-self:end;padding-top:10px}
+  .k-maths~#stage .excard .mhint.sol{padding:min(18px,var(--H)*.022) 16px} .k-maths~#stage .excard .mhint.sol .sl{font-size:min(28px,var(--H)*.0365);padding-block:min(8px,var(--H)*.01)} .k-maths~#stage .excard .mhint.sol .sl.he{font-size:min(23px,var(--H)*.0305)} .k-maths~#stage .excard .mhint.sol>b{font-size:min(23px,var(--H)*.03)} .k-maths~#stage .excard .mhint.sol .ans{font-size:min(31px,var(--H)*.041)} .k-maths~#stage .excard .tipline{font-size:min(21px,var(--H)*.0275)}
+  .k-maths~#stage[data-tight] .excard .mvis.fit{height:min(230px,var(--H)*.27,var(--h0)*var(--mz) + 28px,(50vw - 90px)*var(--ra) + 28px)} .k-maths~#stage[data-tight] .excard .mexpr{--fsum:min(46px,var(--H)*.06);padding-block:8px} .k-maths~#stage[data-tight]>.excard{gap:9px 18px;padding:min(13px,var(--H)*.016)} .k-maths~#stage[data-tight] .excard .vdots{zoom:.8}
+  .k-maths~#stage[data-tight~="2"] .excard .mvis.fit{height:min(180px,var(--H)*.21,var(--h0)*var(--mz) + 28px,(50vw - 90px)*var(--ra) + 28px)} .k-maths~#stage[data-tight] .excard .mhint.sol .sl{font-size:min(23px,var(--H)*.031);padding-block:4px} .k-maths~#stage[data-tight] .excard .mhint.sol .sl.he{font-size:min(20px,var(--H)*.026)} .k-maths~#stage[data-tight] .excard .mhint.sol .ans{font-size:min(26px,var(--H)*.035)} .k-maths~#stage[data-tight] .excard .tipline{font-size:min(18px,var(--H)*.0245)} .k-maths~#stage[data-tight~="2"] .excard .mhint .sl{margin-top:4px;padding-block:3px} .k-maths~#stage[data-tight~="3"] .excard .mvis.fit{height:min(150px,var(--H)*.17,var(--h0)*var(--mz) + 28px,(50vw - 90px)*var(--ra) + 28px)} .k-maths~#stage[data-tight~="3"] .excard .mhint.sol .sl{margin-top:3px;font-size:19px;line-height:1.2} .k-maths~#stage[data-tight~="3"] .excard .mhint.sol .sl.he{font-size:17px} .k-maths~#stage[data-tight~="3"] .excard .mhint.sol>b{display:none} .k-maths~#stage[data-tight~="3"] .excard .mexpr{--fsum:min(38px,var(--H)*.05);padding-block:5px} .k-maths~#stage[data-tight~="3"] .excard .mhint.sol .ans{font-size:min(23px,var(--H)*.031);margin-top:4px;padding-block:4px}
+  .lscene.k-maths~#stage~.toast{top:62px;left:var(--padx);right:auto;width:clamp(250px,36vw,440px);margin:0}      /* in the empty sky over the keypad or the answers: never over the question */
+  .sc-toys{display:none} #app:has(> #stage > .dock .numpad) .sc-toys{display:inline} .lscene.full .sc-toys{opacity:1}      /* over the keypad: where nothing else comes */
+}
+@media (prefers-reduced-motion:reduce){ .mhand,.lscene~#stage .numpad.tour-glow .key{animation:none} .lscene~#stage .numpad.tour-glow .key{box-shadow:0 5px 0 #b9aede,0 0 0 4px var(--sun)} .mb,.mat .m0{transition:none} }

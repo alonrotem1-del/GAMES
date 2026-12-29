@@ -17,11 +17,11 @@
   box-shadow:0 8px 0 var(--paper-deep),0 18px 40px rgba(0,0,0,.35);display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;transition:top .25s ease}
 .tour-card>.robi{width:56px;height:auto}
 .tour-line{font:600 20px/1.35 var(--display);text-wrap:balance;margin:0}
-.tour-pic{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;background:#f3e8d4;border-radius:18px;padding:8px 10px;font-size:30px;line-height:1}
+.tour-pic{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;background:#2b3096;color:var(--fg);border-radius:18px;padding:8px 10px;font-size:30px;line-height:1}      /* (night blue: the yellow stars and the crown disappear on cream) */
 .tour-pic .bot{width:34px;height:auto}
-.tour-vs{font:700 22px var(--display);color:var(--ink-soft);margin-inline:4px}
+.tour-vs{font:700 22px var(--display);color:var(--fg-soft);margin-inline:4px}
 .tour-chips{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font:700 16px var(--display)}
-.tour-chips span{background:var(--paper);border-radius:99px;padding:4px 10px;white-space:nowrap}
+.tour-chips span{background:rgba(255,255,255,.14);border-radius:99px;padding:4px 10px;white-space:nowrap}
 .tour-n{direction:ltr;unicode-bidi:isolate;font-weight:700}
 .tour-bar{grid-column:1/-1;display:flex;align-items:center;gap:10px}
 .tour-spk{flex:none;width:44px;height:44px;border-radius:50%;border:none;background:var(--sun);box-shadow:0 4px 0 var(--sun-deep);display:grid;place-items:center;padding:0}
@@ -33,7 +33,7 @@
 .tour-next{flex:1;white-space:nowrap;font-size:24px;padding:12px 18px;min-height:56px}
 /* the team tip: five places, the players the child has are filled */
 .tour-slots{display:flex;gap:6px;justify-content:center}
-.tour-slots i{width:36px;height:36px;border-radius:50%;border:3px dashed var(--ink-soft);display:grid;place-items:center;font-size:22px;font-style:normal;line-height:1}
+.tour-slots i{width:36px;height:36px;border-radius:50%;border:3px dashed var(--fg-soft);display:grid;place-items:center;font-size:22px;font-style:normal;line-height:1}
 .tour-slots i.on{border:3px solid var(--mint-deep);background:#fff}
 /* tips (and the offer to children who already play): Robi and his bubble docked at the bottom, or the top */
 .tour-tip{position:absolute;left:10px;right:10px;bottom:12px;z-index:25;max-width:500px;margin-inline:auto;display:flex;align-items:flex-end;gap:6px;animation:tour-in .35s cubic-bezier(.3,1.4,.6,1) both}

@@ -4,12 +4,14 @@
    something newer. A newer set is downloaded whole, next to the one in use, and opens the next time (or at once, while the list of children
    shows: openNewer in core.js). There are two ways to a newer set: a new version of this file (its CACHE), and changed files with the same sw.js (NEXT).
    The recordings are kept apart (VOICES), from version to version: their names change with their content */
-const CACHE = 'robi-web-v12', VOICES = 'robi-web-voice', NEXT = CACHE + '-next';
+const CACHE = 'robi-web-v13', VOICES = 'robi-web-voice', NEXT = CACHE + '-next';
 const DONE = 'whole-set';      // written last into NEXT: without it the set was cut in the middle
 const FONTS = [500, 600, 700].flatMap(w => [`fredoka-hebrew-${w}`, `fredoka-latin-${w}`]).concat('varela-round-hebrew-400', 'varela-round-latin-400')
   .map(f => `fonts/${f}-normal.woff2`).concat('fonts/OFL-Fredoka.txt', 'fonts/OFL-VarelaRound.txt');
-const CORE = ['./', 'index.html', 'fonts.css', 'app.css', 'creatures.css', 'slime.css', 'parents.css', 'tour.css', 'check.js', 'core.js', 'rewards.js', 'creatures.js',
-  'english.js', 'english-levels.js', 'math.js', 'slime.js', 'tour.js', 'keep.js', 'parents.js', 'privacy.html', 'licenses.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'voice/index.js', 'voice/he.js'].concat(FONTS);
+const CORE = ['./', 'index.html', 'fonts.css', 'app.css', 'creatures.css', 'slime.css', 'parents.css', 'tour.css', 'scenes.css', 'scenes-maths.css', 'check.js', 'core.js', 'rewards.js', 'creatures.js',
+  'english.js', 'english-levels.js', 'math.js', 'scenes.js', 'scenes-maths.js', 'looks-a.js', 'looks-b.js', 'looks-maths.js',
+  'art-animals.js', 'art-home.js', 'art-people.js', 'art-doing.js', 'art-things.js', 'art-signs.js',
+  'slime.js', 'tour.js', 'keep.js', 'parents.js', 'privacy.html', 'licenses.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'voice/index.js', 'voice/he.js'].concat(FONTS);
 /* the recorded Hebrew index is saved when there is one: without it the game uses the device's Hebrew voice, so it never stops the install */
 const OPTIONAL = ['voice/he.js'];
 const NET_WAIT = 2500;         // ms a page waits for the network before the saved game opens instead
@@ -35,7 +37,9 @@ self.addEventListener('install', e => e.waitUntil((async () => {
   const beside = !!self.registration.active && await caches.has(CACHE);
   await keep(beside ? NEXT : CACHE, set, beside);
 })()));
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+/* with two windows of the game open, the version before (to robi-web-v12) deletes this version's files while it waits for them to close: they are saved again,
+   for the next opening (NEXT) */
+self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); caches.has(CACHE).then(has => has || fresh()).catch(() => {}); });
 /* messages of the page (core.js). 'switch': it has all its files, so a new version waiting may take over (its next opening is then the new one).
    Another window may still be loading: then the new version waits until they are closed. 'ready': after every opening */
 self.addEventListener('message', e => {
@@ -48,6 +52,7 @@ const plain = m => m && m.redirected ? new Response(m.body, {status:m.status, st
 self.addEventListener('fetch', e => {
   const req = e.request; if(req.method !== 'GET') return;
   const url = new URL(req.url); if(url.origin !== location.origin) return;
+  if(req.headers.has('range')) return;      // one sentence of a recording that is still downloading (core.js voiceBit): straight from the site, never saved as the file
   e.respondWith(VOICE_FILE.test(url.pathname) ? sound(e, req) : file(req));
 });
 /* a recording: from any copy on the device (an older version's store too, until tidy moves it), else from the site, and saved */
@@ -94,13 +99,15 @@ async function fresh(){
 }
 /* as a page of this version opens: the recordings an older version saved move to VOICES one by one (never two copies at once), its other
    files go, and recordings that this version's lists no longer name are deleted. Each list speaks for its own files only: English n-/s-, Hebrew h-.
-   Only this app's stores: the store web version (../play) lives on the same site with its own */
+   Only this app's stores: the store web version (../play) lives on the same site with its own. A newer version's store stays: it may be waiting for
+   another window to close */
+const nr = k => +(k.match(/-v(\d+)/) || [])[1];
 async function tidy(){
   const c = await caches.open(CACHE), v = await caches.open(VOICES);
   const names = async f => { const r = await c.match(f), m = r && (await r.text()).match(/["']?files["']?\s*:\s*\{([^}]*)\}/); return m && m[1].match(/[a-z0-9]+-[0-9a-f]+\.mp3/g) || []; };
   const en = await names('voice/index.js'), he = await names('voice/he.js');
   const sf = r => (new URL(r.url).pathname.match(VOICE_FILE) || [])[1], wanted = f => { const l = f[0] === 'h' ? he : en; return !l.length || l.includes(f); };
-  for(const k of (await caches.keys()).filter(k => ![CACHE, VOICES, NEXT].includes(k) && k.startsWith('robi-web-'))){
+  for(const k of (await caches.keys()).filter(k => ![CACHE, VOICES, NEXT].includes(k) && k.startsWith('robi-web-') && !(nr(k) > nr(CACHE)))){
     const old = await caches.open(k);
     for(const r of await old.keys()){ const f = sf(r); if(f && wanted(f) && !await v.match(r)) await v.put(r, await old.match(r)).catch(() => {}); await old.delete(r); }
     await caches.delete(k);

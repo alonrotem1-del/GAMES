@@ -27,8 +27,7 @@ const SLIME = (() => {
     donut:'<svg viewBox="0 0 30 30"><path fill-rule="evenodd" d="M15 4a11 11 0 1 1 0 22a11 11 0 1 1 0-22zm0 7.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z" fill="#e8b27a"/><path fill-rule="evenodd" d="M15 6.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 1 1 0-17zm0 5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7z" fill="#ff7fb6"/><g stroke-width="1.6" stroke-linecap="round"><path d="M9 12l2 1" stroke="#fff"/><path d="M20 10l1 2" stroke="#53d3f5"/><path d="M19 20l2-1" stroke="#ffd23f"/><path d="M10 19l1 2" stroke="#38d88f"/></g></svg>',
     glow:'<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="#fff6b0" opacity=".45"/><circle cx="15" cy="15" r="7.5" fill="#ffe55c"/><g stroke="#ffc93c" stroke-width="2" stroke-linecap="round"><path d="M15 1.5v3.5M15 25v3.5M1.5 15H5M25 15h3.5M5.5 5.5l2.4 2.4M22.1 22.1l2.4 2.4M5.5 24.5l2.4-2.4M22.1 7.9l2.4-2.4"/></g></svg>',
     bounce:'<svg viewBox="0 0 30 30"><ellipse cx="15" cy="27" rx="8" ry="2" fill="#22245e" opacity=".2"/><circle cx="15" cy="11" r="7.5" fill="#53d3f5"/><circle cx="12.5" cy="8.5" r="2" fill="#fff" opacity=".8"/><path d="M8 21q3.5 2 7 0q3.5-2 7 0" stroke="#7d6bff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',
-    eyes:'<svg viewBox="0 0 30 30"><circle cx="9.5" cy="15" r="7" fill="#fff" stroke="#22245e" stroke-width="1.4"/><circle cx="20.5" cy="15" r="7" fill="#fff" stroke="#22245e" stroke-width="1.4"/><circle cx="11" cy="16.5" r="3.2" fill="#22245e"/><circle cx="19" cy="13.5" r="3.2" fill="#22245e"/><circle cx="10" cy="15.5" r="1" fill="#fff"/><circle cx="18" cy="12.5" r="1" fill="#fff"/></svg>',
-    lock:'<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3" fill="#22245e"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#22245e" stroke-width="2.6" fill="none"/></svg>'
+    eyes:'<svg viewBox="0 0 30 30"><circle cx="9.5" cy="15" r="7" fill="#fff" stroke="#22245e" stroke-width="1.4"/><circle cx="20.5" cy="15" r="7" fill="#fff" stroke="#22245e" stroke-width="1.4"/><circle cx="11" cy="16.5" r="3.2" fill="#22245e"/><circle cx="19" cy="13.5" r="3.2" fill="#22245e"/><circle cx="10" cy="15.5" r="1" fill="#fff"/><circle cx="18" cy="12.5" r="1" fill="#fff"/></svg>'
   };
 
   /* ---------- profile data ---------- */
@@ -348,7 +347,7 @@ const SLIME = (() => {
         <p>הצנצנת מלאה! ${c.n} יכין ממנה סליים. אפשר לתת לו חטיף, וחטיף עושה סליים עם קסם.</p>
         <div class="ws-opts">
           <button class="ws-opt" type="button" data-m=""><span class="ws-e">🫙</span><b>בלי חטיף</b><small>הסליים של ${c.n}</small><span class="pr">חינם</span></button>
-          ${MAGIC.map(m => `<button class="ws-opt" type="button" data-m="${m.id}"><span class="ws-e">${m.e}</span><b>${m.snack}</b><small>סליים ${m.n}</small><span class="pr">⭐${SNACK}</span></button>`).join('')}
+          ${MAGIC.map(m => `<button class="ws-opt" type="button" data-m="${m.id}"><span class="ws-e">${m.e}</span><b>${m.snack}</b><small>סליים ${m.n}</small>${priceTag(SNACK, 'pr')}</button>`).join('')}
         </div>
         <div class="sl-row"><button class="sl-btn ghost" type="button" data-x>אחר כך</button></div>`;
       card.querySelector('[data-x]').onclick = close;
@@ -517,7 +516,7 @@ const SLIME = (() => {
     function persist(){ st.cur.addins = [...look.adds]; st.cur.charms = [...look.charms]; st.cur.magic = [...look.magic]; save(); }
     function renderChips(){
       $('.sl-chips').innerHTML = COLORS.concat(CRC.filter(x => owned('colors', x.id))).map(x => { const have = owned('colors', x.id);
-        return `<button class="sl-chip${have ? '' : ' locked'}${x.crea ? ' crea' : ''}" type="button" style="--c:${x.c}" data-c="${x.id}" aria-pressed="${x.id === st.cur.color}" aria-label="${x.crea ? 'הסליים של ' + x.n : x.n}${have ? '' : `, ${x.p} כוכבים`}">${have ? '' : `<span class="sl-lock">${ICON.lock}</span><span class="sl-price">⭐${x.p}</span>`}</button>`; }).join('');
+        return `<button class="sl-chip${have ? '' : ' locked'}${x.crea ? ' crea' : ''}" type="button" style="--c:${x.c}" data-c="${x.id}" aria-pressed="${x.id === st.cur.color}" aria-label="${x.crea ? 'הסליים של ' + x.n : x.n}${have ? '' : `, ${x.p} כוכבים`}">${have ? '' : `<span class="sl-price">${priceTag(x.p, 'pr')}</span>`}</button>`; }).join('');
       const others = st.own.colors.filter(id => id !== st.cur.color);
       $('.sl-mixnote').textContent = st.cur.mix ? `${COL[st.cur.color].n} מעורבב עם ${COL[st.cur.mix].n}` : others.length ? `יתערבב עם ${COL[pickMix()].n}` : 'כדי לערבב צריך עוד צבע';
       $('[data-act=mix]').classList.toggle('off', !others.length);
@@ -527,7 +526,7 @@ const SLIME = (() => {
       $('.sl-magic').hidden = !st.own.magic.length;      // magic is never sold: it shows once a creature has made it
       for(const [kind, list, set] of [['addins', ADDS, look.adds], ['charms', CHARMS, look.charms], ['magic', MAGIC.filter(m => owned('magic', m.id)), look.magic]]){
         wrap.querySelector(`.sl-adds[data-kind=${kind}]`).innerHTML = list.map(a => { const have = owned(kind, a.id);
-          return `<button class="sl-add${have ? '' : ' locked'}" type="button" data-id="${a.id}" aria-pressed="${set.has(a.id)}">${ICON[a.id]}<span>${a.n}</span><span class="pr">${have ? (set.has(a.id) ? '✓ בפנים' : 'שלי') : '⭐' + a.p}</span></button>`; }).join('');
+          return `<button class="sl-add${have ? '' : ' locked'}" type="button" data-id="${a.id}" aria-pressed="${set.has(a.id)}">${ICON[a.id]}<span>${a.n}</span>${have ? `<span class="pr">${set.has(a.id) ? '✓ בפנים' : 'שלי'}</span>` : priceTag(a.p, 'pr')}</button>`; }).join('');
       }
     }
     const renderCount = () => { $('.sl-count').textContent = `יש לך ${ownedN()} מתוך ${COLORS.length + ADDS.length + CHARMS.length} מרכיבים`; };
@@ -576,7 +575,7 @@ const SLIME = (() => {
       const o = sheet(`${pic}<h3>${item.n}</h3>
         ${short > 0 ? `<p>חסרים לך עוד ⭐${short}. כל שיעור שמסיימים נותן כוכבים!</p><div class="sl-row"><button class="sl-btn" data-x>הבנתי</button></div>`
                     : `<p>${kind === 'colors' ? 'צבע חדש לסליים' : kind === 'addins' ? 'תוספת לסליים' : 'קמע שנכנס לתוך הסליים'}. קונים פעם אחת, ואז ${kind === 'colors' ? 'הוא' : 'היא'} שלך לתמיד.</p>
-                       <div class="sl-row"><button class="sl-btn save" data-buy>${G('קנה','קני')} · ⭐${item.p}</button><button class="sl-btn ghost" data-x>לא עכשיו</button></div>`}`);
+                       <div class="sl-row"><button class="sl-btn save" data-buy>${G('קנה','קני')} · ${starPrice(item.p)}</button><button class="sl-btn ghost" data-x>לא עכשיו</button></div>`}`);
       o.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { SFX.tap(); o.remove(); });
       const bb = o.querySelector('[data-buy]');
       if(bb) bb.onclick = () => { o.remove(); if(buy(item.p, () => { st.own[kind].push(item.id); })){ pill(); renderAll(); after(); renderCount(); } };

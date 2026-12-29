@@ -95,7 +95,7 @@ function shelfScreen(){
   const items = CARDS.filter(c=>c.s==='squish'), have = items.filter(c=>S.cards[c.id]).length;
   app.innerHTML = ''; app.appendChild(topbar('מדף הסקווישים', ()=>shop('cards')));
   const rows = [items.slice(0,4), items.slice(4,8), items.slice(8)];
-  app.insertAdjacentHTML('beforeend', `<div class="panel pad">
+  app.insertAdjacentHTML('beforeend', `<div class="panel pad wide p-shelf">
     <div class="teamhead"><div><b>${have}/${items.length}</b><small>סקווישים</small></div><div><b>${items.filter(c=>c.r>=2&&S.cards[c.id]).length}/2</b><small>סליים מיוחד</small></div><div><b>🧁</b><small>${G('גע','געי')} כדי למעוך</small></div></div>
     <div class="shelfwall">${rows.map(r=>`<div class="shelfrow">${r.map(c=>`<button class="sqslot ${S.cards[c.id]?'have':''}" data-id="${c.id}" aria-label="${S.cards[c.id]?c.n:'סקוויש מסתורי'}">${S.cards[c.id] ? squishSVG(c.sq) : `<span class="sqq r${c.r}">?</span>`}<small>${S.cards[c.id]?c.n:RARITY[c.r].name}</small></button>`).join('')}</div><div class="plank"></div>`).join('')}</div>
     <p class="note">${have<items.length ? `${G('אסוף','אספי')} את כל הסקווישים מחבילות "סקווישים וסליים", או ${G('קנה','קני')} סקוויש מסתורי בכוכבים. מדף מלא = בונוס ${TEAM_BONUS}⭐!` : '🎉 המדף מלא! איזה אוסף!'}</p></div>`);
@@ -270,7 +270,7 @@ function teamScreen(){
   const power = owned.length ? Math.round(owned.reduce((s,p)=>s+p.ovr,0)/11) : 0;
   app.innerHTML = ''; app.appendChild(topbar('הקבוצה שלי', ()=>shop('cards')));
   const t = today(), played = S.matchDay===t;
-  app.insertAdjacentHTML('beforeend', `<div class="panel pad">
+  app.insertAdjacentHTML('beforeend', `<div class="panel pad wide p-team">
     <div class="teamhead"><div><b>${owned.length}/11</b><small>שחקנים</small></div><div><b>${power}</b><small>כוח הקבוצה</small></div><div><b>${FORMATION}</b><small>מערך</small></div></div>
     <div class="pitchbig">${LEGENDS.map(p=>`<button class="slot2 ${S.cards[p.id]?'have':''}" data-id="${p.id}" style="left:${p.x}%;top:${p.y}%">
        ${S.cards[p.id] ? botSVG(p,'mini') : '<span class="q">?</span>'}<small>${S.cards[p.id] ? (REAL_NAMES?p.n:p.alt) : p.pos}</small></button>`).join('')}</div>
@@ -301,7 +301,7 @@ function drillQ(kind){
     // the wrong pictures: words of the child's own levels (a child on level 1: level 1's, as before level 2), never a look-alike of another option
     const pool = typeof roadWords === 'function' ? roadWords() : ALLWORDS, w = shuf(known())[0], others = shuf(pool.filter(x => x.e !== w.e && x.en !== w.en));
     const opts = shuf([w].concat(typeof noLook === 'function' ? noLook([w].concat(others), 3).slice(1) : others.slice(0, 2)));
-    return { q:`<span class="en">${w.en}</span>`, say:w.en, he:'מה זה?', opts: opts.map(x => x.e), ans: opts.indexOf(w), big:true };
+    return { q:`<span class="en">${w.en}</span>`, say:w.en, he:'מה זה?', opts: opts.map(x => x.e), pics: opts.map(wordPic), ans: opts.indexOf(w), big:true };
   }
   const g = S.grade, R = n => 1 + Math.floor(Math.random() * n); let a, b, op, ans;
   if(g <= 1){ a = R(6); b = R(10 - a); op = '+'; ans = a + b; }
@@ -325,7 +325,7 @@ function drill(o){
         setTimeout(() => done(kicks), 1200); return;
       }
       const q = drillQ(kinds[i]);
-      box.innerHTML = `<p class="drill-he">${q.he}</p><div class="drill-q">${q.q}</div><div class="drill-opts">${q.opts.map((x, k) => `<button class="btn btn-ghost${q.big ? ' big' : ''}" data-k="${k}">${x}</button>`).join('')}</div>`;
+      box.innerHTML = `<p class="drill-he">${q.he}</p><div class="drill-q">${q.q}</div><div class="drill-opts">${q.opts.map((x, k) => `<button class="btn btn-ghost${q.big ? ' big' : ''}" data-k="${k}">${q.pics ? q.pics[k] : x}</button>`).join('')}</div>`;
       if(q.say) say(q.say);
       box.querySelectorAll('[data-k]').forEach(btn => btn.onclick = () => {
         box.querySelectorAll('[data-k]').forEach(x => x.disabled = true);
@@ -605,7 +605,7 @@ function shop(tab){
   clearFx();
   app.innerHTML = ''; app.appendChild(topbar('חנות ואוספים', shopOut));      // Back: to "חנות ואוספים", or home (shopBack, core.js)
   const row = shopTabs(tab); app.appendChild(row);
-  app.insertAdjacentHTML('beforeend', `<div class="panel pad shop" id="pn"></div>`);
+  app.insertAdjacentHTML('beforeend', `<div class="panel pad shop p-${tab}" id="pn"></div>`);
   const pn = document.getElementById('pn');
   ({robi:shopRobi, cards:shopCards, ship:shopShip, pet:shopPet, power:shopPower})[tab](pn);
   shopTabsShow(row);
@@ -615,8 +615,13 @@ function buy(cost, onOk){
   if(S.stars>=cost){ S.stars-=cost; onOk(); save(); SFX.win(); confetti(30); return true; }
   SFX.soft(); toastLite(`צריך עוד ${cost-S.stars} ⭐. ${G('בוא','בואי')} נשחק ונאסוף!`); return false;
 }
-/* a wardrobe tile that is not owned yet: in full colour with its price on a yellow pill when the child has the stars for it, dimmed only when not */
-const canBuy = (own, cost) => own ? '' : S.stars >= cost ? ' can' : ' lock', costHTML = cost => S.stars >= cost ? starPrice(cost) : '⭐'+cost;
+/* a shelf's three states (the wardrobe, the ship, the eggs, the packs, the aids, the slime lab). Enough stars: a yellow pill. Not enough yet: a
+   quiet pill and a thin bar, as full as the child's stars go. The child's own: a mint outline and a tick. The picture is in full colour in all
+   three: only what is really locked is dimmed. priceTag: the pill (and the bar) for a price, cls: the class the place gives its price */
+const canBuy = (own, cost) => own ? ' own' : S.stars >= cost ? ' can' : ' near';
+const nearBar = cost => S.stars >= cost ? '' : `<span class="nbar" aria-hidden="true"><i style="width:${Math.max(0, (+S.stars||0) / cost * 100).toFixed(0)}%"></i></span>`;
+const priceTag = (cost, cls) => `<span class="${cls||'cost'} ptag${S.stars >= cost ? '' : ' few'}">${starPrice(cost)}</span>${nearBar(cost)}`;
+const OWN_TICK = '<i class="otick" aria-hidden="true">✓</i>';
 function shopRobi(pn){
   pn.appendChild(h('div','shopbox', robiSVG('bob')));
   pn.appendChild(h('p','note','כל תרגיל שמשלימים נותן ⭐. הדברים היקרים שווים חיסכון!'));
@@ -625,7 +630,7 @@ function shopRobi(pn){
     Object.entries(items).forEach(([id,[val,cost,name]])=>{
       const own = S.owned[kind].includes(id), on = S[kind]===id;
       const b = h('button','sitem'+(on?' on':'')+canBuy(own, cost));
-      b.innerHTML = (kind==='color' ? `<span class="sw" style="background:${val}"></span>` : `<span class="mini">${robiSVG('', S.color, kind==='hat' ? id : S.hat, kind==='face' ? id : S.face).replace('viewBox="0 0 120 150"', 'viewBox="0 -22 120 116"')}</span>`) + `<span class="cost">${own ? (on?'✓':name) : costHTML(cost)}</span>`;
+      b.innerHTML = (kind==='color' ? `<span class="sw" style="background:${val}"></span>` : `<span class="mini">${robiSVG('', S.color, kind==='hat' ? id : S.hat, kind==='face' ? id : S.face).replace('viewBox="0 0 120 150"', 'viewBox="0 -22 120 116"')}</span>`) + (own ? `<span class="cost">${name}</span>${OWN_TICK}` : priceTag(cost));
       b.setAttribute('aria-label', name);
       b.onclick = ()=>{
         if(own){ S[kind]=id; save(); SFX.tap(); shop('robi'); return; }
@@ -647,8 +652,8 @@ function shopCards(pn){
   top.querySelector('#shelf').onclick = ()=>{ SFX.tap(); shelfScreen(); };
   const packs = h('div','packs');
   packs.innerHTML = favSeries().map(s=>{ const cs=CARDS.filter(c=>c.s===s.id), have=cs.filter(c=>S.cards[c.id]).length;
-      return `<button class="packbtn" data-s="${s.id}"><span class="pe">${s.e}</span><span class="pt"><b>${s.name}</b><small>${have}/${cs.length}</small></span><span class="pc">${starPrice(PACK_COST)}</span></button>`; }).join('') +
-    `<button class="packbtn" data-s=""><span class="pe">🎲</span><span class="pt"><b>חבילה מעורבת</b><small>מכל הסדרות</small></span><span class="pc">${starPrice(MIX_COST)}</span></button>`;
+      return `<button class="packbtn" data-s="${s.id}"><span class="pe">${s.e}</span><span class="pt"><b>${s.name}</b><small>${have}/${cs.length}</small></span><span class="pr">${priceTag(PACK_COST, 'pc')}</span></button>`; }).join('') +
+    `<button class="packbtn" data-s=""><span class="pe">🎲</span><span class="pt"><b>חבילה מעורבת</b><small>מכל הסדרות</small></span><span class="pr">${priceTag(MIX_COST, 'pc')}</span></button>`;
   pn.appendChild(packs);
   packs.querySelectorAll('.packbtn').forEach(b=>b.onclick=()=>openPack(false, ()=>shop('cards'), b.dataset.s||null));
   pn.appendChild(h('p','note',`בכל חבילה ${PACK_SIZE} קלפים מהסדרה שבחרת, ולפחות אחד חדש. קלף כפול מחזיר ${DUP_REFUND}⭐. אפשר גם לקנות קלף מסתורי: ${G('לחץ','לחצי')} על "?" באלבום. רואים רק כמה הוא נדיר, ומגלים מה יש בו רק אחרי הקנייה (רגיל ${CARD_PRICE[0]}⭐ · נדיר ${CARD_PRICE[1]}⭐ · אפי ${CARD_PRICE[2]}⭐ · אגדי ${CARD_PRICE[3]}⭐). השלמת סדרה = +50⭐, קבוצה או מדף מלאים = עוד ${TEAM_BONUS}⭐.` + ` 👑 את ${RARE_N} הקלפים הכי נדירים בכל סדרה ${isFull() ? 'אפשר לקנות גם' : 'קונים רק'} בכתרי זהב, שמקבלים בשלבי הזהב שבמפה.`));
@@ -666,7 +671,7 @@ function shopCards(pn){
 /* owned: show it; not owned yet: show it and offer to buy it straight away: for stars, or for gold crowns when it is one of the rarest */
 function showCard(c, after){
   const own = +S.cards[c.id]||0, price = CARD_PRICE[c.r], rn = RARITY[c.r].name, rk = rareRank(c), cc = rk >= 0 ? RARE_COST[rk] : 0, crowns = crownsLeft();
-  const starBuy = `<button class="btn btn-sun" id="cbuy">🛒 לקנות את הקלף המסתורי · ${starPrice(price)}</button>${S.stars<price?`<p class="note">יש לך ${+S.stars||0}⭐. עוד ${price-S.stars}⭐ והוא שלך!</p>`:''}`;
+  const starBuy = `<button class="btn ${S.stars < price ? 'btn-few' : 'btn-sun'}" id="cbuy">🛒 לקנות את הקלף המסתורי · ${starPrice(price)}</button>${S.stars<price?`<p class="note">יש לך ${+S.stars||0}⭐. עוד ${price-S.stars}⭐ והוא שלך!</p>`:''}`;
   const crownBuy = !cc ? '' : crowns >= cc ? `<button class="btn btn-sun" id="ccrown">👑 לקנות ב-${heCount(cc, 'כתר', 'כתרים')} זהב</button>`
     : `<p class="note">👑 זה אחד הקלפים הכי נדירים, ${crownOnly(c) ? 'ואותו קונים רק בכתרי זהב' : 'ואפשר לקנות אותו גם בכתרי זהב'}: ${heCount(cc, 'כתר', 'כתרים')}. ${crowns ? `יש לך ${crowns===1 ? 'כתר אחד' : heCount(crowns, 'כתר', 'כתרים')}.` : 'עוד אין לך כתרים.'} כתרים מקבלים בשלבי הזהב שבמפה.</p>`;
   const o = h('div','overlay pad', `<div class="bigcard">${cardHTML(c)}</div>
@@ -706,7 +711,7 @@ function shopShip(pn){
   const g1 = h('div','sgrid');
   Object.entries(VIEWS).forEach(([id,[e,cost,name]])=>{
     const own=S.owned.view.includes(id), on=S.view===id;
-    const b=h('button','sitem'+(on?' on':'')+canBuy(own, cost), `<span>${e}</span><span class="cost">${own?(on?'✓':name):costHTML(cost)}</span>`);
+    const b=h('button','sitem'+(on?' on':'')+canBuy(own, cost), `<span>${e}</span>${own ? `<span class="cost">${name}</span>${OWN_TICK}` : priceTag(cost)}`);
     b.onclick=()=>{ if(own){ S.view=id; save(); shop('ship'); return; } if(buy(cost,()=>{ S.owned.view.push(id); S.view=id; })) shop('ship'); };
     g1.appendChild(b);
   });
@@ -714,7 +719,7 @@ function shopShip(pn){
   const list = h('div','shiplist');
   SHIP.forEach(it=>{
     const own=S.owned.ship.includes(it.id);
-    const b=h('button','shrow'+(own?' own':''), `<span class="se">${it.e || (it.id==='rainbow'?'🌈':'🥅')}</span><span class="st"><b>${it.name}</b><small>${it.info}</small></span><span class="sc">${own?'✓':'⭐'+it.cost}</span>`);
+    const b=h('button','shrow'+(own?' own':''), `<span class="se">${it.e || (it.id==='rainbow'?'🌈':'🥅')}</span><span class="st"><b>${it.name}</b><small>${it.info}</small></span><span class="sc">${own ? OWN_TICK : priceTag(it.cost)}</span>`);
     b.onclick=()=>{ if(own){ toastLite(`${it.name} כבר בחללית — ${G('גע','געי')} בו!`); return; } if(buy(it.cost,()=>S.owned.ship.push(it.id))) shop('ship'); };
     list.appendChild(b);
   });
@@ -726,7 +731,7 @@ function shopPet(pn){
     pn.appendChild(h('p','note',`${G('בחר','בחרי')} ביצה (${PET_COST}⭐). היא תבקע אחרי כמה שיעורים, והחיה תגדל ככל ש${G('תתאמן','תתאמני')}!`));
     const g=h('div','petpick');
     Object.entries(PETS).forEach(([id,[,name]])=>{
-      const b=h('button','pp', `${petSVG(id,2,10)}<b>${name}</b><small>⭐${PET_COST}</small>`);
+      const b=h('button','pp', `${petSVG(id,2,10)}<b>${name}</b>${priceTag(PET_COST)}`);
       b.onclick=()=>{ if(buy(PET_COST,()=>{ S.pet={type:id, xp:0, name}; })){ say('Wow! An egg!'); shop('pet'); } };
       g.appendChild(b);
     });
@@ -739,19 +744,19 @@ function shopPet(pn){
     <div class="xpbar"><i style="width:${nx?Math.round(100*p.xp/nx):100}%"></i></div>
     <p class="note">${nx ? (st.n===0 ? `עוד ${nx-p.xp} נקודות והביצה תבקע! כל שיעור = ${PET_LESSON_XP} נקודות.` : `עוד ${nx-p.xp} נקודות לשלב הבא. כל שיעור = ${PET_LESSON_XP} נקודות.`) : `${pName} הגיע לשלב הגיבור! ✨`}</p>
     <div class="row"><button class="btn btn-ghost" id="pet-hug">🤗 ללטף</button><button class="btn btn-ghost" id="pet-play">🎾 לשחק</button>
-      <button class="btn btn-sun" id="treat" ${treats>=3?'disabled':''}>🍪 פינוק · ${starPrice(TREAT_COST)}</button></div>`);
+      <button class="btn ${S.stars < TREAT_COST ? 'btn-few' : 'btn-sun'}" id="treat" ${treats>=3?'disabled':''}>🍪 פינוק · ${starPrice(TREAT_COST)}</button></div>`);
   pn.appendChild(box);
   // all my pets: tap one to play with it; a new egg once the current pet has hatched
   const others = S.pets || (S.pets = []), owned = [p, ...others].map(x=>x.type), free = Object.keys(PETS).filter(k=>!owned.includes(k));
   const mine = h('div','mypets', `<h3>החיות שלי</h3><div class="mprow">${[p, ...others].map((x,i)=>`<button class="mp ${i===0?'on':''}" data-i="${i-1}" aria-label="${esc(x.name)}">${petHTML(x,'mini')}<b>${esc(x.name)}</b></button>`).join('')}
-    ${free.length ? `<button class="mp add" id="newegg" ${st.n===0?'disabled':''}><span class="egg">${ICON.plus}</span><b>ביצה חדשה</b><small>⭐${NEW_PET_COST}</small></button>` : ''}</div>
+    ${free.length ? `<button class="mp add" id="newegg" ${st.n===0?'disabled':''}><span class="egg">${ICON.plus}</span><b>ביצה חדשה</b>${priceTag(NEW_PET_COST)}</button>` : ''}</div>
     ${free.length && st.n===0 ? `<p class="note">כש${pName} יבקע, אפשר יהיה לאמץ עוד חיה.</p>` : ''}`);
   pn.appendChild(mine);
   mine.querySelectorAll('.mp[data-i]').forEach(b=>{ const i=+b.dataset.i; if(i<0) return; b.onclick=()=>{ SFX.pop(); const next=others.splice(i,1)[0]; others.unshift(p); S.pet=next; save(); shop('pet'); }; });
   const ne = mine.querySelector('#newegg');
   if(ne) ne.onclick = ()=>{
     SFX.tap();
-    const o = h('div','overlay pad', `<h2>איזו ביצה ${G('תרצה','תרצי')}?</h2><div class="petpick">${free.map(id=>`<button class="pp" data-id="${id}">${petSVG(id,2,10)}<b>${PETS[id][1]}</b><small>⭐${NEW_PET_COST}</small></button>`).join('')}</div><button class="btn btn-ghost" id="ne-x">אולי אחר כך</button>`);
+    const o = h('div','overlay pad', `<h2>איזו ביצה ${G('תרצה','תרצי')}?</h2><div class="petpick">${free.map(id=>`<button class="pp" data-id="${id}">${petSVG(id,2,10)}<b>${PETS[id][1]}</b>${priceTag(NEW_PET_COST)}</button>`).join('')}</div><button class="btn btn-ghost" id="ne-x">אולי אחר כך</button>`);
     app.appendChild(o);
     o.querySelector('#ne-x').onclick = ()=>o.remove();
     o.querySelectorAll('.pp').forEach(b=>b.onclick=()=>{ const id=b.dataset.id; if(buy(NEW_PET_COST, ()=>{ others.unshift(S.pet); S.pet={type:id, xp:0, name:PETS[id][1]}; })){ o.remove(); say('Wow! An egg!'); shop('pet'); } });
@@ -766,7 +771,7 @@ function shopPet(pn){
 function shopPower(pn){
   pn.appendChild(h('p','note','עזרים משתמשים בהם בזמן שיעור, בשורת הכפתורים שמתחת לפס ההתקדמות.'));
   Object.entries(POWERS).forEach(([k,p])=>{
-    const row = h('div','prow', `<span class="pe">${p.e}</span><span class="pt"><b>${p.name}</b><small>${p.info}</small></span><span class="pc">יש לך ${+S.power[k]||0}${k==='double'&&+S.doubleLeft?` · פעיל: עוד ${+S.doubleLeft}`:''}</span><button class="btn btn-sun">${starPrice(p.cost)}</button>`);
+    const row = h('div','prow', `<span class="pe">${p.e}</span><span class="pt"><b>${p.name}</b><small>${p.info}</small></span><span class="pc">יש לך ${+S.power[k]||0}${k==='double'&&+S.doubleLeft?` · פעיל: עוד ${+S.doubleLeft}`:''}</span><span class="pr"><button class="btn ${S.stars >= p.cost ? 'btn-sun' : 'btn-few'}">${starPrice(p.cost)}</button>${nearBar(p.cost)}</span>`);
     row.querySelector('button').onclick=()=>{ if(buy(p.cost, ()=>S.power[k]=(S.power[k]||0)+1)) shop('power'); };
     pn.appendChild(row);
   });
